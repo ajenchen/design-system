@@ -2769,12 +2769,17 @@ syncBuiltinESMExports()
   assert.deepEqual([asked.whole, asked.prep], [false, []], '窄版不算整步先跑得完,也不用前置')
   const place = localFirstSelection([asked], { ciReadable: true, local: new Map() }, cap, narrowed).placement
   const units = runnerUnits(chosen, { mergePoint: true, cheapOnly: true, measurements: { ciReadable: true, local: new Map() }, mergePointPlacement: place, firstRed: narrowed })
-  assert.deepEqual(units.map((u) => [u.index, Boolean(u.skip), u.script]), [[1, false, 'node scripts/a.mjs --quick\n'], [2, true, 'set -e\nnode scripts/b.mjs\n']])
+  assert.deepEqual(units.map((u) => [u.index, Boolean(u.skip), u.script]), [[1, false, 'node scripts/a.mjs --quick\n'], [2, true, 'node scripts/a.mjs\n'], [3, true, 'set -e\nnode scripts/b.mjs\n']])
   assert.deepEqual([units[0].prep, units[0].mustMeasure], [[], true])
+  // 窄版過了不能讀成整條過了:名字寫明窄版、秒數記在自己的鍵,整條另列「交 PR CI」
+  assert.ok(units[0].step.includes('(窄版):node scripts/a.mjs --quick') && units[0].part !== units[1].part && units[1].skip.includes('整條由 CI 判'))
   // 整行照跑的首紅行,住在有 shell 結構的步驟也收;同一步沒紅過的行不收
   const shelled = { job: 'verify-static', step: 'z', env: {}, commands: ['if true; then', 'node scripts/c.mjs', 'fi', 'node scripts/d.mjs'] }
   assert.deepEqual(mergePointLinesOf(shelled, shelled.commands, { firstRed: firstRedLines({ reds: [{ line: 'node scripts/c.mjs', localSeconds: 1 }] }) }), ['node scripts/c.mjs'])
   assert.deepEqual(mergePointLinesOf(shelled, shelled.commands, { firstRed: new Map() }), [])
+  // 名單上的每一行,照真的 ci.yml 都收得到(落在有 tmp/ 交接、只在 CI 有的變數那種步驟會靜靜不收)
+  const taken = new Set(steps.flatMap((s) => mergePointLinesOf(s, s.commands, { firstRed: red })).map((l) => l.trim()))
+  assert.deepEqual([...red.keys()].filter((l) => !taken.has(l)), [], '名單上有、推送前卻收不到')
   for (const [, row] of red) for (const [, file] of (row.localCommand ?? '').matchAll(/node (\S+\.mjs)/g)) assert.ok(existsSync(new URL(`../../../../${file}`, import.meta.url)), `窄版指到不存在的檔:${file}`)
   passed += 1
 }

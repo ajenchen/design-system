@@ -198,6 +198,12 @@ function selftestAnchors() {
     ['檔案不在了 → 抓出來', "const M = [{ file: 'components/Gone/gone.tsx', apply: (src) => replaceOnce(src, /x/, '') }]", { checked: 1, red: 1 }],
     ['mutantFor 給的檔 → 照樣判', `mutantFor(ROOT, '${button}', (src) => replaceOnce(src, /這一段原始碼已經改掉了/, ''))`, { checked: 1, red: 1 }],
     ['第二次替換(改的是改過的內容)→ 不判,列進看不懂的', `const M = [{ file: '${button}', apply: (src) => { let out = replaceOnce(src, /export const buttonVariants|const buttonVariants/, 'NEW'); out = replaceOnce(out, /NEW/, ''); return out } }]`, { checked: 1, red: 0, unread: 1 }],
+    ...[
+      ['參數先用 += 改過', `apply: (src) => { src += 'NEW'; return replaceOnce(src, /NEW$/, '') }`],
+      ['參數先用解構改過', `apply: (src) => { ([src] = ['NEW']); return replaceOnce(src, /NEW/, '') }`],
+      ['裡面那一層函式的參數也叫 src', `apply: (src) => ((src) => replaceOnce(src, /NEW/, ''))(\`\${src}NEW\`)`],
+      ['片段是參數,外面剛好有同名的常數', `apply: (src) => ((GONE) => replaceOnce(src, GONE, ''))(/buttonVariants = /)`],
+    ].map(([why, body]) => [`${why} → 看不懂,不誤擋`, `const GONE = /這一段原始碼已經改掉了/\nconst M = [{ file: '${button}', ${body} }]`, { checked: 0, red: 0, unread: 1 }]),
     ['寫明刻意對不上 → 放行', `const M = [{ file: '${button}', apply: (src) => replaceOnce(src, /這一段原始碼已經改掉了/, '') }] // 刻意對不上:證明會紅`, { checked: 0, red: 0 }],
     ['「刻意對不上:」後面沒有理由 → 抓出來', `const M = [{ file: '${button}', apply: (src) => replaceOnce(src, /這一段原始碼已經改掉了/, '') }] // 刻意對不上:`, { checked: 1, red: 1 }],
   ]

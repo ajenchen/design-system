@@ -1825,6 +1825,8 @@ function mergePointWholeLines(s, commands, { closureOf, readText, firstRed }) {
   if ((s.checkoutDirs ?? []).length) return []
   return commands.filter((line) => !CI_ONLY.test(line) && !ciOnlyEnvRefs(line, s).length && !SHELL_LINE(line) && (firstRed.has(line.trim()) || (!alone && MERGE_POINT_KINDS.includes(lineCrossKind(line, s, { closureOf, readText })?.kind))))
 }
+/** 首紅紀錄的 localCommand 那一筆的標記:跟整條那一行的鍵分開 */
+export const NARROW_LABEL = '窄版'
 /** 合回點收的每一行的步驟鍵(check-placement mergePointSelection / 帳本 ciCost.local.seconds 的鍵) */
 export const mergePointLineKey = (s, line) => stepKey(s.job, s.step, mergePointPart(line))
 /** 合回點收行的那幾步(check-placement mergePointBudget 比對首輪紅的步驟用;Set of stepKey(job, step)) */
@@ -2192,10 +2194,16 @@ export function runnerUnits(picked, { envFacts = null, closureOf = null, readTex
   const skippedOutputs = new Map() // job → Map(tmp 路徑 → 產出它的步驟名)
   // 首紅紀錄寫了 localCommand 的行:本機跑那條窄版,自成一個單位,不受所在步驟的瀏覽器 / 環境前提影響(mergePointLinesOf 說明);其餘照原本的步驟判
   const narrowOf = (s, line) => (mergePoint && s.mergePointLines?.includes(line) ? firstRed.get(line.trim())?.localCommand ?? null : null)
-  const narrowUnits = picked.flatMap((s) => s.commands.filter((line) => narrowOf(s, line)).map((line) => {
+  // 收據與步驟名都標「窄版」,秒數記在自己的鍵;整條另列一筆 SKIP —— 窄版過了 ≠ 整條過了
+  const narrowUnits = picked.flatMap((s) => s.commands.filter((line) => narrowOf(s, line)).flatMap((line) => {
     const verdict = mergePointPlacement?.get(mergePointLineKey(s, line)) ?? { place: GITHUB, why: '合回點:這一行不在逐行判定裡(沒有算到)—— 交 CI' }
-    const unit = { job: s.job, jobName: s.jobName, step: `${s.step}(${mergePointPart(line)})`, ciStep: s.step, part: mergePointPart(line), cwd: s.workingDirectory ?? null, env: { CI: 'true', GITHUB_BASE_REF: 'main' }, prep: [], mustMeasure: true, script: `${narrowOf(s, line)}\n`, skip: null }
-    return verdict.place === LOCAL ? unit : { ...unit, skip: `${MERGE_POINT_TO_CI}${verdict.why}` }
+    const whole = { job: s.job, jobName: s.jobName, step: `${s.step}(${mergePointPart(line)})`, ciStep: s.step, part: mergePointPart(line), cwd: s.workingDirectory ?? null, env: { CI: 'true', GITHUB_BASE_REF: 'main' }, prep: [], script: `${localCommand(line)}\n` }
+    if (verdict.place !== LOCAL) return [{ ...whole, skip: `${MERGE_POINT_TO_CI}${verdict.why}` }]
+    const part = `${mergePointPart(line)}(${NARROW_LABEL})`
+    return [
+      { ...whole, step: `${s.step}(${part}:${narrowOf(s, line)})`, part, mustMeasure: true, script: `${narrowOf(s, line)}\n`, skip: null },
+      { ...whole, skip: `${MERGE_POINT_TO_CI}本機只跑了窄版(${narrowOf(s, line)}),整條由 CI 判` },
+    ]
   }))
   const others = picked.map((s) => (s.commands.some((line) => narrowOf(s, line)) ? { ...s, commands: s.commands.filter((line) => !narrowOf(s, line)), mergePointLines: s.mergePointLines.filter((line) => !narrowOf(s, line)) } : s)).filter((s) => s.commands.length)
   const units = others.flatMap((s) => {
@@ -2859,7 +2867,8 @@ cli: if (isDirectRun(import.meta.url)) {
   // 合回點(--merge-point):改到的檔對應的檢查 + 每一行輸入是全庫的(mergePointPlan;判法 = lineCross)
   const { map: firstRed, stale } = checkedFirstRed(firstRedLines(JSON.parse(readText(FIRST_RED_DATA) ?? 'null')), { readText })
   if (CHEAP_STATIC) for (const { line, now } of stale) console.log(`首紅紀錄:「${line}」的腳本改過(指紋現值 ${now}),Storybook 照舊建;重新實測後更新 ${FIRST_RED_DATA}`)
-  const result = MERGE_POINT ? mergePointPlan(planned, allSteps, { readText, closureOf: (f) => footprint([f]).closure, firstRed: CHEAP_STATIC ? firstRed : new Map() }) : planned
+  const planWith = (reds) => (MERGE_POINT ? mergePointPlan(planned, allSteps, { readText, closureOf: (f) => footprint([f]).closure, firstRed: reds }) : planned)
+  let result = planWith(CHEAP_STATIC ? firstRed : new Map())
   if (RUN) {
     // --job 寫錯 = 0 步 = 什麼都沒驗卻像通過:不在 ci.yml 的 job 名一律報錯
     const jobs = argValue('--job')?.split(',').map((j) => j.trim()).filter(Boolean) ?? null
@@ -2877,6 +2886,8 @@ cli: if (isDirectRun(import.meta.url)) {
     let measurements
     let ledgerMerges = []
     try { ledgerMerges = JSON.parse(readFileSync(ledgerPath, 'utf8')).merges ?? []; measurements = measurementsOf(ledgerMerges, { noCi: NO_CI }) } catch { measurements = measurementsOf([]) }
+    // 讀不到可交接的 CI = 全部在本機跑:不用首紅名單拆行,也不拿窄版代替整條
+    if (CHEAP_STATIC && !measurements.ciReadable) result = planWith(new Map())
     // 合回點:整組預算 B(check-placement mergePointBudget;帳本首輪紅的步驟 × CI 中位數)→ 收的每一行判本機 / GitHub(mergePointSelection)
     const budget = MERGE_POINT ? mergePointBudget(ledgerMerges, mergePointSteps(result.picked)) : null
     const closureOfFile = (f) => footprint([f]).closure

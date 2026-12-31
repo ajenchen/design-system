@@ -192,7 +192,7 @@ async function liveRoundDeps(root) {
       return { ok: run.status === 0, detail: (run.stderr || run.error?.message || '沒有訊息').trim().split('\n').at(-1) }
     },
     firstRed: () => {
-      console.error('· 開整輪之前:先跑首輪紅過的那幾支(約 6 分)。指令的時限不夠就改在背景推;中途被停掉 = 還沒送出去,重推即可')
+      console.error('· 開整輪之前:先跑首輪紅過的那幾支(約 8 分)。指令的時限不夠就改在背景推;中途被停掉 = 還沒送出去,重推即可')
       const run = spawnSync(process.execPath, FIRST_RED_ARGS, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 })
       return { status: run.status, output: `${run.stdout ?? ''}${run.stderr ?? ''}${run.error ? `\n${run.error.message}` : ''}` }
     },

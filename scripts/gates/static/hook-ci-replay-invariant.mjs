@@ -562,12 +562,12 @@ export function staticImportClosure(root, start) {
 /** 純函式:重播類檔裡,這次改到的那幾個 */
 export const changedReplayFiles = (tracked, changed) => { const touched = new Set(changed); return tracked.filter((file) => touched.has(file)) }
 
-/** 共同祖先到 HEAD 改到的檔(含刪掉的:它在基準裡的格要一起縮)。base 讀不到 = 儀器失效,不讀成「沒有改到檔」 */
+/** 共同祖先到 HEAD 改到的檔(含刪掉的與改名前的舊路徑:它在基準裡的格要一起縮)。base 讀不到 = 儀器失效,不讀成「沒有改到檔」 */
 function changedSince(root, base) {
   const ancestor = spawnSync('git', ['merge-base', base, 'HEAD'], { cwd: root, encoding: 'utf8' })
   if (ancestor.status !== 0) instrument(`--changed-since 的 ${base} 跟 HEAD 找不到共同祖先 —— 讀不到改了哪些檔`)
   const from = ancestor.stdout.trim()
-  const diff = spawnSync('git', ['diff', '--name-only', '-z', from, 'HEAD'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  const diff = spawnSync('git', ['diff', '--name-only', '--no-renames', '-z', from, 'HEAD'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
   if (diff.status !== 0) instrument(`git diff 失敗:${diff.stderr}`)
   return { from, files: diff.stdout.split('\0').filter(Boolean) }
 }

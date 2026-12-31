@@ -19,9 +19,13 @@ const ON_PURPOSE = /刻意對不上[:\uFF1A]\s*\S{2,}/
 /** 一支檢查的程式 → [{ line, pattern: RegExp, file: string }](看得懂的)與 unread(看不懂的次數)。純函式。 */
 function anchorsOf(source, ts) {
   const tree = ts.createSourceFile('gate.mjs', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS)
+  // 名字 → const 的初值;同一個名字在這支檔裡還有別的宣告(參數、let、另一個 const、解構)就不採:分不清這裡用的是哪一個
   const consts = new Map()
   const collect = (node) => {
-    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && node.parent.flags & ts.NodeFlags.Const) consts.set(node.name.text, consts.has(node.name.text) ? null : node.initializer)
+    if ((ts.isVariableDeclaration(node) || ts.isParameter(node) || ts.isBindingElement(node)) && ts.isIdentifier(node.name)) {
+      const own = ts.isVariableDeclaration(node) && node.initializer && node.parent.flags & ts.NodeFlags.Const
+      consts.set(node.name.text, own && !consts.has(node.name.text) ? node.initializer : null)
+    }
     ts.forEachChild(node, collect)
   }
   collect(tree)
@@ -33,16 +37,24 @@ function anchorsOf(source, ts) {
     const [, body, flags] = /^\/([\s\S]*)\/([a-z]*)$/.exec(value.text)
     try { return new RegExp(body, `${flags.replace('g', '')}g`) } catch { return null }
   }
-  /** 第一次替換 = 拿到的就是檔案原文:參數名,而且函式裡沒有再指派過它 */
+  /** 這個函式拿到的是檔案原文:突變物件(有 file)的屬性,或 mutantFor 的引數 */
+  const takesOriginal = (fn) => (ts.isPropertyAssignment(fn.parent) && fn.parent.parent.properties.some((property) => property.name?.getText(tree) === 'file'))
+    || (ts.isCallExpression(fn.parent) && fn.parent.expression.getText(tree) === 'mutantFor')
+  /** 第一次替換 = 拿到的就是檔案原文:那個函式的參數名,而且函式裡沒有改過它(=、+=、&&=、解構、++ 都算) */
   const readsOriginal = (node) => {
     if (!ts.isIdentifier(node)) return false
+    const names = (target) => (ts.isIdentifier(target) ? target.text === node.text : Boolean(ts.forEachChild(target, (child) => names(child) || undefined)))
     for (let up = node.parent; up; up = up.parent) {
-      if (!ts.isArrowFunction(up) && !ts.isFunctionExpression(up) && !ts.isFunctionDeclaration(up)) continue
-      if (!up.parameters.some((param) => ts.isIdentifier(param.name) && param.name.text === node.text)) continue
-      let reassigned = false
-      const look = (child) => { if (ts.isBinaryExpression(child) && child.operatorToken.kind === ts.SyntaxKind.EqualsToken && child.left.getText(tree) === node.text) reassigned = true; ts.forEachChild(child, look) }
+      if (!ts.isFunctionLike(up) || !up.parameters.some((param) => names(param.name))) continue
+      if (!up.parameters.some((param) => ts.isIdentifier(param.name) && param.name.text === node.text) || !takesOriginal(up)) return false
+      let changed = false
+      const look = (child) => {
+        if (ts.isBinaryExpression(child) && child.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && child.operatorToken.kind <= ts.SyntaxKind.LastAssignment && names(child.left)) changed = true
+        else if ((ts.isPrefixUnaryExpression(child) || ts.isPostfixUnaryExpression(child)) && [ts.SyntaxKind.PlusPlusToken, ts.SyntaxKind.MinusMinusToken].includes(child.operator) && names(child.operand)) changed = true
+        ts.forEachChild(child, look)
+      }
       look(up.body)
-      return !reassigned
+      return !changed
     }
     return false
   }
