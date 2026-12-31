@@ -6028,7 +6028,7 @@ function DataTableInner<TData extends RowData>(
     const willCheck = !isSelectedIdRef.current(rowId)
     setSelection(prev => applySelectIds(prev, [rowId], willCheck))
     anchorRowIdRef.current = rowId
-  }, [mode, setSelection])
+  }, [mode, setSelection, isRowSelectableRef, isSelectedIdRef])
 
   // ── Cmd+A / Esc / Arrow keys 鍵盤 handler(table-level)──
   // code-quality-allow: long-function — single keyboard dispatch covering Cmd+A / Esc / Arrow / Space + selection state mutations,拆 sub-handler 會切散 keyboard mode coherence
