@@ -59,6 +59,9 @@ function fakeGitHub(history, { brokenRunId = null, schedules = {}, unreadable = 
 }
 /** 排程那一支的 workflow(假的;角色照真的 ciStepRoles 算) */
 const NIGHTLY_DOC = { jobs: { harness: { name: 'Nightly harness', steps: [{ name: 'Checkout reviewed source', uses: 'actions/checkout@v4' }, { name: 'Gate X', run: 'node scripts/x.mjs' }, { name: 'Gate Y', run: 'node scripts/y.mjs' }] } } }
+/** 夾具用的步驟名都要在 workflow 裡:真的 ci.yml 沒有的補進一個假 job(步驟改名不該弄壞這張表) */
+const FIXTURE_STEPS = ['Focus and drag invariants (static)', 'Overlay invariants (browser)']
+const CI_DOC = realDoc?.jobs && { ...realDoc, jobs: { ...realDoc.jobs, fixture: { name: 'Fixture gates', steps: FIXTURE_STEPS.filter((name) => !real.ciStepRoles(realDoc).runsByStep.has(name)).map((name) => ({ name, run: 'node scripts/fixture.mjs' })) } } }
 /** 跑一次真的 readDefenseHealth(只餵 CI 歷史需要的;其餘給不讀檔、不跑 git 的版本),判定式用受測的 m.measureOverlap */
 function readHealth(m, history, options = {}) {
   const schedules = options.schedules || {}
@@ -70,7 +73,7 @@ function readHealth(m, history, options = {}) {
     readVerdicts: () => ({ schemaVersion: 1, verdicts: [] }), // 不讀真的判定紀錄:夾具用真的步驟名,判過「留」的會被拿掉
     readMergeLedger: () => null, readFrozenList: () => null, readFailureRegistry: () => null, readImplementsDebt: () => null,
     readRepoText: () => null, readFailureClasses: () => ({ error: '這裡不讀' }), readRepositoryIa: () => ({ error: '這裡不讀' }),
-    readWorkflowDoc: (file) => (file === 'ci.yml' ? realDoc : NIGHTLY_DOC), measureStepOverlap: (args) => m.measureOverlap({ ...args, ...options.measure }),
+    readWorkflowDoc: (file) => (file === 'ci.yml' ? CI_DOC : NIGHTLY_DOC), measureStepOverlap: (args) => m.measureOverlap({ ...args, ...options.measure }),
   })
 }
 const measure = (m, history, options = {}) => readHealth(m, history, options).overlap
@@ -120,6 +123,12 @@ const ROWS = [
     const r = measure(m, [red(1, [A('failure'), B('failure')]), green(2), red(3, [A('failure'), B('failure')]), green(4)])
     const pair = pairOf(r, KEY_A, KEY_B)
     return (r.state === 'measured' && pair?.together === 2 && pair.onlyA === 0 && pair.mutual === true && !!pairOf(r, KEY_B, KEY_A)) || JSON.stringify(r)
+  }],
+  ['步驟改過名(現在的 workflow 沒有那個名字)→ 不列候選、列在 gone 也印出來;還在的那一步照列', (m) => {
+    const old = (conclusion) => job('Verify static(tsc + tests + build)', 'failure', [step('Renamed away (static)', conclusion)])
+    const r = measure(m, [red(1, [old('failure'), B('failure')]), green(2), red(3, [old('failure'), B('failure')]), green(4)])
+    const KEY_OLD = 'Verify static(tsc + tests + build) › Renamed away (static)'
+    return (r.state === 'measured' && !pairOf(r, KEY_OLD, KEY_B) && !!pairOf(r, KEY_B, KEY_OLD) && r.gone?.join() === KEY_OLD && m.formatOverlapLines(r).some((line) => line.includes('已經沒有') && line.includes(KEY_OLD))) || JSON.stringify(r)
   }],
   ['各自單獨紅過 → 量得到、不是候選、兩個方向都證明不涵蓋', (m) => {
     const r = measure(m, [red(1, [A('failure'), B('success')]), green(2), red(3, [A('success'), B('failure')]), green(4), red(5, [A('failure'), B('failure')]), green(6)])
@@ -383,6 +392,7 @@ const LIB_SOURCE = readFileSync(LIB, 'utf8')
 const libDir = new URL('../../lib/', import.meta.url)
 const MUTANTS = [
   ['拿掉「A 從沒單獨紅過」那個判斷(A 單獨紅過也列候選)', (src) => src.replace('pair.together >= minTogether && !wasAlone(pair)', 'pair.together >= minTogether')],
+  ['改過名的步驟照列候選', (src) => src.replace('const isGone = (pair) => !roles', 'const isGone = (pair) => false && !roles')],
   ['連紅期間 A 單獨紅不算反證', (src) => src.replace('pair.onlyA > 0 || pair.stillAlone > 0', 'pair.onlyA > 0')],
   ['連紅期間的單獨紅灌進樣本數', (src) => src.replace('      const stillAlone = usable.filter(', '      onlyA += usable.filter((run) => run.outcomes.get(a) === \'caught\' && run.outcomes.get(b) === \'passed\' && !freshOf(run).has(a)).length\n      const stillAlone = usable.filter(')],
   ['連紅期間 B 沒跑到也當成 A 單獨紅', (src) => src.replace("run.outcomes.get(b) === 'passed' && !freshOf(run).has(a)).length\n", "run.outcomes.get(b) !== 'caught' && !freshOf(run).has(a)).length\n")],
