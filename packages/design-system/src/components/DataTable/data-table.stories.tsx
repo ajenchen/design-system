@@ -410,14 +410,14 @@ export const ColumnGroups: Story = {
         id: 'thisQuarter', header: '本季', columns: [
           quarterCol.accessor('target', { header: '目標', meta: { type: 'number', width: 110 } }),
           quarterCol.accessor('actual', { header: '實際', meta: { type: 'number', width: 110 } }),
-          quarterCol.accessor('rate', { header: '達成率', meta: { type: 'number', suffix: '%', width: 110 } }),
+          quarterCol.accessor('rate', { header: '達成率', meta: { type: 'number', suffix: '%', width: 130 } }),
         ],
       }),
       dataTableColumnGroup<AccountQuarter>({
         id: 'lastQuarter', header: '上季', columns: [
           quarterCol.accessor('lastTarget', { header: '目標', meta: { type: 'number', width: 110 } }),
           quarterCol.accessor('lastActual', { header: '實際', meta: { type: 'number', width: 110 } }),
-          quarterCol.accessor('lastRate', { header: '達成率', meta: { type: 'number', suffix: '%', width: 110 } }),
+          quarterCol.accessor('lastRate', { header: '達成率', meta: { type: 'number', suffix: '%', width: 130 } }),
         ],
       }),
     ], [])
@@ -426,7 +426,10 @@ export const ColumnGroups: Story = {
     return (
       <ExampleGroup className="max-w-5xl">
         <DocText>
-          兩季都有「目標、實際、達成率」，用上面那一層分。點欄名排序；拖欄名只在自己那一組裡換位置，拖「本季」整組一起搬；拖「本季」右側的分隔線，底下三欄照比例一起變寬。「欄位顯示」也照組列：按「本季」的眼睛，整組一起隱藏。
+          兩季都有「目標、實際、達成率」，靠上面的「本季」「上季」分辨。點欄名排序；拖欄名只在自己那一組裡換位置，拖「本季」整組一起搬；拖「本季」右側的分隔線，底下三欄照比例一起變寬。
+        </DocText>
+        <DocText>
+          「欄位顯示」裡的欄位也分成同樣的兩組：按「本季」的眼睛，整組一起隱藏。「客戶」是鎖定的，固定在第一欄，不能搬也不能隱藏。
         </DocText>
         <Popover>
           <PopoverTrigger asChild>
@@ -543,13 +546,15 @@ export const ColumnGroupStates: Story = {
           <Button onClick={() => setColumnVisibility({ rate: false, lastTarget: false, lastActual: false, lastRate: false })}>隱藏上季</Button>
           <Button onClick={() => setColumnVisibility({ target: false, actual: false, rate: false, lastTarget: false, lastActual: false, lastRate: false })}>隱藏全年</Button>
         </div>
-        <div data-case="panel" className="w-72">
-          <Popover>
-            <DataTableColumnVisibilityPanel columns={QUARTER_PANEL_COLUMNS} visibility={panelVisibility} onVisibilityChange={setPanelVisibility}
-              columnOrder={panelOrder} onColumnOrderChange={setPanelOrder} defaultVisibility={PRODUCT_DEFAULT_ALL_VISIBLE} />
-          </Popover>
-          <output data-panel-order>{panelOrder.join()}</output>
-        </div>
+        <Popover>
+          {[{ name: 'panel', locked: undefined }, { name: 'panel-locked', locked: ['customer', 'target'] }].map(({ name, locked }) => (
+            <div key={name} data-case={name} className="w-72">
+              <DataTableColumnVisibilityPanel columns={QUARTER_PANEL_COLUMNS} visibility={panelVisibility} onVisibilityChange={setPanelVisibility}
+                columnOrder={panelOrder} onColumnOrderChange={setPanelOrder} defaultVisibility={PRODUCT_DEFAULT_ALL_VISIBLE} lockedIds={locked} />
+              <output data-panel-order>{panelOrder.join()}</output>
+            </div>
+          ))}
+        </Popover>
         <div data-case="virtual" className="w-[900px]">
           <DataTable columns={plain} data={MANY_QUARTERS} maxHeight={320} enableColumnResize pinnedLeftColumns={['customer']} />
         </div>

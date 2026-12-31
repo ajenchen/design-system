@@ -3,10 +3,12 @@
  * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「**反白的那一項被拿掉**(點一項它就從清單移走、別人刪了它)」
  * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「反白停著的那一項後來才變成停用(別人先選走了、名額滿了)→ 反白留在原處,↑ / ↓ 從那裡往上、往下找」
  * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「或搜尋字變了;按 `Enter`、`←` 這些不搬反白也不換字的鍵不算」
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「`<CommandItem>` 放在 `<CommandList>` 或 `<CommandGroup>` 裡;不在群組裡的選項外面不多包一層(`<div>` 等)」
  * @gate-contract
  *   保證: 清單裡反白的那一項被拿掉之後,反白與清單停在哪。
  *        鍵盤 → 反白第一項、看得到;滑鼠不動連點、手指連點 → 清單停在原處,反白接到補上來的那一項(停用項跳過);整批換掉(包含 key 寫編號的)、清空再回來照樣回到最上面;反白在別項的不動;滑到停用項清掉的反白,清單捲動、按 Enter、原來那一項被拿掉都不會自己回來,搜尋字變了才回到第一項。
  *        反白的那一項變成停用 → 反白留在原處,一次走一項的鍵從那裡往上、往下找;頭尾鍵照舊,不落在停用項上。
+ *        選項外面多包一層、又不在群組裡 → 開發時提醒一次,而且在畫面壞掉之前就印;直接放、放在群組裡、外面過濾好的都不提醒。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上造單一根因突變,每個突變必須**剛好**紅它的 `red` 那幾列,每一條非對照列都要被某個突變弄紅過。
  *   綠: 現行原始碼每一列都符合,對照列在每個突變上都綠。harness 載不起來 / 量不到 = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過(M37:沒量到 ≠ 沒發生)。
  *   註: 2026-12-28 從 control-value-invariant.mjs 拆出來(那一支在夜間那一格跑到 180 秒的單支上限)。
@@ -186,5 +188,59 @@ process.exitCode ||= await runSourceRows({
     { id: 'off-ends-too', group: 'off', what: '頭尾鍵也把停用的那一項算進去', file: 'components/Command/command-disabled-reason.tsx', red: ['off-home', 'off-end', 'off-meta'], apply: (s) => replaceOnce(s, /const toEnd = [^\n]+/, 'const toEnd = false') },
     { id: 'off-meta-forgotten', group: 'off', what: '⌘↓ 沒當成頭尾鍵', file: 'components/Command/command-disabled-reason.tsx', red: ['off-meta'], apply: (s) => replaceOnce(s, /const toEnd = event\.metaKey \|\| /, 'const toEnd = ') },
     { id: 'off-reason-forgotten', group: 'off', what: '說明原因的那一種沒有算進去', file: 'components/Command/command-disabled-reason.tsx', red: ['off-why'], apply: (s) => replaceOnce(s, /\$\{EXPLAINED_DISABLED_OPTION\},\$\{HELD_DISABLED_OPTION\}/, '${HELD_DISABLED_OPTION}:not([data-disabled-reason])') },
+  ],
+})
+
+// ── 選項外面多包一層:開發時提醒(command.spec.md「選項直接放在清單裡,或放在群組裡」)──
+// 開發模式打包:提醒只在非正式建置有。cmdk 排序時把選項搬到清單或群組的最後,兩種都不是就丟錯、整塊收掉。
+const PLACE_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from '@/design-system/components/Command/command'
+import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+const w = window as any, NAMES = ['採購單', '採購申請', '請購單']
+class Caught extends React.Component<{ children: React.ReactNode }> { state = { broken: false }; static getDerivedStateFromError() { return { broken: true } } render() { return this.state.broken ? <p data-broken="">壞了</p> : this.props.children } }
+/** wrap = 選項外面包什麼;late = 選項先不給 */
+function Orders({ wrap, late, filter }: { wrap: 'div' | 'group' | 'group-div' | 'none'; late?: boolean; filter?: boolean }) {
+  const [rows, set] = React.useState(late ? [] : NAMES); w.__arrive = () => flushSync(() => set(NAMES))
+  const options = rows.map((name) => <CommandItem key={name} value={name}>{name}</CommandItem>)
+  return <Command shouldFilter={filter}><CommandInput autoFocus placeholder="找單據" /><CommandList label="單據">{wrap === 'none' ? options : wrap === 'div' ? <div>{options}</div> : <CommandGroup heading="單據">{wrap === 'group' ? options : <div>{options}</div>}</CommandGroup>}</CommandList></Command>
+}
+const CASES: Record<string, () => React.ReactNode> = {
+  div: () => <Orders wrap="div" />, 'div-late': () => <Orders wrap="div" late />, 'div-outside': () => <Orders wrap="div" filter={false} />,
+  none: () => <Orders wrap="none" />, group: () => <Orders wrap="group" />, 'group-div': () => <Orders wrap="group-div" />,
+  menu: () => <SelectMenu searchable open options={NAMES.map((name) => ({ value: name, label: name }))} value="" onValueChange={() => {}}><button>選單據</button></SelectMenu>,
+}
+const root = createRoot(document.getElementById('root')!)
+let n = 0
+w.__show = (id: string) => { w.__QIJENCHEN_DS_DEV_WARNINGS__ = []; flushSync(() => root.render(<TooltipProvider key={n++}><div data-case={id} style={{ width: 300 }}><Caught>{CASES[id]()}</Caught></div></TooltipProvider>)) }
+w.__told = () => w.__QIJENCHEN_DS_DEV_WARNINGS__.filter((r: any) => r.code === 'command/option-wrapped-outside-group').map((r: any) => r.subject)
+root.render(<p data-harness-ready="">ready</p>)
+`
+const placeRow = (id, what, want, act = async () => {}) => ({ id: `place-${id}`, group: 'place', show: id, what: `選項放的位置:${what}`, run: async ({ page, d }) => {
+  await act(page, d); await d.settle()
+  const got = await page.evaluate(() => `提醒 ${window.__told().join('、') || '沒有'},${document.querySelector('[data-broken]') ? '整塊壞掉' : `${document.querySelectorAll('[cmdk-item]').length} 列`}`)
+  return [got === want, got]
+} })
+const type = async (page) => { await page.locator('[cmdk-input]').fill('購') }
+process.exitCode ||= await runSourceRows({
+  name: 'command-place', harness: PLACE_HARNESS, selftest: SELFTEST, lanes: LANES, launch, reactMode: { nodeEnv: 'development' },
+  rows: [
+    placeRow('div', '清單裡多包一層 → 打字之前就提醒,一份清單一次', '提醒 單據,3 列'),
+    placeRow('div-late', '先打字、選項才到 → 壞掉之前也印得出來', '提醒 單據,整塊壞掉', async (page, d) => { await type(page); await d.settle(); await page.evaluate(() => window.__arrive()) }),
+    placeRow('div-outside', '外面過濾好的清單,多包一層不受影響 → 不提醒', '提醒 沒有,3 列', type),
+    placeRow('none', '直接放在清單裡 → 不提醒', '提醒 沒有,3 列', type),
+    placeRow('group', '放在群組裡 → 不提醒', '提醒 沒有,3 列', type),
+    placeRow('group-div', '群組裡多包一層也可以 → 不提醒', '提醒 沒有,3 列', type),
+    { ...placeRow('menu', '選單元件自己擺的(有群組、也不排序,兩層都不會提醒)→ 不提醒', '提醒 沒有,3 列', type), control: true },
+  ],
+  mutants: [
+    { id: 'place-late', group: 'place', what: '掛載時才看一次:搜尋中 cmdk 晚一步才畫那一列,讀不到', file: 'components/Command/command-search.tsx', red: ['place-div-late'], apply: (s) => replaceOnce(s, /return useComposedRefs<HTMLDivElement>\(check, ref\)/, 'const node = React.useRef<HTMLDivElement | null>(null); React.useLayoutEffect(() => check(node.current), [check]); return useComposedRefs<HTMLDivElement>(node, ref)') },
+    { id: 'place-every', group: 'place', what: '每一列都印', file: 'components/Command/command-search.tsx', red: ['place-div', 'place-div-late'], apply: (s) => replaceOnce(s, /warned\.add\(list\)/, '') },
+    { id: 'place-outside', group: 'place', what: '外面過濾好的也提醒', file: 'components/Command/command-search.tsx', red: ['place-div-outside'], apply: (s) => replaceOnce(s, /&& sorts && option/, '&& option') },
+    { id: 'place-group', group: 'place', what: '沒有認群組', file: 'components/Command/command-search.tsx', red: ['place-group', 'place-group-div'], apply: (s) => replaceOnce(s, /\[cmdk-group-items\] \*,/, '') },
+    { id: 'place-direct', group: 'place', what: '直接放的也提醒', file: 'components/Command/command-search.tsx', red: ['place-none'], apply: (s) => replaceOnce(s, /,\[cmdk-list-sizer\]>\*/, '') },
   ],
 })

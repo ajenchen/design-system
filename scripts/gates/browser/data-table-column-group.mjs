@@ -7,13 +7,16 @@
  * @implements packages/design-system/src/components/DataTable/data-table-header.spec.md#欄位顯示面板照組列 「整組一起搬,組裡調過的先後不變」
  * @implements packages/design-system/src/components/DataTable/data-table-header.spec.md#欄位顯示面板照組列 「有欄隱藏時按下 = 先整組顯示」
  * @implements packages/design-system/src/components/DataTable/data-table-header.spec.md#欄位顯示面板照組列 「只在自己那一組裡換位置,拖不出去」
+ * @implements packages/design-system/src/components/DataTable/data-table-header.spec.md#欄位顯示面板照組列 「組裡有鎖定欄時整組不能拖(畫鎖頭),沒鎖的欄照樣在組裡換位」
+ * @implements packages/design-system/src/components/SortableList/sortable-list.spec.md#結構 「底下還有清單的列(`nested`,例:欄位顯示面板的組名)也維持正文色」
+ * @implements packages/design-system/src/components/SortableList/sortable-list.spec.md#結構 「整列跟著移、大小不變;經過比它高或矮的列(例:底下有清單的組名)也不拉長或壓扁」
  * @gate-contract
  *   保證: 標頭分組與標題換行照 data-table-header.spec.md「標頭分組」「標頭標題換行」—— G1 長相(欄名同一列、每一組左右都有上下兩段短線而且不相連、兩邊都留空就不畫、橫線內縮)、
  *         G2 釘選切開時三區每一層等高等頂、每段都有標題、G3 拉群組寬照按下時的比例分、上面留空那段線拉的是底下那一欄而且不多一顆把手、G4 拖欄不出組 / 拖整組一起搬 / 沒分組的欄越過整組、
  *         G5 藏欄後標題變窄、整組藏掉回到一行高、G6 換行:第一行對齊、排序箭頭在第一行、拉寬後標頭變矮、G7 讀屏名稱與列序號、G8 橫捲時標題留在左緣、
  *         G9 沿著標題那一列水平拖也落得到沒分組的欄旁邊、G10 滑過換行的欄名時標頭不變高、⌄ 按得到而且不蓋住排序箭頭、
  *         G11 鍵盤搬整組與拉群組寬(連按之後比例不跑掉)、G12 只畫看得到的列時,捲到中間標頭還在、跟底下的欄對齊、列序號接得上、
- *         G13 「欄位顯示」面板照組列:眼睛先補齊再整組收、組內換位拖不出去、整組搬時組裡的先後不變、搜尋帶著組名、讀屏念「組名 欄名」
+ *         G13 「欄位顯示」面板照組列:眼睛先補齊再整組收、組內換位拖不出去、整組搬時組裡的先後不變、搜尋帶著組名、讀屏念「組名 欄名」、拖曳中列高不變、G14 組裡有鎖定欄:整組不能拖、組名維持正文色、組名的眼睛不動鎖定欄、沒鎖的欄照樣換位
  *   紅: --selftest 每一條各注入一種破法(RIGS),指名的那一條必須紅
  *   綠: 現行兩則範例與「標頭分組各種情況」全部符合
  * 用法: node scripts/gates/browser/data-table-column-group.mjs [--static=<Storybook 建置>] [--selftest]
@@ -47,6 +50,7 @@ const RIGS = {
   G11: { js: () => window.addEventListener('keydown', (e) => e.stopImmediatePropagation(), true) },
   G12: { css: '[data-case="virtual"] [data-dt-column-group]{margin-left:3px}' },
   G13: { css: '[data-case="panel"] [role="group"]{pointer-events:none!important}' },
+  G14: { css: '[data-case="panel-locked"] [role="group"]{pointer-events:none!important}' },
 }
 
 const server = await startA11yStaticServer({ rootDirectory: STATIC, defaultFile: 'iframe.html' })
@@ -100,6 +104,26 @@ async function drag(from, to, side, along = false) {
 }
 
 /** 每一條回傳問題清單(空 = 過) */
+/** 「欄位顯示」面板:每一列、眼睛開或關、拖一列到另一列之後的欄順序 */
+const panel = async (name) => {
+  await open('column-group-states', `[data-case="${name}"] [data-sortable-list-handle]`)
+  const P = page.locator(`[data-case="${name}"]`), row = (label, i = 0) => P.locator('[role="presentation"]', { hasText: new RegExp(`^${label}$`) }).nth(i)
+  const eyes = () => P.locator('[role="presentation"] button:not([data-sortable-list-handle])').evaluateAll((els) => els.map((el) => (el.querySelector('.lucide-eye-off') ? '×' : '○')).join(''))
+  const squashed = [] // 拖曳中列高變了(被縮放成目標那一塊的大小)
+  const sort = async (from, to) => {
+    await from.scrollIntoViewIfNeeded()
+    const tall = (await from.boundingBox()).height
+    const a = await from.locator('[data-sortable-list-handle]').boundingBox(), b = await to.boundingBox(), down = b.y > a.y
+    await page.mouse.move(a.x + 8, a.y + 8); await page.mouse.down(); await page.mouse.move(a.x + 8, a.y + (down ? 20 : -4), { steps: 4 })
+    await page.mouse.move(a.x + 8, b.y + b.height / 2 + (down ? 6 : -6), { steps: 12 }); await settle()
+    const now = (await from.boundingBox()).height
+    if (Math.abs(now - tall) > 0.5) squashed.push(`${tall} 變 ${now}`)
+    await page.mouse.up(); await settle()
+    return P.locator('[data-panel-order]').textContent()
+  }
+  return { P, row, eyes, sort, squashed }
+}
+
 const CHECKS = {
   async G1() {
     await open('column-groups', '[data-dt-column-group]')
@@ -302,15 +326,7 @@ const CHECKS = {
     }) }
   },
   async G13() {
-    await open('column-group-states', '[data-case="panel"] [data-sortable-list-handle]')
-    const P = page.locator('[data-case="panel"]'), row = (name, i = 0) => P.locator('[role="presentation"]', { hasText: new RegExp(`^${name}$`) }).nth(i)
-    const eyes = () => P.locator('[role="presentation"] button:not([data-sortable-list-handle])').evaluateAll((els) => els.map((el) => (el.querySelector('.lucide-eye-off') ? '×' : '○')).join(''))
-    const sort = async (from, to) => {
-      const a = await from.locator('[data-sortable-list-handle]').boundingBox(), b = await to.boundingBox(), down = b.y > a.y
-      await page.mouse.move(a.x + 8, a.y + 8); await page.mouse.down(); await page.mouse.move(a.x + 8, a.y + (down ? 20 : -4), { steps: 4 })
-      await page.mouse.move(a.x + 8, b.y + b.height / 2 + (down ? 6 : -6), { steps: 12 }); await settle(); await page.mouse.up(); await settle()
-      return P.locator('[data-panel-order]').textContent()
-    }
+    const { P, row, eyes, sort, squashed } = await panel('panel')
     return { run: async () => {
       const out = [], is = (got, want, what) => { if (got !== want) out.push(`${what}:得到 ${got},應該是 ${want}`) }
       is(await P.locator('[role="presentation"]').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().x - els[0].getBoundingClientRect().x)).join(' ')), '0 0 0 24 24 24 0 24 24 24', '縮排')
@@ -323,6 +339,7 @@ const CHECKS = {
       is(await sort(row('上季'), row('本季')), 'customer,owner,lastTarget,lastActual,lastRate,rate,target,actual', '整組搬到另一組前面')
       is(await sort(row('本季'), row('業務')), 'customer,rate,target,actual,owner,lastTarget,lastActual,lastRate', '整組搬(組裡調過的先後要留著)')
       is(await sort(row('目標'), row('業務')), 'customer,rate,actual,target,owner,lastTarget,lastActual,lastRate', '拖出自己那一組應該只到組尾')
+      is(squashed.join('、'), '', '拖曳中列高')
       await P.locator('input').fill('目標'); await settle()
       is((await P.locator('[role="presentation"]').allTextContents()).join(' '), '本季 目標 上季 目標', '搜尋欄名')
       await P.locator('input').fill('上季'); await settle()
@@ -331,6 +348,24 @@ const CHECKS = {
       const said = (await P.locator('[aria-live]').allTextContents()).join(' ')
       if (!said.includes('上季 實際')) out.push(`提起組裡的欄,讀屏念「${said}」,沒有組名`)
       await page.keyboard.press('Escape')
+      return out
+    } }
+  },
+  async G14() {
+    const { P, row, eyes, sort } = await panel('panel-locked')
+    return { run: async () => {
+      const out = [], is = (got, want, what) => { if (got !== want) out.push(`${what}:得到 ${got},應該是 ${want}`) }
+      const names = (what) => P.locator('[role="presentation"]').evaluateAll((els, what) => els.filter((el) => el.querySelector(what)).map((el) => el.textContent).join(' '), what)
+      is(await names('.lucide-lock'), '客戶 本季 目標', '畫鎖頭、不能拖的')
+      is(await names('[data-sortable-list-handle]'), '業務 實際 達成率 上季 目標 實際 達成率', '還能拖的')
+      is(await names('button:disabled'), '客戶 目標', '眼睛按不下去的')
+      // 字色說的是能不能用:組名那一列的眼睛還按得動,不能用停用色;鎖定欄自己才是(sortable-list.spec.md「結構」)
+      const inks = await P.locator('[role="presentation"] [data-sidebar="menu-label"]').evaluateAll((els) => els.slice(0, 4).map((el) => getComputedStyle(el).color))
+      is([inks[2] === inks[1], inks[0] === inks[1], inks[3] === inks[1]].join(' '), 'true false false', '組名、兩個鎖定欄的字色是不是正文色')
+      const thisQuarter = row('本季').locator('button').last()
+      await thisQuarter.click(); await settle(); is(await eyes(), '○○○○××○○○×', '整組都顯示時按組名的眼睛(鎖定欄留著)')
+      await thisQuarter.click(); await settle(); is(await eyes(), '○○○○○○○○○×', '再按一次補齊')
+      is(await sort(row('達成率'), row('實際')), 'customer,owner,target,rate,actual,lastTarget,lastActual,lastRate', '沒鎖的欄在組裡換位')
       return out
     } }
   },

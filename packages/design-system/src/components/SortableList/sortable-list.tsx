@@ -182,7 +182,7 @@ export type SortableListItemProps = {
   startIcon?: LucideIcon
   /** 列的右端後綴(例:欄位顯示面板的眼睛鈕)。不傳 = 沒有後綴 */
   endContent?: React.ReactNode
-  /** 鎖定:不能拖、別列排不到它的位置;把手位改成鎖頭圖示;不能點的列名稱改停用色,可點的列維持正文色(例:DataTable 永遠在第一欄的欄位) */
+  /** 鎖定:不能拖、別列排不到它的位置;把手位改成鎖頭圖示;不能點的列名稱改停用色;可點的列、底下還有清單的列(`nested`)維持正文色(例:DataTable 永遠在第一欄的欄位) */
   locked?: boolean
   /**
    * 這一列底下的子清單(放一份 `SortableList gutter="none"`;例:欄位顯示面板的組名列,底下是那一組的欄)。
@@ -195,7 +195,7 @@ export type SortableListItemProps = {
 
 /**
  * 選單列樣式的一列:[把手][圖示?][名稱][後綴?](MenuItem md)。
- * 把手 = ItemInlineActionButton md + GripVertical(只有 grab 游標);拖曳中整列跟著移、來源半透。
+ * 把手 = ItemInlineActionButton md + GripVertical(只有 grab 游標);拖曳中整列跟著移、大小不變、來源半透。
  */
 export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListItemProps>(
   ({ id, children, startIcon: StartIcon, endContent, nested, locked = false, dragHandleLabel, onSelect, selectLabel, selected }, forwardedRef) => {
@@ -265,7 +265,7 @@ export const SortableListItem = React.forwardRef<HTMLDivElement, SortableListIte
         // 名稱交給 ItemLabel(block:在 MenuItem 的名稱欄裡佔滿寬度,truncate 才量得到寬)
         labelMaxLines="none"
       >
-        <ItemLabel className={cn('block', locked && !selectable && 'text-fg-disabled')}>{children}</ItemLabel>
+        <ItemLabel className={cn('block', locked && !selectable && !nested && 'text-fg-disabled')}>{children}</ItemLabel>
       </MenuItem>
     )
     return nested ? <div ref={ref} style={sortable.style}>{row}{nested}</div> : row

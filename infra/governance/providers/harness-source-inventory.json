@@ -25,7 +25,7 @@
     "entries": [
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
-        "sha256": "8c718cabfb31668fc9abc4c831ab43a8687c6d45e4bed5971ad5cb0b431875fa",
+        "sha256": "9085c2c755f798ff3140bcf1fe50284e7c01350b449db2e007123e425ebc30cf",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_substantive_edit_approval_preflight.sh",
           "packages/design-system/ds-canonical/hooks/lib/_turn_boundary.sh",
@@ -283,6 +283,7 @@
         "kind": "members"
       },
       "members": [
+        "scripts/tests/test-consumer-content-debt.mjs",
         "scripts/tests/test-consumer-governance.mjs"
       ]
     },
@@ -1013,6 +1014,7 @@
           "scripts/tests/gates/static/test-check-three-layer-stories.mjs",
           "scripts/tests/gates/static/test-checkbox-group-handcraft-invariant.mjs",
           "scripts/tests/gates/static/test-ci-steps-for-changes.mjs",
+          "scripts/tests/gates/static/test-ci-watch-red-cells.mjs",
           "scripts/tests/gates/static/test-closed-git-foreign-owner-invariant.mjs",
           "scripts/tests/gates/static/test-compat-policy-invariant.mjs",
           "scripts/tests/gates/static/test-data-table-tree-view-doc-invariant.mjs",
@@ -1046,8 +1048,6 @@
           "scripts/tests/gates/static/test-validate-knowledge-prune-run.mjs",
           "scripts/tests/generators/test-sync-plugin-aliases.mjs",
           "scripts/tests/test-check-plugin-installed.mjs",
-          "scripts/tests/test-ci-rerun-cell.mjs",
-          "scripts/tests/test-ci-watch-red-cells.mjs",
           "scripts/tests/test-consumer-source-harness.mjs",
           "scripts/tests/test-product-template-scaffold-lock.mjs",
           "scripts/tests/test-setup-governance.mjs",
@@ -1063,6 +1063,7 @@
           "scripts/tests/tools/test-calc-self-audit-baseline.mjs",
           "scripts/tests/tools/test-check-branch-protection.mjs",
           "scripts/tests/tools/test-check-codex-freshness.mjs",
+          "scripts/tests/tools/test-ci-rerun-cell.mjs",
           "scripts/tests/tools/test-foreground-opaque-invariant.mjs",
           "scripts/tests/tools/test-import-waived-self-review.mjs",
           "scripts/tests/tools/test-layout-space-story-coherence.mjs",

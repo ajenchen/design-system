@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import yaml from 'js-yaml'
-import { MAX_CELLS, cellNames, readers, watch, withoutToken } from '../ci-watch-red-cells.mjs'
+import { MAX_CELLS, cellNames, readers, watch, withoutToken } from '../../../gates/static/ci-watch-red-cells.mjs'
 
 const doc = yaml.load(`
 jobs:
@@ -70,18 +70,18 @@ const paged = readers(async (path) => ({ total_count: 2, jobs: [{ name: path.end
 assert.deepEqual((await paged.listJobs(1)).map((j) => j.name), ['a', 'b'])
 
 // 流程本身:只讀、不是草稿才跑、不在 ci.yml 的必過清單裡
-const flow = yaml.load(readFileSync(new URL('../../.github/workflows/ci-red-cell-watch.yml', import.meta.url), 'utf8'))
+const flow = yaml.load(readFileSync(new URL('../../../../.github/workflows/ci-red-cell-watch.yml', import.meta.url), 'utf8'))
 // 盯的觸發要跟合併前那一輪同一組:少了 ready_for_review,草稿轉正式開的那一輪沒人盯
-const ciDoc = yaml.load(readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8'))
+const ciDoc = yaml.load(readFileSync(new URL('../../../../.github/workflows/ci.yml', import.meta.url), 'utf8'))
 assert.deepEqual(flow.on.pull_request, ciDoc.on.pull_request, '盯梢與 ci.yml 的 pull_request 觸發不同')
 assert.deepEqual(flow.permissions, { contents: 'read', actions: 'read' })
 assert.equal(flow.jobs.watch.permissions, undefined)
 assert.equal(flow.jobs.watch.if, 'github.event.pull_request.draft == false')
 // 清單登記成只寫註記的 PR 流程(三個條件由 gate-reachability 判)
-const registry = JSON.parse(readFileSync(new URL('../../packages/design-system/ds-canonical/references/failure-class-registry.json', import.meta.url), 'utf8'))
+const registry = JSON.parse(readFileSync(new URL('../../../../packages/design-system/ds-canonical/references/failure-class-registry.json', import.meta.url), 'utf8'))
 assert.equal(registry.defenses.find((d) => d.id === 'workflow:ci-red-cell-watch.yml')?.trigger, 'pr-note')
 // 真的 ci.yml:每一格的顯示名稱不重複,才認得回是哪一格
-const real = yaml.load(readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8'))
+const real = yaml.load(readFileSync(new URL('../../../../.github/workflows/ci.yml', import.meta.url), 'utf8'))
 const cells = Object.values(real.jobs).reduce((n, j) => n + Object.values(j.strategy?.matrix ?? {}).reduce((m, v) => m * v.length, 1), 0)
 assert.equal(cellNames(real).size, cells, 'ci.yml 有兩格顯示成同一個名稱')
 console.log(`✓ ci-watch-red-cells:${cells} 格都認得回來;每格只量一次、彙整格不量、上限 ${MAX_CELLS} 格、第二次綠只記錄`)

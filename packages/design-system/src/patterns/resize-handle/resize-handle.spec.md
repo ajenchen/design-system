@@ -48,6 +48,7 @@ benchmark:
   onValueChange={(next) => …}   // 拖拉中每次移動 + 鍵盤每步(live)
   onValueCommit={(final) => …}  // 放開(pointerup / pointercancel)一次,按下到放開有位移才發(按 Esc 取消的不發);鍵盤每步亦算 commit
   onDraggingChange?={(dragging) => …}  // 拖拉開始 / 結束(結束一定發)
+  pointerOnly?: boolean     // default false;true = 同一條邊界另外畫的一段:只接滑鼠,不進 Tab、讀屏不念
   isolatePointerDown?: boolean  // default false;true = 按下的那一下不冒泡給祖先(只給祖先另有 pointerdown 手勢的 consumer)
 />
 ```

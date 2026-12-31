@@ -21,7 +21,7 @@
  * - 能:直接讀取的外層變數有沒有進 deps(lexical free variables)。
  * - 不能:透過 `ref.current`、`table.getState()` / `table.options` 等 getter 讀到的**可變值**——那些要靠 deps 明列對應的
  *   state / props(`tableStateForEpoch.*`、`tableOptions`),本閘只確認 `table` / ref 本身有被分類;也不能檢查 useCallback
- *   本體的 stale capture(那是 exhaustive-deps lint 的職責,本 repo 目前沒開)。
+ *   本體的 stale capture(那是 exhaustive-deps lint 的職責,`npm run check:react-hooks` 會擋)。
  *
  * 對照組(M32「儀器要先有對照組」):`--selftest` (1) 把 `resolvedWidths` 從 deps 拿掉必須紅;(2) 四個合成 fixture 覆蓋
  * Codex R7 抓到的假陰性:巢狀作用域同名遮蔽、`function` 宣告的 helper、同名 helper 覆蓋、型別位置的識別字不算讀取。

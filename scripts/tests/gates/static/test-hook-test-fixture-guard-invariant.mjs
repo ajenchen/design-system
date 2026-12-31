@@ -506,7 +506,7 @@ try {
         'exit 1',
         '',
       ].join('\n'))
-      cpSync(join(ROOT, 'scripts/lib/output-summary.mjs'), join(r, 'scripts/lib/output-summary.mjs'))
+      for (const lib of ['output-summary', 'failure-lines']) cpSync(join(ROOT, `scripts/lib/${lib}.mjs`), join(r, `scripts/lib/${lib}.mjs`))
     } })
     const runMode = (full) => {
       writeFileSync(join(state, 'count'), '0')

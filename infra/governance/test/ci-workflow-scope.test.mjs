@@ -1191,6 +1191,13 @@ test('visual-regression 的渲染器釘死在與 lock 相同版本的 Playwright
   // BL-1033:「只有說明字變」要兩份建置各量一次的範例框;少接任何一份,歸因每一張都寫「證不出來」,說明字的圖又回去問 user
   assert.ok(referenceRecapture.indexOf('cp .git/governance-runtime/evidence/visual/visual-audit/example-blocks.json "$RUNNER_TEMP/reference-example-blocks.json"') > refRecapture, '參考樹重拍後要留下它量的範例框')
   assert.match(attribute, /--old-blocks "\$RUNNER_TEMP\/reference-example-blocks\.json" \\\n\s+--new-blocks \.git\/governance-runtime\/evidence\/visual\/visual-audit\/example-blocks\.json/, '歸因要帶兩份範例框')
+  // BL-1199:說明字把範例推到別的小數位置時,直接比證不出來;兩棵樹各重拍一次、兩份都帶回歸因,少一份就又回去問 user
+  const reshoot = source.slice(source.indexOf("name: Reshoot shifted examples at both versions' positions"), attributeIdx)
+  assert.ok(source.indexOf("name: Reshoot shifted examples at both versions' positions") > stabilityIdx, '對齊重拍在穩定性之後、歸因之前')
+  assert.match(reshoot, /--write-align-plan "\$RUNNER_TEMP\/align-plan\.json"/, '先列出哪幾塊要對齊重拍')
+  assert.match(reshoot, /\(cd reference && node scripts\/gates\/browser\/visual-audit\.mjs --static --align-plan="\$RUNNER_TEMP\/align-plan\.json" --align-side=old && cp [^\n]*example-aligned\.json "\$RUNNER_TEMP\/reference-example-aligned\.json"\)/, '參考樹重拍 old 那一邊並留下結果')
+  assert.match(reshoot, /\n\s+node scripts\/gates\/browser\/visual-audit\.mjs --static --align-plan="\$RUNNER_TEMP\/align-plan\.json" --align-side=new/, '這一版重拍 new 那一邊')
+  assert.match(attribute, /--old-aligned "\$RUNNER_TEMP\/reference-example-aligned\.json" \\\n\s+--new-aligned \.git\/governance-runtime\/evidence\/visual\/visual-audit\/example-aligned\.json/, '歸因要帶兩份對齊重拍')
   assert.match(attribute, /--since-ref "\$REFERENCE_REF"/, '歸因區間必須是 REFERENCE_REF..HEAD(引號包住的 shell 變數,不直接內插)')
   // 2026-10-14(R3):artifact 的根目錄 = 審核包(新圖全部 + 相對已提交基準的 before / after / diff + 歸因報告原樣),
   // 審核包由歸因的輸出建出 —— 沒有歸因就沒有審核包(版面與判定見 scripts/gates/static/visual-baseline-review-package.mjs)。

@@ -67,6 +67,7 @@ export const DS_DEV_WARNINGS = {
   'datatable/panel-width-below-floor': { kind: 'misuse', summary: '工具面板 width 比下限窄,照下限畫' },
   'datatable/middle-row-height-varies': { kind: 'tradeoff', summary: '明寫 verticalAlign="middle" 的表,有一列因換行欄比其他置中列高' },
   'datatable/undeclared-extra-content': { kind: 'tradeoff', summary: '置中的表裡有一列長出沒宣告的內容,比其他置中列高' },
+  'command/option-wrapped-outside-group': { kind: 'misuse', summary: 'CommandList 裡的選項外面多包一層、不在 CommandGroup 裡,搜尋時整塊畫面會壞掉' },
   'dialog/unknown-width-tier': { kind: 'misuse', summary: 'DialogContent 不認得的寬度檔位,以 md 為準' },
   'field/label-action-without-label': { kind: 'misuse', summary: 'FieldLabelAction 沒有 FieldLabel,不畫' },
   'notice/dismissible-without-handler': { kind: 'misuse', summary: 'dismissible=true 沒接 onDismiss,關閉鈕不畫' },

@@ -82,7 +82,8 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
 - **名稱**單行截斷:不換行,放不下時尾端「…」,截斷了才在滑過時顯示全文(`../../patterns/element-anatomy/truncated-text.spec.md` 檔頭「定位」;名稱用 `ItemLabel`,同改用前的欄位顯示面板)。不用 MenuItem 預設的 `line-clamp-1`:它遇到中間沒有斷點的名稱(例:`customer_acquisition_cost` 這種欄位 id)會硬裁、沒有「…」。
 - **把手** = `ItemInlineActionButton` md + `GripVertical`,游標只有 grab、按下去也不變(`../../lib/drag-visual.ts` `dragHandleCursorClass`;該檔記為 user directive「只 cursor-grab,不變 grabbing」,原話不在 repo)。
 - **圖示**(`startIcon`)代表內容 → 與名稱同色;把手是操作 → `fg-muted`(item-anatomy.spec.md「Icon 色彩原則」)。
-- **鎖定的列**(`locked`):把手位換成 16px 鎖頭圖示(`fg-muted`)、不能拖、別列排不到它的位置;名稱在不能點的列用停用色,可點的列(例:固定在第一個的檢視,點了照樣切過去)維持正文色 —— 字色說的是能不能用,不能搬由鎖頭說(user 2026-12-22 對「甲:可點的鎖定列名稱用正文色,只把把手換成鎖頭」回「07-019甲」);它不放進 `items`。後綴照常畫,停用與否由後綴自己決定(例:欄位顯示面板鎖定欄的眼睛是停用的)。
+- **鎖定的列**(`locked`):把手位換成 16px 鎖頭圖示(`fg-muted`)、不能拖、別列排不到它的位置;名稱在不能點的列用停用色,可點的列(例:固定在第一個的檢視,點了照樣切過去)維持正文色 —— 字色說的是能不能用,不能搬由鎖頭說(user 2026-12-22 對「甲:可點的鎖定列名稱用正文色,只把把手換成鎖頭」回「07-019甲」)。底下還有清單的列(`nested`,例:欄位顯示面板的組名)也維持正文色:鎖的只是整組不能搬,組裡的列照樣能用【AI 推導:照同一句理由】;它不放進 `items`。後綴照常畫,停用與否由後綴自己決定(例:欄位顯示面板鎖定欄的眼睛是停用的)。
+- **拖曳中的列**:整列跟著移、大小不變;經過比它高或矮的列(例:底下有清單的組名)也不拉長或壓扁【AI 推導】。
 
 ## 參數
 
