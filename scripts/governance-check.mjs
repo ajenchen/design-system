@@ -110,7 +110,7 @@ const contentDebtText = (value, max) => typeof value === 'string'
 // (1292 次 hook 執行)串行約 110 秒,時間幾乎都花在逐一等子行程。子行程最多同時 replayConcurrency 個
 //(預設 min(8, 可用核心數)、至少 2 —— 主行程幾乎都在等子行程(CPU 剖析 17.2 秒裡 13.1 秒在等),不替它留一核(2026-12-22,BL-626);--replay-concurrency N 指定 1–64),**結果一律照 (檔, hook) 固定順序處理**,
 // 所以診斷、hookExecutions、attestationDigest 與 N = 1(等於以前的串行)逐位元相同;並行度不進報告。
-// 兩面:scripts/tests/test-consumer-governance.mjs 同一份帶違規的 fixture 以 N = 1 與 N = 4 各跑一次、比整份報告,並量同時在跑的子行程數。
+// 兩面:scripts/tests/test-consumer-content-debt.mjs 同一份帶違規的 fixture 以 N = 1 與 N = 4 各跑一次、比整份報告,並量同時在跑的子行程數。
 const replayConcurrencyArgument = args.includes('--replay-concurrency') ? String(valueOf('--replay-concurrency')) : null
 const replayConcurrency = replayConcurrencyArgument === null
   ? Math.max(2, Math.min(8, availableParallelism()))
@@ -125,7 +125,7 @@ const replayConcurrency = replayConcurrencyArgument === null
 // - 掃描結果共用(第 2 步):每次執行建一個私有暫存夾經 GOVERNANCE_REPLAY_MEMO_DIR 給子行程,escape 標記的整個 app 計數
 //   同一個 app 只掃一次(hooks/lib/_micro_geometry.sh repo-markers)。
 // --replay-reference = 兩件都不做(每個檔 × 每支 hook 都啟動、每次都重掃 = 2026-12-04 以前的重播;兩面對照與除錯用)。
-// 兩面:scripts/tests/test-consumer-governance.mjs 同一份帶違規的 fixture 以預設與 --replay-reference 各跑一次,診斷逐筆相同、
+// 兩面:scripts/tests/test-consumer-content-debt.mjs 同一份帶違規的 fixture 以預設與 --replay-reference 各跑一次,診斷逐筆相同、
 // 預設的 hookExecutions + prefilteredPairs = 參照的 hookExecutions;宣告與提早結束條件的一致性由 scripts/lib/replay-path-scope.mjs
 //(build 時)與 scripts/tests/lib/test-replay-path-scope.mjs 守。
 const replayReference = args.includes('--replay-reference')
@@ -5164,7 +5164,7 @@ evidence.exemptions = {
 //   GOV-DS-WORKAROUND-003 等上游的列沒有 DS 編號(waiting-upstream 沒有 dsBacklog,或其他未結列的字寫「等上游」卻沒有 dsBacklog)→ 擋
 //   GOV-BACKLOG-001 產品待辦檔形狀不對 → 擋
 //   GOV-DS-UPGRADE-001 / 002 升版逐條交代(同一個檔的 dsUpgrade)沒寫完 / 沒做 → 擋,見下方該段
-// 規則與格式只住 governance/consumer-governance.md「Backlog and handoff」。對照組:scripts/tests/test-consumer-governance.mjs。
+// 規則與格式只住 governance/consumer-governance.md「Backlog and handoff」。對照組:scripts/tests/test-consumer-governance.mjs(升版交代)與 scripts/tests/test-consumer-content-debt.mjs(DS 待辦與暫時做法)。
 const PRODUCT_BACKLOG_STATUSES = ['open', 'in-progress', 'blocked', 'waiting-upstream', 'done', 'dropped']
 const PRODUCT_BACKLOG_UNRESOLVED = new Set(['open', 'in-progress', 'blocked', 'waiting-upstream'])
 const PRODUCT_BACKLOG_ITEM_KEYS = new Set(['id', 'title', 'status', 'dsBacklog', 'blockedReason', 'doneRef', 'droppedReason', 'evidence', 'verifiedAt', 'notes'])
@@ -5772,7 +5772,7 @@ else {
 // 2026-11-27(產品 canary 回報):stdout 是管線時 process.stdout.write 是非同步的,寫完立刻 process.exit() 會丟掉
 // 還沒送出的部分 —— workspace 的 --json 報告 182,001 bytes,governance:debt 經 spawnSync 只收到 146,176 bytes,
 // JSON.parse 失敗,--list / --record 都做不了。改成只設結束碼、讓程式自然結束:本檔到這裡已沒有計時器、子行程或
-// 其他會讓程式掛住的東西(子行程全是同步呼叫),自然結束前 Node 會把 stdout 寫完。對照組在 scripts/tests/test-consumer-governance.mjs。
+// 其他會讓程式掛住的東西(子行程全是同步呼叫),自然結束前 Node 會把 stdout 寫完。對照組在 scripts/tests/test-consumer-content-debt.mjs。
 process.exitCode = ok ? 0 : 1
 break
 }
