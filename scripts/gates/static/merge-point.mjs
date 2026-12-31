@@ -2951,6 +2951,15 @@ async function selftest() {
   const inputs = repoInputs(ROOT)
   const version = dsVersion(ROOT)
   const base = { version, ...inputs, verifiedAt: '0000000' }
+  {
+    // 剛升版號時最後一節是空的(同下面「形狀 3」):下面「拿掉一條」「錨在帳本的一條」要有一條帶 id 的 changes → 沒有就照已發布的形狀種一條
+    const releases = JSON.parse(base.ledgerText).releases
+    const section = releases[version] ?? { changes: [] }
+    if (!(section.changes ?? []).some((x) => x?.id)) {
+      const { backlog: _own, ...shape } = Object.values(releases).flatMap((x) => x.changes ?? []).findLast((x) => x?.id)
+      base.ledgerText = replaceLastRelease(base.ledgerText, version, { ...section, changes: [{ ...shape, id: `${version}/selftest-seed` }] })
+    }
+  }
   const items = inputs.itemsDoc.items
   const engOpen = items.find((it) => it.kind === 'engineering' && it.status === 'in-progress' && !it.askUser) ?? items.find((it) => it.kind === 'engineering' && OPEN.has(it.status) && !it.askUser)
   // 夾具登記原話到工程項時,一併交整張逐句表(BL-314 G-02:帶原話的工程項也要表):既有列照留,新句子未落地、接手 = 這一版的合成包(BL-720 (2))
@@ -3041,7 +3050,7 @@ async function selftest() {
       expect(shape({ section: 'changes', id: victim.id, backlog: ['BL-1'], reason: 'selftest' }) > 0, '草稿形狀:其他節寫了 backlog → 紅')
       const kept = last.noVisibleChange?.find((x) => x.backlog?.length)
       expect(!kept || (inputs.ledgerIdSeen(kept.reason, kept.backlog) && !inputs.ledgerIdSeen(kept.reason, ['BL-0'])), '量具兩面:帳本歷史找得到現有那一句連編號、找不到同一句配別的編號')
-      expect(Boolean(inputs.ledgerIdSeen(victim.id)) && !inputs.ledgerIdSeen(`${version}/selftest-no-such-entry`), '量具兩面:帳本歷史(git log -S)找得到現有條目的 id、找不到捏造的 id')
+      expect(Boolean(inputs.ledgerIdSeen(publishedEntry.id)) && !inputs.ledgerIdSeen(`${version}/selftest-no-such-entry`), '量具兩面:帳本歷史(git log -S)找得到現有條目的 id、找不到捏造的 id')
     }
   }
   // 形狀 4(b162 goal-coverage.json 的 BL-NEW-1):目標缺口表的佔號跟著換

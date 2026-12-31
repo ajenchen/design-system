@@ -153,6 +153,37 @@ async function selftest() {
   expect(!gateProblems({ before: base(), after: direct, coverage }).probs.length, '綠:抄寫別項長期目標不算本項原話')
   direct.items[0].source[0].quote = Q.slice(0, 7)
   expect(gateProblems({ before: base(), after: direct, coverage }).probs.some((p) => p.includes('不能判分診不符')), '紅:不到 8 個字的原話不拿去比長期目標句,照樣算本項原話')
+  // 短句原話要附原題與編號;使用者暫緩要有合格 userHold
+  const ASK = '視窗很矮時,要不要整張一起捲?'
+  const OTHER = '年檢視要不要畫外框?'
+  const idOf = (n) => `0000000${n}-0000-4000-8000-000000000000`
+  const refOf = (question, n) => `選題頁留言;原題:「${question}」;留言串 ${idOf(n)}`
+  const answered = { source: [{ date: '2026-12-24', quote: '先照舊', ref: refOf(ASK, 1) }] }
+  const short = (ref) => `排 0.1.0-beta.168。延後理由(user 原話):「先照舊」(出處:${ref})`
+  green(move('BL~900', short(refOf(ASK, 1)), null, answered), '短句附原題與編號,跟本項登記的同一則')
+  red(move('BL~900', short('選題頁留言'), null, answered), '短句沒附原題', '看不出在答哪一題')
+  red(move('BL~900', short(`選題頁;原題:「${ASK}」`), null, answered), '短句附了原題、沒附編號', '看不出在答哪一題')
+  red(move('BL~900', short(refOf(OTHER, 2)), null, answered), '拿別題的短句(原題與編號都是別題的)', '拿別題的短句')
+  red(move('BL~900', short(refOf(OTHER, 1)), null, answered), '編號對、原題換成別題', '拿別題的短句')
+  red(move('BL~900', short(refOf(ASK, 2)), null, answered), '原題對、編號是別則', '拿別題的短句')
+  red(move('BL~900', short(refOf(ASK, 1))), '短句只登記在別項、本項沒有', '拿別題的短句', ['先照舊'])
+  const HELD = '延後理由(使用者暫緩):沒有新事實'
+  const heldBy = (quote, extra = {}) => ({ source: [{ date: '2026-12-20', quote, ref: 'x' }], userHold: { date: '2026-12-20', quote, ref: 'x' }, ...extra })
+  const real = '這題標示暫緩'
+  green(move('BL~900', HELD, null, heldBy(real)), '使用者暫緩:userHold 在本項 source、不排版', [real])
+  green(move('BL~900', `排 0.1.0-beta.168。${HELD}`, null, heldBy(real)), '使用者暫緩:排下一版也收', [real])
+  green(move('BL~900', HELD, null, { ...answered, userHold: answered.source[0] }), '使用者暫緩:短句的 userHold 附原題與編號')
+  red(move('BL~900', HELD), '沒有 userHold 卻寫使用者暫緩', '沒有 userHold')
+  red(move('BL~900', HELD, null, heldBy(real)), '使用者暫緩:userHold 是假原話', '假原話')
+  red(move('BL~900', HELD, null, heldBy(real, { source: [] })), '使用者暫緩:原話不在本項 source', '不在本項自己的 source', [real])
+  red(move('BL~900', HELD, null, heldBy('先照舊')), '使用者暫緩:短句的 userHold 沒附原題', '看不出在答哪一題')
+  red(move('BL~900', HELD, null, { ...answered, userHold: { ...answered.source[0], ref: refOf(OTHER, 2) } }), '使用者暫緩:userHold 是別題的短句', '拿別題的短句')
+  red(move('BL~900', HELD, null, heldBy(real, { source: [{ date: '2026-12-20', quote: real, ref: 'x' }, { date: '2026-12-25', quote: '這題現在可以開始做了', ref: 'y' }] })), '使用者暫緩:之後他又說過話', '更新的 user 原話', [real])
+  red(move('BL~900', HELD, null, { source: [{ date: '2026-12-20', quote: real, ref: 'x' }, { date: '2026-12-25', quote: '這題現在可以開始做了', ref: 'y' }], userHold: { date: '2099-01-01', quote: real, ref: 'x' } }), '使用者暫緩:userHold 的日期填得比後來那句晚', '照 source 的寫', [real])
+  red(move('BL~900', '延後理由(使用者暫緩):之後再做', null, heldBy(real)), '使用者暫緩寫了別的理由', '只收', [real])
+  const holdOld = base(); Object.assign(holdOld.items[0], heldBy(real), { orderReason: `排 0.1.0-beta.167。${HELD}` })
+  const holdNew = structuredClone(holdOld); holdNew.items[0].orderReason = `排 0.1.0-beta.168。${HELD}`
+  expect(deferralProblems({ before: holdOld, after: holdNew }).length === 0, '綠:使用者暫緩每一版不必換字')
   // 預定版本讀法:「原排」不算、「改排」才算(讀法錨點)
   expect(scheduledVersion({ orderReason: '原排 0.1.0-beta.166,改排 0.1.0-beta.168' }) === 168, '讀法:「原排 166,改排 168」讀 168')
   expect(scheduledVersion({ orderReason: '排 0.1.0-beta.166(表格版改為 167)' }) === 166, '讀法:「排 166(表格版改為 167)」讀 166')
@@ -227,6 +258,7 @@ async function selftest() {
   reqRed([mk('BL~920', '未排。延後理由(發布後):要等 0.1.0-beta.168 發布後才裝得到', { valueGate: '②' })], '發布後:本項沒排在那一版之後', '排在它之後')
   reqRed([mk('BL~920', '排 0.1.0-beta.169。延後理由(user 原話):「某句沒有人說過的話」(出處:session x)', { valueGate: '②' })], 'user 原話延後但原話是假的(往後移那一份判法)', '假原話')
   reqRed([mk('BL~920', '排 0.1.0-beta.169。延後理由(AI 判斷):時間不夠', { valueGate: '②' })], '不認得的理由種類', '不是這一題收的例外')
+  reqRed([mk('BL~920', '排 0.1.0-beta.169。延後理由(使用者暫緩):沒有新事實', { valueGate: '②' })], '該做的項沒有 userHold、只寫使用者暫緩', '不是這一題收的例外')
   reqGreen([mk('BL~920', '未排', { kind: 'user-directed', userHold: hold })], 'user 逐字原話叫暫緩(userHold)')
   reqGreen([mk('BL~920', '排 0.1.0-beta.169。延後理由(外部依賴):workspace PR #162 合併;讀回:gh pr view 162 --json state', { valueGate: '②' })], '外部依賴:寫依賴誰與讀回方式')
   reqGreen([mk('BL~920', '排 0.1.0-beta.169。延後理由(發布後):要等 0.1.0-beta.168 發布後才裝得到新版', { valueGate: '②' })], '發布後:等這一版發布、本項排下一版')

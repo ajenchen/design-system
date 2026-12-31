@@ -2904,6 +2904,9 @@
         {"paths":["packages/design-system/src/components/Dialog/dialog.tsx","packages/design-system/src/components/Sheet/sheet.tsx","packages/design-system/src/components/Tooltip/tooltip.tsx","packages/design-system/src/lib/overlay-coexistence.ts","packages/design-system/src/lib/overlay-escape.ts","packages/design-system/src/lib/overlay-focus-return.ts","packages/design-system/src/lib/overlay-modal-mask.ts","packages/design-system/src/lib/overlay-scroll-handoff.ts","packages/design-system/src/lib/roving-list-keyboard.ts"],"reason":"對話框帶到的共用程式換成比較短的同義寫法,少 75 位元組;點外面關閉、Esc、焦點歸還、捲動接手的行為與畫面都不變。"},
         {"exports":["DATE_GRID_COMPONENTS"],"reason":"日期格的內部零件表,年檢視的小月曆接在同一份上;只給設計系統內部用,產品不用。"}
       ]
+    },
+    "0.1.0-beta.170": {
+      "changes": []
     }
   }
 }
