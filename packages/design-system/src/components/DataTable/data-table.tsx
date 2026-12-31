@@ -2983,7 +2983,7 @@ function DataTableInner<TData extends RowData>(
   const [sortAnnouncement, setSortAnnouncement] = React.useState('')
   // 拖過欄之後放開的那一下 click 不算點表頭
   const [columnDragRelease] = React.useState(createDragReleaseGuard)
-  const applyHeaderSorting = React.useCallback((columnId: string, action: SortAction) => {
+  const applyHeaderSorting = (columnId: string, action: SortAction) => {
     const previous = table.store.state.sorting ?? []
     const next = nextSorting(previous, columnId, action)
     table.setSorting(next)
@@ -2991,7 +2991,7 @@ function DataTableInner<TData extends RowData>(
       const column = table.getColumn(id)
       return column ? columnAccessibleName(column) : id
     }, tableLabels))
-  }, [table, tableLabels])
+  }
 
   // v13.2:onColumnResize callback 透過 useEffect 觀測 columnSizing state 變動 fire(uncontrolled state pattern)
   // 2026-07-06 D3 fix:兌現 prop docblock「commit-on-pointerup,非 live」契約 —
@@ -3173,12 +3173,12 @@ function DataTableInner<TData extends RowData>(
   /** 捲動區的焦點框(畫在捲動盒外):停點 :focus-visible 時由 syncScrollStopRing 標 `data-visible`。
    *  不用 CSS `:has()`:`:has()` 掛在捲動盒的祖先上,捲動中每插一列都要重驗、整張表重算樣式(2026-12-14 追蹤實測 1364 次排程)。 */
   const scrollStopRingRef = React.useRef<HTMLDivElement>(null)
-  const syncScrollStopRing = React.useCallback((e: React.FocusEvent<HTMLDivElement> | React.KeyboardEvent<HTMLDivElement>) => {
+  const syncScrollStopRing = (e: React.FocusEvent<HTMLDivElement> | React.KeyboardEvent<HTMLDivElement>) => {
     // 滑鼠點格交過來的焦點(focusScrollStopOnCellPointer)不畫框、之後真的按了鍵才畫:停點掛著 `data-pointer-focus` 時不標
     // (`lib/pointer-focus-guard.ts`「按著指標的那一下被程式聚焦」;停點的 onFocus / onKeyDown / onBlur 先過 pointerFocusGuard 再到這裡)。
     const stop = e.currentTarget
     scrollStopRingRef.current?.toggleAttribute('data-visible', e.type !== 'blur' && stop.matches(':focus-visible') && !stop.hasAttribute(POINTER_FOCUS_ATTR))
-  }, [])
+  }
   /**
    * 點表身的格(唯讀文字、格的空白)→ 焦點交給捲動區停點(規格核對 B-11,2026-12-14)。
    * 起點版的中間捲動區本身是 Tab 停點、又是格的祖先,點下去瀏覽器就把焦點給它,之後按鍵時捲動區畫焦點框;
@@ -3190,14 +3190,14 @@ function DataTableInner<TData extends RowData>(
    * 放開時焦點落在停點的祖先(body、有勾選的表的根節點、Dialog 內容)才給停點(preventScroll),不搶格裡的控件或別處已拿到焦點的元素。
    * 試算表模式沒有停點(centerTabStop),不受影響;按下後被別的處理器 preventDefault 的(拖曳類)不接手。
    */
-  const focusStopByPointer = React.useCallback((stop: HTMLElement) => {
+  const focusStopByPointer = (stop: HTMLElement) => {
     stop.focus(NO_SCROLL)
     stop.setAttribute(POINTER_FOCUS_ATTR, '')
     scrollStopRingRef.current?.removeAttribute('data-visible')
-  }, [])
+  }
   const pointerReleaseRef = React.useRef<(() => void) | null>(null)
   React.useEffect(() => () => pointerReleaseRef.current?.(), [])
-  const focusScrollStopOnCellPointer = React.useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+  const focusScrollStopOnCellPointer = (e: React.MouseEvent<HTMLDivElement>) => {
     pointerReleaseRef.current?.() // 上一次按下沒等到放開(變成原生拖曳)的,作廢
     const stop = scrollStopRef.current
     if (e.button !== 0 || e.defaultPrevented || !stop) return
@@ -3226,18 +3226,18 @@ function DataTableInner<TData extends RowData>(
       off()
       pointerReleaseRef.current = null
     }
-  }, [enabled, focusStopByPointer])
+  }
   /**
    * 按捲軸 → 焦點照原生捲軸的規則:捲動區是停點就交給它(↓ / PageDown / → 接著捲整張表),沒有停點(試算表模式)就留在原處。
    * 原生捲軸長在捲動盒上,瀏覽器本來就這樣給(Chromium `mouse_event_manager.cc` `HandleMouseFocus`:點捲軸只在有可聚焦的祖先時才換焦點);
    * 代理是另一個元素而且 `tabIndex={-1}`(不進 Tab 順序),不攔的話焦點落在 `aria-hidden` 的代理上,只剩自己那一軸的鍵有反應。
    * `preventDefault` 只擋預設聚焦,拖滑塊、點軌道照舊(瀏覽器把捲軸的按下另外處理)。
    */
-  const onProxyMouseDown = React.useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+  const onProxyMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     e.preventDefault()
     const stop = scrollStopRef.current
     if (stop && e.button === 0) focusStopByPointer(stop)
-  }, [focusStopByPointer])
+  }
   /** 捲動盒的可視寬(左右釘選、直向捲軸都在裡面)。欄寬分配要的中間可用寬從它**算**(下方 `centerBodyWidth`),空表的 Empty 對它置中。 */
   const [scrollBoxWidth, setScrollBoxWidth] = useMeasuredState<number>(0)
   /**
@@ -4458,11 +4458,11 @@ function DataTableInner<TData extends RowData>(
     if (cb.scrollLeft !== scrollXRef.current) applyScrollX(cb.scrollLeft)
   }, [applyScrollX, writeScroll, isOwnScroll, letGoOfBar, markOverlayProxyScrolling, syncHoverUnderPointer])
   // 代理捲軸:使用者拖曳 / 點軌道 → 寫捲動盒;停在我們上次寫的位置 = 自己寫的那一筆,不回寫
-  const onHProxyScroll = React.useCallback(() => {
+  const onHProxyScroll = () => {
     const p = hProxyRef.current
     if (p && !isOwnScroll('proxyX', p.scrollLeft)) applyScrollX(p.scrollLeft)
-  }, [applyScrollX, isOwnScroll])
-  const onVProxyScroll = React.useCallback(() => {
+  }
+  const onVProxyScroll = () => {
     const p = vProxyRef.current
     const cb = centerBodyRef.current
     if (!p || !cb || isOwnScroll('proxyY', p.scrollTop)) return
@@ -4486,7 +4486,7 @@ function DataTableInner<TData extends RowData>(
     // 換完再記一次時間:機器忙的時候換一次列就超過 SCROLL_END_MS,只記換列之前的,放開那一刻會被當成早就停了、不等最底那幾列量完(見 letGoOfBar)
     if (cb.scrollTop !== was) cb.dispatchEvent(new Event('scroll'))
     noteDriven(shellRef)
-  }, [writeScroll, isOwnScroll])
+  }
   /**
    * 滑鼠停在捲軸上滾**另一個方向**:代理是捲動盒的兄弟、只捲得動自己那一軸,另一軸瀏覽器會往上找祖先,找不到這張表 —— 不帶就是完全不動
    * (原生捲軸長在捲動盒上,兩個方向都捲得動)。只在另一軸真的有量、捲動盒那一軸也還捲得動時接手,其餘(自己那一軸、已經到底、Ctrl 縮放)
@@ -6030,141 +6030,137 @@ function DataTableInner<TData extends RowData>(
 
   // ── Cmd+A / Esc / Arrow keys 鍵盤 handler(table-level)──
   // code-quality-allow: long-function — single keyboard dispatch covering Cmd+A / Esc / Arrow / Space + selection state mutations,拆 sub-handler 會切散 keyboard mode coherence
-  const tableKeyboardHandler = React.useCallback(
-    (e: React.KeyboardEvent<HTMLDivElement>) => {
-      // ── Spreadsheet mode keyboard nav(Phase B1+B2,2026-05-10 per codex Q-B verdict)──
-      // ActiveCellId 由 mouse click(spreadsheet click 1)+ keyboard arrow 共用 SSOT。
-      // ↑↓←→ 移動 / Enter / F2 進 edit / Esc exit edit OR clear active。
-      // Codex Q-B1:不分 mouse selected vs keyboard focused,共用 selectedCellId state。
-      // Phase B3 IME guard(2026-05-10 per codex Q-B3):中文輸入法組字中 ignore 所有 nav keys。
-      // 2026-05-16 Round 5 audit Dim 27 fix:`keyCode` deprecated but still in KeyboardEvent type — no cast needed。
-      if (isImeComposing(e)) return // 判準唯一住所 lib/ime-composition.ts(2026-09-30 收成一支)
-      // 2026-07-14 dim-10 修:spreadsheet 分支排除 descendant 互動控件 — 焦點在 cell 內
-      // action button / link / input 時,Enter 應 activate 該控件、方向鍵交還控件,
-      // 原 handler 會 preventDefault 取消按鈕 activation、拿舊 selectedCellId 導覽。
-      // 對齊下方 row-selection 分支 2026-07-09 既有 input-family guard + AG Grid
-      // embedded-control convention(cell renderer 內控件 own keyboard)。
-      const arrow = CELL_STEP[e.key]
-      const spreadsheetKbTarget = e.target as HTMLElement | null
-      const targetIsEmbeddedControl = !!spreadsheetKbTarget?.closest?.(
-        'button, a[href], input, select, textarea, [contenteditable="true"]',
-      )
-      // 2026-07-05 D4 fix:spreadsheet 鍵盤入口 — selection 尚未建立時按方向鍵,seed 第一個
-      // visible cell(原本唯一 set 起點是 mouse click → 鍵盤-only 使用者 Tab 進 table 後方向鍵
-      // 全 no-op,整個 spreadsheet 導覽被滑鼠 gate,違反 spec「鍵盤完整可操作」驗證宣稱。
-      // focus grid → first cell active)。
-      // 帶 Alt、Ctrl、⌘ 的方向鍵不是移動格游標(keyboard-model-canonical.md「帶修飾鍵的組合」);Shift 是擴大區間
-      if (e.key.startsWith('Arrow') && hasModifier(e)) return
-      if (spreadsheetMode && !targetIsEmbeddedControl && selectedCellId == null && editingCellId == null
-        && arrow) {
-        const [allRows, allCols] = cursorGrid(table)
-        if (allRows.length && allCols.length) {
-          e.preventDefault()
-          moveCellCursor(`${allRows[0]}:${allCols[0]}`)
-        }
+  const tableKeyboardHandler = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    // ── Spreadsheet mode keyboard nav(Phase B1+B2,2026-05-10 per codex Q-B verdict)──
+    // ActiveCellId 由 mouse click(spreadsheet click 1)+ keyboard arrow 共用 SSOT。
+    // ↑↓←→ 移動 / Enter / F2 進 edit / Esc exit edit OR clear active。
+    // Codex Q-B1:不分 mouse selected vs keyboard focused,共用 selectedCellId state。
+    // Phase B3 IME guard(2026-05-10 per codex Q-B3):中文輸入法組字中 ignore 所有 nav keys。
+    // 2026-05-16 Round 5 audit Dim 27 fix:`keyCode` deprecated but still in KeyboardEvent type — no cast needed。
+    if (isImeComposing(e)) return // 判準唯一住所 lib/ime-composition.ts(2026-09-30 收成一支)
+    // 2026-07-14 dim-10 修:spreadsheet 分支排除 descendant 互動控件 — 焦點在 cell 內
+    // action button / link / input 時,Enter 應 activate 該控件、方向鍵交還控件,
+    // 原 handler 會 preventDefault 取消按鈕 activation、拿舊 selectedCellId 導覽。
+    // 對齊下方 row-selection 分支 2026-07-09 既有 input-family guard + AG Grid
+    // embedded-control convention(cell renderer 內控件 own keyboard)。
+    const arrow = CELL_STEP[e.key]
+    const spreadsheetKbTarget = e.target as HTMLElement | null
+    const targetIsEmbeddedControl = !!spreadsheetKbTarget?.closest?.(
+      'button, a[href], input, select, textarea, [contenteditable="true"]',
+    )
+    // 2026-07-05 D4 fix:spreadsheet 鍵盤入口 — selection 尚未建立時按方向鍵,seed 第一個
+    // visible cell(原本唯一 set 起點是 mouse click → 鍵盤-only 使用者 Tab 進 table 後方向鍵
+    // 全 no-op,整個 spreadsheet 導覽被滑鼠 gate,違反 spec「鍵盤完整可操作」驗證宣稱。
+    // focus grid → first cell active)。
+    // 帶 Alt、Ctrl、⌘ 的方向鍵不是移動格游標(keyboard-model-canonical.md「帶修飾鍵的組合」);Shift 是擴大區間
+    if (e.key.startsWith('Arrow') && hasModifier(e)) return
+    if (spreadsheetMode && !targetIsEmbeddedControl && selectedCellId == null && editingCellId == null
+      && arrow) {
+      const [allRows, allCols] = cursorGrid(table)
+      if (allRows.length && allCols.length) {
+        e.preventDefault()
+        moveCellCursor(`${allRows[0]}:${allCols[0]}`)
+      }
+      return
+    }
+    // 格內模式 → 格導覽(2026-10-13,待辦總帳 Q3c):焦點在某一格裡的控件上(連結 / 鉛筆 / 勾選框)時,
+    // F2 或 Esc 把焦點收回表格根節點、格游標停在那一格。W3C APG grid(https://www.w3.org/WAI/ARIA/apg/patterns/grid/):"A subsequent press of F2 restores grid navigation
+    // functions." / "Escape: restores grid navigation."(owner keyboard-model-canonical.md「進格用什麼鍵 › 規則」那一段:出格一律 Escape,F2 亦可)。
+    // 在編輯器裡(editingCellId)的 F2 / Esc 屬於編輯器(結算 / 取消),不走這裡。
+    // Escape 看「焦點在格裡面」(大頭貼不是控件也算),不看是哪一種控件;格裡的東西自己還有一層(打了還沒存的欄位)→ 這一下是它的。
+    const cellEl = spreadsheetKbTarget?.closest<HTMLElement>('[data-cell-id]')
+    if (spreadsheetMode && editingCellId == null && (e.key === 'F2' ? targetIsEmbeddedControl : e.key === 'Escape' && cellEl !== spreadsheetKbTarget)) {
+      const ownerId = cellEl?.getAttribute('data-cell-id')
+      if (cellEl && ownerId && tableRef.current?.contains(cellEl)) {
+        if (e.key === 'Escape' && spreadsheetKbTarget?.closest('[data-escape-layer]') !== cellEl) return
+        if (e.key === 'Escape' && !isEscapeForControl(e)) return
+        e.preventDefault()
+        moveCellCursor(ownerId)
+        tableRef.current.focus(NO_SCROLL)
         return
       }
-      // 格內模式 → 格導覽(2026-10-13,待辦總帳 Q3c):焦點在某一格裡的控件上(連結 / 鉛筆 / 勾選框)時,
-      // F2 或 Esc 把焦點收回表格根節點、格游標停在那一格。W3C APG grid(https://www.w3.org/WAI/ARIA/apg/patterns/grid/):"A subsequent press of F2 restores grid navigation
-      // functions." / "Escape: restores grid navigation."(owner keyboard-model-canonical.md「進格用什麼鍵 › 規則」那一段:出格一律 Escape,F2 亦可)。
-      // 在編輯器裡(editingCellId)的 F2 / Esc 屬於編輯器(結算 / 取消),不走這裡。
-      // Escape 看「焦點在格裡面」(大頭貼不是控件也算),不看是哪一種控件;格裡的東西自己還有一層(打了還沒存的欄位)→ 這一下是它的。
-      const cellEl = spreadsheetKbTarget?.closest<HTMLElement>('[data-cell-id]')
-      if (spreadsheetMode && editingCellId == null && (e.key === 'F2' ? targetIsEmbeddedControl : e.key === 'Escape' && cellEl !== spreadsheetKbTarget)) {
-        const ownerId = cellEl?.getAttribute('data-cell-id')
-        if (cellEl && ownerId && tableRef.current?.contains(cellEl)) {
-          if (e.key === 'Escape' && spreadsheetKbTarget?.closest('[data-escape-layer]') !== cellEl) return
-          if (e.key === 'Escape' && !isEscapeForControl(e)) return
-          e.preventDefault()
-          moveCellCursor(ownerId)
-          tableRef.current.focus(NO_SCROLL)
-          return
-        }
+    }
+    // 只接這幾個鍵;其他的(Cmd/Ctrl+A)往下走,跟沒有格游標時一樣
+    if (spreadsheetMode && !targetIsEmbeddedControl && selectedCellId != null && editingCellId == null
+      && (arrow || ['Enter', 'F2', 'Escape'].includes(e.key))) {
+      const [curRowId, curColId] = splitCellId(selectedCellId)
+      const [allRows, allCols] = cursorGrid(table)
+      if (!allRows.includes(curRowId) || !allCols.includes(curColId)) return
+      // Shift+方向鍵 = 從格游標(起點)往那個方向擴大 / 縮小區間(2026-09-29,待辦總帳 N46;WCAG 2.1.1:
+      // Shift+點擊做得到的,鍵盤也要做得到)。起點不動(selectedCellId / rangeAnchor 留在原格,藍框留在起點,
+      // 同 Shift+點擊的 canonical,見 onSpreadsheetCellClick),動的是終點 rangeFocus;第二下起從上一次的終點繼續。
+      // 一手:AG Grid "Focusing a cell and then holding down ⇧ Shift and using the arrow keys will create a range
+      // starting from the focused cell."(https://www.ag-grid.com/javascript-data-grid/cell-selection/);
+      // MUI X "Use the arrow keys to focus on a cell, then hold Shift and navigate to another cell"
+      //(https://mui.com/x/react-data-grid/cell-selection/)。2026-09-29 前方向鍵一律重設起點,Shift 被忽略。
+      if (arrow) {
+        const [fromRowId, fromColId] = splitCellId((e.shiftKey ? rangeFocus : null) ?? selectedCellId)
+        const fromRowIdx = allRows.indexOf(fromRowId), fromColIdx = allCols.indexOf(fromColId)
+        if (fromRowIdx < 0 || fromColIdx < 0) return
+        const toRowId = allRows[fromRowIdx + arrow[0]], toColId = allCols[fromColIdx + arrow[1]]
+        if (toRowId === undefined || toColId === undefined) return // 已經在邊上
+        e.preventDefault()
+        ;(e.shiftKey ? setRangeFocus : moveCellCursor)(`${toRowId}:${toColId}`)
+        return
       }
-      // 只接這幾個鍵;其他的(Cmd/Ctrl+A)往下走,跟沒有格游標時一樣
-      if (spreadsheetMode && !targetIsEmbeddedControl && selectedCellId != null && editingCellId == null
-        && (arrow || ['Enter', 'F2', 'Escape'].includes(e.key))) {
-        const [curRowId, curColId] = splitCellId(selectedCellId)
-        const [allRows, allCols] = cursorGrid(table)
-        if (!allRows.includes(curRowId) || !allCols.includes(curColId)) return
-        // Shift+方向鍵 = 從格游標(起點)往那個方向擴大 / 縮小區間(2026-09-29,待辦總帳 N46;WCAG 2.1.1:
-        // Shift+點擊做得到的,鍵盤也要做得到)。起點不動(selectedCellId / rangeAnchor 留在原格,藍框留在起點,
-        // 同 Shift+點擊的 canonical,見 onSpreadsheetCellClick),動的是終點 rangeFocus;第二下起從上一次的終點繼續。
-        // 一手:AG Grid "Focusing a cell and then holding down ⇧ Shift and using the arrow keys will create a range
-        // starting from the focused cell."(https://www.ag-grid.com/javascript-data-grid/cell-selection/);
-        // MUI X "Use the arrow keys to focus on a cell, then hold Shift and navigate to another cell"
-        //(https://mui.com/x/react-data-grid/cell-selection/)。2026-09-29 前方向鍵一律重設起點,Shift 被忽略。
-        if (arrow) {
-          const [fromRowId, fromColId] = splitCellId((e.shiftKey ? rangeFocus : null) ?? selectedCellId)
-          const fromRowIdx = allRows.indexOf(fromRowId), fromColIdx = allCols.indexOf(fromColId)
-          if (fromRowIdx < 0 || fromColIdx < 0) return
-          const toRowId = allRows[fromRowIdx + arrow[0]], toColId = allCols[fromColIdx + arrow[1]]
-          if (toRowId === undefined || toColId === undefined) return // 已經在邊上
-          e.preventDefault()
-          ;(e.shiftKey ? setRangeFocus : moveCellCursor)(`${toRowId}:${toColId}`)
-          return
-        }
-        if (e.key === 'Enter' || e.key === 'F2') {
-          const row = table.getRowModel().rowsById[curRowId]
-          const meta = columnMetaOf(table, curColId)
-          // 格裡裝的是控件(連結格 = 連結 + 鉛筆、開關格 = 勾選框):Enter / F2 把焦點放到格裡第一個控件(2026-10-13,待辦總帳 Q3c;
-          // APG(https://www.w3.org/WAI/ARIA/apg/patterns/grid/)"If the cell contains one or more widgets, places focus on the first widget.",owner keyboard-model-canonical.md
-          // 「F2 恆為進到格裡的控件」)。之後 Tab 到鉛筆、F2 / Esc 回格導覽(上方「格內模式 → 格導覽」);Space 由控件自己處理
-          // (勾選框原生切換)—— 焦點在格上時 Space 沒有規定,不加。修前這裡把這兩種格整個排除,按了沒反應。
-          // 「值裡有開啟目標」的格(網址 / 可開啟的文字欄,lib/navigate-valued.ts)格裡沒有控件時(title 沒有 onRowOpen 或沒有字 = 一般文字格)
-          // 照下方其他可編輯格進編輯;url 沒有控件時本來就不能編輯(可編輯的網址格一定有鉛筆),落到下方也不會進。
-          if (meta?.type === 'boolean' || isNavigateValuedType(meta?.type)) {
-            const cellEl = ownCell(tableRef.current, selectedCellId)
-            const widget = cellEl?.querySelector<HTMLElement>(CELL_WIDGET_SELECTOR)
-            if (widget) {
-              e.preventDefault()
-              widget.focus()
-              return
-            }
-            if (meta?.type === 'boolean') return
-          }
-          // 其餘可編輯格:Enter / F2 → 進 edit。edit 入口統一走 isCellEditable。
-          if (meta?.type && row && isCellEditable(meta, row.original)) {
+      if (e.key === 'Enter' || e.key === 'F2') {
+        const row = table.getRowModel().rowsById[curRowId]
+        const meta = columnMetaOf(table, curColId)
+        // 格裡裝的是控件(連結格 = 連結 + 鉛筆、開關格 = 勾選框):Enter / F2 把焦點放到格裡第一個控件(2026-10-13,待辦總帳 Q3c;
+        // APG(https://www.w3.org/WAI/ARIA/apg/patterns/grid/)"If the cell contains one or more widgets, places focus on the first widget.",owner keyboard-model-canonical.md
+        // 「F2 恆為進到格裡的控件」)。之後 Tab 到鉛筆、F2 / Esc 回格導覽(上方「格內模式 → 格導覽」);Space 由控件自己處理
+        // (勾選框原生切換)—— 焦點在格上時 Space 沒有規定,不加。修前這裡把這兩種格整個排除,按了沒反應。
+        // 「值裡有開啟目標」的格(網址 / 可開啟的文字欄,lib/navigate-valued.ts)格裡沒有控件時(title 沒有 onRowOpen 或沒有字 = 一般文字格)
+        // 照下方其他可編輯格進編輯;url 沒有控件時本來就不能編輯(可編輯的網址格一定有鉛筆),落到下方也不會進。
+        if (meta?.type === 'boolean' || isNavigateValuedType(meta?.type)) {
+          const cellEl = ownCell(tableRef.current, selectedCellId)
+          const widget = cellEl?.querySelector<HTMLElement>(CELL_WIDGET_SELECTOR)
+          if (widget) {
             e.preventDefault()
-            enterCellEdit(curRowId, curColId)
+            widget.focus()
+            return
           }
-          return
+          if (meta?.type === 'boolean') return
         }
-        // 只剩 Escape
-        // 格游標是焦點所在控件自己的一層(表格根 data-escape-layer="self"):放在 Dialog 裡第一下 Esc 只清游標、不關對話框;
-        // 這一下已被 Radix 用來關掉別的浮層、或被拖曳取消獨占 → 不動(lib/overlay-escape.ts;keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」)
-        if (!isEscapeForControl(e)) return
-        e.preventDefault()
-        moveCellCursor(null)
+        // 其餘可編輯格:Enter / F2 → 進 edit。edit 入口統一走 isCellEditable。
+        if (meta?.type && row && isCellEditable(meta, row.original)) {
+          e.preventDefault()
+          enterCellEdit(curRowId, curColId)
+        }
         return
       }
-      // ── Row selection mode keyboard handler(下方既有)──
-      if (!enabled) return
-      // 2026-07-09 fix(圖一 Ctrl+A bug):焦點在可編輯輸入元素(cell edit / inline edit / 搜尋框)時,
-      // 鍵盤(Cmd/Ctrl+A 全選、Esc)應交給該元素(全選 cell 文字 / 取消編輯),**不**攔成 row selection。
-      // 編輯格內 Ctrl+A = 選格內文字,非選全表列。
-      if (
-        editingCellId != null ||
-        spreadsheetKbTarget?.matches('input, textarea, select') || spreadsheetKbTarget?.isContentEditable
-      ) return
-      // Cmd/Ctrl+A:選全可見(扣 disabled)。跟表頭全選勾選框同一個動作:
-      // 單選、或多選但產品收掉全選(showSelectAll={false},BL-408)時不攔,交還瀏覽器。大寫鎖定開著時送來的是「A」
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'a' && selectAllEnabled) {
-        e.preventDefault()
-        setSelection(prev => applySelectIds(prev, selectableVisibleIds, true))
-        return
-      }
-      // Esc:clear selection(列選取是焦點所在控件自己的一層,同上方格游標那條)
-      if (e.key === 'Escape' && hasAnySelection) {
-        if (!isEscapeForControl(e)) return
-        e.preventDefault()
-        setSelection({ mode: 'include', ids: [] })
-        anchorRowIdRef.current = null
-      }
-    },
-    [enabled, selectAllEnabled, hasAnySelection, selectableVisibleIds, setSelection,
-     spreadsheetMode, selectedCellId, rangeFocus, editingCellId, table, enterCellEdit, moveCellCursor]
-  )
+      // 只剩 Escape
+      // 格游標是焦點所在控件自己的一層(表格根 data-escape-layer="self"):放在 Dialog 裡第一下 Esc 只清游標、不關對話框;
+      // 這一下已被 Radix 用來關掉別的浮層、或被拖曳取消獨占 → 不動(lib/overlay-escape.ts;keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」)
+      if (!isEscapeForControl(e)) return
+      e.preventDefault()
+      moveCellCursor(null)
+      return
+    }
+    // ── Row selection mode keyboard handler(下方既有)──
+    if (!enabled) return
+    // 2026-07-09 fix(圖一 Ctrl+A bug):焦點在可編輯輸入元素(cell edit / inline edit / 搜尋框)時,
+    // 鍵盤(Cmd/Ctrl+A 全選、Esc)應交給該元素(全選 cell 文字 / 取消編輯),**不**攔成 row selection。
+    // 編輯格內 Ctrl+A = 選格內文字,非選全表列。
+    if (
+      editingCellId != null ||
+      spreadsheetKbTarget?.matches('input, textarea, select') || spreadsheetKbTarget?.isContentEditable
+    ) return
+    // Cmd/Ctrl+A:選全可見(扣 disabled)。跟表頭全選勾選框同一個動作:
+    // 單選、或多選但產品收掉全選(showSelectAll={false},BL-408)時不攔,交還瀏覽器。大寫鎖定開著時送來的是「A」
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'a' && selectAllEnabled) {
+      e.preventDefault()
+      setSelection(prev => applySelectIds(prev, selectableVisibleIds, true))
+      return
+    }
+    // Esc:clear selection(列選取是焦點所在控件自己的一層,同上方格游標那條)
+    if (e.key === 'Escape' && hasAnySelection) {
+      if (!isEscapeForControl(e)) return
+      e.preventDefault()
+      setSelection({ mode: 'include', ids: [] })
+      anchorRowIdRef.current = null
+    }
+  }
 
   // 欄寬把手的三個回呼:一欄的把手與一組的把手共用(`sizes` 把新的寬換成要寫回的欄寬;一組 = 底下每一欄)
   const columnResizeWires = (sizes: (next: number) => Record<string, number>) => ({
@@ -7122,7 +7118,7 @@ function DataTableInner<TData extends RowData>(
       },
     })
   }, [bodyTabOrder, frame])
-  const onBodyFocusIn = React.useCallback((e: React.FocusEvent<HTMLDivElement>) => {
+  const onBodyFocusIn = (e: React.FocusEvent<HTMLDivElement>) => {
     const key = tabKeyRef.current
     if (!key) return
     const box = e.currentTarget
@@ -7137,8 +7133,8 @@ function DataTableInner<TData extends RowData>(
     if (box.scrollLeft !== key.left) applyScrollX(key.left) // 橫向經 applyScrollX:代理捲軸與 scrollXRef 一起回去
     if (box.scrollTop !== key.top) box.scrollTop = key.top
     entry.focus(entry === scrollStopRef.current ? NO_SCROLL : undefined)
-  }, [bodyTabOrder, applyScrollX])
-  const onBodyTabKey = React.useCallback((e: React.KeyboardEvent<HTMLDivElement>) => {
+  }
+  const onBodyTabKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'Tab' || e.defaultPrevented || hasModifier(e)) return
     const box = e.currentTarget
     // 往回走時跳過目前這一項的群組根(單選鈕、分段控制):焦點給它會轉回同一項,走不出去(見 compositeRootOf)
@@ -7168,7 +7164,7 @@ function DataTableInner<TData extends RowData>(
     }
     const edge = e.shiftKey ? dom[0] : dom[dom.length - 1]
     if (edge !== document.activeElement) edge?.focus(NO_SCROLL)
-  }, [bodyTabOrder])
+  }
   const renderLaneBody = () => {
     const L = new Map<number, React.ReactNode>(), C = new Map<number, React.ReactNode>(), R = new Map<number, React.ReactNode>()
     if (hasLeft) renderBodyRows(leftCols, false, false, L)
@@ -8221,8 +8217,9 @@ function DataTableInner<TData extends RowData>(
     const onWheel = (e: WheelEvent) => { if (pointerDragRef.current || dragGhostRef.current?.parentElement?.contains(e.target as Node)) forwardWheel(e, null) || scrollFromOwner(e, centerBodyRef.current) }
     return listen(window, 'wheel', onWheel, { passive: false, capture: true })
   }, [dragging, forwardWheel])
-  // 拖列與拖欄共用同一份拖影狀態;拖的是哪一種,看 active.data.current.type
-  const handleDragStart = React.useCallback((e: { activatorEvent: Event; active: { id: string | number; data: { current?: { type?: 'row' | 'column'; columnId?: string } } } }) => {
+  // 拖列與拖欄共用同一份拖影狀態;拖的是哪一種,看 active.data.current.type。
+  // 這三支不用 useCallback:dnd-kit 每次事件都讀最新的那一支(core `useLatestValue(props)`),不比對身分
+  const handleDragStart = (e: { activatorEvent: Event; active: { id: string | number; data: { current?: { type?: 'row' | 'column'; columnId?: string } } } }) => {
     const id = String(e.active.id)
     const type = e.active.data.current?.type ?? 'row'
     dragScroll.stop()
@@ -8269,7 +8266,7 @@ function DataTableInner<TData extends RowData>(
       // (對齊 user directive:ghost 跟 cursor 維持固定相對位置(轉述))
       setDragOverlay(reconstructFullRowGhost(id, tableRef.current))
     }
-  }, [columnDragRelease, rowWriteTrips, dragScroll, rowIdAt])
+  }
 
   // SSOT helper `reconstructFullRowGhost` 已搬到 `lib/drag-visual.ts`
   // —— TreeView / DataTable row / DataTable column drag 三處 consumer 共享同一 invariant。
@@ -8307,10 +8304,10 @@ function DataTableInner<TData extends RowData>(
 
   // 樹狀搬移:指標在同一列裡換段(上 / 中 / 下)時 over 不變、onDragOver 不會再觸發 → 每次移動都照落點判定重畫
   // (值沒變時 setDropIndicatorIfChanged 回傳原物件,不重畫)。只能同一層重排的表不掛這支。
-  const handleDragMove = React.useCallback((e: DragMoveEvent) => {
+  const handleDragMove = (e: DragMoveEvent) => {
     if ((e.active.data.current as { type?: 'row' | 'column' } | undefined)?.type === 'column') return
     handleDragOver(e)
-  }, [handleDragOver])
+  }
 
   // 拖曳收尾,放下與取消同一份
   const resetDrag = React.useCallback(() => {
@@ -8361,7 +8358,7 @@ function DataTableInner<TData extends RowData>(
     return { name: rowNameOf(id), position: index + 1 || undefined, count: siblings.length }
   }, [table, allRowIds, parentMap, rowNameOf, groupUnits])
 
-  const handleDragEnd = React.useCallback((e: DragEndEvent) => {
+  const handleDragEnd = (e: DragEndEvent) => {
     reorderOutcomeRef.current = null
     const { active, over } = e
     const type = (active.data.current as { type?: 'row' | 'column' } | undefined)?.type ?? 'row'
@@ -8408,7 +8405,7 @@ function DataTableInner<TData extends RowData>(
     if (!position) return
     // 同一層第 newIdx + 1 列(往下放在目標之後、往上放在它之前,都落在目標原本的位置);名字見 describeDragItem
     reorderOutcomeRef.current = afterRowWrite(onRowReorder?.(sourceId, targetId, position), { ...landed, kind: 'row' })
-  }, [allRowIds, parentMap, onRowReorder, onColumnReorder, groupUnits, table, columnOrderAround, describeDragItem, treeMove, resolveTreeRowDrop, rowMoveOutcome, onRowMove, onRowDropRejected, rowWriteSettled, rowWriteTrips, resetDrag])
+  }
 
   // 2026-05-06 v11:column reorder collision detection — drag column 時 droppable filter
   // 只保留 column id(避免 over 觸發 row);drag row 走 rowDropCollisionDetection。
