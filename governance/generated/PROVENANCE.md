@@ -321,8 +321,8 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-supply-chain-tests | `scripts/tests/test-release-bom.mjs` | `sha256:fc54e883f25dd4ec09fe5b21dc5e945a95ec92e4cb4a7f2dfe985c64254d1f60` |
 | release-workflow | `.github/workflows/release.yml` | `sha256:a8c396970819ee0fa89455e1bb5fcfe048705eed3e0cba326e3c1b3b06419bed` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:e37ddd01a81ce76d1df1164065d0d0d36e3213513bbd87b5d3931472ebb29dd2` |
-| release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:c9f114d2b9a1aa0cda1315135f10ddfd7fe0fdb467877e8152f49666155dfd4f` |
-| repository-automation-corpus | `scripts` | `sha256:f899d6c13d004aa3cd9f0e82ed13c259c900b695bacb9d6e7a005d04fd7a5716` |
+| release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:0d516f2ad8ee81e81d8a10a57d21dee4f14260724d7879380447cbd8746421cd` |
+| repository-automation-corpus | `scripts` | `sha256:78ab83f44e6f37fff9dbd2ff5a91fdade55ce5aef19efe17111579f5e2e21eac` |
 | repository-ignore-boundary | `.gitignore` | `sha256:bce0640208138660a8bd367b881b5fa0051edd0f1b6227832522e55ed6c53151` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |
@@ -332,7 +332,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | signed-release-tag-adversarial-tests | `infra/governance/test/signed-release-tag.test.mjs` | `sha256:77683201c8ed1570a61720580a9e1ee440e131c29816882d2723bc46dba06733` |
 | signed-release-tag-verifier | `infra/governance/lib/signed-release-tag.mjs` | `sha256:5c273ef444446af3b86ba8e1bd508c68e00d8eae7bae15cbe953cf4e51087e38` |
 | standard-release-orchestrator | `scripts/tools/release-orchestrator.mjs` | `sha256:43c4643420657aea426451092f76e23374fca1ac4d795d10da34996e539cc584` |
-| standard-release-workflow | `infra/governance/release-workflow.json` | `sha256:19decdb94e6227179ffe55421df3fc0be89c3d01118300be5430564a5f5b88e8` |
+| standard-release-workflow | `infra/governance/release-workflow.json` | `sha256:4d0be16bef055e4c57a1d9465c6c06392dababbb58c0e02f40a0adeabbbb7228` |
 | standard-release-workflow-schema | `infra/governance/schemas/release-workflow.schema.json` | `sha256:b6861816bdf7386a67600e51053bd0b94e3e43db4147a5eba13580469e912f90` |
 | standard-release-workflow-tests | `infra/governance/test/release-workflow.test.mjs` | `sha256:0a66429bf9d83d23213dc83fe487923371050d222cd1746b2400f473c3034e1a` |
 | storybook-package-contract | `packages/storybook-config/package.json` | `sha256:98f40035eb94183c02d9b87892b266b32625bb608ca47b0c55371bd5dcc109e4` |

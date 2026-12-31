@@ -1699,6 +1699,12 @@ test('解析後的值:每一個條件單獨改壞都要紅', () => {
   const at = (part, change) => (job) => change(step(job, part))
   // uses 那種步驟(簽出、上傳、下載)被關掉或准許失敗,跟沒有那一步一樣
   const off = (rule, part) => [[rule, at(part, (entry) => { entry.if = false })], [rule, at(part, (entry) => { entry['continue-on-error'] = true })]]
+  // 換成不會真的跑的 shell:步驟自己、job 預設、整份預設三層都要看(BL-1576 核對)
+  const numb = (rule, part) => ['bash -n {0}', 'bash -c true {0}', 'true {0}', 'cat {0}'].flatMap((shell) => [
+    [rule, at(part, (entry) => { entry.shell = shell })],
+    [rule, (job) => { delete step(job, part).shell; job.defaults = { run: { ...job.defaults?.run, shell } } }],
+    [rule, (job, doc) => { delete step(job, part).shell; delete job.defaults; doc.defaults = { run: { shell } } }],
+  ])
   const table = {
     release: {
       'pack-release': [
@@ -1715,15 +1721,17 @@ test('解析後的值:每一個條件單獨改壞都要紅', () => {
         ['WF-RELEASE-PRIVILEGE', grant('packages')], ['WF-RELEASE-PRIVILEGE', lose('pack-release')],
         ['WF-RELEASE-VERIFY', (job) => { job.strategy.matrix.exclude = [{ mode: 'https-open' }] }], ['WF-RELEASE-VERIFY', (job) => { job.if = 'false' }], ['WF-RELEASE-VERIFY', (job) => { job['continue-on-error'] = false }],
         ['WF-RELEASE-VERIFY', move('actions/download-artifact', 0)], ['WF-RELEASE-VERIFY', move('setup:dependencies', 0)], ['WF-RELEASE-VERIFY', move('actions/download-artifact', 99)], ['WF-RELEASE-VERIFY', say('npm pack')],
+        ...numb('WF-RELEASE-VERIFY', 'verify-registry-install.mjs'),
       ],
       'publish-npm': [
+        ...['always()', '${{ !cancelled() }}'].map((when) => ['WF-RELEASE-VERIFY', (job) => { job.if = when }]), ...numb('WF-TRUSTED-PUBLISH', 'release-npm-publish.mjs'),
         ['WF-RELEASE-PRIVILEGE', lose('resolve-release-request')], ['WF-RELEASE-PRIVILEGE', lose('pack-release')], ['WF-RELEASE-PRIVILEGE', grant('contents', 'none')], ['WF-RELEASE-PRIVILEGE', grant('attestations')],
         ['WF-RELEASE-EVIDENCE', say('npm pack')], ['WF-RELEASE-EVIDENCE', move('actions/download-artifact', 99)],
         ...off('WF-RELEASE-EVIDENCE', 'actions/download-artifact'),
       ],
       'publish-github-release': [
         ...['resolve-release-request', 'pack-release', 'publish-npm'].map((id) => ['WF-RELEASE-PRIVILEGE', lose(id)]), ['WF-RELEASE-PRIVILEGE', grant('actions', 'none')], ['WF-RELEASE-PRIVILEGE', grant('attestations')],
-        ['WF-RELEASE-EVIDENCE', say('npm pack', 0)],
+        ['WF-RELEASE-EVIDENCE', say('npm pack', 0)], ['WF-RELEASE-VERIFY', (job) => { job.if = 'always()' }], ...numb('WF-RELEASE-EVIDENCE', 'release-github-release.mjs'),
       ],
     },
     'mirror-to-published-template': {
@@ -1737,6 +1745,7 @@ test('解析後的值:每一個條件單獨改壞都要紅', () => {
         ['WF-BASE-VERIFIER', (job) => { job['continue-on-error'] = 'true' }], ['WF-BASE-VERIFIER', move('report-protected-base-verifier', 99)], ['WF-BASE-VERIFIER', say('node trusted/packages/governance/bin/governance.mjs check')],
         ['WF-BASE-VERIFIER', grant('packages')], ['WF-BASE-VERIFIER', (job) => { job.env = { X: '${{ github.token }}' } }], ['WF-BASE-VERIFIER', say('node candidate/x.mjs')], ['WF-BASE-VERIFIER', say('npm run x')],
         ...off('WF-BASE-VERIFIER', 'actions/checkout'), ...off('WF-BASE-VERIFIER', 'actions/setup-node'),
+        ...numb('WF-BASE-VERIFIER', 'verify-privileged-change.mjs'),
         ['WF-CI-PRIVILEGE', grant('pages')], ['WF-CI-PRIVILEGE', (job) => { job.steps.push({ uses: `Actions/deploy-pages@${'a'.repeat(40)}` }) }], ['WF-DEPLOY-ON-FAILURE', (job) => { job.env = { X: 'always() &&\npages_ready' } }],
         ['WF-NONVACUOUS', say('true && node scripts/gates/browser/composition-fidelity-visual-diff.mjs')],
         ['WF-NONVACUOUS', (job, doc) => { for (const other of Object.values(doc.jobs)) for (const entry of other.steps ?? []) if (String(entry.run).includes('--require-mappings')) entry.if = "matrix.part == 'zz'" }],

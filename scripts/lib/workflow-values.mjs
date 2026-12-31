@@ -185,8 +185,15 @@ export function shellCommands(run) {
   return commands
 }
 
-/** 這一步一定會跑、紅了會擋:沒有條件、沒有設成失敗也放行、用 bash */
-const live = (step) => step.if === undefined && [undefined, null, false, 'false'].includes(step['continue-on-error']) && /^(?:bash\b|$)/.test(String(step.shell ?? ''))
+/** 實際生效的 shell:步驟自己的 → job 的 defaults → 整份的 defaults。auditWorkflowValues 開頭逐步記下 */
+const effectiveShell = new WeakMap()
+const noteShells = (doc) => {
+  for (const job of Object.values(doc.jobs)) for (const step of steps(job)) effectiveShell.set(step, step.shell ?? job.defaults?.run?.shell ?? doc.defaults?.run?.shell)
+}
+/** 會照跑整段、紅了會擋的 shell,整串相符才算:`bash -n {0}` 只查語法、`true {0}` 什麼都不跑 */
+const RUNS_ALL = /^(?:|bash|bash -eo pipefail \{0\}|node (?:\.\.\/)*scripts\/gates\/static\/ci-tail-keep-annotations\.mjs --shell \{0\})$/
+/** 這一步一定會跑、紅了會擋:沒有條件、沒有設成失敗也放行、shell 真的會跑 */
+const live = (step) => step.if === undefined && [undefined, null, false, 'false'].includes(step['continue-on-error']) && RUNS_ALL.test(String((effectiveShell.has(step) ? effectiveShell.get(step) : step.shell) ?? ''))
 /** 第一個符合的指令在 job 裡的先後;沒有 = -1 */
 const commandAt = (job, pattern) => {
   for (const [index, step] of steps(job).entries()) {
@@ -312,6 +319,7 @@ function auditRelease(doc, need, { installModes, rounds }) {
     !ordered(downloadAt, verifyAt) && 'each cell must download the pack-release artifact before it verifies',
     REBUILDS_RELEASE.test(allText(verify)) && 'the verification job may not build, pack, or re-bind the release set',
     !needs(npm, 'verify-release-install') && 'publish-npm must need verify-release-install',
+    [npm, github].some((job) => job && ('if' in job || 'continue-on-error' in job)) && 'the publish jobs may not carry if: or continue-on-error: (always() publishes after a red verification)',
   ].filter(Boolean)
   need('WF-RELEASE-VERIFY', failures.length === 0, `the shared install verification must gate npm publish across every mode × round: ${failures.join('; ')}`)
 
@@ -409,6 +417,7 @@ export function auditWorkflowValues(sources, { requiredPullRequest, installModes
     needIn(file)('WF-SHAPE', !error, error)
     if (error) continue
     docs[file] = doc
+    noteShells(doc)
     auditPlaces(file, doc, requiredPullRequest, needIn(file))
     auditOne(file, doc, needIn(file))
   }

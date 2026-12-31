@@ -2851,12 +2851,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:c9f114d2b9a1aa0cda1315135f10ddfd7fe0fdb467877e8152f49666155dfd4f",
+      "hash": "sha256:0d516f2ad8ee81e81d8a10a57d21dee4f14260724d7879380447cbd8746421cd",
       "id": "release-workflow-security-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/test-workflow-security.mjs",
-      "size": 130502,
+      "size": 131440,
       "type": "file"
     },
     {
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 920,
-      "hash": "sha256:f899d6c13d004aa3cd9f0e82ed13c259c900b695bacb9d6e7a005d04fd7a5716",
+      "hash": "sha256:78ab83f44e6f37fff9dbd2ff5a91fdade55ce5aef19efe17111579f5e2e21eac",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2956,12 +2956,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:19decdb94e6227179ffe55421df3fc0be89c3d01118300be5430564a5f5b88e8",
+      "hash": "sha256:4d0be16bef055e4c57a1d9465c6c06392dababbb58c0e02f40a0adeabbbb7228",
       "id": "standard-release-workflow",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/release-workflow.json",
-      "size": 25375,
+      "size": 26223,
       "type": "file"
     },
     {

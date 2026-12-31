@@ -2265,15 +2265,15 @@ export const PaidStampProbe: Story = {
     // 17k 同一則:發版後面接暫停 / 猶豫的話 → 不算同意;真的同意照舊
     {
       const live = loadConsentPolicy()
-      for (const text of ['發版\n先別急', '發版\n先不急', '發版\n別急著發', '發版\n先不要', '發版\n等一下', '發版\n等一下再發', '發版，先不要合併', '發版\n我想一下', '發版\n先觀望', '發版\nplease wait', '發版\n先緩緩', '撤掉這次發版', '撤掉發版', '發版\n不要發這版', '發版\n這版先不要發', '發版\n取消這版', '發版\n中止這次發布']) {
+      for (const text of ['發版\n先別急', '發版\n先不急', '發版\n別急著發', '發版\n先不要', '發版\n等一下', '發版\n等一下再發', '發版，先不要合併', '發版\n我想一下', '發版\n先觀望', '發版\nplease wait', '發版\n先緩緩', '撤掉這次發版', '撤掉發版', '發版\n不要發這版', '發版\n這版先不要發', '發版\n取消這版', '發版\n中止這次發布', '發版\n撤掉', '發版\n撤掉吧', '發版\n不要這一版', '發版\n不要這版了', '停止發版', '終止發版', '取消剛剛的發版', '發版\n把這版撤掉', '發版撤掉', '發版\n這版不能發']) {
         assert.notEqual(classifyConsentPrompt(text).verdict, 'consent', `17k 第一級:「${text}」不得算同意`)
       }
       for (const text of ['發版\n那個圖示的顏色列成暫緩的項目就好', '可以發版，不過我有點不確定', '發版\n這樣會不會太趕']) {
         assert.ok(classifyConsentPrompt(text).verdict === 'consent' && holdIn(text, live) && !releaseHoldIn(text, live), `17k 第二級:「${text}」記下、合併前停下等判`)
       }
       // 明確不發的不能落到第二級(寫理由就放行);同字頭但講畫面的不算收回(BL-1577 核對必修 4)
-      for (const text of ['不要發這版', '別發這個版本', '這版不發了', '撤掉這次發版']) assert.ok(releaseHoldIn(text, live), `17k:「${text}」是第一級`)
-      for (const text of ['發版\n撤掉這版的按鈕樣式', '發版\n這版不推薦用紅色', '發版\n這版不發現問題就好']) assert.equal(classifyConsentPrompt(text).verdict, 'consent', `17k:「${text}」講的是畫面,照舊`)
+      for (const text of ['不要發這版', '別發這個版本', '這版不發了', '撤掉這次發版', '不要這一版', '把這版撤掉', '停止發版', '撤掉']) assert.ok(releaseHoldIn(text, live), `17k:「${text}」是第一級`)
+      for (const text of ['發版\n撤掉這版的按鈕樣式', '發版\n不要這版的陰影樣式', '發版\n撤掉側欄那條線', '發版\n停止播放的圖示改大', '發版\n這版不推薦用紅色', '發版\n這版不發現問題就好']) assert.equal(classifyConsentPrompt(text).verdict, 'consent', `17k:「${text}」講的是畫面,照舊`)
       assert.match(classifyConsentPrompt('發版\n先別急').reason, /原文:「發版 ⏎ 先別急」/, '17k:列原文')
       assert.equal(classifyConsentPrompt('發版\n先別急', { ...live, holdCues: [], releaseHoldCues: [] }).verdict, 'consent', '17k 對照組:拿掉清單 → 漏')
       for (const text of ['發版', '把剩下的測試補齊再發版', '說明寫完就發版', '可以改，發版', '不用急，發版', '170說明寫完就發版']) {
