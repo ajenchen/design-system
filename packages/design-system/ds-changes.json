@@ -2937,7 +2937,8 @@
         {"paths":["packages/design-system/src/lib/listen.ts","packages/design-system/src/components/DataTable/data-table-interaction-layer.tsx","packages/design-system/src/components/DropdownMenu/dropdown-menu-keyboard.ts"],"reason":"表格與下拉選單裡「掛事件、拆事件」改用同一支小函式,檔案小一點;掛的事件、時機、先後都沒變,畫面與操作不變。","reviewPage":{"skip":"imperceptible"}},
         {"paths":["packages/design-system/src/components/Calendar/calendar.tsx"],"reason":"標題那一段的註解把「年」拆開寫(年的標題直接用年份,不經過週 / 日 / 議程那一支);程式與畫面沒動。","reviewPage":{"skip":"text-only"}},
         {"exports":["ColumnGroupRowsProps","DataTableColumnGroupParts"],"paths":["packages/design-system/src/lib/dev-warnings.ts"],"reason":"標頭分組內部接線用的兩個型別,產品不用;開發時的提醒改成講新的寫法。"},
-        {"backlog":["BL-1579"],"reason":"待辦排程檢查多收一種「使用者叫先不動」的寫法;產品不受影響。"}
+        {"backlog":["BL-1579"],"reason":"待辦排程檢查多收一種「使用者叫先不動」的寫法;產品不受影響。"},
+        {"paths":["packages/design-system/src/components/SortableList/sortable-list.anatomy.stories.tsx"],"reason":"設計規格表的「鎖定」那一列補一句:底下還有清單的列(例:組名)維持正文色。元件沒有動。","reviewPage":{"skip":"text-only"}}
       ]
     }
   }

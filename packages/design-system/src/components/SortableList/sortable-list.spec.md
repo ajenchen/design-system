@@ -121,7 +121,7 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
 |---|---|---|
 | 滑過底色、手指游標 | 有 | 沒有 —— 同 `MenuItem`「點了會不會有反應」(`../Menu/menu-item.tsx` `interactive`;user D17 逐字問句「如果row不能被點擊就不會有hover底色吧？」) |
 | 可以標 `selected` | 可以 | 不行(型別擋) |
-| 鎖定時的名稱顏色 | 正文色 | 停用色(見「結構」鎖定的列) |
+| 鎖定時的名稱顏色 | 正文色 | 停用色;底下還有清單的列(例:組名)維持正文色(見「結構」鎖定的列) |
 
 把手與名稱是固定零件,兩種列都有;「能不能點」是產品宣告的,不是少接一個回呼(meta-patterns M23(f) 不適用)。
 
