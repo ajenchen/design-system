@@ -38,8 +38,11 @@
  * 每一列另記 captionOnly = 這張是不是「只有說明字變、元件一個像素都沒變」(lib/caption-only-change.mjs;BL-1033)。要帶兩份重拍時寫的
  * example-blocks.json(--old-blocks 參考版、--new-blocks 這一版);沒帶、對不上那張圖、量不到 → proven: false 並寫原因,不當成沒變。
  *
+ * 說明字把範例推到別的小數位置時,同一個元件邊緣會差幾個點,直接比證不出來(BL-1199)。先用 --write-align-plan <json> 列出哪幾張的哪幾塊要對齊重拍
+ *(只寫清單、不出報告),兩棵樹各跑一次 visual-audit.mjs --align-plan,再把兩份帶回來(--old-aligned、--new-aligned)。沒帶 = 只用直接比的結果。
+ *
  * 用法:node scripts/gates/static/visual-baseline-diff-report.mjs --old-dir <參考重拍目錄> --since-ref <參考 commit> --out <dir>
- *      [--new-dir <dir>] [--old-blocks <json> --new-blocks <json>] [--selftest]
+ *      [--new-dir <dir>] [--old-blocks <json> --new-blocks <json>] [--old-aligned <json> --new-aligned <json> | --write-align-plan <json>] [--selftest]
  *   沒給 --old-dir 時退回 git <old-ref>(預設 HEAD)的 curated 圖 —— 只適合「同渲染器」的情況(例如重拍後驗證穩定性)。
  */
 import { createHash } from 'node:crypto'
@@ -49,9 +52,10 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PNG } from 'pngjs'
 import pixelmatch from 'pixelmatch'
+import { alignedKeys } from '../../lib/example-align.mjs'
 import { runClosedGit } from '../../../packages/governance/src/closed-tool-execution.mjs'
 import { resolveRuntimeEvidencePath } from '../../lib/governance-runtime-evidence.mjs'
-import { EXAMPLE_BLOCKS_KIND, proveCaptionOnly } from '../../lib/caption-only-change.mjs'
+import { ALIGNED_KIND, ALIGN_PLAN_KIND, alignmentPlan, EXAMPLE_BLOCKS_KIND, proveCaptionOnly } from '../../lib/caption-only-change.mjs'
 import { largestDiffBlock, pixelDiffExceedsBudget, PIXEL_DIFF_BLOCK_BUDGET, PIXEL_DIFF_PCT_BUDGET } from '../../lib/visual-audit-exit-policy.mjs'
 
 // 用 fileURLToPath,不用 URL.pathname:本 repo 路徑含中文,pathname 會留著百分號編碼(2026-09-22 實測 ENOENT)
@@ -68,6 +72,9 @@ const OLD_DIR = arg('--old-dir', null)
 const SINCE_REF = arg('--since-ref', null)
 const OLD_BLOCKS = arg('--old-blocks', null)
 const NEW_BLOCKS = arg('--new-blocks', null)
+const OLD_ALIGNED = arg('--old-aligned', null)
+const NEW_ALIGNED = arg('--new-aligned', null)
+const WRITE_ALIGN_PLAN = arg('--write-align-plan', null)
 // 預算只住 lib/visual-audit-exit-policy.mjs(與 visual-audit.mjs 同一份);這裡轉出,審核包 visual-baseline-review-package.mjs 照舊從這裡讀
 export { PIXEL_DIFF_PCT_BUDGET }
 // 檢視頁的範例框逐塊比(user-review-page.mjs rootsTouched)也用這一個,不另寫一份
@@ -127,15 +134,35 @@ export function readExampleBlocks(path) {
   return doc.scenarios
 }
 
-/** 純函式:一張圖是不是只有說明字變。side = { bytes, png, blocks }(blocks = 量測檔的 scenarios,可為 null)。量測要綁這張圖的位元組。 */
+/** 純函式:這一張要不要對齊重拍(參數同 captionOnlyOf)。直接比就證得出、逐像素相同、或沒有任何一塊配得上的 → null。 */
+export function alignEntryOf(file, old, head) {
+  if (!exactChangedPixels(old.png, head.png) || captionOnlyOf(file, old, head).proven) return null
+  const pairs = alignmentPlan(old.blocks?.[file], head.blocks?.[file], head.png)
+  return pairs.length ? { oldSha256: sha256(old.bytes), newSha256: sha256(head.bytes), pairs } : null
+}
+/** 對齊重拍的清單檔(visual-audit.mjs --align-plan 讀)。 */
+export const writeAlignPlan = (path, scenarios) => writeFileSync(path, JSON.stringify({ schemaVersion: 1, kind: ALIGN_PLAN_KIND, scenarios }))
+
+/** 讀 visual-audit.mjs --align-plan 寫的對齊重拍檔;沒帶 → null。帶了卻是另一邊的或格式不對 → 丟出。 */
+export function readAligned(path, side) {
+  if (!path) return null
+  const doc = JSON.parse(readFileSync(path, 'utf8'))
+  if (doc?.kind !== ALIGNED_KIND || doc.schemaVersion !== 1 || doc.side !== side || !doc.scenarios || typeof doc.scenarios !== 'object') throw new Error(`${path} 不是 ${side} 那一邊的對齊重拍檔(kind=${doc?.kind} side=${doc?.side})`)
+  return doc.scenarios
+}
+
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
+
+/** 純函式:一張圖是不是只有說明字變。side = { bytes, png, blocks, aligned? }(blocks / aligned = 量測檔與對齊重拍檔的 scenarios,可為 null)。兩種都要綁這張圖的位元組。 */
 export function captionOnlyOf(file, old, head) {
   for (const [name, side] of [['參考版', old], ['這一版', head]]) {
     if (!side.blocks) return { proven: false, reason: `沒有${name}的範例框量測` }
     const measure = side.blocks[file]
     if (!measure) return { proven: false, reason: `${name}的量測裡沒有這一張` }
-    if (measure.pngSha256 !== createHash('sha256').update(side.bytes).digest('hex')) return { proven: false, reason: `${name}的量測不是這張圖的(sha256 對不上)` }
+    if (measure.pngSha256 !== sha256(side.bytes)) return { proven: false, reason: `${name}的量測不是這張圖的(sha256 對不上)` }
   }
-  return proveCaptionOnly({ png: old.png, measure: old.blocks[file] }, { png: head.png, measure: head.blocks[file] })
+  const [oldAligned, newAligned] = [old, head].map((side) => { const one = side.aligned?.[file]; return one?.pngSha256 === sha256(side.bytes) ? one.shots : null })
+  return proveCaptionOnly({ png: old.png, measure: old.blocks[file] }, { png: head.png, measure: head.blocks[file] }, alignedKeys(oldAligned, newAligned))
 }
 
 /**
@@ -205,15 +232,15 @@ function selftestCaptionOnly() {
     png.data.fill(255)
     const fill = (x, y, w, h, value) => { for (let v = Math.max(0, y); v < Math.min(H, y + h); v++) for (let u = Math.max(0, x); u < Math.min(W, x + w); u++) { const i = (v * W + u) * 4; png.data[i] = png.data[i + 1] = png.data[i + 2] = value } }
     for (const box of drawn) fill(...box)
-    const texts = said.map(({ x = 10, y = 5, w = 40, ink = 60 }) => { fill(x, y, w, 10, ink); return { doc: !byHand, lines: [[x, y, w, 10]] } })
+    const texts = said.map(({ x = 10, y = 5, w = 40, ink = 60, under = 0xffffffff, clear = true }) => { fill(x, y, w, 10, ink); return { doc: !byHand, lines: [[x, y, w, 10]], ...(under === 'none' ? {} : { under: [under] }), ...(clear === 'none' ? {} : { clear: [clear] }) } })
     const roots = blocks.map(({ x = 10, y = 30, w = 60, h = 20, shade = 200, dot = null, kind = 'field', floating = false, text = true, drop = 0 }) => {
       fill(x, y, w, h, shade)
       if (text) fill(x + 5, y + 5 + drop, 20, 6, 20)
       if (dot !== null) fill(x + 2, y + 2, 1, 1, dot)
-      if (text) texts.push({ doc: false, lines: [[x + 5, y + 5 + drop, 20, 6]] })
+      if (text) texts.push({ doc: false, lines: [[x + 5, y + 5 + drop, 20, 6]], under: [null], clear: [false] })
       return { x, y, w, h, tag: 'div', part: { s: kind, same: `${kind}+` }, ...(floating ? { floating: true } : {}) }
     })
-    for (const [x, y, w] of own) { fill(x, y, w, 8, 120); texts.push({ doc: false, lines: [[x, y, w, 8]] }) }
+    for (const [x, y, w] of own) { fill(x, y, w, 8, 120); texts.push({ doc: false, lines: [[x, y, w, 8]], under: [0xffffffff], clear: [true] }) }
     const outline = [['page', roots.length + 1, 'page+'], ...roots.map(({ part }) => [part.s, 1, part.same])]
     return { png, measure: { roots: byHand ? [{ x: 0, y: 0, w: W, h: floor, tag: 'div', part: { s: 'page', same: 'page+' } }] : roots, boxes: roots.map(({ x, y, w, h }) => ({ x, y, w, h })), outline, texts, census: { textbox: roots.length }, docText: byHand ? 0 : said.length } }
   }
@@ -230,7 +257,6 @@ function selftestCaptionOnly() {
     ['上一版的說明字是手寫的,每一段的位置都對得上', page({ byHand: true }), page(shorter)],
     ['兩塊長得一樣的元件,中間各有說明字,各移各的', ...twins],
     ['兩塊元件中間沒有說明字,一起移', page({ blocks: [{}, { y: 60, shade: 180 }] }), page({ ...shorter, blocks: [{ y: 22 }, { y: 52, shade: 180 }] })],
-    ['元件裡面多了看不見的一層(骨架變了),像素全同', old, page({ ...shorter, blocks: [{ y: 22, kind: 'other' }] })],
     ['元件左邊超出畫面,骨架一樣', page({ blocks: [{ x: -10 }] }), page({ ...shorter, blocks: [{ x: -10, y: 22 }] })],
     ['元件被畫面下緣切到、沒移,骨架一樣', page({ blocks: [{ y: 85 }] }), page({ said: [{ ink: 69 }], blocks: [{ y: 85 }] })],
     ['元件往下移到被畫面下緣切到,骨架一樣', page({ blocks: [{ y: 75 }] }), page({ said: [{ w: 50 }], blocks: [{ y: 85 }] })],
@@ -273,9 +299,16 @@ function selftestCaptionOnly() {
     ['認得出說明字的那一頁少了一段範例自己的字,同一個位置換成說明字', page({ own: [[10, 88, 30]] }), page({ ...shorter, said: [{ w: 25 }, { y: 88, w: 30 }] }), /有 2 段\(1 段認不出.*有 2 段,分不出/],
     ['浮層跟觸發它的元件的距離變了', page({ said: [{}, { y: 52 }], blocks: [{}, { x: 40, y: 64, shade: 180, floating: true }] }), page({ said: [{ w: 25 }, { y: 44 }], blocks: [{ y: 22 }, { x: 40, y: 60, shade: 180, floating: true }] }), /浮層/],
     ['元件往上移,多露出原本在畫面下緣外的一段', page({ said: [{}, { y: 60 }], blocks: [{}, { y: 85, shade: 180 }] }), page({ said: [{ w: 25 }, { y: 58 }], blocks: [{ y: 28 }, { y: 83, shade: 180 }] }), GONE],
-    ['元件往下移到被畫面下緣切到,骨架不同', page({ blocks: [{ y: 75 }] }), page({ said: [{ w: 50 }], blocks: [{ y: 85, kind: 'other' }] }), /看不到的那一段要靠骨架證,但是.*樣子或結構跟舊版不同/],
-    ['元件有一段在畫面外,骨架不同(看得到的一樣)', page({ blocks: [{ x: -10 }] }), page({ ...shorter, blocks: [{ x: -10, y: 22, kind: 'other' }] }), /看不到的那一段要靠骨架證,但是.*樣子或結構跟舊版不同/],
-    ['上一版在畫面外還有一塊範例,這一版拿掉了', page({ byHand: true, floor: 300, blocks: [{}, { y: 200 }] }), page(shorter), /看不到的那一段要靠骨架證,但是舊版有的範例少了/],
+    ['元件往下移到被畫面下緣切到,骨架不同', page({ blocks: [{ y: 75 }] }), page({ said: [{ w: 50 }], blocks: [{ y: 85, kind: 'other' }] }), /元件的骨架也要一樣,但是.*樣子或結構跟舊版不同/],
+    ['元件有一段在畫面外,骨架不同(看得到的一樣)', page({ blocks: [{ x: -10 }] }), page({ ...shorter, blocks: [{ x: -10, y: 22, kind: 'other' }] }), /元件的骨架也要一樣,但是.*樣子或結構跟舊版不同/],
+    ['上一版在畫面外還有一塊範例,這一版拿掉了', page({ byHand: true, floor: 300, blocks: [{}, { y: 200 }] }), page(shorter), /元件的骨架也要一樣,但是舊版有的範例少了/],
+    ['看得到的像素全同,元件的骨架變了', old, page({ ...shorter, blocks: [{ y: 22, kind: 'other' }] }), /元件的骨架也要一樣/],
+    ['說明字底下有別的東西(這一版)', old, page({ ...shorter, said: [{ w: 25, ink: 69, under: null }] }), /說明字底下有別的東西/],
+    ['說明字底下有別的東西(上一版)', page({ said: [{ under: 0xc8c8c8ff }] }), page(shorter), /說明字底下有別的東西/],
+    ['沒量說明字底下', old, page({ ...shorter, said: [{ w: 25, ink: 69, under: 'none' }] }), /沒有量到說明字底下/],
+    ['說明字上面疊了東西(這一版)', old, page({ ...shorter, said: [{ w: 25, ink: 69, clear: false }] }), /說明字上面疊了別的東西/],
+    ['說明字上面疊了東西(上一版)', page({ said: [{ clear: false }] }), page(shorter), /說明字上面疊了別的東西/],
+    ['沒量說明字上面', old, page({ ...shorter, said: [{ w: 25, ink: 69, clear: 'none' }] }), /沒有量到說明字上面/],
     ['圖裡看不到任何範例', page({ blocks: [{ y: 200 }] }), page({ said: [{ w: 25 }], blocks: [{ y: 200 }] }), /看不到任何範例/],
     ['兩張圖一樣', old, page(), /沒有東西變/],
     ['兩張圖大小不同', old, { ...page(shorter), png: new PNG({ width: W, height: H - 1 }) }, /兩張圖大小不同/],
@@ -300,7 +333,25 @@ function selftestCaptionOnly() {
     const result = captionOnlyOf('x.png', a, b)
     if (result.proven || !pattern.test(result.reason)) throw new Error(`selftest 只有說明字變:「${name}」應證不出來,得到 ${JSON.stringify(result)}`)
   }
-  return proven.length + refused.length + unbound.length + 3
+  // 對齊重拍(BL-1199):兩版都拍到、RGBA 一樣才算;少一邊、不一樣、拍不成、不是這張圖的 → 都不算。推了半個像素用「整塊差 1」代替
+  const shift = (one, top) => { const measure = structuredClone(one.measure); const at = [10, top, 60, 20]; for (const box of [...measure.boxes, ...measure.roots]) if (box.w === 60 && box.h === 20) box.at = at; return { ...one, measure } }
+  const [low, high] = [shift(page({ blocks: [{ shade: 201 }] }), 30.5), shift(page(shorter), 22)]
+  const [{ key }] = alignmentPlan(low.measure, high.measure, high.png)
+  const lowBytes = PNG.sync.write(low.png)
+  const sideOf = (one, buffer, shots, pngSha256 = sha256(buffer)) => ({ bytes: buffer, png: one.png, blocks: blocks(one.measure, buffer), aligned: shots && { 'x.png': { pngSha256, shots } } })
+  const alignedFaces = [
+    ['兩版一樣', { [key]: 'a' }, { [key]: 'a' }, undefined, true],
+    ['沒帶對齊重拍', null, null, undefined, false],
+    ['只有一邊拍了', null, { [key]: 'a' }, undefined, false],
+    ['兩版不一樣', { [key]: 'a' }, { [key]: 'b' }, undefined, false],
+    ['兩邊都拍不成', { [key]: null }, { [key]: null }, undefined, false],
+    ['重拍的不是這張圖', { [key]: 'a' }, { [key]: 'a' }, 'f'.repeat(64), false],
+  ]
+  for (const [name, oldShots, newShots, wrongSha, want] of alignedFaces) {
+    const result = captionOnlyOf('x.png', sideOf(low, lowBytes, oldShots, wrongSha), sideOf(high, bytes.head, newShots))
+    if (result.proven !== want) throw new Error(`selftest 對齊重拍:「${name}」應${want ? '' : '不'}證得出,得到 ${JSON.stringify(result)}`)
+  }
+  return proven.length + refused.length + unbound.length + alignedFaces.length + 3
 }
 
 function selftest() {
@@ -360,6 +411,9 @@ function main() {
   const oldDir = mkdtempSync(join(tmpdir(), 'baseline-old-'))
   const oldBlocks = readExampleBlocks(OLD_BLOCKS)
   const newBlocks = readExampleBlocks(NEW_BLOCKS)
+  const oldAligned = readAligned(OLD_ALIGNED, 'old')
+  const newAligned = readAligned(NEW_ALIGNED, 'new')
+  const alignPlan = {}
   const rows = []
   for (const scenario of scenarios) {
     const rel = `${CURATED}/${scenario.file}`
@@ -371,6 +425,11 @@ function main() {
     if (!existsSync(newPath)) { rows.push({ file: scenario.file, id: scenario.id, verdict: 'missing-new', note: '工作區沒有新圖(重拍失敗?)' }); continue }
     const newBuf = readFileSync(newPath)
     const oldPng = PNG.sync.read(oldBuf), newPng = PNG.sync.read(newBuf)
+    if (WRITE_ALIGN_PLAN) {
+      const entry = alignEntryOf(scenario.file, { bytes: oldBuf, png: oldPng, blocks: oldBlocks }, { bytes: newBuf, png: newPng, blocks: newBlocks })
+      if (entry) alignPlan[scenario.file] = entry
+      continue
+    }
     const c = classifyDiff(oldPng, newPng)
     const dir = componentDirForStoryId(scenario.id, index)
     // 歸因區間:給了 --since-ref 就用 ref..HEAD(精確);沒給就退回舊圖 blob 的最後 commit 日期
@@ -384,8 +443,13 @@ function main() {
     // exactChangedPixels / oldRgbaSha256:感知門檻下判 identical 的列也記逐像素變動數與參考圖指紋(BL-310 決定路要分出「門檻下有變」與「逐像素相同」)
     const changed = exactChangedPixels(oldPng, newPng)
     // 逐像素相同的那張沒有東西要證
-    const captionOnly = changed === 0 ? null : captionOnlyOf(scenario.file, { bytes: oldBuf, png: oldPng, blocks: oldBlocks }, { bytes: newBuf, png: newPng, blocks: newBlocks })
+    const captionOnly = changed === 0 ? null : captionOnlyOf(scenario.file, { bytes: oldBuf, png: oldPng, blocks: oldBlocks, aligned: oldAligned }, { bytes: newBuf, png: newPng, blocks: newBlocks, aligned: newAligned })
     rows.push({ file: scenario.file, id: scenario.id, verdict, pct: c.pct, largestBlock: c.largestBlock, exactChangedPixels: changed, oldRgbaSha256: rgbaDigest(oldPng), newRgbaSha256: rgbaDigest(newPng), captionOnly, componentDir: dir, sinceRef: SINCE_REF, baselineDate, componentCommits: componentCommits.slice(0, 8), sharedLayerCommits: sharedCommits.slice(0, 8) })
+  }
+  if (WRITE_ALIGN_PLAN) {
+    writeAlignPlan(WRITE_ALIGN_PLAN, alignPlan)
+    console.log(`✓ 要對齊重拍的:${Object.keys(alignPlan).length} 張 → ${WRITE_ALIGN_PLAN}`)
+    return
   }
   const counts = rows.reduce((acc, r) => { acc[r.verdict] = (acc[r.verdict] || 0) + 1; return acc }, {})
   const report = { generatedAt: new Date().toISOString(), oldSource: OLD_DIR || OLD_REF, sinceRef: SINCE_REF, budgetPct: PIXEL_DIFF_PCT_BUDGET, budgetBlock: PIXEL_DIFF_BLOCK_BUDGET, counts, scenarios: rows }

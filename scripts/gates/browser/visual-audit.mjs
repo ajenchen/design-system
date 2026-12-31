@@ -63,6 +63,10 @@
  *                                   每一種可點的東西各點一次(--click-r<塊>-<種>,每點一個都重開 story,點完的狀態不帶到下一個)
  *   --update-baseline               把這次拍的圖寫成基準圖;另寫 example-blocks.json(每一張的範例框、說明字框與骨架,綁那張圖的 sha256),
  *                                   歸因報告拿參考版與這一版的兩份證「只有說明字變」(BL-1033)。量不到只記原因,不影響拍照
+ *   --align-plan=<json> --align-side=old|new
+ *                                   只拍清單裡那幾張(visual-baseline-diff-report.mjs --write-align-plan 寫的),把說明字推到別的小數位置的範例
+ *                                   搬到兩版原來的位置各拍一次,寫 example-aligned.json(lib/example-align.mjs;BL-1199)。不比基準、不寫 report.json;
+ *                                   示範圖的取法要跟原本那次一樣(檢視頁那次帶 --no-diff,這裡也帶)
  *
  * ── 使用 ──
  *   npm run visual-audit               # 自動啟 storybook + 跑 Layer A + 關閉(headless)
@@ -110,7 +114,8 @@ import {
 } from '../../lib/visual-audit-geometry.mjs'
 import { CATEGORY_HUES, describeTextContrast, judgeTextContrast, KNOWN_CONTRAST_PATH, readTextContrastInPage } from '../../lib/visual-audit-contrast.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { EXAMPLE_BLOCKS_FILE, EXAMPLE_BLOCKS_KIND } from '../../lib/caption-only-change.mjs'
+import { ALIGNED_FILE, ALIGNED_KIND, ALIGN_PLAN_KIND, EXAMPLE_BLOCKS_FILE, EXAMPLE_BLOCKS_KIND } from '../../lib/caption-only-change.mjs'
+import { measureExamples, shootAlignedPlan } from '../../lib/example-align.mjs'
 import { EXAMPLE_ROOTS_PROBE, docLayoutChunkPaths } from '../../lib/example-roots-probe.mjs'
 import { HOVER_REVEAL_PROBE } from '../../lib/hover-reveal-probe.mjs'
 import { createRenderHealthMonitor } from '../../lib/storybook-render-health.mjs'
@@ -159,6 +164,13 @@ const REVIEW_STATES = ARGS_KV['--review-states'] ? JSON.parse(readFileSync(ARGS_
 if (REVIEW_STATES && (!Array.isArray(REVIEW_STATES.docChunks) || REVIEW_STATES.docChunks.some((p) => typeof p !== 'string' || !/^\/assets\/[^/]+\.js$/.test(p))
   || (REVIEW_STATES.interact !== undefined && (!Array.isArray(REVIEW_STATES.interact) || REVIEW_STATES.interact.some((f) => typeof f !== 'string' || !f.endsWith('.png')))))) {
   console.error('[visual-audit] --review-states 的 JSON 要有 docChunks: [\'/assets/<名>.js\', …](interact 若有 = [\'<場景檔名>.png\', …])')
+  process.exit(1)
+}
+// 對齊重拍(BL-1199):old = 參考版那棵樹、new = 這一版;兩邊讀同一份清單
+const ALIGN_SIDE = ARGS_KV['--align-side'] ?? null
+const ALIGN_PLAN = ARGS_KV['--align-plan'] ? JSON.parse(readFileSync(ARGS_KV['--align-plan'], 'utf8')) : null
+if ((ALIGN_PLAN || ALIGN_SIDE) && (ALIGN_PLAN?.kind !== ALIGN_PLAN_KIND || ALIGN_PLAN.schemaVersion !== 1 || !['old', 'new'].includes(ALIGN_SIDE) || UPDATE_BASELINE || JUDGE !== 'all' || REVIEW_STATES)) {
+  console.error('[visual-audit] --align-plan 要是 visual-baseline-diff-report.mjs --write-align-plan 寫的清單、配 --align-side=old|new,而且不能和 --update-baseline / --judge / --review-states 一起用')
   process.exit(1)
 }
 const REVIEW_INTERACT = new Set(REVIEW_STATES?.interact ?? [])
@@ -299,11 +311,11 @@ const reviewStateFile = (file, kind, key) => {
   return file.replace(/\.png$/, `--${kind}-${key}.png`)
 }
 
-/** 這一刻畫面裡範例本身的框(lib/example-roots-probe.mjs);量不到 → { roots: null, problem }。mark = 另標範例塊與要點的東西(回 targets)。 */
-async function readExampleRoots(page, { mark = false, chunks = REVIEW_STATES.docChunks } = {}) {
+/** 這一刻畫面裡範例本身的框(lib/example-roots-probe.mjs);量不到 → { roots: null, problem }。mark = 另標範例塊與要點的東西(回 targets);under = 另量說明字底下有沒有東西(證「只有說明字變」要用,多拍一張)。 */
+async function readExampleRoots(page, { mark = false, under = false, chunks = REVIEW_STATES.docChunks } = {}) {
   const docChunks = chunks.map((p) => new URL(p, storybookUrl).href)
   try {
-    return await page.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks, mark })
+    return under ? await measureExamples(page, { docChunks }) : await page.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks, mark })
   } catch (error) {
     return { roots: null, docText: 0, problem: `範例框量測丟例外:${String(error?.message ?? error).split('\n')[0]}` }
   }
@@ -320,6 +332,20 @@ function layoutChunks() {
     ? docLayoutChunkPaths(readdirSync(helpers, { recursive: true }).map((path) => `stories-helpers/${String(path)}`), readdirSync(assets))
     : []
   return layoutChunkCache
+}
+/** 對齊重拍一張:先照原樣再拍一次,跟清單上那張一個位元組都不差才往下(不然搬的不是那一張);拍不成只記原因,那一張照原路問 user。 */
+async function alignScenario(page, scenario) {
+  const label = scenario.id ?? scenario.url
+  const planned = ALIGN_PLAN.scenarios[scenario.file]
+  const settle = (p) => prepareStableScreenshot(p, { label })
+  await settle(page)
+  const pngSha256 = createHash('sha256').update(await page.screenshot({ fullPage: false })).digest('hex')
+  if (pngSha256 !== planned[`${ALIGN_SIDE}Sha256`]) return { pngSha256, problem: '再拍一次跟原本那張不同' }
+  try {
+    return { pngSha256, shots: await shootAlignedPlan(page, planned.pairs, ALIGN_SIDE, { measure: (p) => readExampleRoots(p, { chunks: layoutChunks() }), settle }) }
+  } catch (error) {
+    return { pngSha256, problem: `對齊重拍丟例外:${String(error?.message ?? error).split('\n')[0]}` }
+  }
 }
 /** 重拍基準圖時每一張的量測:檔名 → { pngSha256, …EXAMPLE_ROOTS_PROBE 的回傳 }。 */
 const exampleBlocks = new Map()
@@ -541,6 +567,7 @@ async function auditScenario(browser, scenario, opts = {}) {
       }
     }
 
+    if (ALIGN_PLAN) return { file: scenario.file, aligned: await alignScenario(page, scenario) }
     const screenshotPath = prepareRuntimeEvidenceFile({
       repoRoot: PROJECT_ROOT,
       explicitRoot: OUT_DIR,
@@ -551,9 +578,9 @@ async function auditScenario(browser, scenario, opts = {}) {
     await prepareStableScreenshot(page, { label: scenario.id ?? scenario.url })
     await page.screenshot({ path: screenshotPath, fullPage: false })
     // 檢視頁同機量測:這一張的範例框(說明字以外的那幾塊),在任何滑過之前讀
-    const staticRoots = REVIEW_STATES ? await readExampleRoots(page) : null
+    const staticRoots = REVIEW_STATES ? await readExampleRoots(page, { under: true }) : null
     // 重拍基準圖時同樣記一份,綁這張圖的位元組(寫進 example-blocks.json,不進 report.json)
-    if (UPDATE_BASELINE) exampleBlocks.set(scenario.file, { pngSha256: createHash('sha256').update(readFileSync(screenshotPath)).digest('hex'), ...(await readExampleRoots(page, { chunks: layoutChunks() })) })
+    if (UPDATE_BASELINE) exampleBlocks.set(scenario.file, { pngSha256: createHash('sha256').update(readFileSync(screenshotPath)).digest('hex'), ...(await readExampleRoots(page, { under: true, chunks: layoutChunks() })) })
 
     const contrast = await scanContrast(page, scenario.id ?? null)
     // 矩陣模式:寫死期望值的斷言只在它寫給的那一格驗(lib/visual-audit-geometry.mjs assertionsForMatrixCell);其他格略過的寫進 report
@@ -648,7 +675,7 @@ async function auditScenario(browser, scenario, opts = {}) {
       return createRenderHealthMonitor(page, { mode: scenario.url ? 'document' : 'storybook' })
     }
     const review = REVIEW_STATES
-      ? { roots: staticRoots.roots, census: staticRoots.census ?? null, outline: staticRoots.outline ?? null, docText: staticRoots.docText, ...(staticRoots.problem ? { rootsProblem: staticRoots.problem } : {}), ...(await captureReviewStates(page, scenario, renderHealth, reopen)) }
+      ? { roots: staticRoots.roots, census: staticRoots.census ?? null, outline: staticRoots.outline ?? null, boxes: staticRoots.boxes ?? null, texts: staticRoots.texts ?? null, docText: staticRoots.docText, ...(staticRoots.problem ? { rootsProblem: staticRoots.problem } : {}), ...(await captureReviewStates(page, scenario, renderHealth, reopen)) }
       : null
 
     return {
@@ -803,6 +830,16 @@ function finishWithVerdict(results, totals) {
   }
 }
 
+/** 對齊重拍的結果。拍不成的照樣寫進去(problem),歸因報告當成證不出;不改結束碼 —— 沒有這份證明就是照原路問 user。 */
+async function writeAligned(results) {
+  const path = prepareRuntimeEvidenceFile({ repoRoot: PROJECT_ROOT, explicitRoot: OUT_DIR, relativePath: ALIGNED_FILE })
+  const scenarios = Object.fromEntries(results.map((r) => [r.file, r.aligned ?? { problem: r.error ?? '沒有拍到' }]))
+  await writeFile(path, JSON.stringify({ schemaVersion: 1, kind: ALIGNED_KIND, side: ALIGN_SIDE, scenarios }))
+  const failed = Object.entries(scenarios).filter(([, one]) => one.problem)
+  console.log(`[visual-audit] 對齊重拍(${ALIGN_SIDE}):${results.length - failed.length} 張拍到、${failed.length} 張拍不成 → ${path}`)
+  for (const [file, { problem }] of failed) console.log(`  ${file}:${problem}`)
+}
+
 async function main() {
   if (JUDGE === 'content') return judgeContentFromReport()
   await ensureOutDir()
@@ -811,7 +848,8 @@ async function main() {
   // 不依賴 storybook-static 存不存在(2026-09-29;CLI 對照組在 scripts/tests/gates/browser/test-visual-audit.mjs)。
   const extraScenarios = ARGS_KV['--extra-scenarios'] ? JSON.parse(readFileSync(ARGS_KV['--extra-scenarios'], 'utf8')).map(({ id, file }) => ({ id, file })) : []
   if (extraScenarios.some((x) => typeof x.id !== 'string' || !/^[^/\\]+\.png$/.test(x.file ?? ''))) throw new Error('--extra-scenarios 每則要有 id 與 <名>.png')
-  const scopedScenarios = [...filterScenarios(ASSERTIONS.scenarios), ...extraScenarios]
+  const scopedScenarios = ALIGN_PLAN ? ASSERTIONS.scenarios.filter((scenario) => Object.hasOwn(ALIGN_PLAN.scenarios, scenario.file)) : [...filterScenarios(ASSERTIONS.scenarios), ...extraScenarios]
+  if (ALIGN_PLAN && scopedScenarios.length === 0) return writeAligned([])
   if (scopedScenarios.length === 0) {
     // 0 個 scenario:只有 scope=changed 可以合法地不適用,其餘是儀器失效(lib/visual-audit-exit-policy.mjs,2026-09-25 待辦總帳 C5)
     const empty = emptyScopeVerdict({ scope: SCOPE, urls: URLS })
@@ -904,6 +942,11 @@ async function main() {
   }
 
   await closeBrowser()
+
+  if (ALIGN_PLAN) {
+    await stopStorybook()
+    return writeAligned(results)
+  }
 
   // ── Update baseline if requested ──
   if (UPDATE_BASELINE) {
