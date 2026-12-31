@@ -1508,6 +1508,71 @@
       "commit": "d6923f260d5616859887f5890e0c8c26ee030ba4",
       "fingerprint": "179b22a6d2e586ce",
       "at": "2026-12-30T14:15:26.666Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(calendar month skeleton gate) › Calendar month skeleton invariant (browser)",
+      "verdict": "keep",
+      "reason": "一起紅 2 次,兩次日誌都讀了,各紅各的:run 51909262689 這邊是窄欄的韓文、中文事件名稱只剩 1 個字(NT6、NT7),51969237999 這邊是檢查自己判錯提示開著沒有(310b12b5d 修);對面兩次都是自己的對照組名單過期。修好的提交不同:528ab1106、1d04c1ac3 上這邊已綠、對面還紅。對面另外單獨紅 14 次。最接近的是「按 Esc 一次關一層」:這邊從「另外幾則」清單量四層,對面量對話框裡的行事曆從長條退回日期再關;月格版面與事件名稱露出幾個字對面不量;突變確認量不到 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 98
+      },
+      "commit": "2ee95b237cea3ef05b699d1f068c0aa5ab63d681",
+      "fingerprint": "79d95e0f56bf5258",
+      "at": "2026-12-31T19:05:35.285Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(focus, drag, date picker and link input gates) › Drag runtime and DatePicker typeable-open invariants (browser)",
+      "verdict": "keep",
+      "reason": "一起紅 2 次,兩次日誌都讀了,各紅各的:run 52149954402、52963412109 這邊都是拖曳檢查的對照組找不到要改壞的那一行(columnDropSide、columnZoneOf 改寫過);對面一次是規格裡的失效連結(calendar-parts.spec.md:122),一次是表格列高的寫法(data-table.tsx:2560)。對面全是讀原始碼的檢查,沒有一支真的拖曳或在日期欄打字;突變確認量不到 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 98
+      },
+      "commit": "2ee95b237cea3ef05b699d1f068c0aa5ab63d681",
+      "fingerprint": "9a372c3a99e282fc",
+      "at": "2026-12-31T19:05:35.468Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(overlay inner parts and spreadsheet) › Calendar, inner parts, spreadsheet and panel click-outside (browser)",
+      "verdict": "keep",
+      "reason": "對四支各一起紅 2 次,同樣兩輪,日誌都讀了:run 52836433134 這邊是兩個弄壞項沒有變紅(closed-late-leaves-early、filter-first-row-late),對面是漏登年檢視範例(無障礙全掃、出貨清單)、常數不一致(焦點靜態)、三個月份導覽與並存浮層的弄壞項沒變紅(Escape);52985367616 都由同一次表格改寫引起,但各自壞的是自己的對照組錨點、相依陣列、對比度。Escape 那支也會點外面,但量的是焦點與有沒有送出;浮層關掉時零件動作剛好一次、試算表游標與選取清掉、面板恢復預設,只有這一步量;突變確認量不到 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 98
+      },
+      "commit": "2ee95b237cea3ef05b699d1f068c0aa5ab63d681",
+      "fingerprint": "4853c37f5f31d70b",
+      "at": "2026-12-31T19:05:35.646Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(overlay placement control group) › Overlay placement SSOT (browser)",
+      "verdict": "keep",
+      "reason": "一起紅 2 次,兩次日誌都讀了,各紅各的:run 52755236611、52836433134 這邊都是弄壞項該紅的名單漏寫一列(新加的 L-side-diagonal;L-wide-by-side);對面一次是停用檢查的註解格式(product-red-lines.mjs:21),一次是防線盤點自己的對照組 2 格沒過。看不到的那一次(52997650185)對面是規格失效連結。對面全是讀原始碼的檢查,沒有一支量浮層擺在哪;突變確認量不到 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 98
+      },
+      "commit": "2ee95b237cea3ef05b699d1f068c0aa5ab63d681",
+      "fingerprint": "89f0bbb8bded23e8",
+      "at": "2026-12-31T19:05:35.818Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify static(tsc + tests + build) › Verify the shipped Storybook manifest",
+      "verdict": "keep",
+      "reason": "紅 6 次都是真的漏做(四次範例清單沒重生,兩次 React 相依漏寫),每次日誌都讀了;對面三支紅的是待辦對帳、提交訊息漏寫同類元件、互指連結、常數、列高寫法、對照組過期,沒有一支比對出貨的範例清單、無障礙基線清單或跑 React 相依規則。最接近的一次是 run 52985367616(data-table.tsx 的相依):焦點靜態那支的檔頭寫明過期的函式快取不歸它、歸這一步的相依規則。約 1.2 分鐘;突變確認量不到 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 98
+      },
+      "commit": "2ee95b237cea3ef05b699d1f068c0aa5ab63d681",
+      "fingerprint": "7e140a08981cd1b3",
+      "at": "2026-12-31T19:05:36.001Z"
     }
   ]
 }
