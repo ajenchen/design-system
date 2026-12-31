@@ -280,7 +280,7 @@ async function measureCell(load, crop) {
   return { ...verdict, short }
 }
 
-/** 拍一張;拍不到標成 ShotFailure(只有這一種值得重開那一台) */
+/** 拍一張;拍不到標成 ShotFailure(Stuck 的一種:withReboot 重開那一台,沒回報的 NoReport 也是) */
 async function shootPage(driver, path) {
   try { return PNG.sync.read(await driver.shot(path)) } catch (error) {
     if (error instanceof Instrument) throw new ShotFailure(error.message)
@@ -463,7 +463,7 @@ try {
       if (verdict.blind) throw new Instrument('對照組:骨架提到最上層,畫面沒有差 —— 這一格看不到骨架,0 不算數')
     } catch (error) {
       if (!(error instanceof Instrument)) throw error
-      // 暖機失敗不算一格:照樣量,量不到會在那一格自己講
+      // 暖機失敗不算一格:重開 Safari 後照樣量,量不到會在那一格自己講
       if (kind === 'warmup') { console.log(`暖機 ${error.message},重開 Safari`); return await driver.restart() }
       unmeasured++
       console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${name}:${error.message}`)

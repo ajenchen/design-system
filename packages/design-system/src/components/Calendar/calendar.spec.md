@@ -206,7 +206,7 @@ interface CalendarEvent {
   - 預設 128 = zh-TW 必須完整的最長(日 125)取 Tailwind 刻度 `min-w-32`【AI 推導,user 2026-12-05 採納】;不取 156 / 160,因為 zh-TW 必須完整的標題一個字也不多,工具列卻在 600 / 480 / 400 早一階收。英文介面又開日檢視 → 傳 `titleMinWidth={156}`;zh-TW 只有月檢視 → 傳 `titleMinWidth={96}`(範例「行事曆頁:填滿主畫面或留外框」切成窄視窗時就是這樣傳)。其他組合自己量:值 ≥ 最寬那個標題的字寬就夠(小數往上取整),不必湊 4 的倍數【AI 推導】。
   - **字寬只對量的那個字型成立**:上面的字寬在 macOS Chromium 量(2024–2035 每一個實例逐一量、取最長),量到的是系統 UI 字型 —— DS 不隨附字型檔(`../../tokens/typography/typography.css` `--font-sans`「假設系統已有」),換平台就變:沒有 Roboto 的 Linux Chromium 量到 en-US 日 158,傳 156 會差 2px、結尾截成「…」(有全文提示)。產品要在自己的目標平台上完整,照那個平台的字型量一次再取值;要不要由 DS 載入字型檔讓各平台同寬是產品決定(BL-284),本段不定。
   - **工具列收完仍放不下時**,先看下限是不是照這個行事曆提供的檢視取的【AI 推導,user 2026-12-06 採納:「可以」】;已經是可接受的最小值仍放不下(例:主區有左欄的行事曆頁,Main 太窄),是 Main 最小寬的事(`../AppShell/app-shell.spec.md`「版面規則」§8 消費者指引),不是把下限調到截掉必須完整的標題【AI 推導】。
-- **‹ › 與「今天」**:月檢視 ±1 個月;「今天」跳到今天所在的月,鍵盤停靠點落在今天。週 / 日 / 議程各自的跳幅與標題格式見 `./calendar-views.spec.md`「工具列」。
+- **‹ › 與「今天」**:月檢視 ±1 個月;「今天」跳到今天所在的月,鍵盤停靠點落在今天。週 / 日 / 年 / 議程各自的跳幅與標題格式見 `./calendar-views.spec.md`「工具列」。
 - **「新事件」**:`<Button variant="primary" startIcon={Plus}>`,全域新增入口、`onCreateEvent` 與 `hideCreate` 二擇一(頁面已有新增入口時明示不畫,見「日期格與事件方塊」)、文字由 `createLabel` 換【維持 U1】。
 - **檢視切換**:`SegmentedControl` `sm`,放「新事件」左邊 —— DS 已明列「Filter / toolbar 的分段切換:…日 / 週 / 月」(`../SegmentedControl/segmented-control.spec.md`「何時用」);五種檢視共用同一條工具列、切的是內容不是整塊容器,所以不是 Tabs(同檔「何時不用」)。只開一種檢視時不畫(看 `views` 有幾個,不是看回呼有沒有傳)。窄寬時換成寫著目前檢視的下拉鈕(下一條)。不內建單字母快捷鍵(會與產品自己的快捷鍵打架;產品要做就用 `onViewChange` / `onReferenceDateChange` 接)。
 - **窄寬(工具列放不下時)**【VIEW-SWITCH-NARROW(定)】:① 標題先縮到下限 → ② 檢視切換換成下拉鈕(`Button tertiary sm` 寫目前檢視 + `ChevronDown`,寬跟著目前那幾個字;點開 `DropdownMenu` 單選、選完就關、停用項照帶原因;讀屏名稱 `labels.viewSwitchMenu(檢視名)`),寬回來變回分段,它永遠不進「…」(`../../patterns/action-bar/action-bar.spec.md` 第七節「列裡有單選分段時」)→ ③「新事件」(主按鈕,保留字、不收成圖示)收進工具列末端的「…」(`MoreVertical`,讀屏名稱 `labels.toolbarMore`;只有收了東西才出現)→ ④ 仍放不下 = 工具列帶 `data-overflowing`,再窄怎麼辦由產品定(同檔第七節「空間連下限都放不下」C30)。今天 ‹ › 不收。階梯只看工具列寬、與標題長短和目前選哪一種檢視都無關(同寬下月檢視與跨月週同一階;下拉鈕以最寬那一種檢視留位,目前那一種比較窄時多出來的給標題;user 2026-12-30T16:51:47Z(整則「好」));收合只由 `../../hooks/use-overflow-items.ts` 決定(工具列容器 = hook 的容器,`calendar.tsx`)。
@@ -455,7 +455,7 @@ interface CalendarEvent {
 
 ## 相關
 
-`./calendar-views.spec.md`(週 / 日 / 議程)、`../DatePicker/date-picker.spec.md`(選日期的 form control)、`../DateGrid/date-grid.spec.md`(DatePicker 內部日曆格)、`../Popover/popover.spec.md`(清單與詳情浮層的外殼、展開型例外、浮層疊浮層)、`../InlineEdit/inline-edit.spec.md`(詳情就地編輯)、`../Tag/tag.spec.md`(事件列尺寸)、`../../patterns/overlay-surface/overlay-surface.spec.md`(浮層標題列 / 內文 / 點外面關閉)、`../../patterns/header-canonical/header-canonical.spec.md`(工具列)、`../../patterns/action-bar/action-bar.spec.md`(工具列分組與排序)、`../../patterns/element-anatomy/element-anatomy.spec.md`(Page-composite 分類)。 本檔搬出的經過、量測與當時的原話 → `governance/archive/2026-12-23-spec-moved/calendar.md`。
+`./calendar-views.spec.md`(週 / 日 / 年 / 議程)、`../DatePicker/date-picker.spec.md`(選日期的 form control)、`../DateGrid/date-grid.spec.md`(DatePicker 內部日曆格)、`../Popover/popover.spec.md`(清單與詳情浮層的外殼、展開型例外、浮層疊浮層)、`../InlineEdit/inline-edit.spec.md`(詳情就地編輯)、`../Tag/tag.spec.md`(事件列尺寸)、`../../patterns/overlay-surface/overlay-surface.spec.md`(浮層標題列 / 內文 / 點外面關閉)、`../../patterns/header-canonical/header-canonical.spec.md`(工具列)、`../../patterns/action-bar/action-bar.spec.md`(工具列分組與排序)、`../../patterns/element-anatomy/element-anatomy.spec.md`(Page-composite 分類)。 本檔搬出的經過、量測與當時的原話 → `governance/archive/2026-12-23-spec-moved/calendar.md`。
 
 ## A11y 預設
 

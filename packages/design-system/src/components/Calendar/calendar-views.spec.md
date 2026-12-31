@@ -67,7 +67,7 @@
     | ja-JP | — | 2026年7月～2026年8月 | — | — |
 
   - 判斷住 `./calendar-layout.ts` `calendarPeriodTitle`(寫哪一種)與 `calendarMonthRangeText`(月份區間的字);閘 `scripts/tests/test-calendar-layout.mjs` S7、S8,畫出來的字 `scripts/gates/browser/calendar-month-invariant.mjs` VT1–VT5。
-  - 格陣 / 清單的讀屏名稱收同一個標題(`weekGrid` / `dayGrid` / `agenda`,見「週 / 日檢視」A11y);日期由欄頭 / 每一天的標題念。
+  - 格陣 / 清單的讀屏名稱收同一個標題(`weekGrid` / `dayGrid` / `year` / `agenda`,見「週 / 日檢視」A11y);日期由欄頭 / 每一天的標題念。
 - **‹ ›**(D3):週 ±1 週、日 ±1 天、年 ±1 年(2 月 29 日落到 2 月 28 日)、議程 ±`agendaDayCount` 天。**今天**:跳到含今天的那一段(議程 = 從今天起),鍵盤停靠點落在今天。
 
 ## 週 / 日檢視

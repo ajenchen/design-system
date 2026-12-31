@@ -796,7 +796,7 @@ export const NPM_BUNDLED_TRIAGED_FINDINGS = Object.freeze({
   }),
   ...Object.fromEntries(NPM_BUNDLED_GLOB_ADVISORY_CLOSURE.map((name) => [name, Object.freeze({ nameVia: NPM_BUNDLED_GLOB_NAMES, effects: NPM_BUNDLED_GLOB_EFFECTS })])),
 })
-// npm 那筆(自己沒有通報)准許經由的名字:影響到 npm 的內建套件 = 兩個根、清單中 npm 直接依賴的 11 個、init-package-json、tar、semver。上限,少了不擋。
+// npm 那筆(自己沒有通報)准許經由的名字:影響到 npm 的內建套件 = 兩個根、清單中 npm 直接依賴的 22 個、init-package-json、tar、semver。上限,少了不擋。
 const NPM_METAVULNERABILITY_VIA_CEILING = Object.freeze([
   '@npmcli/arborist', '@npmcli/config', '@npmcli/map-workspaces', '@npmcli/metavuln-calculator',
   '@sigstore/tuf', 'glob', 'init-package-json', 'libnpmdiff', 'libnpmexec', 'libnpmfund', 'libnpmpack', 'libnpmpublish',

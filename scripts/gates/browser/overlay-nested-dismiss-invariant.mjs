@@ -3109,6 +3109,7 @@ if (!OPEN_HERE) console.log(`· overlay-nested-dismiss 剛打開就按 Esc:分�
 const openRows = (over) => runSourceRows({ name: 'overlay-nested-dismiss 剛打開就按 Esc', harness: OPEN_HARNESS, rows: OPEN_ROWS, mutants: VERSION_DEPENDENT ? OPEN_REACT18 : OPEN_HERE_MUTANTS, partial: VERSION_DEPENDENT, selftest: SELFTEST, shard: OPEN_SHARD || null, secs: OPEN_SECS, sample: FULL ? undefined : OPEN_SAMPLE, ahead: BODY?.secs, launch: openLaunch, ...over })
 if (LOCKED18) {
   const mutants = OPEN_MUTANTS.filter((m) => m.id === 'open-layers-not-rejudged')
+  if (!mutants.length) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:--react18-locked 在剛打開那一段挑不到任何突變(open-layers-not-rejudged 改名或拿掉了)—— 不得讀成通過`); process.exit(1) }
   const wanted = new Set([...OPEN_SAMPLE, ...mutants.flatMap((m) => m.red)])
   if (await openRows({ rows: OPEN_ROWS.filter((row) => wanted.has(row.id)), mutants, selftest: true, partial: true })) process.exitCode = 1
 } else if (VERSION_DEPENDENT && SHARD && OPEN_REACT18.length) {

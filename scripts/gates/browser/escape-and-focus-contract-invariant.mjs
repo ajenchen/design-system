@@ -619,10 +619,10 @@ const REACT_MAJOR = Number.parseInt(radixOverlayVersions(SOURCE_ROOT).react ?? '
  * `--lanes=1` = 循序(除錯用)。
  */
 const LANES = Math.max(1, Number(process.argv.find((a) => a.startsWith('--lanes='))?.slice('--lanes='.length) ?? 12) || 12)
-/** 除錯用:`--only=<突變 id>[,<id>…]` 只跑這幾個突變(不檢查覆蓋率 —— 這一趟不算 selftest 通過,結尾會明說) */
 const LOCKED18 = process.argv.includes('--react18-locked')
 if (LOCKED18 && !(REACT_MAJOR === 18 && /^1\.2\./.test(radixOverlayVersions(SOURCE_ROOT).layer ?? ''))) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:--react18-locked 要 React 18 + @radix-ui/react-dismissable-layer 1.2.x,這棵樹是 React ${radixOverlayVersions(SOURCE_ROOT).react} + ${radixOverlayVersions(SOURCE_ROOT).layer}`); process.exit(1) }
 if (SELFTEST && REACT_MAJOR >= 19) console.log('\nℹ coexist-child-escape-swallowed 在 React 19 驗不到,由 verify-browser-range-latest 的 react18-locked 那一格驗(React 18 + 鎖檔的 Radix)')
+/** 除錯用:`--only=<突變 id>[,<id>…]` 只跑這幾個突變(不檢查覆蓋率 —— 這一趟不算 selftest 通過,結尾會明說) */
 const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.length).split(',').filter(Boolean) ?? null
 /**
  * `--shard=<k>/<n>`(selftest):只跑第 k 片突變,照要走的秒數平均分(下方 shardOf)。CI 把對照組拆成 n 片平行跑(ci.yml

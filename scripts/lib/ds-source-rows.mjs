@@ -187,7 +187,7 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, re
     for (const lines of printed) for (const line of lines ?? []) console.log(line)
     if (broken) throw broken
     // 分片:別片的突變這裡看不到,改看「有沒有突變宣告會讓它紅」,只在第 0 片驗;宣告的跟實際紅的相同由各片自己那幾個驗
-    // redOnlyElsewhere:這幾列的弄壞在這棵樹走不到、別的依賴組合才紅(呼叫端自己列名回報),覆蓋照算
+    // redOnlyElsewhere:這幾列的弄壞在這棵樹走不到、別的依賴組合才紅(這裡不回報;呼叫端自己印出哪幾個突變由哪一格驗),覆蓋照算
     const reds = new Set([...(shard ? mutants.flatMap((m) => m.red) : covered), ...mutants.flatMap((m) => m.redOnlyElsewhere ?? [])])
     // partial = 只帶一部分突變(某個版本才跑得到的那幾個):列的覆蓋由帶全部突變的那一趟驗
     const uncovered = withBase && !partial ? rows.filter((r) => !r.control && !reds.has(r.id)).map((r) => r.id) : []

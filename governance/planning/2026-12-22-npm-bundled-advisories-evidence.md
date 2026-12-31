@@ -138,7 +138,7 @@ CI 每個 job 都是全新 HOME —— 不存在「別的使用者的回應」�
 舊形狀由對照組判漂移。
 
 ## minimatch
-2026-11-05:見 NPM_BUNDLED_GLOB_ADVISORY_CLOSURE 上方說明。只認列 npm 內建那一份(根樹那份已真升到 11.0.25);
+2026-11-05:見 NPM_BUNDLED_GLOB_ADVISORY_CLOSURE 上方說明。只認列 npm 內建那一份(根樹那份已真升到 11.0.31);
 根樹再出現 minimatch 節點(overrides 被拿掉、某個相依改釘)= 專案自己的相依又受影響 → 必紅。
 2026-12-05:上游 2026-12-04T21:52Z 發 GHSA-3924-r96c-gp9w(low,>=11.0.6 <=11.0.9,修正 11.0.10,registry source 1251593,
 `__proto__` 選項污染 minimatch 共用快取)打到根樹的 11.0.9 → 這筆多出根樹節點、本分支擋下(這道閘當場抓到,不認列):
@@ -171,7 +171,7 @@ DS PR #185 f19471fe 每個 job 在 setup:dependencies 停下的那一句:range=7
 ## glob
 2026-11-05:同上;npm 內建的 glob 13.0.6 自己有通報,另外經內建 minimatch 受影響(via 多一個名字)。
 2026-12-01:自己的通報 = GHSA-3g3m 改版後含 13.0.6 的那一段 + 新發的 GHSA-qxr8(見常數上方說明),順序 = npm audit 回傳順序。
-根樹再出現 glob 節點(overrides 被拿掉、14.0.6 以下)= 專案自己的相依受影響 → nodes 不符,必紅。
+根樹再出現 glob 節點(overrides 被拿掉、14.0.6 以下;現在釘 15.0.20)= 專案自己的相依受影響 → nodes 不符,必紅。
 2026-12-05(DS 0.1.0-beta.160 pkg/b160 c3ed2c36d 的 CI 65 個 job 全停在 setup:dependencies):上游 2026-12-04T21:47Z 新發
 GHSA-c6wh-w8c3-cv3g(glob,moderate,<=14.0.5,只修在 14.0.6,registry source 1251594):`root` / `cwd` 路徑含大括號時,
 **絕對路徑**的 ignore 樣式被大括號展開、比對不到真路徑而被略過。根樹 glob 已是 14.0.6(不受影響);npm 11.19.0 內建的 13.0.6
