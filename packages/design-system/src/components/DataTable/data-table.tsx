@@ -100,6 +100,7 @@ import { middleAlignBlockedBy, middleAlignWarning, readMiddleRowCells, resolveRo
 import { fitPinnedLeft } from './lib/pinned-fit'
 import { rowDividerAttr } from './lib/row-divider'
 import { pauseWatch } from './lib/pause-watch'
+import { snapBarEnd } from './lib/bar-release'
 import { watchRowHeights, type RowHeightWatch } from './lib/row-height-watch'
 import { columnDropSide, resolveColumnDropTarget } from './lib/column-drop'
 import { createDragAutoScroll } from '@/design-system/lib/drag-auto-scroll'
@@ -4391,8 +4392,8 @@ function DataTableInner<TData extends RowData>(
   const overlayProxyProps = (axis: 'x' | 'y') => hScrollThickness === 0 && {
     'data-overlay': '', onPointerDown: onOverlayProxyPointerDown(axis), onPointerEnter: onOverlayProxyHover(axis), onPointerLeave: onOverlayProxyHover(axis),
   }
-  const onOverlayProxyPointerDown = (axis: 'x' | 'y') => (e: React.PointerEvent<HTMLElement>) => {
-    const s = overlayProxyStateRef.current, at = e.currentTarget.scrollTop
+  const onOverlayProxyPointerDown = (axis: 'x' | 'y') => (down: React.PointerEvent<HTMLElement>) => {
+    const s = overlayProxyStateRef.current, p = down.currentTarget, at = p.scrollTop
     s.pressed = axis
     syncOverlayProxy(axis)
     if (axis === 'y') vBarRef.current = { rows: rowsRef.current.length, from: at, at }
@@ -4401,7 +4402,10 @@ function DataTableInner<TData extends RowData>(
       off()
       s.pressed = null
       syncOverlayProxy(axis)
-      if (axis === 'y') onVProxyScroll() // 放開前最後那一下的捲動事件可能還沒到
+      if (axis === 'y') {
+        if (e.type === 'pointerup') snapBarEnd(p, at, down, e) // 頁面忙時最後幾步被瀏覽器丟掉,把手停在半路(BL-1503)
+        onVProxyScroll() // 放開前最後那一下的捲動事件可能還沒到
+      }
       letGoOfBar() // 放開橫的也要:剛放開直的就按住橫的,直的那一次還沒收尾
     }
     const off = listen(window, 'pointerup pointercancel pointermove', release)
