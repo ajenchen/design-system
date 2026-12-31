@@ -196,7 +196,7 @@ declare module '@tanstack/react-table' {
      * 沒傳 = 由 `locale` 推(語系 → CLDR,`lib/date-locale.ts`)。規則 → filter-operators.spec.md「8. 邊界案例」relative 區間邊界。
      */
     weekStartsOn?: WeekStartsOn
-    /** Link: 自訂顯示文字（不設則自動從 URL 提取 hostname） */
+    /** Link: 自訂顯示文字（不設則自動從 URL 提取 hostname）。值不是能開的網址時不套,照原字顯示(link-input.spec.md) */
     linkLabel?: string
     /**
      * Link: 值的前綴圖示(轉發 LinkInput `icon`;2026-11-27):整欄同一個圖示,畫在格裡網址文字前面、在連結裡、跟字同為連結色。

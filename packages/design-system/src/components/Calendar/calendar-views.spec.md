@@ -218,7 +218,7 @@
 - **月份名稱是按鈕** → 切到那個月的月檢視(`labels.goToMonth`);沒開月檢視就是文字。
 - **不套用 `hideWeekends`、不顯示週數欄 `showWeekNumbers`**:每張月曆固定七欄。隱藏週末只管月 / 週檢視,日檢視與議程也不套用。
 - **載入中**:日期照畫、不畫點,清單開著時裡面是骨架【YEAR(定)】;讀屏不念件數、`aria-busy`,大小不變【AI 推導】。
-- **框與捲動**:貼不貼邊都沒有框,只在工具列下面留一條 1px `border-divider`(同貼邊的議程),內容一路捲到容器底邊(容器照 `data-layout-region="unbounded"` 給底 0)。為什麼跟其他檢視不同見 `calendar.spec.md`「外殼」【FRAME-FLUSH(定)】。不貼邊時左右照舊離容器 `loose`;兩種擺法都不畫自己的底色,吃容器的【YEAR(定)】(深色的 `--surface` 比 `--canvas` 亮,沒有框會浮出一塊。FullCalendar 6.1.22 年檢視用頁面底色 `.fc-multimonth-daygrid{background:var(--fc-page-bg-color)}`,React Big Calendar 1.20.0 的 `.rbc-calendar` / `.rbc-month-view` 不設底色;`../../tokens/color/color.spec.md`「Surface 分層（非常重要）」:`bg-surface` 是不遮蓋別人的容器);有框才有底,跟貼邊的其他檢視同一條(`calendar.spec.md`「外殼」【FLUSH-SURFACE(定)】)。
+- **框與捲動**:貼不貼邊都沒有框,只在工具列下面留一條 1px `border-divider`(同貼邊的議程),內容一路捲到容器底邊(容器照 `data-layout-region="unbounded"` 給底 0)。為什麼跟其他檢視不同見 `calendar.spec.md`「外殼」【FRAME-FLUSH(定)】。不貼邊時左右照舊離容器 `loose`;兩種擺法都不畫自己的底色,吃容器的【YEAR(定)】(深色的 `--surface` 比 `--canvas` 亮,沒有框會浮出一塊。別家也不另外給底色 → `calendar.spec.md`「外殼」;`../../tokens/color/color.spec.md`「Surface 分層（非常重要）」:`bg-surface` 是不遮蓋別人的容器);有框才有底,跟貼邊的其他檢視同一條(`calendar.spec.md`「外殼」【FLUSH-SURFACE(定)】)。
 - **捲到哪裡**(一次放不下時才捲【YEAR(定)】):切進年檢視時,目前那個月(`referenceDate`)捲進畫面;整張(月份名稱到最後一列)看得到就不動,看不到就把那一列的月份名稱對齊內容區最上面,離上緣跟第一列平常一樣,捲到底就停在底。只捲行事曆自己的捲動區,不動外層頁面,直接到位、不用動畫【AI 推導】。按 ‹ › 換年維持捲動位置(同週 / 日檢視換段)【YEAR(定)】。依據:FullCalendar 6.1.22 多月檢視打開與換期間都捲到目前那個月(`@fullcalendar/multimonth` `index.js` `flushScrollReset`:「scrollEl.scrollTop = monthEl.getBoundingClientRect().top -」);自家週 / 日檢視切進來也捲到 `scrollTime`。
 - **「今天」**:回到今年、今天那個月捲進畫面(規則同上,今天那一格一定看得到)、鍵盤停靠點落在今天。
 - **鍵盤**(每張月曆就是 `DateGrid` 自己的走法):

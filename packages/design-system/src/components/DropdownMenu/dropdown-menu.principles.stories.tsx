@@ -13,7 +13,7 @@ export const UsageGuidance: Story = {
   render: () => (
     <TutorialPage>
       <UsageSection kind="when">
-        <DocText>把次要動作收進選單。複製檔案等一次性操作和單選，選完就收起。勾選、開關和要連著換來看效果的單選，選單保持開啟，變更立即生效。</DocText>
+        <DocText>把次要動作收進選單。複製檔案等一次性操作和單選，選完就收起。勾選、開關，以及要連著換來看效果、或好幾組要一起調的單選，選單保持開啟，變更立即生效。</DocText>
         <TutorialList>
           <li><StoryLink kind="Design System/Components/DropdownMenu/展示" name="勾選項">挑選多個欄位</StoryLink>用列首的勾選框，單獨一個設定（<StoryLink kind="Design System/Components/DropdownMenu/展示" name="開關項">全寬顯示</StoryLink>）用列尾的開關，只能選一項的<StoryLink kind="Design System/Components/DropdownMenu/展示" name="子選單">列密度</StoryLink>用單選。關閉後仍要看見的設定可寫在按鈕上。</li>
           <li><StoryLink kind="Design System/Components/DropdownMenu/展示" name="開關項">動作和設定</StoryLink>各成一組，中間會自動加線。刪除排最後，另加分隔線，圖示和文字一起標紅，快捷鍵維持次要色。封存、登出等可以復原的動作不標紅。</li>
