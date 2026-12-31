@@ -1011,6 +1011,8 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     // 兩支各自剛好有一格會跑,不跟第 0 格的基準排在一起;格數改了也一樣(片數不夠就往前靠,不會沒人跑)
     const cells = loadYaml(source).jobs['verify-browser-nested-dismiss'].strategy.matrix.shard.length
     assert.deepEqual([anchorShard('cover', cells), anchorShard('follow', cells)], [cells - 1, cells - 2])
+    // 閘真的照它判:改成寫死的片號、或每一片都略過,26 格會全綠卻沒有人跑
+    assert.match(readFileSync(resolve(ROOT, 'scripts/lib/overlay-anchor-rows.mjs'), 'utf8'), /\n  if \(shard && shard\.k !== anchorShard\(part, shard\.n\)\) \{[^\n]*return \}\n/)
     for (const n of [1, 2, 3]) for (const part of ['cover', 'follow']) assert.ok(anchorShard(part, n) >= 0 && anchorShard(part, n) < n, `${part} 切 ${n} 片時沒有一片會跑`)
   }
   // 2026-11-26(閘普查 A#5–#7 / B-C4、C8、C9):印「現行原始碼(selftest 基準」的閘,--selftest 開頭就是一趟完整判定

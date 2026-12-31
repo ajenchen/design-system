@@ -1606,7 +1606,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 52,
-      "hash": "sha256:2794428ee6c61cb2df1fbb60637f3e359099b1a62745ede2c1c1596d7470588b",
+      "hash": "sha256:980f599fb239a41cd74498daa23875d50a1ae0b542fc0e40cd9aedcbfc510233",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 929,
-      "hash": "sha256:ce91667669e11d48d2c80b05e41635095f23fba5999e4f87893ba759ca8a8bda",
+      "hash": "sha256:46c09205bc5d56d6f5303cbb644ac9f9fef69ac438ff5469a0719d5f5a7cac12",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
