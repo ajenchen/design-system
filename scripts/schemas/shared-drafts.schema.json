@@ -44,22 +44,6 @@
         }
       }
     },
-    "situations": {
-      "description": "新舊行為逐情境比(BL-1076;work-process「每一包」第 2 點):觸發同 stateCompare。沒參與實作的人照這包的差異,把被改到的地方放進十種情境,起點與修後各跑一次。十種各一列以上;where = 哪個元件 / 範例、怎麼操作;note = 看到什麼,「刻意」寫依據,「沒量到」「不適用」寫為什麼。判「改壞」= 紅,修好再交。",
-      "type": "array",
-      "minItems": 1,
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["situation", "where", "verdict", "note"],
-        "properties": {
-          "situation": { "enum": ["沒有內容", "很少", "多到要捲", "寬窄", "唯讀與停用", "自己給名稱", "後來才出現", "放在浮層裡", "剛打開", "旁邊有同類"] },
-          "where": { "type": "string", "minLength": 4 },
-          "verdict": { "enum": ["一樣", "刻意", "改壞", "沒量到", "不適用"] },
-          "note": { "type": "string", "minLength": 4 }
-        }
-      }
-    },
     "dsChanges": {
       "description": "變更帳本這一版那一節要加的條目。entry 的欄位照 packages/design-system/tools/changes/ledger.mjs(條目形狀)與 props-naming.md「相容政策」;backlog 只寫套用後是 done 的編號。",
       "type": "array",

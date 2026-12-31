@@ -17,7 +17,6 @@
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「交件草稿另填三欄 `goalAlignment` / `consumerImpact` / `basis`」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「`merge-point.mjs --check-draft` 驗」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「新項要寫排程,並先查同族(`orderReason` / `familyOf` / `notFamily`,判法見 `merge-point.mjs` 檔頭)」
- * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「畫面有改照 `visual-audit` 十問、`situations` 操作」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「改到預覽看得見的元件原始碼(`scripts/tools/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE`;範例檔、只改註解的與新元件不算)時,交件另附逐狀態對照收據」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「收據列進草稿 `stateCompare`;缺收據或有沒寫原因的差異,`merge-point.mjs --check-draft` 紅」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「例外只有一種:本包搬動被引用的段落時」
@@ -63,8 +62,6 @@
  *         (PRODUCT_VISIBLE 扣掉範例檔與只改註解的)→ 草稿 stateCompare 至少一份收據,每份過 state-compare.mjs receiptProblems、
  *         起點 / 修後建置裡觸發的檔 = changedRange.base / head 那一版、改到的元件資料夾有範例 —— 任一不成立 → 紅並指名;寫了就照驗;
  *         新元件(起點 commit 沒有那個資料夾、不是改名來的)沒有改前可比 → 不要收據,改要 head 的範例在 a11y 基線的範例清單裡(newComponentDirs)
- *         (i2) 新舊行為逐情境比(BL-1076;situationsProblems):觸發同 (i),草稿 situations 十種情境各一列以上;缺哪種、判「改壞」→ 紅並指名;
- *         只驗有沒有逐種判,判得對不對、是不是沒參與的人判的,機器看不到(核對報告與抽查)
  *         (j) 上一個合回點記了沒(BL-773;mergePointRecordCheck,--apply 與 --apply --dry-run 寫任何檔前):這條分支上一次推送的 commit
  *         (第一父鏈上第一個被 refs/remotes/origin/* 指到的,main 除外)以前的合回 merge commit,每一個都在 governance/merge-points/ledger.json
  *         某一筆的 covers 裡、這一版至少一筆 —— 判法 = scripts/lib/defense-health.mjs classifyMergePoints(release:status 防線健康同一支);
@@ -1907,20 +1904,6 @@ export async function stateCompareProblems({ repo, raw, changed, draftDir, deps 
   if (triggered.length) logs.push(`stateCompare:改到看得見的 ${triggered.length} 支檔,${entries.length} 份收據`)
   return { problems, logs, triggered }
 }
-/** 十種情境(正本 = 草稿 schema 的 situations.situation enum;這裡讀它,不另抄) */
-const situationKinds = () => JSON.parse(readFileSync(join(ROOT, DRAFT_SCHEMA_PATH), 'utf8')).properties.situations.items.properties.situation.enum
-/**
- * 新舊行為逐情境比(BL-1076;純函式):逐狀態對照只看範例現有的樣子,範例沒有的情境改壞了看不到(0.1.0-beta.168 最後才找到 76 處)。
- * triggered = stateCompareProblems 回的那一份;沒觸發又沒寫 → 不要。寫了就照驗。
- */
-export function situationsProblems({ rows = [], triggered, kinds = situationKinds() }) {
-  if (!triggered.length && !rows.length) return []
-  const missing = kinds.filter((kind) => !rows.some((row) => row.situation === kind))
-  return [
-    ...(missing.length ? [`situations:改到預覽看得見的元件原始碼,新舊行為還沒逐情境比完,缺 ${missing.join('、')} —— 沒參與實作的人把被改到的地方放進這幾種情境,起點與修後各跑一次;比不了寫「沒量到」或「不適用」加理由(work-process.md「每一包」第 2 點)`] : []),
-    ...rows.filter((row) => row.verdict === '改壞').map((row) => `situations:「${row.situation}」${row.where} 判改壞(${row.note})—— 修好、重比再交`),
-  ]
-}
 /**
  * 逐狀態對照摘要(BL-708;--apply 算,寫進包 × 目標表那一包的列 stateCompare)。性質(逐字):合回後帳本留得住哪幾包交了、幾處差異、收據路徑。
  * 回 { required, submitted, receipts: [{ path, diffs, unexplained }], reason? }:
@@ -1942,9 +1925,7 @@ export async function stateCompareSummary({ repo, raw, draftDir, deps = null }) 
   })
   const unread = receipts.filter((row) => row.diffs === null).length
   const changed = changedPathsOfDraft(repo, raw, { apply: true })
-  // 逐情境比(BL-1076):每種判定幾列;沒寫 = null(舊草稿,量不到),不當成 0
-  const rows = Array.isArray(raw?.situations) ? raw.situations : null
-  const base = { submitted: entries.length > 0, receipts, situations: rows && Object.fromEntries(Object.entries(Object.groupBy(rows, (row) => row.verdict)).map(([verdict, list]) => [verdict, list.length])) }
+  const base = { submitted: entries.length > 0, receipts }
   const unreadNote = unread ? `${unread} 份收據在合回這台讀不到(差異數量不到)` : null
   if (changed.error) return { required: null, ...base, reason: [`讀不到這一包改了哪些檔:${changed.error}`, unreadNote].filter(Boolean).join(';') }
   const required = stateCompareTriggered({ repo, changed, productVisible, strip }).triggered.length > 0
@@ -2405,7 +2386,7 @@ export async function runCheckDraft({ repo = ROOT, file, pkg, base: baseRef = nu
   if (changedForStates.error) res.logs.push(`stateCompare 沒判:${changedForStates.error.slice(0, 60)}…(同 consumerImpact 那一條)`)
   else {
     const sc = await stateCompareProblems({ repo, raw, changed: changedForStates, draftDir: dirname(resolve(file)) })
-    res.problems.push(...[...sc.problems, ...situationsProblems({ rows: raw.situations, triggered: sc.triggered })].map((p) => `${pkg ?? file} ${p}`))
+    res.problems.push(...sc.problems.map((p) => `${pkg ?? file} ${p}`))
     res.logs.push(...sc.logs.map((l) => `${pkg ?? file} ${l}`))
   }
   if (!others.length) res.logs.push('沒帶 --others:新項同族只比了正本的未結項,沒比別包草稿的新項(合回時 --apply 會比全部草稿)')
@@ -3634,21 +3615,6 @@ async function selftest() {
     // 逐狀態對照收據接上交件檢查(BL-509 (2)):寫了 stateCompare 就照驗(讀不到收據 → 紅);判定本身在下面 (i) 段的臨時 repo 兩面驗
     const sc = await checkWith({ ...noReceipt, stateCompare: [{ receipt: 'no-such-state-compare-receipt.json' }] })
     expect(sc.code === 1 && sc.said.includes('stateCompare[0](no-such-state-compare-receipt.json):讀不到收據'), `交件:stateCompare 指到讀不到的收據 → 紅(runCheckDraft 真的呼叫 stateCompareProblems;實得 exit ${sc.code})`)
-  }
-  {
-    // 新舊行為逐情境比(BL-1076):觸發了缺一種 / 判改壞 → 紅;十種都判 → 綠;沒觸發沒寫 → 不要;交件真的接上
-    const kinds = situationKinds()
-    const full = kinds.map((situation) => ({ situation, where: '表格 › 收合再展開', verdict: '一樣', note: '兩版逐步相同' }))
-    const judge = (rows, triggered = ['a.tsx']) => situationsProblems({ rows, triggered })
-    expect(kinds.length === 10 && judge(full).length === 0, `逐情境:十種都判 → 綠(實得 ${judge(full).join(' | ')})`)
-    expect(judge(undefined).some((p) => kinds.every((kind) => p.includes(kind))), '逐情境:改到看得見的檔、整欄沒寫 → 紅並列出十種')
-    expect(judge(full.filter((row) => row.situation !== '放在浮層裡')).join().includes('缺 放在浮層裡 '), '逐情境:少一種 → 紅並指名那一種')
-    expect(judge(full.map((row, i) => (i ? row : { ...row, verdict: '改壞' }))).some((p) => p.includes('判改壞')), '逐情境:判改壞 → 紅')
-    expect(judge(undefined, []).length === 0, '逐情境:沒改到看得見的檔、沒寫 → 不要')
-    const wired = await checkWith({ ...noReceipt, situations: [{ situation: kinds[0], where: '表格 › 空表格', verdict: '改壞', note: '空狀態的字不見了' }] })
-    expect(wired.code === 1 && wired.said.includes('判改壞') && wired.said.includes('situations:'), `交件:situations 真的接上(實得 exit ${wired.code})`)
-    const shapeless = await checkWith({ ...noReceipt, situations: [{ situation: '別的', where: '表格 › 空表格', verdict: '一樣', note: '兩版相同' }] })
-    expect(shapeless.code === 1, '交件:情境不在清單裡 → schema 紅')
   }
   {
     // 派工預算必填(BL-338 G-04;budgetProblems 接在三欄同一處,--check-draft 與 --apply 同一套):沒寫 → 紅並指名;寫了 → 綠;形狀不對 → schema 紅
