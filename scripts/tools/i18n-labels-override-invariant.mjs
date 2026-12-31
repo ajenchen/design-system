@@ -655,7 +655,7 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /labels\.range\(rangeStart, rangeEnd, total\)/, 'labels.range(rangeStart, rangeEnd, rangeEnd)') },
   { id: 'datatable-not-forwarded', what: 'DataTable 不轉發 pagination 的 labels / prevAriaLabel / nextAriaLabel(= 2026-11-26 前)', file: DATA_TABLE,
     expectRed: ['DT-range', 'DT-size', 'DT-prev', 'DT-next'],
-    apply: (src) => replaceOnce(src, /\{\{ showTotal, pageSizeOptions, labels: pagerLabels, prevAriaLabel, nextAriaLabel \}\}/, '{{ showTotal, pageSizeOptions }}') },
+    apply: (src) => replaceOnce(src, /\{ showTotal, pageSizeOptions, labels: pagerLabels, prevAriaLabel, nextAriaLabel \}\}/, '{ showTotal, pageSizeOptions }}') },
   { id: 'thinking-hardcoded', what: 'AgentThinking 標題寫死(= 2026-11-26 前)', file: AGENT,
     expectRed: ['T-prop-thinking', 'T-prop-done', 'T-i18n-thinking', 'T-i18n-done', 'T-prop-over-i18n', 'I-nest-other-key', 'I-nest-same-key'],
     apply: (src) => replaceOnce(src, /\{thinking \? titleThinking : titleDone\}/, "{thinking ? '思考中' : '思考過程'}") },

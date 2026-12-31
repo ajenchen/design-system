@@ -249,6 +249,7 @@ const ALLOW_HEADER = {
   columnDragRelease: 'React.useState(createDragReleaseGuard) 建一次、從不換的物件;只在事件當下讀寫(拖過欄之後放開的那一下點擊不算排序,2026-12-25)',
   tableRef: 'useRef;只在事件當下讀 .current',
   headerIdBase: ALLOW_ROW.headerIdBase,
+  SortSlot: '排序箭頭那一格用哪個零件,只看 headerWraps(已在 headerEpochDeps);兩個都是模組常數或標籤名',
   applyHeaderSorting: 'useCallback([table]),身分恆定;只在事件當下呼叫(表頭點擊 / 鍵盤 / ⌄ 選單),不是 render 輸入(2026-11-03 多重排序)',
   headerActionsPlaceholder: '只畫在右區表頭(isRight 分支);renderHeaderRow 的每區 deps 對右區另列它(其他區恆為 null),虛擬捲動換範圍只重畫右區那一列(2026-11-27 H8)',
   table: ALLOW_ROW.table,
