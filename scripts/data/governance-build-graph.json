@@ -479,6 +479,7 @@
         "scripts/lib/schedule-deferral.mjs",
         "packages/design-system/ds-canonical/fork/launchers/approval-evidence.mjs",
         "scripts/lib/user-prompt-quotes.mjs",
+        "scripts/lib/user-verbatim.mjs",
         "scripts/lib/release-consent-language.mjs",
         "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
         "packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs"

@@ -90,8 +90,9 @@
  *                                                               (eventOrStateChanges)時要有一張點擊 / 鍵盤聚焦狀態圖在範例框裡拍到變化。
  *                                                               拍不到 =「靜態圖拍不到」→ 上頁並照實標,不當成看不出;
  *                                                               狀態圖在範例框裡變了、靜止那張沒變 = 只在滑過 / 點了 / 聚焦時有變 → 上頁(stateOnlyChanges,不套門檻)
- *   text-only      { skip }                                     只改註解:每個候選檔拿掉註解後跟上一個發布 tag 逐字相同(.tsx / .jsx 的 JSX 字
- *                                                               交 TypeScript 剖析器認,字裡的 // 與 /* 不是註解,BL-465;規格段落不適用 ——
+ *   text-only      { skip }                                     只改註解:每個候選檔跟上一個發布 tag 只差註解與不改變意思的空白(判法只住
+ *                                                               lib/mutant-list-changes.mjs changedCode:比語法樹,字串與畫面上的字多一個空白也算改,
+ *                                                               讀不懂就當有改;merge-point 的逐狀態對照用同一支);規格段落不適用 ——
  *                                                               規格的字就是內容,字變了 = 意思可能變,改列決策題)
  *
  * 用法:
@@ -172,6 +173,7 @@ import {
   AI_NOTE_PLACEHOLDER, MANIFEST_RELATIVE, REVIEW_PAGE_FORMAT, REVIEW_PAGE_MAX_BYTES, REVIEW_PAGE_MAX_DATA_URIS, decisionAskProblems, emptyAiNotes, jargonProblems, layoutProblems, pageProblems, parseMarker, sizeProblems, skeletonDigest, themeProblems,
 } from '../../../packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
+import { changedCode } from '../../lib/mutant-list-changes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const PKG = 'packages/design-system'
@@ -650,14 +652,14 @@ export function verifyReason(reviewPage, candidate, ctx) {
   if (kind === 'imperceptible') return verifyImperceptible(candidate, ctx)
   if (kind === 'text-only') {
     if (candidate.type !== 'file') return { ok: false, detail: '規格與基準圖的字就是內容,text-only 只用在程式 / 範例檔(字的意思變了改列決策題)' }
-    const css = /\.css$/.test(candidate.path)
     const a = ctx.readBase(candidate.path)
     const b = ctx.readHead(candidate.path)
     if (a === null || b === null) return { ok: false, detail: '新增或刪除的檔不是只改註解' }
-    const jsx = hasJsx(candidate.path)
-    return stripComments(a, { css, jsx }) === stripComments(b, { css, jsx })
-      ? { ok: true, detail: '拿掉註解後與上一個發布 tag 相同' }
-      : { ok: false, detail: '拿掉註解後仍有差異(程式或字串改了)' }
+    const changed = changedCode(a, b, candidate.path)
+    if (changed === null) return { ok: false, detail: '讀不懂這份檔(語法錯,或不是程式與樣式檔),分不出是不是只改註解' }
+    return changed.length
+      ? { ok: false, detail: '拿掉註解後仍有差異(程式或字串改了)' }
+      : { ok: true, detail: '拿掉註解後與上一個發布 tag 相同' }
   }
   return { ok: false, detail: `不認得的理由 ${kind}` }
 }
@@ -2954,6 +2956,12 @@ function selftest() {
     const run = (b, h) => classify({ candidates: [{ id: `file:${ANAT}`, type: 'file', path: ANAT }], rows: rowsWith({ skip: 'text-only' }, [ANAT]), ctx: ctx({ readBase: () => b, readHead: () => h }) }).candidates[0].verdict
     eq(run(jsxA, jsxB), 'show', 'text-only:JSX 字改了 → 上頁')
     eq(run(jsxA.replace('\n', ' // 舊註解\n'), jsxA.replace('\n', ' // 新註解\n')), 'skip', '對照組:只改行尾註解 → 不上頁')
+    // 空白也是字:字串裡多一格、標籤前換行(畫面少一格)都是改動;只動縮排不是
+    eq(run(jsxA.replace('的第', '的 第'), jsxA.replace('的第', '的  第')), 'show', 'text-only:畫面上的字多一個空白 → 上頁')
+    eq(run("export const a = 'x y'\n", "export const a = 'x  y'\n"), 'show', 'text-only:字串裡多一個空白 → 上頁')
+    eq(run('export const A = () => <p>甲 <b>乙</b></p>\n', 'export const A = () => <p>甲\n  <b>乙</b></p>\n'), 'show', 'text-only:標籤前換行,畫面上少一個空白 → 上頁')
+    eq(run('export const A = () => <p>甲</p>\n', 'export const A = () => <p>甲</div>\n'), 'show', 'text-only:讀不懂 → 上頁')
+    eq(run('export const A = () => <p>甲</p>\n', 'export const A = () =>\n    <p>甲</p>\n'), 'skip', '對照組:只動縮排與換行 → 不上頁')
     eq(hasJsx('a.ts') || !hasJsx('a.tsx') || !hasJsx('a.jsx'), false, '.ts 不剖析 JSX(泛型 <T> 不是標籤)')
     // 另兩個呼叫端(互動當下才畫得出來的記號 / 事件與狀態邏輯)同一支:網址後面同一行的屬性不得被當註解拿掉
     const hov = (c) => `export const A = () => <p>見 https://example.com/docs <span className="hover:bg-${c}">x</span></p>\n`

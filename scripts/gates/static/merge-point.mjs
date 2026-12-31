@@ -252,6 +252,7 @@ import { corpusTextsFrom, deferralProblems, scheduledVersion, versionNumber } fr
 import { QUOTE_MIN_CHARS, cutQuoteProblem, findSessionTranscripts, goalUnjudgedPrompts, humanPromptsOfTranscript, quoteKey, transcriptRoots as defaultTranscriptRoots, unjudgedPrompts, verifyQuotesAgainstTranscripts } from '../../lib/user-prompt-quotes.mjs'
 import { sessionAsksProblems } from '../../lib/session-asks.mjs'
 import { derivedShownLines, derivedShownList } from '../../lib/defense-health.mjs'
+import { changedCode } from '../../lib/mutant-list-changes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const DRAFT_SCHEMA_PATH = 'scripts/schemas/shared-drafts.schema.json'
@@ -1301,7 +1302,9 @@ const hiddenRefProblem = (repo, anchorProblem) => (ref) => {
   if (isAnchorRef(ref)) return anchorsProblem(ref, anchorProblem)
   const sha = /\b[0-9a-f]{7,40}\b/.exec(ref)?.[0]
   if (!sha) return '讀不到 commit 或錨點'
-  return spawnSync('git', ['merge-base', '--is-ancestor', sha, 'HEAD'], { cwd: repo }).status === 0 ? null : `${sha} 不在這條分支上`
+  // 結束碼 0 = 在、1 = 不在;其他(這份工作樹沒有那個 commit 等)= 讀不到,不是「不在」
+  const { status } = spawnSync('git', ['merge-base', '--is-ancestor', sha, 'HEAD'], { cwd: repo })
+  return status === 0 ? null : status === 1 ? `${sha} 不在這條分支上` : `這份工作樹讀不到 commit ${sha}(先 git fetch,或查編號有沒有寫錯)`
 }
 
 /**
@@ -1733,6 +1736,9 @@ export function changedPathsOfDraft(repo, raw, { apply = false } = {}) {
   const from = raw?.changedRange ? 'changedRange' : 'localChecks'
   if (!range) return { error: '沒有 changedRange(或 localChecks)的 base / head,量不到這一包改到哪些檔 —— 量不到不是沒碰到;草稿寫 changedRange: { base: <這一包最後合進來的整合分支 commit>, head: <這一包的 HEAD> }(各 40 碼)' }
   if (!/^[0-9a-f]{40}$/.test(range.base ?? '') || !/^[0-9a-f]{40}$/.test(range.head ?? '')) return { error: `${from} 的 base / head 要各是 40 碼 commit,量不到這一包改到哪些檔 —— 量不到不是沒碰到` }
+  // 沒有那個 commit 時 merge-base 也不成功:先說讀不到,不說成「還沒合進來」「不是祖先」
+  const unreadable = [range.head, range.base].find((sha) => !git(repo, ['cat-file', '-e', `${sha}^{commit}`]).ok)
+  if (unreadable) return { error: `${from} 的 commit ${unreadable.slice(0, 8)} 這份工作樹讀不到(先 git fetch,或查編號有沒有寫錯)` }
   if (!apply) {
     const now = git(repo, ['rev-parse', 'HEAD'])
     if (!now.ok || now.out.trim() !== range.head) return { error: `${from}.head ${range.head.slice(0, 8)} 不是這個工作樹的 HEAD(${now.out.trim().slice(0, 8) || '讀不到'})—— 在這一包最後一個 commit 重寫` }
@@ -1777,7 +1783,7 @@ export function draftLedgerPathProblems(dsChanges, changed, { section = {}, isDi
 /**
  * 逐狀態對照收據(BL-509 (2);work-process.md「每一包」第 1 點;只在交件 --check-draft 驗 —— 收據檔在實作者的暫存區,合回時不一定讀得到)。
  * 觸發 = 這一包改到的「預覽看得見」的檔(scripts/tools/release-orchestrator.mjs PRODUCT_VISIBLE,發版同意綁的同一份,不另立清單),
- * 扣掉範例檔(*.stories.* / *.mdx:改範例本身就是要改畫面,由成品頁與規格核對看)與只改註解 / 空白的檔(user-review-page.mjs stripComments)。
+ * 扣掉範例檔(*.stories.* / *.mdx:改範例本身就是要改畫面,由成品頁與規格核對看)與只改註解 / 空白的檔(lib/mutant-list-changes.mjs changedCode;讀不懂就當有改)。
  * 觸發了:草稿 stateCompare 至少一份收據;每份收據過 scripts/tools/state-compare.mjs receiptProblems(兩份建置都是乾淨的 commit、淺深色、
  * 靜止 / 滑過 / 點擊 / 鍵盤焦點四種格都有、每處差異寫了原因、沒有拍不到的格),而且起點建置裡每支觸發的檔 = changed.base 那一版、
  * 修後建置裡 = changed.head 那一版(git blob 相同;之後只改了看不見的檔不用重拍,改了看得見的就要重拍);
@@ -1857,8 +1863,7 @@ function stateCompareTriggered({ repo, changed, productVisible, strip }) {
     const a = show(changed.base, path)
     const b = show(changed.head, path)
     if (a === null || b === null) return true // 新增 / 刪掉的檔一定看得見
-    const css = path.endsWith('.css')
-    return strip(a, { css }) !== strip(b, { css })
+    return changedCode(a, b, path)?.length !== 0
   })
   const { added, problems } = newComponentDirs({ repo, changed: { ...changed, paths: visible } })
   const dirs = new Set(added.keys())
@@ -3860,6 +3865,10 @@ async function selftest() {
     expect(consumerImpactProblems([{ file: shipped, github: '使用端行為不變', noGithub: '使用端行為不變', npmOnly: '使用端行為不變', verify: 'npm pack --dry-run 列得到' }], ch.paths ?? [], ['ds-canonical']).length === 0, 'changedRange:那支檔寫了三種環境與驗法 → 綠')
     expect(/不是這個工作樹的 HEAD/.test(changedPathsOfDraft(cdir, { changedRange: { base: rBase, head: rBase } }).error ?? ''), '交件:changedRange.head 不是工作樹的 HEAD → 量不到(紅)')
     expect(/不是 head .* 的祖先/.test(changedPathsOfDraft(cdir, { changedRange: { base: rHead, head: rBase } }, { apply: true }).error ?? ''), '合回:base 不是 head 的祖先 → 紅')
+    for (const range of [{ base: rBase, head: 'f'.repeat(40) }, { base: 'f'.repeat(40), head: rHead }]) {
+      const said = changedPathsOfDraft(cdir, { changedRange: range }, { apply: true }).error ?? ''
+      expect(said.includes('這份工作樹讀不到') && !/還沒合進來|的祖先/.test(said), `合回:沒有那個 commit → 說讀不到,不說成還沒合進來或不是祖先(實得 ${said || '綠'})`)
+    }
     expect(/量不到/.test(changedPathsOfDraft(cdir, {}).error ?? '') && /40 碼/.test(changedPathsOfDraft(cdir, { changedRange: { base: 'abc', head: rHead } }).error ?? ''), '沒寫範圍 / 範圍不是 40 碼 → 量不到(紅),不是沒碰到')
     expect(changedPathsOfDraft(cdir, { localChecks: { base: rBase, head: rHead } }).paths?.length === 2, '沒寫 changedRange → 照舊用 localChecks 的 base / head')
     // 帳本條目的 paths(0.1.0-beta.168 包 gapfmt;placeholder 草稿資料夾沒加結尾斜線,交件沒抓到、合回推上去 CI release-notes-coverage 才紅):
@@ -3956,6 +3965,24 @@ async function selftest() {
     expect(j.triggered.join('|') === FOO && j.problems.some((p) => p.includes('沒附逐狀態對照收據') && p.includes(FOO)), `元件原始碼改了、沒附收據 → 紅並指名那支檔;只改註解的 bar.tsx 與範例檔不算(觸發:${j.triggered.join('|')})`)
     j = await judge(range(rBase, rNote))
     expect(!j.triggered.length && !j.problems.length, `只改註解與範例 → 不用收據(實得 ${j.problems.join(' | ')})`)
+    {
+      // 「只改註解」的三種誤放:畫面上的字裡有網址、字串裡多一格空白、標籤前換行少一格 —— 都是看得見的改動,要收據
+      const jsx = (body) => `export const A = () => ${body}\n`
+      const seen = async (before, after) => {
+        sg('checkout', '-q', '--detach', rBase)
+        const from = commit({ [FOO]: before }, '改前')
+        return (await judge(range(from, commit({ [FOO]: after }, '改後')))).triggered.length > 0
+      }
+      const got = [
+        await seen(jsx('<p>見 https://a.example/x 說明</p>'), jsx('<p>見 https://a.example/x 刪除全部</p>')),
+        await seen("export const a = 'x y'\n", "export const a = 'x  y'\n"),
+        await seen(jsx('<p>甲 <b>乙</b></p>'), jsx('<p>甲\n  <b>乙</b></p>')),
+        await seen(jsx('<p>甲</p>'), jsx('<p>甲</div>')),
+      ]
+      const kept = await seen(jsx('<div><p>{/* 一 */}甲</p></div>'), jsx('<div>\n    <p>{/* 二 */}甲</p>\n  </div>'))
+      expect(got.every(Boolean) && !kept, `畫面上的字(網址後面)、字串裡的空白、標籤前換行、讀不懂 → 都要收據;只動註解與縮排 → 不用(實得 ${JSON.stringify(got)} / ${kept})`)
+      sg('checkout', '-q', 'main')
+    }
     j = await judge(range(rBase, rHead), receipt())
     expect(!j.problems.length, `收據拍了 base 與真的改動那一版、之後只改看不見的檔 → 綠(實得 ${j.problems.join(' | ')})`)
     {
@@ -4561,6 +4588,10 @@ async function selftest() {
     ga('update-ref', 'refs/remotes/origin/main', forkPoint)
     ga('switch', '-q', '--detach', forkPoint); ga('commit', '-q', '--allow-empty', '-m', 'hotfix on main')
     ga('update-ref', 'refs/remotes/origin/main', ga('rev-parse', 'HEAD')); ga('switch', '-q', 'pkg/b999')
+    // 改成「看不到」的證據:在這條上 → 收;別條的 commit 才說不在這條分支上;沒有的 commit 說讀不到,不讓人往分支的方向查
+    const hiddenRef = hiddenRefProblem(ahead, () => null), otherTip = ga('rev-parse', 'refs/remotes/origin/main'), missing = 'f'.repeat(40)
+    const refSaid = [forkPoint, otherTip, missing].map(hiddenRef)
+    expect(refSaid[0] === null && refSaid[1]?.includes('不在這條分支上') && refSaid[2]?.includes('讀不到 commit') && !refSaid[2].includes('不在這條分支上'), `「看不到」的證據:讀不到 commit 要說讀不到,不說不在分支上(實得 ${JSON.stringify(refSaid)})`)
     const said = []
     const code = runOpenCopy({ dir: join(copyRoot, 'ahead'), from: ahead, branch: 'pkg/t-ahead', base: 'origin/pkg/b999', setupHooks: (target) => { git(target, ['config', 'core.hooksPath', '.husky']) }, out: (m) => said.push(m), err: (m) => said.push(m) })
     const aheadMain = git(join(copyRoot, 'ahead'), ['rev-parse', '--verify', '-q', 'refs/remotes/origin/main']).out.trim()
