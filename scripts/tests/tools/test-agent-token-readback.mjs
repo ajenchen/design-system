@@ -22,7 +22,7 @@ import {
   citedFilesOf, checkedCitedFiles, commandSimilarity, formatPreToolStops, identifyPreToolHook, mergePreToolStops, preToolHookCatalog, preToolOutcomeFor, preToolStopsProblems, UNIDENTIFIED_HOOK, workChanged, usageForDraft, draftUsageOf, fillDraftBudgets, noteUsageUnmeasured, bashWritesFiles, addNotRun, judgePreToolBlock, preToolNotRunOf } from '../../tools/agent-token-readback.mjs'
 import { draftShapeProblems, mergePointRecordCheck } from '../../gates/static/merge-point.mjs'
 import { branchMergeCommits, branchIntegrations, classifyMergePoints, compactCiCost, expandCiCost, formatDefenseHealthLines, versionStops, countLedgerReadings } from '../../lib/defense-health.mjs'
-import { classifyStep, ledgerCiRound, LOCAL, measurementsOf, saveReceiptTiming, stepKey } from '../../lib/check-placement.mjs'
+import { classifyStep, ledgerCiRound, LOCAL, measurementsOf, saveReceiptTiming, stepKey, narrowPart } from '../../lib/check-placement.mjs'
 
 // 子行程只用常數腳本路徑 + `--`:治理的 harness 程式來源盤點(infra/governance/lib/harness-source-inventory.mjs nodePreScriptArgvState)才審得到跑的是哪支
 const READBACK_CLI = resolve(import.meta.dirname, '../../tools/agent-token-readback.mjs')
@@ -322,10 +322,10 @@ test('S5 合回點的 CI 成本:合回前 = 上一個合回點記的那一輪,�
   assert.match(mixed.unmeasured.join(' '), /工作樹有變/)
   // 幾張收據:seconds 每張一個樣本;vsCi 每一步先各張加總(拆成本包 / 跨包兩筆的合回一步)再取中位數 —— 不是把各包秒數相加
   const two = readMergePointCiCost({ ledger: { merges: [] }, runId: '9', receipts: [
-    { head: sha, stepSeconds: [{ job: 'lint', step: 'Run lint', seconds: 60, status: 'OK' }, { job: 'lint', step: 'Run lint', part: 'cross', seconds: 40, status: 'OK' }] },
+    { head: sha, stepSeconds: [{ job: 'lint', step: 'Run lint', seconds: 60, status: 'OK' }, { job: 'lint', step: 'Run lint', part: 'cross', seconds: 40, status: 'OK' }, { job: 'lint', step: 'Run lint', part: narrowPart('npm run lint'), seconds: 3, status: 'OK' }] },
     { localChecks: { head: 'b'.repeat(40), stepSeconds: [{ job: 'lint', step: 'Run lint', seconds: 120, status: 'FAIL' }] } },
   ], repository: 'o/r', githubBatch, git })
-  assert.deepEqual(two.local.seconds, { [stepKey('lint', 'Run lint')]: [60, 120], [stepKey('lint', 'Run lint', 'cross')]: [40] })
+  assert.deepEqual(two.local.seconds, { [stepKey('lint', 'Run lint')]: [60, 120], [stepKey('lint', 'Run lint', 'cross')]: [40], [stepKey('lint', 'Run lint', narrowPart('npm run lint'))]: [3] }, '只跑窄版的秒數照記在自己的鍵,不進下一行的加總')
   assert.deepEqual([two.local.receipts, two.local.heads, two.local.vsCi.localSeconds], [2, [sha, 'b'.repeat(40)], 110])
   assert.deepEqual(ciCostProblems(two), [])
   // 合回後那一輪是重跑紅的(run_attempt 2)→ after.attempt = 2;合回前搬上一筆時不帶 attempt
