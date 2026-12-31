@@ -790,6 +790,8 @@ export const NPM_BUNDLED_TRIAGED_FINDINGS = Object.freeze({
       Object.freeze({ source: 1251594, range: '<=14.0.5', url: 'https://github.com/advisories/GHSA-c6wh-w8c3-cv3g', severity: 'moderate' }),
       // 只在呼叫端帶 includeChildMatches: false 時成立;npm 內用到 glob 的 5 支檔都沒帶,全樹除 glob 自己外沒有這個字
       Object.freeze({ source: 1255212, range: '>=10.4.0 <=15.0.4', url: 'https://github.com/advisories/GHSA-ph72-6qx5-m2gq', severity: 'moderate' }),
+      // 要呼叫端自己給 ignore 物件(帶 childrenIgnored)才繞得過;npm 內只有 map-workspaces 給 ignore,給的是字串樣式,結果照樣濾掉,只多讀幾個資料夾
+      Object.freeze({ source: 1255221, range: '>=9.2.0 <15.0.14', url: 'https://github.com/advisories/GHSA-w4g8-mp59-hhc3', severity: 'low' }),
     ]),
   }),
   ...Object.fromEntries(NPM_BUNDLED_GLOB_ADVISORY_CLOSURE.map((name) => [name, Object.freeze({ nameVia: NPM_BUNDLED_GLOB_NAMES, effects: NPM_BUNDLED_GLOB_EFFECTS })])),

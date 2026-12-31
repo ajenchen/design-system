@@ -712,9 +712,10 @@ test('canonical product template keeps both exact runtime-overlay aliases and fo
     // 2026-12-30:GHSA-p9q2-3w37-w9wr(minimatch moderate,>=11.0.0 <11.0.25,修在 11.0.25)打到 11.0.10 → minimatch 11.0.25。
     // 2026-12-30:GHSA-c2rc-mfgr-7g6v(glob >=14.0.0 <14.0.9)、GHSA-hp5p-9wvv-f553(>=14.0.6 <14.0.8)打到 14.0.6 → glob 14.0.9;
     // 同日 GHSA-ph72-6qx5-m2gq(>=10.4.0 <=15.0.4)又蓋到 14.0.9 → glob 15.0.5(要 minimatch ^11.0.13、path-scurry ^4.1.2)。
+    // 2026-12-31:GHSA-w4g8-mp59-hhc3(glob low,>=9.2.0 <15.0.14)打到 15.0.5 → glob 15.0.20(要 minimatch ^11.0.31、path-scurry ^4.1.8)→ minimatch 11.0.31。
     'cross-spawn': '7.1.2',
-    glob: '15.0.5',
-    minimatch: '11.0.25',
+    glob: '15.0.20',
+    minimatch: '11.0.31',
     postcss: '8.5.23',
   })
 })
@@ -1656,6 +1657,15 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
       /npm audit glob finding is not on the npm-bundled glob node\(/, 'GHSA-ph72 打到專案自己的 glob 必紅')
     assert.throws(() => evaluate(mutate((v) => { withOption(v); v.cacache.nodes = ['node_modules/cacache'] })),
       /npm audit cacache finding is not on the npm-bundled cacache node\(/, '經由 glob 的套件出現在 npm 以外必紅')
+
+    // 2026-12-31:GHSA-w4g8 同一種判法 —— npm 內建那一份放行,範圍改寫、打到專案自己的 glob 都照擋。
+    const childrenGlobAdvisory = { ...optionGlobAdvisory, source: 1255221, url: 'https://github.com/advisories/GHSA-w4g8-mp59-hhc3', severity: 'low', range: '>=9.2.0 <15.0.14' }
+    const withChildren = (v, advisory = childrenGlobAdvisory) => { withOption(v); v.glob.via.splice(-1, 0, { ...advisory }); v.glob.range = '9.0.0 - 15.0.13' }
+    assert.ok(evaluate(mutate((v) => withChildren(v))).remediatedFindings.includes('glob'), 'GHSA-w4g8 在 npm 內建樹上 → 放行')
+    assert.throws(() => evaluate(mutate((v) => withChildren(v, { ...childrenGlobAdvisory, range: '>=9.2.0 <15.0.15' }))),
+      /npm audit glob finding has advisories that are not verified:drifted:https:\/\/github\.com\/advisories\/GHSA-w4g8-mp59-hhc3\(/, 'GHSA-w4g8 範圍改寫必紅')
+    assert.throws(() => evaluate(mutate((v) => { withChildren(v); v.glob.nodes = ['node_modules/glob', 'node_modules/npm/node_modules/glob'] })),
+      /npm audit glob finding is not on the npm-bundled glob node\(/, 'GHSA-w4g8 打到專案自己的 glob 必紅')
 
     // 修前的 minimatch(c3ed2c36d 鎖檔,根樹 11.0.9 被 GHSA-3924-r96c-gp9w 打到;12-05 實跑逐字):根樹 + 內建兩個節點、三則 → 必紅,只能真升版。
     assert.throws(() => evaluate(mutate((v) => {

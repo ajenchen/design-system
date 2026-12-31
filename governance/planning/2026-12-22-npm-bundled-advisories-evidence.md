@@ -154,6 +154,11 @@ npm 內建的 glob 13.0.6 也中這一則,沒有可升的修正版(同 c6wh 的�
 `lib/normalize.js`、`@npmcli/map-workspaces` `lib/index.js`、`lib/commands/help.js`、`lib/commands/help-search.js`),
 `grep -r includeChildMatches` 除 glob 自己外沒有任何命中 → 條件不成立。
 範圍蓋到整個 glob 13,經 glob 受影響的內建套件因此多出 12 個只有名字經由的項目,一併列入准許名單。
+2026-12-31:上游再發 GHSA-w4g8-mp59-hhc3(glob,low,>=9.2.0 <15.0.14,registry source 1255221)與 ws 兩則 high(GHSA-8862-65x6-997w、GHSA-25qv-j4h4-x525,
+>=8.0.0 <8.23.4)→ 根與範本 overrides 真升 glob 15.0.20、minimatch 11.0.31(glob 要 ^11.0.31),path-scurry 跟著 4.1.8;根鎖檔 ws 8.23.4(範本鎖檔早就是)。
+範本相依鎖只換這三個套件的條目:整份重解會連產品用的元件套件一起換到沒測過的新版。
+npm 內建的 glob 13.0.6 認列這一則。公告的條件是呼叫端給 `ignore`,真的繞得過的是自己寫的物件(帶 `childrenIgnored`);給字串樣式時結果照樣濾掉,只多讀幾個資料夾。
+查法(npm 11.21.3):5 支用到 glob 的檔裡只有 `@npmcli/map-workspaces` 給 `ignore`,給的是字串陣列;全樹除 glob 自己外沒有 `childrenIgnored` → 條件不成立。
 2026-12-02:上游 2026-12-01T18:06Z 發 GHSA-c859-jr93-m5j4(minimatch,moderate,>=7.4.0 <=11.0.7,修正 11.0.8):
 `minimatch.escape()` 的輸出比對到的比字面多或少(開頭 ! / #、跳脫的反斜線遇到大括號展開、windowsPathsNoEscape + magicalBraces)。
 根樹 minimatch 已是 11.0.9(package-lock.json `node_modules/minimatch`,≥ 修正版)→ 不認列;只剩 npm 11.19.0 內建的 10.2.5。
