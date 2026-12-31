@@ -1,14 +1,17 @@
 /**
  * @internal — 只給 command.tsx 用(選值清單的比對另有一條:../SelectMenu/select-menu-search.ts),不進元件出口(gen-component-indexes 看檔頭 10 行的這個記號排除)。
- * Command 搜尋的兩件事(規則 command.spec.md「定位」搜尋字的前後空白與清空):
+ * Command 搜尋的三件事(規則 command.spec.md「定位」搜尋字的前後空白與清空):
  *   (1) 比對前去頭尾空白 —— cmdk 只對選項的 value 去空白、搜尋字原樣拿去比,「日本 」就找不到「日本」。
  *   (2) 搜尋字清空 → 清單回到原本的順序 —— cmdk 1.1.1 `sort()` 直接搬 DOM,搜尋字變空時提早 return、不搬回去。
+ *   (3) 開發時提醒:選項外面多包一層,cmdk 排序時會出錯(`useCommandOptionPlace`)。
  *
  * ── 消費的 SSOT ──
  * - cmdk 公開匯出的 `defaultFilter`(算分)與 `useCommandState`(讀它自己的搜尋字)
  */
 import * as React from 'react'
 import { defaultFilter, useCommandState } from 'cmdk'
+import { useComposedRefs } from '@/design-system/lib/compose-refs'
+import { dsDevSubjectOf, dsDevWarn } from '@/design-system/lib/dev-warnings'
 
 /** cmdk 的 `filter`:去掉搜尋字頭尾空白再交給 cmdk 預設算分;只有空白 = 沒在搜尋,每一項都在。 */
 export function commandFilter(value: string, search: string, keywords?: string[]): number {
@@ -36,4 +39,29 @@ export function CommandOrderedContent({ children }: { children?: React.ReactNode
   if (last.idle !== idle) setLast({ idle, round: idle && sorts ? last.round + 1 : last.round })
   const [before, after] = last.round % 2 === 0 ? ['a', 'b'] : ['b', 'a']
   return <>{[<React.Fragment key={before} />, <React.Fragment key="content">{children}</React.Fragment>, <React.Fragment key={after} />]}</>
+}
+
+const warned = new WeakSet<Element>() // 一份清單只提醒一次,不逐列印
+
+function useDevPlace(ref: React.ForwardedRef<HTMLDivElement>): React.Ref<HTMLDivElement> {
+  const sorts = React.useContext(CommandSortsContext)
+  // 在 ref 裡看,不用 effect:搜尋中 cmdk 晚一步才畫這一列(掛載時的 effect 讀不到元素),同一次提交接著就排序出錯
+  const check = React.useCallback((option: HTMLDivElement | null) => {
+    const list = option?.closest('[cmdk-list]')
+    if (process.env.NODE_ENV !== 'production' && sorts && option && list && !warned.has(list) && !option.matches('[cmdk-group-items] *,[cmdk-list-sizer]>*')) {
+      warned.add(list)
+      dsDevWarn('command/option-wrapped-outside-group', '[CommandItem] 選項外面多包一層、不在 CommandGroup 裡:一打字整塊畫面會壞掉。把選項直接放進 CommandList 或 CommandGroup。SSOT:command.spec.md「邊界案例」。', { subject: dsDevSubjectOf(list), detail: option })
+    }
+  }, [sorts])
+  return useComposedRefs<HTMLDivElement>(check, ref)
+}
+
+/**
+ * CommandItem 的 ref 經過這裡:開發時看選項放的位置對不對;正式建置原樣交回(不多一個 hook、不改 ref)。
+ * cmdk 1.1.1 `sort()` 把每個選項搬到群組或清單的最後面,只認得「直接放在清單裡」與「在群組裡(外面多包一層也可以)」,
+ * 兩種都不是就 `appendChild(null)` 丟錯,React 把整塊收掉。`shouldFilter={false}` 不排序,不受影響。
+ */
+export function useCommandOptionPlace(ref: React.ForwardedRef<HTMLDivElement>): React.Ref<HTMLDivElement> {
+  // eslint-disable-next-line react-hooks/rules-of-hooks -- 建置時就決定走哪一邊,同一份建置裡不會換
+  return process.env.NODE_ENV !== 'production' ? useDevPlace(ref) : ref
 }

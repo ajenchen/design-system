@@ -120,7 +120,8 @@ export function useSortableListItem(id: string, options: { disabled?: boolean; n
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id, disabled: options.disabled, data: { nested: options.nested } })
   return {
     setNodeRef,
-    style: { transform: CSS.Transform.toString(transform), transition, ...dragSourceStyle(isDragging) },
+    // 只搬位置:Transform 會連「縮放成目標那一列的大小」一起套,一列一塊高度不同時被拖的那一塊會變形
+    style: { transform: CSS.Translate.toString(transform), transition, ...dragSourceStyle(isDragging) },
     handleProps: { ...forwardDragActivatorAttributes(attributes), ...listeners },
   }
 }
