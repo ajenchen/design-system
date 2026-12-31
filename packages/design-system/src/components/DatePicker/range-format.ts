@@ -437,10 +437,13 @@ export function parseShownDate(text: string, formatter: Intl.DateTimeFormat): Da
     if (now.getFullYear() + years > 2049) years -= 100
     around = Math.round(years * 365.25)
   }
-  // 每次照差幾年移過去,差距很快歸零(一年不是 365 天、新年不在 1/1 的曆法多移幾次);兩位數的年只在前後 50 年內找最近的
-  for (let i = 0; i < 12 && Math.abs(around) <= SHOWN_DAYS_AROUND && yearOf(dayAt(around)) !== year; i++) {
-    const gap = year - yearOf(dayAt(around))
-    around += (twoDigits ? ((gap + 150) % 100) - 50 : gap) * 365
+  // 每次照差幾年移過去,差距很快歸零(一年不是 365 天、新年不在 1/1 的曆法多移幾次);兩位數的年只在前後 50 年內找最近的。
+  // 差距沒變小就停:移過頭換了年號(令和 → 平成),要找的那一年就在旁邊,下面那一圈找得到
+  for (let last = Infinity; Math.abs(around) <= SHOWN_DAYS_AROUND;) {
+    const off = year - yearOf(dayAt(around)), gap = twoDigits ? ((off + 150) % 100) - 50 : off
+    if (!gap || Math.abs(gap) >= last) break
+    last = Math.abs(gap)
+    around += gap * 365
   }
   if (Math.abs(around) > SHOWN_DAYS_AROUND) return null
   const hour = numberOf('hour')
