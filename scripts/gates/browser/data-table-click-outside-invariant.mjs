@@ -3756,7 +3756,7 @@ const SOURCE_MUTANTS = [
   { id: 'bar-page-stretched', group: 'jump', what: '按一下軌道也照比例放大:一次捲超過一頁,跳過沒看到的列', file: DATA_TABLE, red: ['Q-bar-bottom'],
     apply: (src) => replaceOnce(src, /Math\.abs\(y - bar\.from\) <= p\.clientHeight \? 1 : /, '') },
   { id: 'bar-last-move-lost', group: 'jump', what: '放開時不看最後那一下:捲動事件還沒到就放開,拇指跳回前一步', file: DATA_TABLE, red: ['Q-bar-bottom'],
-    apply: (src) => replaceOnce(src, /\n +if \(axis === 'y'\) onVProxyScroll\(\) \/\/ 放開前[^\n]*\n/, '\n') },
+    apply: (src) => replaceOnce(src, /\n +onVProxyScroll\(\) \/\/ 放開前[^\n]*\n/, '\n') },
   { id: 'bar-let-go-unread', group: 'jump', what: '放手前沒有再量一次:計時器比「內容長高了」的通知先到,停在離底幾百(修前)', file: DATA_TABLE, red: ['Q-bar-bottom'],
     apply: (src) => replaceOnce(src, /\n +if \(!now && !moving\(\)\) measureScrollbarGutters\(\)\n/, '\n') },
   { id: 'bar-held-while-growing', group: 'jump', what: '放開後沒有等的上限:內容一直在長的表永遠抓著,捲軸的高跟內容對不上', file: DATA_TABLE, red: ['Q-bar-bottom'],

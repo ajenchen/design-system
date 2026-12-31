@@ -100,6 +100,7 @@ import { middleAlignBlockedBy, middleAlignWarning, readMiddleRowCells, resolveRo
 import { fitPinnedLeft } from './lib/pinned-fit'
 import { rowDividerAttr } from './lib/row-divider'
 import { pauseWatch } from './lib/pause-watch'
+import { snapBarEnd } from './lib/bar-release'
 import { watchRowHeights, type RowHeightWatch } from './lib/row-height-watch'
 import { columnDropSide, resolveColumnDropTarget } from './lib/column-drop'
 import { createDragAutoScroll } from '@/design-system/lib/drag-auto-scroll'
@@ -3166,7 +3167,7 @@ function DataTableInner<TData extends RowData>(
    */
   const vBarRef = React.useRef<{ rows: number; from: number; at: number; end?: boolean; waits?: number } | null>(null)
   /** 兩條代理捲軸與捲動盒:我們上次替那一邊寫的位置(讀回的實際值);使用者把那一邊捲到別處之後 = null(判法見下方 `isOwnScroll`)。 */
-  const syncedScrollRef = React.useRef<Record<'proxyX' | 'proxyY' | 'boxY', number | null>>({ proxyX: null, proxyY: null, boxY: null })
+  const syncedScrollRef = React.useRef<Record<'proxyX' | 'proxyY' | 'boxY', number | null | undefined>>({ proxyX: null, proxyY: null, boxY: null })
   /** 單盒結構:捲動區的 Tab 停點(Tab 順序與焦點框同 main:表頭控件 → 列勾選框 → 捲動區)。 */
   const scrollStopRef = React.useRef<HTMLDivElement>(null)
   /** 捲動區的焦點框(畫在捲動盒外):停點 :focus-visible 時由 syncScrollStopRing 標 `data-visible`。
@@ -3853,16 +3854,16 @@ function DataTableInner<TData extends RowData>(
       confirmFrame = requestAnimationFrame(() => { confirmFrame = 0; tell(instance.scrollElement?.scrollTop ?? offset, false) })
     }
     const stop = observeElementOffset(instance, (offset, isScrolling) => {
-      if (quietTimer) { window.clearTimeout(quietTimer); quietTimer = 0 }
+      if (quietTimer) { clearTimeout(quietTimer); quietTimer = 0 }
       if (confirmFrame) { cancelAnimationFrame(confirmFrame); confirmFrame = 0 }
       if (isScrolling) { tell(offset, true); handledAt = performance.now(); return }
       const remaining = instance.isScrolling ? handledAt + SCROLL_END_MS - performance.now() : 0
       if (remaining <= 1) { settle(offset); return }
-      quietTimer = window.setTimeout(() => { quietTimer = 0; settle(offset) }, remaining)
+      quietTimer = setTimeout(() => { quietTimer = 0; settle(offset) }, remaining) as unknown as number
     })
     return () => {
       stop?.()
-      if (quietTimer) window.clearTimeout(quietTimer)
+      if (quietTimer) clearTimeout(quietTimer)
       if (confirmFrame) cancelAnimationFrame(confirmFrame)
     }
   }, [])
@@ -4323,9 +4324,9 @@ function DataTableInner<TData extends RowData>(
     else if (Math.abs(el.scrollTop - value) >= 1) el.scrollTop = value
   }, [])
   const isOwnScroll = React.useCallback((side: 'proxyX' | 'proxyY' | 'boxY', now: number) => {
-    const synced = syncedScrollRef.current[side]
-    if (synced != null && Math.abs(now - synced) < 1) return true
-    syncedScrollRef.current[side] = null
+    const synced = syncedScrollRef.current, at = synced[side]
+    if (at != null && Math.abs(now - at) < 1) return true
+    synced[side] = null
     return false
   }, [])
   const hProxyRef = React.useRef<HTMLDivElement | null>(null)
@@ -4345,23 +4346,23 @@ function DataTableInner<TData extends RowData>(
    * 滑鼠停在已經出現的捲軸上時不收(AG 的 `ag-scrollbar-active`;macOS 原生捲軸也是,Chromium `ui/native_theme/scrollbar_animator_mac.cc`
    * `MouseDidEnter`)—— 收了的話,捲完再移過去按,會按到底下的格子。直接寫屬性,不經 React(捲動時不重畫表格)。傳統捲軸(佔版面)不受影響。
    */
-  const overlayProxyStateRef = React.useRef({ x: { scrolling: false, timer: 0 }, y: { scrolling: false, timer: 0 }, pressed: null as 'x' | 'y' | null, hovered: null as HTMLElement | null })
+  // x / y = 那一軸「停下來」的計時器,0 = 沒有在捲
+  const overlayProxyStateRef = React.useRef({ x: 0, y: 0, pressed: null as 'x' | 'y' | null, hovered: null as HTMLElement | null })
   const syncOverlayProxy = React.useCallback((axis: 'x' | 'y') => {
     const p = axis === 'x' ? hProxyRef.current : vProxyRef.current
     if (!p || !p.hasAttribute('data-overlay')) return
     const s = overlayProxyStateRef.current
-    const on = s[axis].scrolling || s.pressed === axis || s.hovered === p
-    if (on !== p.hasAttribute('data-active')) p.toggleAttribute('data-active', on)
+    p.toggleAttribute('data-active', s[axis] > 0 || s.pressed === axis || s.hovered === p)
   }, [])
   const markOverlayProxyScrolling = React.useCallback((axis: 'x' | 'y') => {
     const p = axis === 'x' ? hProxyRef.current : vProxyRef.current
     if (!p || !p.hasAttribute('data-overlay')) return
-    const a = overlayProxyStateRef.current[axis]
-    if (!a.scrolling) { a.scrolling = true; syncOverlayProxy(axis) }
-    window.clearTimeout(a.timer)
-    a.timer = window.setTimeout(() => { a.scrolling = false; syncOverlayProxy(axis) }, OVERLAY_SCROLL_ACTIVE_MS)
+    const s = overlayProxyStateRef.current, was = s[axis]
+    clearTimeout(was)
+    s[axis] = setTimeout(() => { s[axis] = 0; syncOverlayProxy(axis) }, OVERLAY_SCROLL_ACTIVE_MS) as unknown as number
+    if (!was) syncOverlayProxy(axis)
   }, [syncOverlayProxy])
-  React.useEffect(() => () => { const s = overlayProxyStateRef.current; window.clearTimeout(s.x.timer); window.clearTimeout(s.y.timer) }, [])
+  React.useEffect(() => () => { const s = overlayProxyStateRef.current; clearTimeout(s.x); clearTimeout(s.y) }, [])
   const onOverlayProxyHover = (axis: 'x' | 'y') => (e: React.PointerEvent<HTMLElement>) => {
     overlayProxyStateRef.current.hovered = e.type === 'pointerenter' ? e.currentTarget : null
     syncOverlayProxy(axis)
@@ -4377,7 +4378,7 @@ function DataTableInner<TData extends RowData>(
     if (!bar || overlayProxyStateRef.current.pressed) return
     const moving = () => performance.now() - shellRef.current.drivenAt < SCROLL_END_MS
     if (!now && !moving()) measureScrollbarGutters()
-    if (!now && moving() && (bar.waits = (bar.waits ?? 0) + 1) < 20) { window.setTimeout(letGoOfBar, SCROLL_END_MS); return }
+    if (!now && moving() && (bar.waits = (bar.waits ?? 0) + 1) < 20) { setTimeout(letGoOfBar, SCROLL_END_MS); return }
     bar.rows = -1
     measureScrollbarGutters()
   }, [measureScrollbarGutters])
@@ -4387,8 +4388,8 @@ function DataTableInner<TData extends RowData>(
   const overlayProxyProps = (axis: 'x' | 'y') => hScrollThickness === 0 && {
     'data-overlay': '', onPointerDown: onOverlayProxyPointerDown(axis), onPointerEnter: onOverlayProxyHover(axis), onPointerLeave: onOverlayProxyHover(axis),
   }
-  const onOverlayProxyPointerDown = (axis: 'x' | 'y') => (e: React.PointerEvent<HTMLElement>) => {
-    const s = overlayProxyStateRef.current, at = e.currentTarget.scrollTop
+  const onOverlayProxyPointerDown = (axis: 'x' | 'y') => (down: React.PointerEvent<HTMLElement>) => {
+    const s = overlayProxyStateRef.current, p = down.currentTarget, at = p.scrollTop
     s.pressed = axis
     syncOverlayProxy(axis)
     if (axis === 'y') vBarRef.current = { rows: rowsRef.current.length, from: at, at }
@@ -4397,7 +4398,11 @@ function DataTableInner<TData extends RowData>(
       off()
       s.pressed = null
       syncOverlayProxy(axis)
-      if (axis === 'y') onVProxyScroll() // 放開前最後那一下的捲動事件可能還沒到
+      if (axis === 'y') {
+        // 頁面忙時最後幾步被瀏覽器丟掉,把手停在半路(BL-1503)。只補左鍵(右鍵不是拖);按著時載入了更多列也不補,補了會跳過剛載入的那一批
+        if (e.type === 'pointerup' && !down.button && vBarRef.current?.rows === rowsRef.current.length) snapBarEnd(p, at, down, e)
+        onVProxyScroll() // 放開前最後那一下的捲動事件可能還沒到
+      }
       letGoOfBar() // 放開橫的也要:剛放開直的就按住橫的,直的那一次還沒收尾
     }
     const off = listen(window, 'pointerup pointercancel pointermove', release)
@@ -4409,12 +4414,11 @@ function DataTableInner<TData extends RowData>(
   const applyScrollX = React.useCallback((raw: number) => {
     const cb = centerBodyRef.current
     if (!cb) return
-    const x = Math.min(maxScrollXRef.current, Math.max(0, raw))
-    writeScroll(cb, 'x', x)
+    writeScroll(cb, 'x', Math.min(maxScrollXRef.current, Math.max(0, raw)))
     // 捲動盒被瀏覽器夾住 / 取整之後的實際值才是真相(縮放時 scrollLeft 可能是小數)
     const actual = cb.scrollLeft
     writeScroll(hProxyRef.current, 'x', actual)
-    syncedScrollRef.current.proxyX = hProxyRef.current?.scrollLeft ?? null
+    syncedScrollRef.current.proxyX = hProxyRef.current?.scrollLeft
     if (actual !== scrollXRef.current) markOverlayProxyScrolling('x')
     scrollXRef.current = actual
   }, [writeScroll, markOverlayProxyScrolling])
@@ -4438,7 +4442,7 @@ function DataTableInner<TData extends RowData>(
         letGoOfBar(true)
         if (!vBarRef.current) {
           writeScroll(vProxyRef.current, 'y', cb.scrollTop)
-          syncedScrollRef.current.proxyY = vProxyRef.current?.scrollTop ?? null
+          syncedScrollRef.current.proxyY = vProxyRef.current?.scrollTop
         }
       }
       markOverlayProxyScrolling('y')
@@ -6633,7 +6637,7 @@ function DataTableInner<TData extends RowData>(
           return el
         })}
         {isRight && hasRowActions && (
-          <div data-dt-actions-placeholder="" className="grid items-center shrink-0 flex-1 invisible" aria-hidden="true" style={cellPadding}>
+          <div data-dt-actions-placeholder="" className="grid items-center shrink-0 flex-1 invisible" aria-hidden style={cellPadding}>
             {/* 畫出來的每一列的 actions 疊在同一格佔位(headerActionsPlaceholder,H8),格寬 = 最寬那一列,確保 header 和每一列的 body 都同寬
                 (aria-hidden 避免 screen reader 讀出 invisible 內容)。
                 **`flex-1` 必須跟 body 那格一致**(2026-09-03 稽核抓到):body 的操作格是 `flex-1`
@@ -7100,11 +7104,11 @@ function DataTableInner<TData extends RowData>(
       if (e.key !== 'Tab' || hasModifier(e)) return
       const box = centerBodyRef.current
       tabKeyRef.current = { shift: e.shiftKey, left: box?.scrollLeft ?? 0, top: box?.scrollTop ?? 0 }
-      window.clearTimeout(timer)
-      timer = window.setTimeout(() => { tabKeyRef.current = null }, 0)
+      clearTimeout(timer)
+      timer = setTimeout(() => { tabKeyRef.current = null }, 0) as unknown as number
     }
     const off = listen(doc, 'keydown', onKey)
-    return () => { off(); window.clearTimeout(timer) }
+    return () => { off(); clearTimeout(timer) }
   }, [])
   // 列上的選單、格子裡的下拉開著時按 Tab,下一站由它們自己算 —— 登記同一份順序,開著或關著按 Tab 到的是同一站(不登記就照 DOM,會走回捲動區停點)
   useLayoutEffect(() => {
@@ -7220,7 +7224,7 @@ function DataTableInner<TData extends RowData>(
       return (
         <div
           key={key}
-          aria-hidden="true"
+          aria-hidden
           data-row-shell-band={key}
           data-row-shell-short={short ? '' : undefined}
           className={cn(under ? 'w-full overflow-clip' : 'absolute left-0 w-full', loading && 'animate-pulse motion-reduce:animate-none')}
@@ -7247,11 +7251,11 @@ function DataTableInner<TData extends RowData>(
     const panelRows = (cols: typeof leftCols, out: Map<number, React.ReactNode>) => (
       <>
         {skeletonBands(cols)}
-        {plate && <div key="plate" aria-hidden="true" data-row-shell-plate="" className="dtMountedGround absolute inset-x-0" style={{ ...plate, pointerEvents: 'none', willChange: 'transform' }} />}
+        {plate && <div key="plate" aria-hidden data-row-shell-plate="" className="dtMountedGround absolute inset-x-0" style={{ ...plate, pointerEvents: 'none', willChange: 'transform' }} />}
         {/* 釘選欄的列那一層從最頂鋪到底:只包住掛著的列時,每換一批列起點就移,整層的磚重畫,左右兩區比中間慢一步、露出骨架。
             瀏覽器照畫得到的範圍決定那一層多大,所以左緣要有一條真的會畫、看不出來的線。中間那一層很寬,撐高反而讓捲動變慢,不加 */}
-        {cols !== centerCols && mounted.length > 0 && <div key="span" aria-hidden="true" data-row-shell-span="" className="absolute inset-0" style={{ borderLeft: '1px solid color-mix(in srgb, var(--canvas) 1%, transparent)', pointerEvents: 'none' }} />}
-        {mounted.map(({ rows: span, ...seg }, i) => <div key={`cover-${i}`} aria-hidden="true" data-row-shell-cover={span} className="dtMountedGround absolute isolate inset-x-px" style={{ ...seg, pointerEvents: 'none', overflowAnchor: 'none' }} />)}
+        {cols !== centerCols && mounted.length > 0 && <div key="span" aria-hidden data-row-shell-span="" className="absolute inset-0" style={{ borderLeft: '1px solid color-mix(in srgb, var(--canvas) 1%, transparent)', pointerEvents: 'none' }} />}
+        {mounted.map(({ rows: span, ...seg }, i) => <div key={`cover-${i}`} aria-hidden data-row-shell-cover={span} className="dtMountedGround absolute isolate inset-x-px" style={{ ...seg, pointerEvents: 'none', overflowAnchor: 'none' }} />)}
         {[...out.values()]}
       </>
     )
@@ -8544,7 +8548,7 @@ function DataTableInner<TData extends RowData>(
               // 藏在**這一層**而不是逐一 strip clone 的屬性:一個地方涵蓋列 ghost、欄位 ghost
               // 與未來任何 ghost,不會有人新增一種 ghost 時忘了 strip。
               // 拖曳的口語回饋由 `lib/drag-announcements.ts` 的 live region 負責,不靠這份複製品。
-              aria-hidden="true"
+              aria-hidden
               // 標準列高(BL-159):影子在表格根元素外,讀不到根元素上的 `--table-standard-row`。外殼**一律**帶 data-table-size
               // (內距式子 data-table.css `[data-table-size]`、第一行盒 `--table-first-line` 都掛在這個屬性上)→ 影子列高 = 被拖那一列;
               // 傳了 x 的表另帶同一個值(行內樣式),沒傳 = 該檔 token(`[data-table-size]` 規則自己宣告)。

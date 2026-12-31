@@ -154,6 +154,8 @@ const ROW_IDENTITY_DEPS = {
   'row.original': '列資料的身分',
   'rowStructureKey(row)': '這一列在樹裡的位置與子孫(lib/row-cache-key.ts)',
   siblingExpand: '同層有沒有可展開的列(第一個內容格的箭頭佔位)',
+  isThisRowDraggingNow: '這一列是不是正被拖著(交給 renderRowFresh 當 isThisRowDragging)',
+  rowDrop: '拖曳落在這一列的哪一側(交給 renderRowFresh 當 dropSide)',
 }
 const ROW_IDENTITY_SHAPES = [
   ['同層可展開旗標在 rowEl 算一次、緊接著放進每列依賴', /const siblingExpand = siblingsCanExpand\(row\)\n\s*const deps: unknown\[\] = \[/],
@@ -249,7 +251,8 @@ const ALLOW_HEADER = {
   columnDragRelease: 'React.useState(createDragReleaseGuard) 建一次、從不換的物件;只在事件當下讀寫(拖過欄之後放開的那一下點擊不算排序,2026-12-25)',
   tableRef: 'useRef;只在事件當下讀 .current',
   headerIdBase: ALLOW_ROW.headerIdBase,
-  applyHeaderSorting: 'useCallback([table]),身分恆定;只在事件當下呼叫(表頭點擊 / 鍵盤 / ⌄ 選單),不是 render 輸入(2026-11-03 多重排序)',
+  applyHeaderSorting: '每次重畫新建的一般函式,只讀 table(恆定)與 tableLabels(在 epochDeps,字一換表頭就重畫);只在事件當下呼叫(表頭點擊 / 鍵盤 / ⌄ 選單),不是 render 輸入(2026-11-03 多重排序;2026-12-31 拿掉 useCallback)',
+  setSortAnnouncement: 'React.useState 的 setter,身分恆定;只在事件當下呼叫(排序後的播報,2026-12-31)',
   headerActionsPlaceholder: '只畫在右區表頭(isRight 分支);renderHeaderRow 的每區 deps 對右區另列它(其他區恆為 null),虛擬捲動換範圍只重畫右區那一列(2026-11-27 H8)',
   table: ALLOW_ROW.table,
 }
