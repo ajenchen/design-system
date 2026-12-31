@@ -2281,7 +2281,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 5,
-      "hash": "sha256:0ec5b3e25d9d6fda650823ced9920cd46c15a588aec397f22d84fe1c62f425fa",
+      "hash": "sha256:42e052af30830818d1911c97faceee1448ea063598374d1d725e7e8fe2abccb1",
       "id": "product-template-documentation",
       "mode": "0755",
       "ownerRepo": "design-system",
