@@ -18,7 +18,7 @@
     "build:lib": "npm -w @qijenchen/design-system run build && npm -w @qijenchen/design-system run build:dts && npm -w @qijenchen/storybook-config run build",
     "create-app": "node scripts/create-app.mjs",
     "setup:netlify": "node scripts/setup-netlify-access.mjs",
-    "ci:rerun-cell": "node scripts/ci-rerun-cell.mjs",
+    "ci:rerun-cell": "node scripts/tools/ci-rerun-cell.mjs",
     "test:setup-netlify": "node --test scripts/tests/test-setup-netlify-access.mjs",
     "deploy-url": "node scripts/deploy-url.mjs",
     "preview": "vite preview",

@@ -543,13 +543,15 @@ export const ColumnGroupStates: Story = {
           <Button onClick={() => setColumnVisibility({ rate: false, lastTarget: false, lastActual: false, lastRate: false })}>隱藏上季</Button>
           <Button onClick={() => setColumnVisibility({ target: false, actual: false, rate: false, lastTarget: false, lastActual: false, lastRate: false })}>隱藏全年</Button>
         </div>
-        <div data-case="panel" className="w-72">
-          <Popover>
-            <DataTableColumnVisibilityPanel columns={QUARTER_PANEL_COLUMNS} visibility={panelVisibility} onVisibilityChange={setPanelVisibility}
-              columnOrder={panelOrder} onColumnOrderChange={setPanelOrder} defaultVisibility={PRODUCT_DEFAULT_ALL_VISIBLE} />
-          </Popover>
-          <output data-panel-order>{panelOrder.join()}</output>
-        </div>
+        <Popover>
+          {[{ name: 'panel', locked: undefined }, { name: 'panel-locked', locked: ['customer', 'target'] }].map(({ name, locked }) => (
+            <div key={name} data-case={name} className="w-72">
+              <DataTableColumnVisibilityPanel columns={QUARTER_PANEL_COLUMNS} visibility={panelVisibility} onVisibilityChange={setPanelVisibility}
+                columnOrder={panelOrder} onColumnOrderChange={setPanelOrder} defaultVisibility={PRODUCT_DEFAULT_ALL_VISIBLE} lockedIds={locked} />
+              <output data-panel-order>{panelOrder.join()}</output>
+            </div>
+          ))}
+        </Popover>
         <div data-case="virtual" className="w-[900px]">
           <DataTable columns={plain} data={MANY_QUARTERS} maxHeight={320} enableColumnResize pinnedLeftColumns={['customer']} />
         </div>

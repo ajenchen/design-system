@@ -992,6 +992,7 @@ export type {
 //   - lib/inert.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/landing-claims.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/layout-box.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/listen.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/max-lines-class.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/modal-parts.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/modifier-keys.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)

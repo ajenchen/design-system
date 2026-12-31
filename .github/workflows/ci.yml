@@ -795,8 +795,8 @@ jobs:
           # 合併前那一輪沿用同一個 PR 更早一輪的綠(BL-1506):判定表;接上流程後 ci-scope、Full suite、release:auto、取消與補按四處同一個答案
           node scripts/tests/lib/test-ci-round-reuse.mjs
           node scripts/tests/test-ci-round-reuse-hookup.mjs
-          node scripts/tests/test-ci-rerun-cell.mjs
-          node scripts/tests/test-ci-watch-red-cells.mjs
+          node scripts/tests/tools/test-ci-rerun-cell.mjs
+          node scripts/tests/gates/static/test-ci-watch-red-cells.mjs
           # 範圍內最新依賴 lane 的歸類(BL-323):verify-browser-range-latest 的 --run 也先驗這一項,但那一行帶 $RUNNER_TEMP,本機清單工具標「只在 CI」不列;
           # 放在必過的靜態 job,本機清單才列得到。--check 不造樹、不連網。
           node scripts/gates/static/ds-range-latest-root.mjs --check
