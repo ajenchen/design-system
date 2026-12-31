@@ -249,7 +249,7 @@ DataTable 有三種尺寸（`sm`、`md`、`lg`），透過 `size` prop 控制。
 
 **欄的名字**:組裡的欄叫「群組名 欄名」(「本季 目標」),⌄ 選單、欄寬把手、排序與拖曳播報、排序 / 篩選面板、讀屏都用這個名字;畫面上的欄名不變。讀屏:群組標題是帶 `aria-colspan` 的 `columnheader`,自成一列;資料列的 `aria-rowindex` 從標頭列數之後開始數。
 
-**欄順序**:`onColumnReorder` 的第 4 個參數 `order` 是換好之後的整份欄順序,直接寫回 `columnOrder`;拖整組時 `sourceId` / `targetId` 是群組的 `id`。欄順序由產品自己排時,同一組的欄要排在一起,排散了那一組會變成好幾段。
+**欄順序**:`onColumnReorder` 的第 4 個參數 `order` 是換好之後的整份欄順序,直接寫回 `columnOrder`;拖整組時 `sourceId` / `targetId` 是群組的 `id`。欄順序由產品自己排時,同一組的欄要排在一起,排散了那一組會變成好幾段(「欄位顯示」面板裡拖散的也一樣:那裡一欄一列、不分組)。
 
 閘 `scripts/gates/browser/data-table-column-group.mjs`。
 
