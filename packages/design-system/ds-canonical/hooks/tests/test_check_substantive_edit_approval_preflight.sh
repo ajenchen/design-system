@@ -809,7 +809,8 @@ struct_start "$TX_STRUCT" '研究一下排序箭頭'; struct_ask "$TX_STRUCT" "$
 expect_pass_silent "8k7. 備註只是拿別的檔當參考 → 仍 approved"
 # 形狀沒見過的紀錄:新加的判定出錯 = 沒有同意。出錯往外丟的話,入口當成這道檢查沒跑完而放行(核對代理 2026-12-31 實測)
 struct_start "$TX_STRUCT" 'data-table.tsx 先不要改'
-node -e 'const q="data-table.tsx 的排序箭頭用哪個顏色?",n=Array.from({length:150000},(_,i)=>"就沿用現在的"+i).join(",");const w=(r)=>console.log(JSON.stringify(r));w({type:"assistant",message:{role:"assistant",content:[{type:"tool_use",id:"toolu_long",name:"AskUserQuestion",input:{questions:[{question:q}]}}]}});w({type:"user",message:{role:"user",content:[{type:"tool_result",tool_use_id:"toolu_long",content:"ok"}]},toolUseResult:{answers:{[q]:"藍色"},annotations:{[q]:{notes:n}}}})' >> "$TX_STRUCT"
+jq -nc --arg q "$Q_PLAIN" '{type:"assistant",message:{role:"assistant",content:[{type:"tool_use",id:"toolu_long",name:"AskUserQuestion",input:{questions:[{question:$q}]}}]}}' >> "$TX_STRUCT"
+jq -nc --arg q "$Q_PLAIN" '{type:"user",message:{role:"user",content:[{type:"tool_result",tool_use_id:"toolu_long",content:"ok"}]},toolUseResult:{answers:{($q):"藍色"},annotations:{($q):{notes:([range(150000)|"就沿用現在的\(.)"]|join(","))}}}}' >> "$TX_STRUCT"
 LONG_START=$SECONDS; struct_edit; LONG_SECONDS=$((SECONDS - LONG_START))
 expect_block "8k9. 十五萬小段的備註 → BLOCK" "data-table"
 # 入口 45 秒逾時就當成沒跑完而放行。正常約 2 秒;段數加倍時間變四倍的寫法要一分鐘以上

@@ -2,7 +2,6 @@
 // @implements AGENTS.md#本專案 AI 治理核心 「強制層 = provider-neutral governance verifier、受保護 CI 與外部 required check;只有這些控制實際啟用且證據綁定當次 commit 才可宣稱 compliant」
 // 產品的內容欠債基準:舊違規登記後不擋,新增或變多照擋,修掉要縮。從 test-consumer-governance.mjs 拆出來(那一支一次跑完要 11 分以上,獨佔一台機器)。
 
-import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
