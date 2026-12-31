@@ -7,20 +7,20 @@
  * (本 repo @radix-ui/react-menu 2.2.4 `dist/index.mjs:488-497` `if (disabled) contentContext.onItemLeave(event)`、`:278-283` onItemLeave)。
  * cmdk 只在**可選**的列上掛 onPointerMove → 選這一列(停用列是 undefined,cmdk 1.1.1 `dist/index.mjs` `onPointerMove:A||…?void 0:S`),指標移到停用列時反白留在上一列,
  * 這時按 Enter 會選到指標早已離開的那一列(實測 SelectMenu「選項狀態」:滑過「測試環境」再移到停用的「正式環境」,Enter 選到「測試環境」)。
- * 清掉之後游標不會自己回來:Command 根 observer 的「游標弄丟放回第一項」在這段期間不補,直到使用者按鍵(方向鍵從第一 / 最後一項開始、打字放回第一項)
- * 或指標移到可選列。只認停用列,不認群組標題、列與列之間的空隙 —— 那些地方不清(BL-134 範圍;Radix 連那些地方也清)。
+ * 清掉之後游標不會自己回來:Command 根 observer 的「游標弄丟放回第一項」在這段期間不補,直到反白真的回來(方向鍵從第一 / 最後一項開始、指標移到可選列)
+ * 或搜尋字變了(放回第一項)。按 Enter、← 不算:不搬反白也不換字,這時補的是目前掛著的第一列 —— 只畫看得到的列時它不是第一項,還可能在畫面外,再按一次 Enter 就選到它。只認停用列,不認群組標題、列與列之間的空隙 —— 那些地方不清(BL-134 範圍;Radix 連那些地方也清)。
  */
 import * as React from 'react'
 import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
-import { dispatchRelayedKey, getLastUserInput, isRealPointerMove } from '@/design-system/hooks/use-input-modality'
+import { dispatchRelayedKey, isRealPointerMove } from '@/design-system/hooks/use-input-modality'
 import { isImeComposing } from '@/design-system/lib/ime-composition'
 
 /** 交給 cmdk 的「沒有反白」:沒有選項會用的值(為什麼不是空字串見下) */
 const NO_OPTION = '\0'
 
 /**
- * Command 根掛的那一份:指標真的移動、而且移到停用列上 → 清掉 cmdk 的反白,並記下清掉當下的最近一次使用者輸入(`releasedAtRef`,
- * 給 observer 判 cursorStaysReleased)。回傳的 `value` / `onPointerMoveCapture` 原樣交給 cmdk 根(consumer 的 onPointerMoveCapture 先跑)。
+ * Command 根掛的那一份:指標真的移動、而且移到停用列上 → 清掉 cmdk 的反白,並記下還在清掉的狀態(`releasedRef`,
+ * 由 command.tsx 的 observer 收)。回傳的 `value` / `onPointerMoveCapture` 原樣交給 cmdk 根(consumer 的 onPointerMoveCapture 先跑)。
  * 清掉的方法:cmdk 沒有公開的「取消反白」,只有受控 `value`(它在 layout effect 裡寫進 state.value:
  * cmdk 1.1.1 `dist/index.mjs` `k(()=>{if(R!==void 0){let e=R.trim();n.current.value=e,E.emit()}},[R])`)。
  * 交給它的是 `NO_OPTION`,不是空字串:空字串它當成「還沒選」,每掛上一列就自己選第一項(同檔 `item:` 的 `n.current.value||W()`)——
@@ -35,28 +35,24 @@ export function useCursorReleaseOnDisabledPointer({ rootRef, value, onValueChang
   onPointerMoveCapture: React.PointerEventHandler<HTMLDivElement> | undefined
   getActiveOption: (root: HTMLElement) => HTMLElement | null
 }) {
-  const releasedAtRef = React.useRef<object | null>(null)
+  const releasedRef = React.useRef(false)
   const [once, setOnce] = React.useState<string>() // 只交給 cmdk 一次的反白
   useLayoutEffect(() => {
     if (once !== undefined) setOnce(undefined)
   }, [once])
   /** 把反白換到那一項('' = 清掉),清單不會捲;反白的那一項被拿掉時,command.tsx followListContent 也用它 */
   const moveToRef = useLatest((next: string) => (value !== undefined ? onValueChange?.(next) : setOnce(next || NO_OPTION)))
-  // 整塊藏起再打開:反白還是清掉的(藏著時按過鍵也算,那些鍵不是按給這份清單的)
-  useLayoutEffect(() => {
-    if (releasedAtRef.current) releasedAtRef.current = getLastUserInput()
-  }, [])
   const handlePointerMoveCapture = (event: React.PointerEvent<HTMLDivElement>) => {
     onPointerMoveCapture?.(event)
     const root = rootRef.current
     if (!root || !isRealPointerMove() || !getActiveOption(root) || !pointerIsOnDisabledOption(root, event)) return
-    releasedAtRef.current = getLastUserInput()
+    releasedRef.current = true
     moveToRef.current('')
   }
-  return { releasedAtRef, moveToRef, value: once ?? (value === '' && releasedAtRef.current ? NO_OPTION : value), onPointerMoveCapture: handlePointerMoveCapture }
+  return { releasedRef, moveToRef, value: once ?? (value === '' && releasedRef.current ? NO_OPTION : value), onPointerMoveCapture: handlePointerMoveCapture }
 }
 
-export type CursorRelease = Pick<ReturnType<typeof useCursorReleaseOnDisabledPointer>, 'releasedAtRef' | 'moveToRef'>
+export type CursorRelease = Pick<ReturnType<typeof useCursorReleaseOnDisabledPointer>, 'releasedRef' | 'moveToRef'>
 
 const DISABLED_OPTION_SELECTOR = '[cmdk-item][aria-disabled="true"]'
 
@@ -72,15 +68,6 @@ function pointerIsOnDisabledOption(root: HTMLElement, event: React.PointerEvent)
     const r = el.getBoundingClientRect()
     return x >= r.left && x < r.right && y >= r.top && y < r.bottom
   })
-}
-
-/**
- * 反白被指標清掉之後,observer 補不補游標:清掉之後使用者還沒按過鍵(只動了指標,或什麼都沒做)→ 不補。
- * `releasedAt` = 清掉當下的「最近一次使用者輸入」(hooks/use-input-modality.ts `getLastUserInput`,每次 keydown / pointerdown 換一個物件)。
- */
-export function cursorStaysReleased(releasedAt: object | null): boolean {
-  const last = getLastUserInput()
-  return releasedAt !== null && (last === releasedAt || last.kind !== 'keyboard')
 }
 
 /**

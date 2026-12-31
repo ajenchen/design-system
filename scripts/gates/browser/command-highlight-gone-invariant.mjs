@@ -2,9 +2,10 @@
 /**
  * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「**反白的那一項被拿掉**(點一項它就從清單移走、別人刪了它)」
  * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「反白停著的那一項後來才變成停用(別人先選走了、名額滿了)→ 反白留在原處,↑ / ↓ 從那裡往上、往下找」
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「按 `Enter`、`←` 這些不搬反白也不換字的鍵不算」
  * @gate-contract
  *   保證: 清單裡反白的那一項被拿掉之後,反白與清單停在哪。
- *        鍵盤 → 反白第一項、看得到;滑鼠不動連點、手指連點 → 清單停在原處,反白接到補上來的那一項(停用項跳過);整批換掉(包含 key 寫編號的)、清空再回來照樣回到最上面;反白在別項的不動;滑到停用項清掉的反白,清單捲動、原來那一項被拿掉都不會自己回來。
+ *        鍵盤 → 反白第一項、看得到;滑鼠不動連點、手指連點 → 清單停在原處,反白接到補上來的那一項(停用項跳過);整批換掉(包含 key 寫編號的)、清空再回來照樣回到最上面;反白在別項的不動;滑到停用項清掉的反白,清單捲動、按 Enter、原來那一項被拿掉都不會自己回來,搜尋字變了才回到第一項。
  *        反白的那一項變成停用 → 反白留在原處,一次走一項的鍵從那裡往上、往下找;頭尾鍵照舊,不落在停用項上。
  *   紅: 任一列不符 → 逐列點名 exit 1。`--selftest` 在 DS 原始碼上造單一根因突變,每個突變必須**剛好**紅它的 `red` 那幾列,每一條非對照列都要被某個突變弄紅過。
  *   綠: 現行原始碼每一列都符合,對照列在每個突變上都綠。harness 載不起來 / 量不到 = 儀器失效(INSTRUMENT-FAIL,exit 1),不得讀成通過(M37:沒量到 ≠ 沒發生)。
@@ -31,6 +32,7 @@ import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import { Command, CommandInput, CommandItem, CommandList } from '@/design-system/components/Command/command'
+import { Combobox } from '@/design-system/components/Combobox/combobox'
 import { SelectMenu } from '@/design-system/components/SelectMenu/select-menu'
 import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
 const w = window as any
@@ -41,8 +43,15 @@ function Members({ off, why, keys, own }: { off?: number; why?: string; keys?: '
   w.__drop = (value: string) => flushSync(() => drop(value)); w.__off = (values: string[], why?: string) => flushSync(() => set((all) => all.map((row) => values.includes(row.value) ? { ...row, disabled: true, why } : row))); w.__set = (from: string, without?: string) => flushSync(() => set(from ? people(from).filter((row) => row.value !== without) : []))
   return <Command><CommandInput autoFocus placeholder="找成員" /><CommandList><div key={keys === 'all' ? rows.length : 0}>{rows.map((row, i) => <CommandItem key={keys === 'index' ? i : row.value} value={row.value} disabled={row.disabled} disabledReason={row.disabled ? row.why ?? why : undefined} endContent={own ? <button type="button" data-drop onClick={(e) => { e.stopPropagation(); drop(row.value) }}>移除</button> : undefined} onSelect={() => { w.__picked.push(row.value); drop(row.value) }}>{row.label}</CommandItem>)}</div></CommandList></Command>
 }
+/** 選項由外面給(遠端搜尋):打字之後清單會先空一陣子。搜尋框預設在觸發欄位裡 */
+function Remote({ searchIn = 'trigger', off = 5, virtualScroll }: { searchIn?: 'trigger' | 'menu'; off?: number; virtualScroll?: boolean }) {
+  const [rows, set] = React.useState(() => people('甲', off)); w.__set = (from: string) => flushSync(() => set(from ? people(from) : []))
+  return <Combobox searchable searchIn={searchIn} filterOption={false} virtualScroll={virtualScroll} options={rows} value={[]} onChange={(on) => w.__picked.push(...on)} aria-label="成員" />
+}
 const CASES: Record<string, () => React.ReactNode> = {
   members: () => <Members />, 'members-off': () => <Members off={23} />, 'members-why': () => <Members off={3} why="名額已滿" />, 'members-own': () => <Members own />, 'members-index': () => <Members keys="index" />, 'members-all': () => <Members keys="all" />,
+  'windowed-single': () => <SelectMenu virtualScroll open options={people('甲', 23)} value="" onValueChange={(on) => w.__picked.push(on)}><button>選成員</button></SelectMenu>,
+  'windowed-field': () => <Remote virtualScroll off={23} />, 'remote-menu': () => <Remote searchIn="menu" />, 'remote-field': () => <Remote />,
   windowed: () => <SelectMenu multiple searchable virtualScroll open showSelectAll={false} options={people('甲', 23)} value={[]} onValueChange={(on) => w.__picked.push(...on)}><button>加成員</button></SelectMenu>,
 }
 const root = createRoot(document.getElementById('root')!)
@@ -74,6 +83,17 @@ const FINGER = { press: async (page, [x, y], d, held) => {
 } }
 /** 滑鼠停在第 23 項,依序換成這幾批('' = 清空);without = 最後一批少了它 */
 const swapped = (steps, without) => async ({ page, read, center }) => { await hover(page, await center('甲22')); const { top } = await read(); for (const from of steps) { await page.evaluate(([v, gone]) => window.__set(v, gone), [from, without]); await read() } return top }
+/** 搜尋框在觸發欄位的那種要先打開 */
+const openField = async (page, read) => { if (await page.locator('[role="combobox"][aria-expanded="false"]').count()) { await page.locator('[data-case] [aria-expanded="false"]').first().click(); await page.locator('[cmdk-item]').first().waitFor() } await read() }
+/** 滑到停用的第 24 項清掉反白,再把清單捲遠,原來那一項已經卸下;回捲到哪 */
+const clearedFar = async ({ page, read, center }) => {
+  await openField(page, read)
+  await page.evaluate(() => { window.__port().scrollTop = 600 }); await read()
+  const [x, y] = await center('甲22'); await hover(page, [x, y]); if ((await read()).on !== '甲22') throw new InstrumentError('滑到的不是第 23 項')
+  await page.mouse.move(x, y + 32); await page.mouse.move(900, 700); await page.evaluate(() => { window.__port().scrollTop += 700 }); const { top } = await read()
+  if (await page.evaluate(() => !!window.__row('甲22'))) throw new InstrumentError('清單沒有捲到原來那一項卸下')
+  return top
+}
 /** 用 `go` 走到 `at`,它(與 `off` 那幾項)這時變成停用,再按 `key`:停用後反白要還在 `at`,按完到 `want` */
 const offRow = (id, what, { at, go, off = [], why, key, want }) => ({ id: `off-${id}`, group: 'off', show: 'members', what: `反白的那一項變停用:${what}`, run: async ({ page, d }) => {
   const read = async () => { await d.settle(); return (await page.evaluate(() => window.__read())).on }
@@ -121,13 +141,21 @@ process.exitCode ||= await runSourceRows({
       if (on === '沒有反白') await page.evaluate(() => window.__drop('甲22')) // 捲動就跑回來了 = 這一列紅,不用再刪
       return top
     }),
-    goneRow('cleared-far', 'windowed', '只畫看得到的列:滑到停用項清掉反白、清單捲遠(掛上新的列)、按 Enter → 沒有反白,一項都不選', { top: '沒動', on: '沒有反白', picked: '' }, async ({ page, read, center }) => {
-      await page.evaluate(() => { window.__port().scrollTop = 600 }); await read()
-      const [x, y] = await center('甲22'); await hover(page, [x, y]); if ((await read()).on !== '甲22') throw new InstrumentError('gone-cleared-far:沒有先反白第 23 項')
-      await page.mouse.move(x, y + 32); await page.mouse.move(900, 700); await page.evaluate(() => { window.__port().scrollTop += 700 }); const { top } = await read()
-      if (await page.evaluate(() => !!window.__row('甲22'))) throw new InstrumentError('gone-cleared-far:捲得不夠遠,沒有換過列')
-      await page.keyboard.press('Enter'); return top
-    }),
+    goneRow('cleared-far', 'windowed', '只畫看得到的列:滑到停用項清掉反白、清單捲遠(掛上新的列)→ 沒有反白', { top: '沒動', on: '沒有反白', picked: '' }, clearedFar),
+    // 按完 Enter 自己再捲一下,捲到換過列:清單一定有變動,不靠捲軸幾時自己收掉(捲動停下約 0.6 秒後)剛好落在讀之前還是之後
+    ...[['cleared-enter', 'windowed', '可搜尋的多選選單'], ['cleared-enter-single', 'windowed-single', '單選選單'], ['cleared-enter-field', 'windowed-field', '在觸發欄位搜尋']].map(([id, show, where]) => goneRow(id, show, `${where},只畫看得到的列:反白清掉、清單捲遠後按 Enter,再捲到掛上新的列、再按 Enter → 一直沒有反白,一項都不選`, { top: '沒動', on: '沒有反白', picked: '' }, async (tools) => {
+      const { page, read } = tools, top = await clearedFar(tools), rows = () => page.evaluate(() => Array.from(document.querySelectorAll('[cmdk-item]'), (row) => row.dataset.value).join()), were = await rows()
+      await page.keyboard.press('Enter'); await page.evaluate(() => { window.__port().scrollTop -= 400 }); await read()
+      if (await rows() === were) throw new InstrumentError(`gone-${id}:按完 Enter 再捲,沒有換過列`)
+      await page.keyboard.press('Enter'); return top - 400
+    })),
+    // 搜尋框在選單裡的那種,第一項是 cmdk 自己選的,不經這裡的補 → 對照列
+    ...[['cleared-typed', 'remote-menu', '在選單裡搜尋'], ['cleared-typed-field', 'remote-field', '在觸發欄位搜尋']].map(([id, show, where]) => ({ control: id === 'cleared-typed', ...goneRow(id, show, `${where},選項由外面給:反白清掉、清單空了、打字、還沒到就先按 Enter,選項才到 → 反白第一項,一項都沒選`, { on: '乙0', picked: '' }, async ({ page, d, read, center }) => {
+      await openField(page, read)
+      const [x, y] = await center('甲4'); await hover(page, [x, y]); await page.mouse.move(x, y + 32); const { on } = await read(); if (on !== '沒有反白') throw new InstrumentError(`gone-${id}:反白沒有清掉(${on})`)
+      await page.mouse.move(900, 700); await page.evaluate(() => window.__set('')); await d.settle(); await page.keyboard.type('乙'); await d.settle(); await page.keyboard.press('Enter'); await d.settle()
+      await page.evaluate(() => window.__set('乙'))
+    }) })),
     offRow('down', '下一項也是,按 ↓ → 再往下找', { at: '甲20', go: DOWN(20), off: ['甲21'], key: 'ArrowDown', want: '甲22' }),
     offRow('up', '上一項也是,按 ↑ → 再往上找', { at: '甲20', go: DOWN(20), off: ['甲19'], key: 'ArrowUp', want: '甲18' }),
     offRow('letter', '按 Ctrl+J(跟 ↓ 一樣)→ 下一項', { at: '甲20', go: DOWN(20), key: 'Control+j', want: '甲21' }),
@@ -145,12 +173,14 @@ process.exitCode ||= await runSourceRows({
     { id: 'gone-press-unseen', group: 'gone', what: '點到時不記,手指點的那一項沒有反白過', file: 'components/Command/command.tsx', red: ['gone-finger', 'gone-finger-held'], apply: (s) => replaceOnce(s, /if \(e\.type === 'click'\) note\(e\)/, 'void 0') },
     { id: 'gone-press-early', group: 'gone', what: '按下時就記,按著時清單一有變動就被蓋掉', file: 'components/Command/command.tsx', red: ['gone-finger', 'gone-finger-held'], apply: (s) => replaceOnce(s, /if \(e\.type === 'click'\) note\(e\)/, "if (e.type === 'pointerdown') note(e)") },
     { id: 'gone-press-off', group: 'gone', what: '停用項按下也記', file: 'components/Command/command.tsx', red: ['gone-pressed-off'], apply: (s) => replaceOnce(s, /closest<HTMLElement>\(SELECTABLE_OPTION_SELECTOR\)/, "closest<HTMLElement>('[cmdk-item]')") },
-    { id: 'gone-batch-too', group: 'gone', what: '整批換掉也當成拿掉一項', file: 'components/Command/command.tsx', red: ['gone-batch', 'gone-batch-index', 'gone-refill'], apply: (s) => replaceOnce(s, /top === head && /, '') },
+    { id: 'gone-batch-too', group: 'gone', what: '整批換掉也當成拿掉一項', file: 'components/Command/command.tsx', red: ['gone-batch', 'gone-batch-index', 'gone-refill', 'gone-cleared-typed-field'], apply: (s) => replaceOnce(s, /top === head && /, '') },
     { id: 'gone-batch-by-element', group: 'gone', what: '第一項有沒有換,比的是畫面元素不是值', file: 'components/Command/command.tsx', red: ['gone-batch-index', 'gone-remount'], apply: (s) => replaceOnce(s, /first\?\.getAttribute\('data-value'\)/, '(first as any)') },
     { id: 'gone-refill-same', group: 'gone', what: '清空的時候不重記第一項', file: 'components/Command/command.tsx', red: ['gone-refill'], apply: (s) => replaceOnce(s, /if \(active \|\| !first\) head = top/, 'if (active) head = top') },
     { id: 'gone-over-pressed', group: 'gone', what: '不看反白在不在別項,一律重新接', file: 'components/Command/command.tsx', red: ['gone-pressed'], apply: (s) => replaceOnce(s, /\(active \?\? first\) === first && /, '') },
-    { id: 'gone-cleared-empty', group: 'gone', what: '清掉反白時交給套件空字串:每掛上一列它就自己選第一項(修前)', file: 'components/Command/command-pointer-release.ts', red: ['gone-cleared-far'], apply: (s) => replaceOnce(s, /next \|\| NO_OPTION/, 'next') },
-    { id: 'gone-cleared-too', group: 'gone', what: '指標清掉的反白也補', file: 'components/Command/command.tsx', red: ['gone-cleared', 'gone-cleared-far'], apply: (s) => replaceOnce(s, /=== first && !cursorStaysReleased\(releasedAtRef\.current\)/, '=== first') },
+    { id: 'gone-cleared-empty', group: 'gone', what: '清掉反白時交給套件空字串:每掛上一列它就自己選第一項(修前)', file: 'components/Command/command-pointer-release.ts', red: ['gone-cleared-far', 'gone-cleared-enter', 'gone-cleared-enter-single', 'gone-cleared-enter-field'], apply: (s) => replaceOnce(s, /next \|\| NO_OPTION/, 'next') },
+    { id: 'gone-cleared-too', group: 'gone', what: '指標清掉的反白也補', file: 'components/Command/command.tsx', red: ['gone-cleared', 'gone-cleared-far', 'gone-cleared-enter', 'gone-cleared-enter-single', 'gone-cleared-enter-field'], apply: (s) => replaceOnce(s, /=== first && !releasedRef\.current/, '=== first') },
+    { id: 'gone-cleared-any-key', group: 'gone', what: '清掉之後按 Enter 也算結束,清單一變動就補目前掛著的第一列(修前)', file: 'components/Command/command-pointer-release.ts', red: ['gone-cleared-enter', 'gone-cleared-enter-single', 'gone-cleared-enter-field'], apply: (s) => replaceOnce(s, /const releasedRef = React\.useRef\(false\)/, "$&\n  React.useEffect(() => { window.addEventListener('keydown', (e) => { if (e.key === 'Enter') releasedRef.current = false }) }, [])") },
+    { id: 'gone-cleared-typed-late', group: 'gone', what: '清單空著時打的字不算數', file: 'components/Command/command.tsx', red: ['gone-cleared-typed-field'], apply: (s) => replaceOnce(s, /if \(text !== undefined && text !== actedAt\) releasedRef\.current = false /, '') },
     { id: 'off-as-shipped', group: 'off', what: '照套件的,找不到停用的那一項(修前)', file: 'components/Command/command-disabled-reason.tsx', red: ['off-down', 'off-up', 'off-letter', 'off-last'], apply: (s) => replaceOnce(s, /,\$\{HELD_DISABLED_OPTION\}/, '') },
     { id: 'off-ends-too', group: 'off', what: '頭尾鍵也把停用的那一項算進去', file: 'components/Command/command-disabled-reason.tsx', red: ['off-home', 'off-end', 'off-meta'], apply: (s) => replaceOnce(s, /const toEnd = [^\n]+/, 'const toEnd = false') },
     { id: 'off-meta-forgotten', group: 'off', what: '⌘↓ 沒當成頭尾鍵', file: 'components/Command/command-disabled-reason.tsx', red: ['off-meta'], apply: (s) => replaceOnce(s, /const toEnd = event\.metaKey \|\| /, 'const toEnd = ') },

@@ -77183,15 +77183,16 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "title": "可搜尋的清單:滑鼠移到停用項清掉反白後按 Enter,清單一變動反白就自己跑回來,再按 Enter 會選到沒指過的那一項",
-      "rootCause": "command-any-key-counts-as-highlight-return",
+      "title": "滑到停用的選項、反白收掉之後按 Enter,再捲一下清單、再按 Enter,會選到沒有指過的選項",
+      "rootCause": "released-highlight-ended-by-any-key",
       "status": "in-progress",
       "valueGate": "①",
-      "orderReason": "排 0.1.0-beta.169。①:規格 packages/design-system/src/components/Command/command.spec.md「這時 `Enter` 不選任何一項」;0.1.0-beta.168 就有",
-      "suggestion": "packages/design-system/src/components/Command/command-pointer-release.ts 的 cursorStaysReleased:現在拿「清掉之後按過任何鍵」代替「反白回來了、或字變了」;改成直接看那兩件事。配一格弄壞",
+      "orderReason": "排 0.1.0-beta.169。①:規格 packages/design-system/src/components/Command/command.spec.md「這時 `Enter` 不選任何一項;接著 ↓ / Home 從第一項」;0.1.0-beta.168 就有",
+      "suggestion": "packages/design-system/src/components/Command/command-pointer-release.ts:清掉的狀態只在反白真的回來或搜尋字變了才結束,不看按過哪一鍵。整輪檢查全綠後改成 done",
       "evidence": [
-        "found-by/not-user-followup:2026-12-31 雲端最後一輪紅(command-highlight-gone-invariant,弄壞對照那一格第二次紅)才查出來",
-        "整輪雲端檢查全綠才算做完"
+        "found-by/not-user-followup:2026-12-31 雲端檢查 command-highlight-gone 連兩輪紅(gone-cleared-far)",
+        "0.1.0-beta.168 與 169 都有:停用項上按 Enter、滾一下、再按 Enter,6 次有 6 次選到清單裡沒有指過的一項。捲軸在捲動停下約 0.6 秒後自己收掉,也會觸發同一步,所以檢查有時紅有時綠",
+        "修正:command-highlight-gone-invariant.mjs 加 5 列(可搜尋多選、單選、觸發欄位搜尋各按兩次 Enter;選單內與觸發欄位各一次「選項還沒到就按 Enter」);把舊寫法放回去只紅按兩次 Enter 那三列"
       ],
       "verifiedAt": "e4d7266bb"
     }
