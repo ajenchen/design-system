@@ -480,7 +480,8 @@ const MUTANTS = [
     id: 'stack-focus-dropped',
     what: '沒有 DialogTrigger 的那一層關掉時不還焦點(2026-10-01 前的樣子:焦點掉到頁面,下面那一層要從頭找)',
     file: 'components/Dialog/dialog.tsx',
-    expectRed: ['T-nested-esc', 'T-nested-outside', 'T-flat-esc', 'T-flat-outside'],
+    // T-nested-middle:它也看每關一層焦點有沒有回到開它的那顆按鈕(接著的左鍵那一下掉到頁面)
+    expectRed: ['T-nested-esc', 'T-nested-outside', 'T-nested-middle', 'T-flat-esc', 'T-flat-outside'],
     apply: (src) => replaceOnce(src, /\n {4}focusReturn\.onCloseAutoFocus\(e\)/, ''),
   },
   {
@@ -488,7 +489,8 @@ const MUTANTS = [
     what: '按在遮罩上被當成「按在遮罩上面的東西」(最上面那一層按旁邊關不掉)',
     file: 'lib/overlay-modal-mask.ts',
     // C-nested-host-blank、C-beside-host-blank 連帶:底下已經有照一般層級開的對話框時(外層擋不擋頁面都一樣),並存的那一個照一般對話框開、有自己的遮罩;按底下那個的空白,按到的就是這張
-    expectRed: ['T-nested-outside', 'T-flat-outside', 'C-nested-host-blank', 'C-beside-host-blank'],
+    // T-nested-middle*:用中鍵按旁邊,按到的也是這張遮罩,那一層關不掉、產品一次通知都收不到
+    expectRed: ['T-nested-outside', 'T-nested-middle', 'T-nested-middle-twice', 'T-nested-middle-reopen', 'T-nested-middle-stopped', 'T-flat-outside', 'C-nested-host-blank', 'C-beside-host-blank'],
     apply: (src) => replaceOnce(src, / && !target\.closest\(`\[\$\{MODAL_MASK_ATTR\}\]`\)/, ''),
   },
   {
