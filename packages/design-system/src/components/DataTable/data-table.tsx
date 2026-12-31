@@ -2557,7 +2557,8 @@ const frameRemounts = (_editingCellId: string, drawn: TableFrame, wanted: TableF
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 function DataTableInner<TData extends RowData>(
   {
-    columns: columnTree, data, size = 'md', standardRowHeight, verticalAlign, getRowHasExtraContent, maxHeight: maxHeightProp,
+    columns: columnTree,
+    data, size = 'md', standardRowHeight, verticalAlign, getRowHasExtraContent, maxHeight: maxHeightProp,
     overscan = 5, emptyState, loading = false, enableHover = true, bordered,
     estimateRowHeight, tableOptions, rowActions: rowActionsProp, cellErrors,
     pinnedLeftColumns: pinnedLeftColumnsProp, pinnedRightColumns: pinnedRightColumnsProp, inlineEdit = false,
@@ -6224,7 +6225,7 @@ function DataTableInner<TData extends RowData>(
           // 點在全選框本身 = 它自己切換(onCheckedChange),格子略過、不再切一次;兩者都不擋冒泡(BL-214,同選取格 SELECT_CELL_OWN_CLICK)
           onClick={isHeaderDisabled ? undefined : (e) => { if (!pressLandedOnInner(e, SELECT_CELL_OWN_CLICK)) toggleHeaderCheckbox() }}
         >
-          <span className="flex h-[1lh] items-center">
+          <ItemPrefix>
             {selectAllEnabled && (
               <Checkbox
                 size={size === 'lg' ? 'lg' : 'md'}
@@ -6234,7 +6235,7 @@ function DataTableInner<TData extends RowData>(
                 disabled={isHeaderDisabled}
               />
             )}
-          </span>
+          </ItemPrefix>
         </div>
       )
     }
@@ -6403,7 +6404,7 @@ function DataTableInner<TData extends RowData>(
             // 箭頭 ↔ 數字 2px(`gap-0.5`)= user 2026-10-30 視覺偏好(「不用給我看2px和4px的差異,我自己早就看過了,我認為視覺上2px比較好看,主要是不確定合理性」)
             // + AI 合理性查證(data-table.spec.md 同一列):元件內間距由該列自管;2px 比 label ↔ 指示的 8px(gap-2)更近,數字跟著箭頭成組、不跟 label 成組 ——
             // 依 tokens/layoutSpace/layoutSpace.spec.md 規則 3「gap 只看親疏不看 role」的親疏原理(Gestalt proximity)類推(同範疇的間距該規則交給元件 spec 自管)。
-            <span data-sort-indicator="" className="inline-flex h-[1lh] items-center gap-0.5 shrink-0">
+            <ItemPrefix data-sort-indicator="" className="gap-0.5">
               {/* 2026-05-18 改 per user 拍板:DataTable sort 跟 row size 變(轉述)+「做完」approval:
                   原固定 14 違反 uiSize.spec.md Icon Tier(sm/md→16, lg→20)。改 ICON_SIZE[size] 隨 DataTable size prop 變。
                   顏色不釘死(2026-08-18 user 拍板:與 label 同色連動(轉述)):繼承點擊區文字色 —
@@ -6414,7 +6415,7 @@ function DataTableInner<TData extends RowData>(
               {/* 順位數字:字級 / 行高 / 字重繼承表頭字(fieldDisplayTextClass(size),與 label 同一個),顏色繼承點擊區 = 與箭頭同一個 currentColor;
                   1–9 照寫、第 10 個以後「9+」(lib/sort-cycle.ts sortPriorityLabel)。aria-hidden:讀屏的順位走上面的 aria-describedby。 */}
               {priorityLabel && <span data-sort-priority="" aria-hidden className="shrink-0">{priorityLabel}</span>}
-            </span>
+            </ItemPrefix>
           )}
           {/* `hidden` 而不是 sr-only:sr-only 的字會算進排序區(role=button)的名字;被 aria-describedby 直接指到的 hidden 節點仍算描述
               (accname 1.2 §4.3.2 step 2A「not directly referenced by aria-labelledby or aria-describedby」)。 */}
@@ -6441,7 +6442,7 @@ function DataTableInner<TData extends RowData>(
             沒有滑過能力的裝置(觸控)不另外處理,跟桌機同一套 —— user 2026-09-26 對「手機上滑過才出現的按鈕」已決「先維持」、不客製
             (governance/planning/2026-09-25-interaction-and-hover-remediation.md 的 L11 那一列,含原話)。2026-11-12 AI 曾在這裡加過
             「不能滑過的裝置 ⌄ 恆顯示」(c78b35e1),做的正是當時沒被選的選項,2026-11-14 收回。2026-12-04 起(BL-006)觸控點一下表頭也露出 ⌄,跟桌機同一套。 */}
-        {columnMenu.length > 0 && <ItemSuffix data-col-menu="" className="h-[1lh]" hoverReveal hoverGroup="column-header">
+        {columnMenu.length > 0 && <ItemSuffix data-col-menu="" hoverReveal hoverGroup="column-header">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <ItemInlineActionButton
