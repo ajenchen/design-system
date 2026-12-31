@@ -763,6 +763,9 @@ const alignmentRows = (packages, byId) => {
     stateCompare: {
       missing: names(({ stateCompare: x }) => x?.required === true && !x.submitted),
       unmeasured: names(({ stateCompare: x }) => !x || x.required === null || x.receipts?.some((receipt) => receipt.diffs === null)),
+      // 新舊行為逐情境比(BL-1076):要比卻沒寫的包、寫了「沒量到」的包
+      situationsMissing: names(({ stateCompare: x }) => x?.required === true && !x.situations),
+      situationsUnmeasured: names(({ stateCompare: x }) => x?.situations?.沒量到 > 0),
       unexplained: packages.filter(({ stateCompare: x }) => x?.receipts?.some((receipt) => receipt.unexplained > 0)).map((row) => row.pkg),
     },
     overreach: {
@@ -924,7 +927,7 @@ export function alignmentRowLines({ undated, goalGaps, stateCompare, overreach, 
   const needsLook = stateCompare.missing.length || stateCompare.unexplained.length
   return [
     `   ${goalGaps.unresolved?.length ? '⚠️' : 'ⓘ'} 包 × 目標表:判部分 / 違反 ${goalGaps.total} 列,${open}${undated.length ? `;沒記時間(舊列)${list(undated)}` : ''}`,
-    `   ${needsLook ? '⚠️' : 'ⓘ'} 逐狀態對照收據:改到畫面卻沒交 ${list(stateCompare.missing)}${stateCompare.unexplained.length ? `、有差異沒說明 ${list(stateCompare.unexplained)}` : ''}、量不到 ${list(stateCompare.unmeasured)}`,
+    `   ${needsLook ? '⚠️' : 'ⓘ'} 逐狀態對照收據:改到畫面卻沒交 ${list(stateCompare.missing)}${stateCompare.unexplained.length ? `、有差異沒說明 ${list(stateCompare.unexplained)}` : ''}、量不到 ${list(stateCompare.unmeasured)};新舊行為逐情境比:改到畫面卻沒寫 ${list(stateCompare.situationsMissing ?? [])}、有情境沒量到 ${list(stateCompare.situationsUnmeasured ?? [])}`,
     `   ${overreach.found.length ? '⚠️' : 'ⓘ'} 規格核對判做多:${overreach.found.length ? overreach.found.map((row) => `${row.pkg} ${row.count} 處${row.where ? `(${row.where.join('、')})` : '(帳本沒記報告檔名)'}`).join('、') : '沒有讀到'}、量不到 ${list(overreach.unmeasured)}、沒有核對報告 ${overreach.noReport.length} 包`,
     `   ⓘ AI 推導的設計決定 ${derived.decisions.length} 個有記是哪一個${derived.decisions.length ? `(${derived.decisions.map((one) => `${one.pkg}「${one.decision.slice(0, 30)}」→${one.item ?? '沒指項'}${one.status ? ` ${one.status}` : ''}`).join('、')})` : ''}、只存個數的舊列 ${list(derived.unnamed)}${derived.unmeasured?.length ? `、${lostText(derived.unmeasured)}` : ''}`,
   ]

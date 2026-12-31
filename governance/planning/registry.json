@@ -579,6 +579,12 @@
       "reason": "Evidence for work-process.md v38: reviewers operate changed screens with the ten visual-audit questions. Reference only; the rule lives in work-process.md."
     },
     {
+      "path": "governance/planning/2026-12-31-work-process-evidence-v39.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence for work-process.md v39: packages that change visible component source compare old and new behaviour in ten situations before merging. Reference only; the rule lives in work-process.md."
+    },
+    {
       "path": "governance/planning/2026-12-30-product-upgrade-168-evidence.md",
       "status": "reference",
       "executable": false,
