@@ -1807,14 +1807,23 @@ export function ciOnlyEnvRefs(line, s) {
 }
 /**
  * 純函式:這一步哪幾行合回點收(MERGE_POINT_KINDS、非瀏覽器、不是只在 CI 的行、不引用本機沒有值的 CI 環境變數(ciOnlyEnvRefs)、
- * 拆得成一行一個單位、runnerUnits 不會整步 SKIP)
+ * 拆得成一行一個單位、runnerUnits 不會整步 SKIP)。
+ * 首紅紀錄裡寫了 localCommand 的行另外收,不看上面那些條件:本機跑的是那一條窄版(例:重播只重播改到的檔、範例清單不建 Storybook),
+ * 紀錄裡每一條都是在紅的那個頭單獨跑過的,所以它住在哪一步、那一步有沒有 shell 結構、要不要瀏覽器都不影響它。整行照跑的首紅行,
+ * 住在有 shell 結構的步驟時也收 —— 同一個理由:它單獨跑過。
  */
 export function mergePointLinesOf(s, commands, { closureOf = null, readText = null, firstRed = new Map() } = {}) {
-  if (s.browser || s.commands.some(isHookSuiteLine) || s.commands.some(SHELL_LINE) || tmpPathsOf(s.commands).size > 0) return []
+  const narrowed = commands.filter((line) => firstRed.get(line.trim())?.localCommand)
+  const whole = mergePointWholeLines(s, commands, { closureOf, readText, firstRed })
+  return narrowed.length ? commands.filter((line) => narrowed.includes(line) || whole.includes(line)) : whole
+}
+function mergePointWholeLines(s, commands, { closureOf, readText, firstRed }) {
+  if (s.browser || s.commands.some(isHookSuiteLine) || tmpPathsOf(s.commands).size > 0) return []
+  const alone = s.commands.some(SHELL_LINE)
   // runnerUnits 整步 SKIP 的兩種(env 是只在 CI 有的值 —— 例 fan-in 的 CI_NEEDS: ${{ toJSON(needs) }};讀 uses: 簽出的資料夾):本機跑不了,不收
   if (ciOnlyEnvEntries(s).length) return []
   if ((s.checkoutDirs ?? []).length) return []
-  return commands.filter((line) => !CI_ONLY.test(line) && !ciOnlyEnvRefs(line, s).length && (firstRed.has(line.trim()) || MERGE_POINT_KINDS.includes(lineCrossKind(line, s, { closureOf, readText })?.kind)))
+  return commands.filter((line) => !CI_ONLY.test(line) && !ciOnlyEnvRefs(line, s).length && !SHELL_LINE(line) && (firstRed.has(line.trim()) || (!alone && MERGE_POINT_KINDS.includes(lineCrossKind(line, s, { closureOf, readText })?.kind))))
 }
 /** 合回點收的每一行的步驟鍵(check-placement mergePointSelection / 帳本 ciCost.local.seconds 的鍵) */
 export const mergePointLineKey = (s, line) => stepKey(s.job, s.step, mergePointPart(line))
@@ -1828,7 +1837,9 @@ export function localFirstLines(picked, steps, opts = {}) {
   const total = new Map(steps.map((s) => [stepKey(s.job, s.step), s.commands.length]))
   return (picked ?? []).flatMap((s) => (s.mergePointLines ?? mergePointLinesOf(s, s.commands, opts)).map((line, _, lines) => {
     const step = stepKey(s.job, s.step)
-    return { key: mergePointLineKey(s, line), step, command: line, whole: total.get(step) === lines.length, prep: stepPrep(s, { ...opts, commands: [line] }).filter((l) => AUTO_PREP.includes(l)) }
+    // 首紅紀錄寫了 localCommand 的行,本機跑的只是窄版:那一步不算「整步先跑得完」(省下的算不得),也不用前置
+    const narrowed = (l) => Boolean(opts.firstRed?.get(l.trim())?.localCommand)
+    return { key: mergePointLineKey(s, line), step, command: line, whole: total.get(step) === lines.length && !lines.some(narrowed), prep: narrowed(line) ? [] : stepPrep(s, { ...opts, commands: [line] }).filter((l) => AUTO_PREP.includes(l)) }
   }))
 }
 /** 純函式:localFirstLines 的行 + 帳本 → 值得先在本機跑哪幾行;省下的只認整步都能先跑的步驟(mergePointBudget saved) */
@@ -2179,7 +2190,15 @@ export function runnerUnits(picked, { envFacts = null, closureOf = null, readTex
   const placed = packageOnly || mergePoint
   const cheapGate = cheapOnly && mergePoint && Boolean(measurements?.ciReadable)
   const skippedOutputs = new Map() // job → Map(tmp 路徑 → 產出它的步驟名)
-  return picked.flatMap((s) => {
+  // 首紅紀錄寫了 localCommand 的行:本機跑那條窄版,自成一個單位,不受所在步驟的瀏覽器 / 環境前提影響(mergePointLinesOf 說明);其餘照原本的步驟判
+  const narrowOf = (s, line) => (mergePoint && s.mergePointLines?.includes(line) ? firstRed.get(line.trim())?.localCommand ?? null : null)
+  const narrowUnits = picked.flatMap((s) => s.commands.filter((line) => narrowOf(s, line)).map((line) => {
+    const verdict = mergePointPlacement?.get(mergePointLineKey(s, line)) ?? { place: GITHUB, why: '合回點:這一行不在逐行判定裡(沒有算到)—— 交 CI' }
+    const unit = { job: s.job, jobName: s.jobName, step: `${s.step}(${mergePointPart(line)})`, ciStep: s.step, part: mergePointPart(line), cwd: s.workingDirectory ?? null, env: { CI: 'true', GITHUB_BASE_REF: 'main' }, prep: [], mustMeasure: true, script: `${narrowOf(s, line)}\n`, skip: null }
+    return verdict.place === LOCAL ? unit : { ...unit, skip: `${MERGE_POINT_TO_CI}${verdict.why}` }
+  }))
+  const others = picked.map((s) => (s.commands.some((line) => narrowOf(s, line)) ? { ...s, commands: s.commands.filter((line) => !narrowOf(s, line)), mergePointLines: s.mergePointLines.filter((line) => !narrowOf(s, line)) } : s)).filter((s) => s.commands.length)
+  const units = others.flatMap((s) => {
     const ciOnly = s.commands.filter((c) => CI_ONLY.test(c))
     const upstream = skippedOutputs.get(s.job) ?? new Map()
     const needs = [...tmpPathsOf(s.commands)].find((p) => upstream.has(p))
@@ -2278,7 +2297,8 @@ export function runnerUnits(picked, { envFacts = null, closureOf = null, readTex
       piece(own, { step: `${s.step}(本包的 ${own.length} 行)`, ...(ownVerdict.place === LOCAL ? {} : { skip: toCi(ownVerdict.why) }) }),
       piece(crossLines, { step: `${s.step}(跨包的 ${crossLines.length} 行)`, part: 'cross', ...(crossVerdict.place === LOCAL ? {} : { skip: toCi(crossVerdict.why) }) }),
     ]
-  }).map((u, i) => ({ index: i + 1, ...u }))
+  })
+  return [...narrowUnits, ...units].map((u, i) => ({ index: i + 1, ...u }))
 }
 
 /** hook 測試那一步的執行單位(runnerUnits 用):只跑改到的檔引用的那幾支;全套在 --package 算跨包(每一支都跑 = 輸入超出本包改動) */
@@ -2863,7 +2883,7 @@ cli: if (isDirectRun(import.meta.url)) {
     const cheapOnly = CHEAP_STATIC && measurements.ciReadable
     const runPicked = result.picked.filter((s) => !jobs || jobs.includes(s.job))
     // 全庫靜態檢查值得先在本機跑哪幾支(check-placement localFirstSelection):--cheap-static(推送前)與 --package(包收據)同一套算法
-    const localFirst = cheapOnly || (PACKAGE_ONLY && !MERGE_POINT) ? localFirstOf(localFirstLines(MERGE_POINT ? result.picked : runPicked, allSteps, { closureOf: closureOfFile, readText }), measurements, ledgerMerges, cheapOnly ? firstRed : undefined) : null
+    const localFirst = cheapOnly || (PACKAGE_ONLY && !MERGE_POINT) ? localFirstOf(localFirstLines(MERGE_POINT ? result.picked : runPicked, allSteps, { closureOf: closureOfFile, readText, firstRed: cheapOnly ? firstRed : new Map() }), measurements, ledgerMerges, cheapOnly ? firstRed : undefined) : null
     const collectedKeys = result.picked.flatMap((s) => (s.mergePointLines ?? []).map((line) => ({ key: mergePointLineKey(s, line) })))
     const mergePointPlacement = !MERGE_POINT ? null : cheapOnly ? localFirst.placement : mergePointSelection(collectedKeys, measurements, budget, { measure: args.includes('--measure-lines') })
     const cheapPlacement = MERGE_POINT ? null : localFirst?.placement ?? null

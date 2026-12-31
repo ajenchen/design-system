@@ -11,6 +11,11 @@
  *   紅: 在任一支瀏覽器檢查加一行沒寫理由的 `await page.waitForTimeout(300)` → 指名該檔該行並紅。
  *   綠: 真的需要固定時間的(輸入節奏、被驗的時間窗、輪詢間隔、重現舊寫法的對照組)在同一行或上一行寫「固定等待:<理由>」就放行。
  *
+ * 再保證一件(BL-1021):--selftest 要改壞的那一段原始碼現在還在,而且只有一處。改了元件、沒跟著改檢查的弄壞對照,
+ *   要等瀏覽器開起來才會紅(SELFTEST-STALE),而且一次只報一個:run 52985367616 一輪有 13 格紅在這件事。這裡不開瀏覽器、約 2 秒一次列完。
+ *   紅: 把 data-table.tsx 裡任一支檢查要改的那一段改掉 → 指名哪一支檢查的哪一行、哪一個檔找不到。
+ *   綠: 每一段都剛好一處;讀不懂的寫法只列數字(照舊由那支檢查自己量),故意對不上的要寫「刻意對不上:<理由>」。判法住 scripts/lib/mutant-anchors.mjs。
+ *
  * ── 為什麼有這支 ──
  *
  * 2026-09-20 盤點:進 required CI 的閘裡,**只有個位數有雙向對照組**,其餘不是只有「壞了會紅」
@@ -43,6 +48,7 @@ import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { gateMetaCommandTargets, scriptPathsByName } from '../../lib/script-placement.mjs'
+import { staleAnchors } from '../../lib/mutant-anchors.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
 import { readWorkspaceScripts, resolveWorkflowInvocationSurface, workflowRunText } from '../../lib/workflow-invocation-surface.mjs'
 
@@ -180,6 +186,31 @@ function selftestWaits() {
   return ok
 }
 
+function selftestAnchors() {
+  const wrap = (body) => `import { mutantFor, replaceOnce } from '../../lib/ds-source-harness.mjs'\n${body}\n`
+  const button = 'components/Button/button.tsx'
+  // 真的檔名、真的原始碼:Button 一定有的一段,和一定沒有的一段
+  const cases = [
+    ['要改的那一段在 → 放行', `const MUTANTS = [{ id: 'a', file: '${button}', apply: (src) => replaceOnce(src, /export const buttonVariants|const buttonVariants/, '') }]`, { checked: 1, red: 0 }],
+    ['那一段已經不在 → 指名哪一行、哪個檔', `const MUTANTS = [{ id: 'a', file: '${button}', apply: (src) => replaceOnce(src, /這一段原始碼已經改掉了/, '') }]`, { checked: 1, red: 1 }],
+    ['那一段有好幾處 → 抓出來', `const MUTANTS = [{ id: 'a', file: '${button}', apply: (src) => replaceOnce(src, /className/, '') }]`, { checked: 1, red: 1 }],
+    ['片段與檔名寫成同檔的常數 → 照樣判', `const FILE = '${button}'\nconst GONE = /這一段原始碼已經改掉了/\nconst MUTANTS = [{ file: FILE, apply: (src) => replaceOnce(src, GONE, '') }]`, { checked: 1, red: 1 }],
+    ['檔案不在了 → 抓出來', "const M = [{ file: 'components/Gone/gone.tsx', apply: (src) => replaceOnce(src, /x/, '') }]", { checked: 1, red: 1 }],
+    ['mutantFor 給的檔 → 照樣判', `mutantFor(ROOT, '${button}', (src) => replaceOnce(src, /這一段原始碼已經改掉了/, ''))`, { checked: 1, red: 1 }],
+    ['第二次替換(改的是改過的內容)→ 不判,列進看不懂的', `const M = [{ file: '${button}', apply: (src) => { let out = replaceOnce(src, /export const buttonVariants|const buttonVariants/, 'NEW'); out = replaceOnce(out, /NEW/, ''); return out } }]`, { checked: 1, red: 0, unread: 1 }],
+    ['寫明刻意對不上 → 放行', `const M = [{ file: '${button}', apply: (src) => replaceOnce(src, /這一段原始碼已經改掉了/, '') }] // 刻意對不上:證明會紅`, { checked: 0, red: 0 }],
+    ['「刻意對不上:」後面沒有理由 → 抓出來', `const M = [{ file: '${button}', apply: (src) => replaceOnce(src, /這一段原始碼已經改掉了/, '') }] // 刻意對不上:`, { checked: 1, red: 1 }],
+  ]
+  let ok = true
+  for (const [why, body, expected] of cases) {
+    const { checked, problems, unread } = staleAnchors(ROOT, ['對照.mjs'], () => wrap(body))
+    const pass = checked === expected.checked && problems.length === expected.red && (expected.unread === undefined || unread === expected.unread)
+    if (!pass) ok = false
+    console.log(`${pass ? '✓' : '✗'} 對照組(弄壞對照的片段):${why}(判 ${checked} 段、紅 ${problems.length}、看不懂 ${unread})`)
+  }
+  return ok
+}
+
 function selftest() {
   const compliant = `/**\n * @gate-contract\n *   保證: 這裡寫一句夠長的人話說明它保證什麼東西\n *   紅: 把被保證的東西弄壞一次,它必須指名該處並紅\n *   綠: 沒弄壞時必須綠,而且重複跑不會抽籤\n */`
   const cases = [
@@ -236,7 +267,7 @@ function main() {
     return
   }
 
-  if (process.argv.includes('--selftest')) { const contracts = selftest(); const waits = selftestWaits(); process.exitCode = contracts && waits ? 0 : 1; return }
+  if (process.argv.includes('--selftest')) { const contracts = selftest(); const waits = selftestWaits(); const anchors = selftestAnchors(); process.exitCode = contracts && waits && anchors ? 0 : 1; return }
 
   const baseline = existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, 'utf8')).gates || [] : []
   const known = new Set(baseline)
@@ -267,7 +298,17 @@ function main() {
     process.exitCode = 1; return
   }
 
-  if (!selftest() || !selftestWaits()) {
+  const programs = execFileSync('git', ['ls-files', '--', 'scripts'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter((f) => f.endsWith('.mjs') && f !== SELF && existsSync(join(ROOT, f)))
+  const stale = staleAnchors(ROOT, programs)
+  console.log(`弄壞對照要改的原始碼片段:判了 ${stale.checked} 段、對不上 ${stale.problems.length} 段;另有 ${stale.unread} 段寫法看不懂,由那支檢查自己量`)
+  if (stale.checked < 1000) { console.error('✗ INSTRUMENT-FAIL:判到的片段少得不合理,弄壞對照的寫法可能改了'); process.exitCode = 1; return }
+  if (stale.problems.length) {
+    console.error(`\n✗ ${stale.problems.length} 段對不上現在的元件原始碼:\n${stale.problems.map((p) => `  ${p}`).join('\n')}`)
+    console.error('\n改法:元件改了,把那支檢查的弄壞對照改成改現在的寫法(還是要造出同一個錯);不要為了過而刪掉對照。')
+    process.exitCode = 1; return
+  }
+
+  if (!selftest() || !selftestWaits() || !selftestAnchors()) {
     console.error('\n✗ 對照組沒過 —— 這支量具現在的綠燈不算證據')
     process.exitCode = 1; return
   }

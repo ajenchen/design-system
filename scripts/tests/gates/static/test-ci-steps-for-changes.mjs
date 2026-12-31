@@ -2723,13 +2723,13 @@ syncBuiltinESMExports()
   const red = firstRedLines(data)
   const ci = at('.github/workflows/ci.yml').split('\n').map((l) => l.trim().replace(/^(- )?run: /, ''))
   assert.deepEqual([...red.keys()].filter((line) => !ci.includes(line)), [], 'ci.yml 找不到這幾行,推送前就少跑')
-  assert.equal(red.size, 20)
-  assert.ok(data.reds.some((r) => r.notFixed && !red.has(r.line)), '寫了 notFixed 的不收')
+  assert.equal(red.size, 36)
+  assert.deepEqual([...firstRedLines({ reds: [{ line: 'a', localSeconds: 1 }, { line: 'b', localSeconds: 900, notFixed: '太久' }] }).keys()], ['a'], '寫了 notFixed 的不收')
   assert.ok(red.get('npm run test:public-surface').seconds > 60, '固定行不受單支秒數擋')
   const sb = { prep: ['npm run build:lib', 'npm run build-storybook'], prepFixed: [], prepEmbedded: ['npm run build:lib', 'npm run build-storybook'] }
   const reads = { closureOf: (f) => [f], readText: () => "'storybook-static'", firstRed: red }
   const unread = [...red].filter(([, row]) => row.noStorybook).map(([l]) => l)
-  assert.equal(unread.length, 18)
+  assert.equal(unread.length, 22)
   assert.deepEqual(stepPrep(sb, { ...reads, commands: unread }), ['npm run build:lib'])
   assert.deepEqual(stepPrep(sb, { ...reads, commands: [...unread, 'node scripts/other.mjs'] }), sb.prep, '對照:混到沒實測過的行照舊建')
   // 指紋:腳本一改,「不讀 Storybook」就不算數
@@ -2755,6 +2755,27 @@ syncBuiltinESMExports()
   const picked = localFirstSelection(lines, { ciReadable: true, local: new Map() }, cap, red)
   assert.deepEqual([picked.state, picked.placement.get('k1').place, picked.placement.get('k2').place], ['worth', LOCAL, GITHUB])
   assert.equal(localFirstSelection(lines, { ciReadable: true, local: new Map() }, cap).state, 'none', '對照:沒有首紅紀錄照舊判不值得')
+  // 本機只跑窄版的行:住在瀏覽器步驟、有 shell 結構、要分片變數都照收;自成一個單位、不建東西;同一步其餘的行照舊交 CI
+  const { localFirstLines, runnerUnits } = await import('../../../gates/static/ci-steps-for-changes.mjs')
+  const { existsSync } = await import('node:fs')
+  const narrow = 'node scripts/a.mjs --shard="$SHARD"'
+  const narrowed = firstRedLines({ reds: [{ line: narrow, localSeconds: 5, localCommand: 'node scripts/a.mjs --quick' }] })
+  const wide = { job: 'verify-browser-x', step: 'y', browser: true, env: { SHARD: '${{ matrix.shard }}' }, prep: ['npm run build-storybook'], commands: ['set -e', narrow, 'node scripts/b.mjs'] }
+  const kept = mergePointLinesOf(wide, wide.commands, { firstRed: narrowed })
+  assert.deepEqual(kept, [narrow])
+  assert.deepEqual(mergePointLinesOf(wide, wide.commands, { firstRed: firstRedLines({ reds: [{ line: narrow, localSeconds: 5 }] }) }), [], '對照:沒有窄版的瀏覽器行照舊不收')
+  const chosen = [{ ...wide, mergePointLines: kept }]
+  const [asked] = localFirstLines(chosen, [{ ...wide, commands: [narrow] }], { firstRed: narrowed })
+  assert.deepEqual([asked.whole, asked.prep], [false, []], '窄版不算整步先跑得完,也不用前置')
+  const place = localFirstSelection([asked], { ciReadable: true, local: new Map() }, cap, narrowed).placement
+  const units = runnerUnits(chosen, { mergePoint: true, cheapOnly: true, measurements: { ciReadable: true, local: new Map() }, mergePointPlacement: place, firstRed: narrowed })
+  assert.deepEqual(units.map((u) => [u.index, Boolean(u.skip), u.script]), [[1, false, 'node scripts/a.mjs --quick\n'], [2, true, 'set -e\nnode scripts/b.mjs\n']])
+  assert.deepEqual([units[0].prep, units[0].mustMeasure], [[], true])
+  // 整行照跑的首紅行,住在有 shell 結構的步驟也收;同一步沒紅過的行不收
+  const shelled = { job: 'verify-static', step: 'z', env: {}, commands: ['if true; then', 'node scripts/c.mjs', 'fi', 'node scripts/d.mjs'] }
+  assert.deepEqual(mergePointLinesOf(shelled, shelled.commands, { firstRed: firstRedLines({ reds: [{ line: 'node scripts/c.mjs', localSeconds: 1 }] }) }), ['node scripts/c.mjs'])
+  assert.deepEqual(mergePointLinesOf(shelled, shelled.commands, { firstRed: new Map() }), [])
+  for (const [, row] of red) for (const [, file] of (row.localCommand ?? '').matchAll(/node (\S+\.mjs)/g)) assert.ok(existsSync(new URL(`../../../../${file}`, import.meta.url)), `窄版指到不存在的檔:${file}`)
   passed += 1
 }
 
