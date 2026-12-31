@@ -7,7 +7,7 @@
    "line": "node scripts/gates/static/schedule-deferral-gate.mjs --base=origin/main",
    "localSeconds": 1,
    "readsStorybook": false,
-   "scriptHash": "0639fd56bbad"
+   "scriptHash": "887adab7f870"
   },
   {
    "run": "52712767555",
@@ -35,7 +35,7 @@
    "line": "npm run test:gate-reachability",
    "localSeconds": 45,
    "readsStorybook": false,
-   "scriptHash": "999f62ad4ae5"
+   "scriptHash": "aab9649a44ca"
   },
   {
    "run": "52755236611",
@@ -59,7 +59,7 @@
    "line": "npm run test:public-surface",
    "localSeconds": 72,
    "readsStorybook": false,
-   "scriptHash": "2d6f10844170"
+   "scriptHash": "2f74757ce51e"
   },
   {
    "run": "52712767555",
@@ -74,7 +74,7 @@
    "line": "npm run --silent test:setup-governance",
    "localSeconds": 21,
    "readsStorybook": false,
-   "scriptHash": "f1f883521619"
+   "scriptHash": "cb80049e2410"
   },
   {
    "run": "第六輪",
@@ -114,7 +114,7 @@
    "line": "npm run test:gate-reachability",
    "localSeconds": 45,
    "readsStorybook": false,
-   "scriptHash": "999f62ad4ae5"
+   "scriptHash": "aab9649a44ca"
   },
   {
    "run": "52821805414",
