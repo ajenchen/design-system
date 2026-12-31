@@ -241,12 +241,12 @@ export const REACT_DEV_ENV = Object.freeze({
   filter: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/](cjs[\\/])?[^\\/]+\.js$/,
   apply: (src) => src.replace(/process\.env\.NODE_ENV/g, '"development"'),
 })
-/** 使用端範本裝的 React 19(root `npm ci` 一起裝,版本照鎖檔);DS 鎖檔是 React 18 時,要量 React 19 才有的行為就從這裡解析。 */
+/** 使用端範本裝的 React 19(root `npm ci` 一起裝,版本照鎖檔);整棵樹是 React 18 時(抽驗格),要量 React 19 才有的行為就從這裡解析。 */
 export const REACT19_TEMPLATE = Object.freeze({ dir: join(REPO_ROOT, 'apps/template'), packages: ['react', 'react-dom'], major: 19 })
 
 /**
  * `resolveFrom` 寫了 `major` 的:從那裡解析到的真的是那個大版號才往下(BL-1472)。套件解析會一路往上找 —— `apps/template` 沒裝自己那一份時,
- * 拿到的是 repo 根的 React 18,打包照樣成功,量的卻不是要量的版本。看版本、不看裝在哪:範圍內最新的樹整棵就是 React 19,裝在根也算。
+ * 拿到的是 repo 根那一份(抽驗的樹就是 React 18),打包照樣成功,量的卻不是要量的版本。看版本、不看裝在哪:範圍內最新的樹整棵就是 React 19,裝在根也算。
  */
 function requireMajor({ dir, packages, major }, harnessName) {
   if (!major) return
@@ -289,7 +289,7 @@ export function createRoot(container, options) {
  *   `ownsReactMode` = harness 自己掛一般 / StrictMode 對照(見 REACT19_STRICT 的例外):`--react19-strict` 不再包一層。
  *   harness 的 import 以 DS 原始碼目錄為 resolveDir:寫 `@/design-system/components/...` 或 `./components/...` 都可以。
  *   `resolveFrom`(2026-12-18,BL-665):`resolveFrom.packages` 列的套件(含子路徑,例 `react-dom/client`)不論誰 import,一律從 `dir` 往上解析 ——
- *   整份打包只有一份 React(DS 原始碼、Radix、harness 都拿到同一份)。用途:DS 鎖檔是 React 18,要量「只在 React 19 發生」的行為時,
+ *   整份打包只有一份 React(DS 原始碼、Radix、harness 都拿到同一份)。用途:整棵樹是 React 18 時,要量「只在 React 19 發生」的行為,
  *   改用 `apps/template` 照範本裝的 React 19(overlay-placement-invariant.mjs A 列)。一個都沒解析到 = 儀器失效(沒套上);
  *   寫了 `major` 而解析到的不是那個大版號(那裡沒裝、往上找到別的)= 儀器失效,講清楚缺什麼、怎麼裝。
  * @returns {Promise<string>} 打包好的 IIFE 原始碼

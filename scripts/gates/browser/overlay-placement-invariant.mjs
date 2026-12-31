@@ -102,7 +102,7 @@
  *            (layout effect、effect、autoFocus)→ 主控台沒有錯誤;換好之後按 Tab 停上去,提示照樣出全文。
  *         A  Popover 同時有 `PopoverAnchor virtualRef` 與 `PopoverTrigger`(2026-12-18 BL-665,workspace 回報;popover.spec.md「邊界案例」
  *            「PopoverAnchor 與 PopoverTrigger 並存」):另打包一支 **React 19 開發版** harness(StrictMode 重放與 `<Activity>` 由藏到顯會重掛 ref 是 React 19 才有的;
- *            DS 鎖檔 React 18 時改用 apps/template 照範本裝的 React 19,REACT19_FROM),A-virtual-anchor-trigger = StrictMode 掛載、Activity 藏了再顯之後
+ *            整棵樹是 React 18 時改用 apps/template 照範本裝的 React 19,REACT19_FROM),A-virtual-anchor-trigger = StrictMode 掛載、Activity 藏了再顯之後
  *            點觸發鈕 → 浮層左緣 = 虛擬錨點左緣、上緣 = 錨點下緣 + 8、看得到(修前 translate(0px, 8px),Radix 藏了外殼、DS 的 data-anchor-shown 又蓋回可見)。
  *            對照列 C-anchor-trigger-normal(一般模式 = 正式建置的路徑,修前修後都綠)、C-anchor-react19-replay(React ≥ 19、StrictMode 與 Activity 真的重掛 ref)。
  *            A-anchor-mismatch-hidden = Radix 定位用的錨點量不到(外殼上 --radix-popper-anchor-width / height 都是 0px)、DS 判的錨點看得到時,浮層藏著、
@@ -1114,7 +1114,7 @@ createRoot(document.getElementById('root')).render(<TooltipProvider><main id="re
 /**
  * A 列的 React(2026-12-18,BL-665):要 **React 19**。StrictMode 掛載重放「拔掉再掛回 ref」與 `<Activity>` 由藏到顯重掛 ref 是 React 19 才有的,
  * React 18 的重放只重跑 effect —— Trigger 外層的 ref 不會再掛一次、不會蓋掉錨點,量了也是綠。
- * 這棵樹從 DS 原始碼解析到的 react 已經 ≥ 19(範圍內最新依賴的樹)→ 照用;否則(DS 鎖檔 React 18)改用 `apps/template` 照範本裝的 React 19
+ * 這棵樹從 DS 原始碼解析到的 react 已經 ≥ 19(範圍內最新依賴的樹)→ 照用;否則(React 18 的抽驗樹)改用 `apps/template` 照範本裝的 React 19
  * (根目錄 `npm ci` 一起裝,版本照鎖檔)。有沒有真的是 React 19、StrictMode 有沒有真的重掛 ref,由對照列 C-anchor-react19-replay 在頁面上量。
  */
 const RADIX_TREE = radixOverlayVersions(SOURCE_ROOT)
@@ -2520,7 +2520,7 @@ async function runVariant(page, label, mutate, opts, anchorDepEnv) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'overlay-placement-harness.tsx', mutate })
   // T、A 兩支 harness 自己掛一般 / StrictMode(/ Activity)對照:ownsReactMode,--react19-strict 那一趟不再包一層(ds-source-harness.mjs REACT19_STRICT)
   const triggerCode = await bundleDsHarness({ root: SOURCE_ROOT, harness: TRIGGER_HARNESS, harnessName: 'tooltip-trigger-relay-harness.tsx', ownsReactMode: true, mutate, depEnv: REACT_DEV_ENV })
-  // DS 鎖檔是 React 18 時,T 列再用產品範本的 React 19 跑一趟;整棵樹已是 React 19 → 上面那一趟就是
+  // 整棵樹是 React 18 時,T 列再用產品範本的 React 19 跑一趟;整棵樹已是 React 19 → 上面那一趟就是
   const triggerCode19 = REACT19_FROM ? await bundleDsHarness({ root: SOURCE_ROOT, harness: TRIGGER_HARNESS, harnessName: 'tooltip-trigger-relay-harness.tsx', ownsReactMode: true, mutate, depEnv: REACT_DEV_ENV, resolveFrom: REACT19_FROM }) : null
   const anchorCode = await bundleDsHarness({ root: SOURCE_ROOT, harness: ANCHOR_HARNESS, harnessName: 'popover-virtual-anchor-harness.tsx', ownsReactMode: true, mutate, depEnv: anchorDepEnv ? [REACT_DEV_ENV, anchorDepEnv] : REACT_DEV_ENV, resolveFrom: REACT19_FROM ?? undefined })
   mutate?.assertApplied?.()
