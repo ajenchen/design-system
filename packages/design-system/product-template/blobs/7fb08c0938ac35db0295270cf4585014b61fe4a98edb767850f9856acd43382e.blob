@@ -768,6 +768,32 @@ const NPM_PUBLISH_ACTIONS = [
   { action: 'codfish/semantic-release-action', publishes: (inputs) => !/^\s*true\s*$/i.test(String(inputs['dry-run'] ?? '')) },
 ]
 
+// 跑一段腳本的 shell,腳本前面那幾個選項看得懂、而且都不改變「整段照跑」才算會跑。`-n` / `-o noexec` 只查語法,
+// `-c` / `-s` 跑的是別的東西;讀不出來 = 當成不會跑(驗證不算數,發布照樣算發布)。
+const SHELL_RUN_LETTERS = /^-[abefhilmopuvxBCEHPT]+$/
+const SHELL_RUN_LONG_OPTIONS = new Set(['--noprofile', '--norc', '--login', '--posix', '--verbose'])
+const SHELL_RUN_NAMED_OPTIONS = new Set(['errexit', 'errtrace', 'nounset', 'pipefail', 'verbose', 'xtrace'])
+function shellSettingRunsScript(setting) {
+  // GitHub 內建的名字各有固定樣板,都會跑整段(python 也是,但它跑的不是 shell 指令,這裡讀到的驗證不會執行)
+  if (['bash', 'sh', 'pwsh', 'powershell', 'cmd'].includes(setting)) return true
+  const [name, ...options] = setting.split(/\s+/)
+  if (!/^(?:\/\S+\/)?(?:ba|da|z)?sh$/.test(name) || options.pop() !== '{0}') return false
+  for (let index = 0; index < options.length; index += 1) {
+    if (SHELL_RUN_LONG_OPTIONS.has(options[index])) continue
+    if (!SHELL_RUN_LETTERS.test(options[index])) return false
+    if (options[index].includes('o') && !SHELL_RUN_NAMED_OPTIONS.has(options[index += 1])) return false
+  }
+  return true
+}
+// 指令列上的 `bash -n x.sh`、`bash -nc '…'`、腳本裡的 `set -n`:只查語法,後面的都不執行
+const shellArgsSkipCommands = (args) => {
+  for (let index = 0; index < args.length && /^-/.test(args[index]); index += 1) {
+    if (args[index].startsWith('--')) continue
+    if (args[index].includes('n') || (args[index].includes('o') && args[index += 1] === 'noexec')) return true
+  }
+  return false
+}
+
 // 一段 shell 文字(run / npm script / shell 檔)讀出的事件,照執行順序:
 //   publish { form, protectedLocal }        —— protectedLocal = 同一段裡較早、失敗就會停下的驗證擋在它前面(或 `驗證 && 發布`)
 //   verify  { stopsRest, failsScript }      —— 驗證失敗時:後面的指令還會不會跑 / 這一段會不會以非 0 結束
@@ -776,6 +802,7 @@ function analyzeShellForNpmPublish(source, context) {
   const { repoRoot, directory, depth, seen } = context
   let errexit = context.errexit
   let pipefail = context.pipefail
+  let restSkipped = false // `set -n`(之後連 set +n 也不會執行)或 `exit` 之後的指令都不執行,驗證不算數
   const events = []
   if (depth > WORKFLOW_SCRIPT_MAX_DEPTH) throw new Error(`scripts call each other more than ${WORKFLOW_SCRIPT_MAX_DEPTH} levels deep, so the rest was not read`)
   const commands = shellCommands(source)
@@ -928,14 +955,21 @@ function analyzeShellForNpmPublish(source, context) {
     }
     if (['bash', 'sh', 'zsh', 'dash'].includes(tool)) {
       const errexitFlag = args.some((arg) => /^-[a-z]*e[a-z]*$/.test(arg))
+      // 只查語法的那一段:裡面的發布照樣算發布,驗證不算數
+      const syntaxOnly = shellArgsSkipCommands(args)
+      const runNested = (run) => () => {
+        const result = run()
+        if (!result || !syntaxOnly) return result
+        return { events: result.events.map((event) => (event.kind === 'verify' ? { kind: 'note', reason: `${tool} runs with -n, so it only checks the syntax and runs nothing` } : event)), failsScript: false }
+      }
       const commandIndex = args.findIndex((arg) => /^-[a-z]*c[a-z]*$/.test(arg))
       if (commandIndex >= 0) {
         const text = args[commandIndex + 1] ?? ''
-        return { kind: 'nested', run: () => nested(text, { errexit: errexitFlag }), form: `${tool} -c` }
+        return { kind: 'nested', run: runNested(() => nested(text, { errexit: errexitFlag })), form: `${tool} -c` }
       }
       const file = dropFlags(args, /^-o$/)[0]
       const path = workflowPathInside(repoRoot, directory, file)
-      return path ? { kind: 'nested', run: () => runFile(path, 'shell', { errexit: errexitFlag }), form: `${tool} ${path}` } : { kind: 'other' }
+      return path ? { kind: 'nested', run: runNested(() => runFile(path, 'shell', { errexit: errexitFlag })), form: `${tool} ${path}` } : { kind: 'other' }
     }
     if (/\//.test(words[0])) {
       const path = workflowPathInside(repoRoot, directory, words[0])
@@ -966,6 +1000,7 @@ function analyzeShellForNpmPublish(source, context) {
     // `驗證 && … && 發布`:同一清單裡、驗證之後只以 && 相連的指令都被它擋住
     const guarded = guardedBy.some((guard) => guard.group === command.group && guard.index < index && commands.slice(guard.end, index).every((between) => between.sepAfter === '&&' || between.sepAfter === '|'))
     if (result.kind === 'set' && command.depth === 0 && !command.condition) {
+      if (shellArgsSkipCommands(result.args)) restSkipped = true
       for (let argIndex = 0; argIndex < result.args.length; argIndex += 1) {
         const arg = result.args[argIndex]
         if (/^[-+][a-zA-Z]+$/.test(arg)) {
@@ -981,6 +1016,7 @@ function analyzeShellForNpmPublish(source, context) {
       }
       continue
     }
+    if (result.kind === 'exit' && command.depth === 0 && !command.condition && !andOrBefore && !andOrAfter && start === end) restSkipped = true
     let nestedResult = null
     if (result.kind === 'nested') nestedResult = result.run()
     if (result.kind === 'publish') events.push({ kind: 'publish', form: result.form, protectedLocal: stopped || guarded })
@@ -995,7 +1031,7 @@ function analyzeShellForNpmPublish(source, context) {
     if (!verifies) continue
     const background = commands.slice(index).find((later) => later.group === command.group && !['&&', '||', '|'].includes(later.sepAfter))?.sepAfter === '&'
     const pipelineOk = end === index || pipefail
-    const positioned = command.depth === 0 && !command.condition && andOrBefore === null && pipelineOk && !background
+    const positioned = !restSkipped && command.depth === 0 && !command.condition && andOrBefore === null && pipelineOk && !background
     // `驗證 || exit 1`:失敗時整段以非 0 結束,等同擋住;`|| true` / `|| echo …` 之類吃掉失敗,不算
     const follower = commands[end + 1]
     const exitsOnFailure = andOrAfter === '||' && Boolean(follower) && follower.sepAfter !== '|' && !['&&', '||'].includes(follower.sepAfter) && (() => {
@@ -1007,7 +1043,8 @@ function analyzeShellForNpmPublish(source, context) {
     if (positioned && andOrAfter === '&&') guardedBy.push({ group: command.group, index, end })
     let reason = null
     if (!stopsRest && !failsScript && andOrAfter !== '&&') {
-      reason = command.depth > 0 || command.condition ? 'it runs inside an if / while / ! condition or a nested block'
+      reason = restSkipped ? 'it comes after set -n or exit, so the shell never runs it'
+        : command.depth > 0 || command.condition ? 'it runs inside an if / while / ! condition or a nested block'
         : andOrBefore ? `it runs only after another command (${andOrBefore})`
           : !pipelineOk ? 'it is piped into another command without pipefail'
             : background ? 'it runs in the background'
@@ -1080,8 +1117,9 @@ function npmPublishVerificationOfRepository(repoRoot) {
           if (typeof step.run !== 'string') return empty
           // GitHub 的 shell:沒寫 = bash -e {0}(沒有 pipefail);shell: bash = bash --noprofile --norc -eo pipefail {0};shell: sh = sh -e {0};
           // 自訂樣板照它自己的旗標;pwsh / python 等不當成「失敗就停」(只有最後一行的結束碼決定該步成敗)。
-          const declaredShell = step.shell ?? jobDefaults.shell ?? workflowDefaults.shell
-          const shell = declaredShell === undefined ? null : String(declaredShell).trim()
+          const declaredShell = step.shell || jobDefaults.shell || workflowDefaults.shell // 空字串 = 沒寫,退回上一層
+          const shell = declaredShell ? String(declaredShell).trim() : null
+          const runsScript = shell === null || shellSettingRunsScript(shell)
           const posix = shell === null || /^(?:bash|sh)$/.test(shell) || /^(?:\/\S+\/)?(?:ba|da|z)?sh\b/.test(shell)
           const errexit = shell === null || shell === 'bash' || shell === 'sh' || (posix && /\s-[a-z]*e[a-z]*\b|-o\s+errexit/.test(shell))
           const pipefail = shell === 'bash' || (shell !== null && /pipefail/.test(shell))
@@ -1089,8 +1127,10 @@ function npmPublishVerificationOfRepository(repoRoot) {
           const directory = workingDirectory === undefined ? '' : workflowPathInside(repoRoot, '', String(workingDirectory)) ?? ''
           const analysis = analyzeShellForNpmPublish(step.run, { repoRoot, directory, depth: 0, seen: new Set(), errexit, pipefail })
           const countable = !continuesOnError(step['continue-on-error'])
-          const events = analysis.events.map((event) => (event.kind === 'verify' && !countable ? { ...event, failsScript: false, reason: 'the step has continue-on-error' } : event))
-          return { label, line, events, verifies: countable && analysis.failsScript }
+          const events = analysis.events.map((event) => (event.kind !== 'verify' ? event
+            : !runsScript ? { ...event, stopsRest: false, failsScript: false, reason: `the step's shell setting (${shell}) does not run the script, or is not one this check can read (use shell: bash for this step)` }
+              : !countable ? { ...event, failsScript: false, reason: 'the step has continue-on-error' } : event))
+          return { label, line, events, verifies: runsScript && countable && analysis.failsScript }
         })
         jobInfo.set(jobId, {
           job,

@@ -1256,6 +1256,8 @@ ${publishJob}    runs-on: ubuntu-24.04
 test('GOV-NPM-PUBLISH-001 counts a call only when its failure stops the publish', (t) => {
   const publish = '- name: Publish\n  run: npm publish dist/app.tgz'
   const call = 'node scripts/verify-registry-install.mjs --candidate=dist/app.tgz'
+  const shellsThatSkip = ['bash -n {0}', 'bash -en {0}', 'bash -o noexec {0}', 'true {0}', 'cat {0}', 'bash -c true {0}', 'bash -s {0}', '/bin/bash', 'python', '${{ matrix.shell }}']
+  const files = { 'scripts/verify.sh': `#!/bin/sh\nset -e\n${call}\n` }
   const red = {
     '|| true': [`- run: ${call} || true`],
     'continue-on-error': [`- run: ${call}\n  continue-on-error: true`],
@@ -1267,10 +1269,27 @@ test('GOV-NPM-PUBLISH-001 counts a call only when its failure stops the publish'
     'never runs': [`- run: ${call}\n  if: false`],
     'no candidate': ['- run: node scripts/verify-registry-install.mjs'],
     'pwsh not last': [`- shell: pwsh\n  run: |\n    ${call}\n    Write-Output done`],
+    // 那個 shell 根本不跑這段:只查語法、什麼都不做、跑別的東西、讀不出會不會跑 —— 步驟自己寫的
+    ...Object.fromEntries(shellsThatSkip.map((shell) => [`shell ${shell}`, [`- shell: '${shell}'\n  run: ${call}`]])),
+    'set -n': [`- run: |\n    set -n\n    ${call}`],
+    'set -o noexec': [`- run: |\n    set -o noexec\n    ${call}`],
+    'after exit': [`- run: |\n    exit 0\n    ${call}`],
+    'nested bash -n file': ['- run: bash -n scripts/verify.sh'],
+    'nested bash -nc': [`- run: bash -nc '${call}'`],
   }
   for (const [label, steps] of Object.entries(red)) {
-    const report = judgePublishes(publishRepository(t, { '.github/workflows/r.yml': oneJob([...steps, publish]) }))
+    const report = judgePublishes(publishRepository(t, { ...files, '.github/workflows/r.yml': oneJob([...steps, publish]) }))
     assert.equal(report.ok, false, `${label}: ${JSON.stringify(report.publishes)}`)
+  }
+  // 同一個 shell 寫在 job 或整份的預設也一樣;步驟寫空字串 = 沒寫,退回預設
+  for (const shell of shellsThatSkip) for (const [where, text] of [
+    ['job defaults', oneJob([`- run: ${call}`, publish], { jobExtra: `    defaults:\n      run:\n        shell: '${shell}'\n` })],
+    ['workflow defaults', `defaults:\n  run:\n    shell: '${shell}'\n${oneJob([`- run: ${call}`, publish])}`],
+    ['job defaults under an empty step shell', oneJob([`- shell: ''\n  run: ${call}`, publish], { jobExtra: `    defaults:\n      run:\n        shell: '${shell}'\n` })],
+  ]) {
+    const report = judgePublishes(publishRepository(t, { '.github/workflows/r.yml': text }))
+    assert.equal(report.ok, false, `${where} ${shell}: ${JSON.stringify(report.publishes)}`)
+    assert.ok(report.diagnostics[0].evidence.includes(shell), `${where} ${shell}: ${JSON.stringify(report.diagnostics)}`)
   }
   const missing = judgePublishes(publishRepository(t, { '.github/workflows/r.yml': oneJob([red['no candidate'][0], publish]) }))
   assert.ok(missing.diagnostics[0].evidence.includes('without --candidate'), JSON.stringify(missing.diagnostics))
@@ -1281,9 +1300,15 @@ test('GOV-NPM-PUBLISH-001 counts a call only when its failure stops the publish'
     'env -u wrapper': [`- run: env -u ACTIONS_ID_TOKEN_REQUEST_TOKEN ${call}`],
     'quoted candidate': ['- run: node ./scripts/verify-registry-install.mjs --candidate "$TARBALL"'],
     'working-directory': ['- working-directory: apps/app\n  run: node ../../scripts/verify-registry-install.mjs --candidate=app.tgz'],
+    // 會照跑整段的 shell 不誤擋
+    ...Object.fromEntries(['bash', 'sh', 'pwsh', 'bash -eo pipefail {0}', 'bash --noprofile --norc -euo pipefail {0}', '/bin/bash -e {0}', 'bash -el {0}', 'bash -Eeuo pipefail {0}'].map((shell) => [`shell ${shell}`, [`- shell: '${shell}'\n  run: ${call}`]])),
+    'conditional exit before it': [`- run: |\n    if [ -z "$TARBALL" ]; then exit 1; fi\n    test -f dist/app.tgz || exit 1\n    ${call}`],
+    'empty shell': [`- shell: ''\n  run: ${call}`],
+    'nested bash file': ['- run: bash scripts/verify.sh -n'],
+    'nested bash -c': [`- run: bash -ec '${call}'`],
   }
   for (const [label, steps] of Object.entries(green)) {
-    const report = judgePublishes(publishRepository(t, { '.github/workflows/r.yml': oneJob([...steps, publish]) }))
+    const report = judgePublishes(publishRepository(t, { ...files, '.github/workflows/r.yml': oneJob([...steps, publish]) }))
     assert.equal(report.ok, true, `${label}: ${JSON.stringify(report.diagnostics)}`)
   }
 })
@@ -1402,9 +1427,30 @@ test('GOV-NPM-PUBLISH-001 mutants: removing any part of the judgment turns these
     },
     {
       id: 'blocking-ignored',
-      from: 'verifies: countable && analysis.failsScript }',
+      from: 'verifies: runsScript && countable && analysis.failsScript }',
       to: "verifies: analysis.events.some((event) => event.kind === 'verify') }",
       files: { '.github/workflows/r.yml': oneJob(['- run: node scripts/verify-registry-install.mjs --candidate=dist/app.tgz || true', '- name: Publish\n  run: npm publish dist/app.tgz']) },
+      expect: (report) => expectUnverified(report, ['Publish']),
+    },
+    {
+      id: 'shell-that-does-not-run-ignored',
+      from: 'verifies: runsScript && countable && analysis.failsScript }',
+      to: 'verifies: countable && analysis.failsScript }',
+      files: { '.github/workflows/r.yml': oneJob(["- shell: 'true {0}'\n  run: node scripts/verify-registry-install.mjs --candidate=dist/app.tgz", '- name: Publish\n  run: npm publish dist/app.tgz']) },
+      expect: (report) => expectUnverified(report, ['Publish']),
+    },
+    {
+      id: 'empty-step-shell-hides-the-default',
+      from: 'const declaredShell = step.shell || jobDefaults.shell || workflowDefaults.shell',
+      to: "const declaredShell = (step.shell === '' ? 'bash' : step.shell) || jobDefaults.shell || workflowDefaults.shell",
+      files: { '.github/workflows/r.yml': oneJob(["- shell: ''\n  run: node scripts/verify-registry-install.mjs --candidate=dist/app.tgz", '- name: Publish\n  shell: bash\n  run: npm publish dist/app.tgz'], { jobExtra: "    defaults:\n      run:\n        shell: 'true {0}'\n" }) },
+      expect: (report) => expectUnverified(report, ['Publish']),
+    },
+    {
+      id: 'syntax-only-shell-ignored',
+      from: 'const syntaxOnly = shellArgsSkipCommands(args)',
+      to: 'const syntaxOnly = false',
+      files: { 'scripts/verify.sh': 'set -e\nnode scripts/verify-registry-install.mjs --candidate=dist/app.tgz\n', '.github/workflows/r.yml': oneJob(['- run: bash -n scripts/verify.sh', '- name: Publish\n  run: npm publish dist/app.tgz']) },
       expect: (report) => expectUnverified(report, ['Publish']),
     },
     {

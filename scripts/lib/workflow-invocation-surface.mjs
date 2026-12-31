@@ -10,7 +10,7 @@
  * 於是「從 CI 拿掉一道閘」不會紅 —— 只要 package.json 還留著那條 script,閘就被判成「可達」
  * (M37:拿「有一條 npm script 提到它」代替「CI 會跑它」)。
  *
- * 註解不算:workflow 裡 `#` 開頭的行整行剔除。ci.yml 的註解記過兩次「這支閘沒被 CI 呼叫」的病史,
+ * workflow 只讀真的會執行的文字(workflowRunText):步驟名稱、環境變數裡提到不算。註解也不算:`#` 開頭的行整行剔除。ci.yml 的註解記過兩次「這支閘沒被 CI 呼叫」的病史,
  * 一支腳本的名字只出現在那種註解裡,正是最典型的孤兒。
  *
  * 純函式:所有輸入都可以用記憶體內的物件餵(對照組要能不碰檔案就造出「只在 package.json 出現」的情境)。
@@ -294,7 +294,7 @@ export function npmScriptReferences(text) {
  * 解析執行面 → 真的會被跑到的 scripts/*.mjs 檔名集合。
  *
  * @param {object} input
- * @param {Record<string,string>} input.workflows      workflow 檔名 → 原文(註解會在這裡剔除)
+ * @param {Record<string,string>} input.workflows      workflow 檔名 → 原文(只取 workflowRunText 那幾段;讀不懂的 YAML 直接丟例外,不當成沒人跑)
  * @param {Record<string,string>} input.packageScripts root package.json 的 scripts
  * @param {Record<string,Record<string,string>>} [input.workspaceScripts] workspace 名稱 → 它的 scripts
  * @param {string[]} [input.extraSurfaces] 其他執行面的文字(hooks / harness inventory 等),同樣會解析 npm run
@@ -309,7 +309,7 @@ export function resolveWorkflowInvocationSurface({
   extraSurfaces = [],
 } = {}) {
   const surfaceText = [
-    ...Object.values(workflows).map(stripCommentLines),
+    ...Object.values(workflows).map(workflowRunText),
     ...extraSurfaces.map((text) => String(text ?? '')),
   ].join('\n')
   const triggered = new Set()
@@ -358,10 +358,11 @@ export function workflowTriggers(source) {
 }
 
 /**
- * 一份 workflow **真的會執行的指令文字**:每個 job 每個 step 的 `run:`(YAML 折行由解析器還原),
+ * 一份 workflow **真的會執行的指令文字**:每個 job 每個 step 的 `run:`(YAML 折行由解析器還原)、包著它的 `shell:`
+ *(步驟 → job → 整份預設,空字串當沒寫)、以及 changesets/action 拿 `with.version` / `with.publish` 去跑的指令;
  * shell 的整行註解與行尾註解(`#` 前面是空白)剔除。
  *
- * 與 `resolveWorkflowInvocationSurface` 拿 workflow 全文的差別:step 的 `name:`、`env:` 提到腳本檔名不算有人跑它;
+ * step 的 `name:`、`env:` 提到腳本檔名不算有人跑它;
  * `run: >-` 折行寫法把 `--selftest` 放在下一行,也還原成同一條指令。呼叫 reusable workflow 的 job(`uses:`)
  * 沒有 run 文字可讀,不算 —— 寧可少認,不可多認(多認 = 把沒人跑的對照組算成有人跑)。
  */
@@ -371,11 +372,17 @@ export function workflowRunText(source) {
 
 /** 同上,逐 job 分開:job 名稱 → 它會執行的指令文字(沒有 run 的 job = 空字串)。 */
 export function workflowJobRunTexts(source) {
-  const jobs = loadYaml(String(source ?? ''))?.jobs
+  const doc = loadYaml(String(source ?? ''))
+  const jobs = doc?.jobs
   if (!jobs || typeof jobs !== 'object') throw new Error('workflow 沒有 jobs')
-  return Object.fromEntries(Object.entries(jobs).map(([name, job]) => [name, (Array.isArray(job?.steps) ? job.steps : [])
-    .filter((step) => typeof step?.run === 'string')
-    .map((step) => stripCommentLines(step.run).split('\n').map((line) => line.replace(/(^|\s)#.*$/, '$1')).join('\n')).join('\n')]))
+  const commandsOf = (step, job) => {
+    if (typeof step?.run === 'string') return [step.run, step.shell || job.defaults?.run?.shell || doc.defaults?.run?.shell]
+    // 這個 action 把兩個輸入當指令跑(發版 PR 的升版號那一行只寫在這裡)
+    return /^changesets\/action@/i.test(step?.uses ?? '') ? [step.with?.version, step.with?.publish] : []
+  }
+  return Object.fromEntries(Object.entries(jobs).map(([name, job]) => [name, [...new Set((Array.isArray(job?.steps) ? job.steps : [])
+    .flatMap((step) => commandsOf(step, job)).filter((text) => typeof text === 'string'))]
+    .map((text) => stripCommentLines(text).split('\n').map((line) => line.replace(/(^|\s)#.*$/, '$1')).join('\n')).join('\n')]))
 }
 
 /**
