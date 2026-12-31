@@ -2930,6 +2930,7 @@
         {"id":"0.1.0-beta.170/DataTable.virtual-core-3-22-5","target":"DataTable 在裝到 @tanstack/react-virtual 3.15.7 以上的專案","note":"新增或刪除資料的同一刻平滑捲(behavior: 'smooth'),在裝到 @tanstack/react-virtual 3.15.7(2026-12-31 上架)以上的專案會停在原處;現在照樣捲到要的位置。鎖檔還在 3.15.6 以下的專案本來就正常,不變。產品不用改。","spec":"src/components/DataTable/data-table.spec.md「三、三區域架構（2026-12-14 BL-011 起照 AG Grid 37.0.0:一個捲動盒、表頭在盒裡黏頂;2026-12-18 BL-673 起釘選是左 / 右各一整塊黏住的面板,不是 37.0.0 的每列各自黏;之前的三個 row container 照 v33.3.2,https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/gridBodyComp/gridBodyComp.ts#L56-L58）」","paths":["packages/design-system/src/components/DataTable/data-table.tsx"]}
       ],
       "noVisibleChange": [
+        {"paths":["packages/design-system/src/components/Calendar/calendar.tsx"],"reason":"標題那一段的註解把「年」拆開寫(年的標題直接用年份,不經過週 / 日 / 議程那一支);程式與畫面沒動。","reviewPage":{"skip":"text-only"}},
         {"exports":["ColumnGroupRowsProps","DataTableColumnGroupParts"],"paths":["packages/design-system/src/lib/dev-warnings.ts"],"reason":"標頭分組內部接線用的兩個型別,產品不用;開發時的提醒改成講新的寫法。"},
         {"backlog":["BL-1579"],"reason":"待辦排程檢查多收一種「使用者叫先不動」的寫法;產品不受影響。"}
       ]
