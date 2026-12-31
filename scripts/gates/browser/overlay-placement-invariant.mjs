@@ -556,7 +556,7 @@ const MUTANTS = [
     what: '關到一半又打開,拿掉上次的記號之後不再判一次 —— 停在沒有記號、寬也沒記到的半套狀態,觸發點或視窗一動才跳',
     file: 'lib/overlay-placement.ts',
     expectRed: ['L-half-closed-holds'],
-    apply: (src) => replaceOnce(src, /lockedSide, placement\?\.stale, attach/, 'lockedSide, attach'),
+    apply: (src) => replaceOnce(src, /lockedSide, placement\?\.stale, held, attach/, 'lockedSide, held, attach'),
   },
   {
     id: 'first-commit-width-kept',
@@ -676,7 +676,7 @@ const MUTANTS = [
     file: 'lib/overlay-placement.ts',
     expectRed: ['L-moved-rejudges'],
     apply: (src) => replaceOnce(replaceOnce(src, /edges: visibleEdgesOf\(node, viewport\),/, 'edges: ((open as any).spot ??= { ...visibleEdgesOf(node, viewport), rect: reference.rect }),'),
-      /verticalSide\(\{ anchor: reference\.rect,/, 'verticalSide({ anchor: (size.edges as any).rect,'),
+      /verticalSide\(\{ \.\.\.at,/, 'verticalSide({ ...at, anchor: (size.edges as any).rect,'),
   },
   {
     id: 'list-keeps-stale-scroll',
