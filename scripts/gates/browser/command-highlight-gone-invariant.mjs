@@ -238,9 +238,9 @@ process.exitCode ||= await runSourceRows({
   ],
   mutants: [
     { id: 'place-late', group: 'place', what: '掛載時才看一次:搜尋中 cmdk 晚一步才畫那一列,讀不到', file: 'components/Command/command-search.tsx', red: ['place-div-late'], apply: (s) => replaceOnce(s, /return useComposedRefs<HTMLDivElement>\(check, ref\)/, 'const node = React.useRef<HTMLDivElement | null>(null); React.useLayoutEffect(() => check(node.current), [check]); return useComposedRefs<HTMLDivElement>(node, ref)') },
-    { id: 'place-every', group: 'place', what: '每一列都印', file: 'components/Command/command-search.tsx', red: ['place-div', 'place-div-late'], apply: (s) => replaceOnce(s, /warnedLists\.add\(list\)/, '') },
+    { id: 'place-every', group: 'place', what: '每一列都印', file: 'components/Command/command-search.tsx', red: ['place-div', 'place-div-late'], apply: (s) => replaceOnce(s, /warned\.add\(list\)/, '') },
     { id: 'place-outside', group: 'place', what: '外面過濾好的也提醒', file: 'components/Command/command-search.tsx', red: ['place-div-outside'], apply: (s) => replaceOnce(s, /&& sorts && option/, '&& option') },
-    { id: 'place-group', group: 'place', what: '沒有認群組', file: 'components/Command/command-search.tsx', red: ['place-group', 'place-group-div'], apply: (s) => replaceOnce(s, / && !option\.closest\('\[cmdk-group-items\]'\)/, '') },
-    { id: 'place-direct', group: 'place', what: '直接放的也提醒', file: 'components/Command/command-search.tsx', red: ['place-none'], apply: (s) => replaceOnce(s, / && !option\.parentElement\?\.matches\('\[cmdk-list-sizer\]'\)/, '') },
+    { id: 'place-group', group: 'place', what: '沒有認群組', file: 'components/Command/command-search.tsx', red: ['place-group', 'place-group-div'], apply: (s) => replaceOnce(s, /\[cmdk-group-items\] \*,/, '') },
+    { id: 'place-direct', group: 'place', what: '直接放的也提醒', file: 'components/Command/command-search.tsx', red: ['place-none'], apply: (s) => replaceOnce(s, /,\[cmdk-list-sizer\]>\*/, '') },
   ],
 })

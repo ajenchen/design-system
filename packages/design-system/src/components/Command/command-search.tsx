@@ -41,16 +41,16 @@ export function CommandOrderedContent({ children }: { children?: React.ReactNode
   return <>{[<React.Fragment key={before} />, <React.Fragment key="content">{children}</React.Fragment>, <React.Fragment key={after} />]}</>
 }
 
-const warnedLists = new WeakSet<Element>() // 一份清單只提醒一次,不逐列印
+const warned = new WeakSet<Element>() // 一份清單只提醒一次,不逐列印
 
-function useCommandOptionPlaceDev(ref: React.ForwardedRef<HTMLDivElement>): React.Ref<HTMLDivElement> {
+function useDevPlace(ref: React.ForwardedRef<HTMLDivElement>): React.Ref<HTMLDivElement> {
   const sorts = React.useContext(CommandSortsContext)
   // 在 ref 裡看,不用 effect:搜尋中 cmdk 晚一步才畫這一列(掛載時的 effect 讀不到元素),同一次提交接著就排序出錯
   const check = React.useCallback((option: HTMLDivElement | null) => {
     const list = option?.closest('[cmdk-list]')
-    if (process.env.NODE_ENV !== 'production' && sorts && option && list && !warnedLists.has(list) && !option.closest('[cmdk-group-items]') && !option.parentElement?.matches('[cmdk-list-sizer]')) {
-      warnedLists.add(list)
-      dsDevWarn('command/option-wrapped-outside-group', '[CommandItem] 選項外面多包了一層,又不在 CommandGroup 裡:使用者打字、選項重新排序時整塊畫面會壞掉。改成把選項直接放進 CommandList,或用 CommandGroup 包起來。SSOT:command.spec.md「邊界案例」。', { subject: dsDevSubjectOf(list), detail: option })
+    if (process.env.NODE_ENV !== 'production' && sorts && option && list && !warned.has(list) && !option.matches('[cmdk-group-items] *,[cmdk-list-sizer]>*')) {
+      warned.add(list)
+      dsDevWarn('command/option-wrapped-outside-group', '[CommandItem] 選項外面多包一層、不在 CommandGroup 裡:一打字整塊畫面會壞掉。把選項直接放進 CommandList 或 CommandGroup。SSOT:command.spec.md「邊界案例」。', { subject: dsDevSubjectOf(list), detail: option })
     }
   }, [sorts])
   return useComposedRefs<HTMLDivElement>(check, ref)
@@ -63,5 +63,5 @@ function useCommandOptionPlaceDev(ref: React.ForwardedRef<HTMLDivElement>): Reac
  */
 export function useCommandOptionPlace(ref: React.ForwardedRef<HTMLDivElement>): React.Ref<HTMLDivElement> {
   // eslint-disable-next-line react-hooks/rules-of-hooks -- 建置時就決定走哪一邊,同一份建置裡不會換
-  return process.env.NODE_ENV !== 'production' ? useCommandOptionPlaceDev(ref) : ref
+  return process.env.NODE_ENV !== 'production' ? useDevPlace(ref) : ref
 }

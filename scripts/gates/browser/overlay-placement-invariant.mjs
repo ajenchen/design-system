@@ -553,7 +553,7 @@ const MUTANTS = [
     file: 'lib/overlay-placement.ts',
     react18Only: true,
     expectRed: ['L-reopen-switched-off'],
-    apply: (src) => replaceOnce(src, /if \(shell\) shell\.style\.opacity = active && held/, 'if (shell && active) shell.style.opacity = held'),
+    apply: (src) => replaceOnce(src, /node\?\.parentElement\?\.style\.setProperty\("opacity", active && held/, 'if (active) node?.parentElement?.style.setProperty(\"opacity\", held'),
   },
   {
     id: 'half-closed-width-lost',
