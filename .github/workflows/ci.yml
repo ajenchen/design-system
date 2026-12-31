@@ -788,7 +788,7 @@ jobs:
           # 治理文件與 workflow 引用的 hook / 腳本必須真的在(2026-10-14 SM5)。只在每週一的 packaging canary 跑時,PR 帶進來的裸檔名合併後隔週才紅(PR #169)。
           node scripts/tests/gates/static/test-check-dangling-infra-ref.mjs
           # governance:check 重播的副檔名預篩(BL-152 第 3 步):每支出貨重播 hook 的宣告 = 它自己的提早結束條件,宣告外的副檔名必須 exit 0 且不出聲。
-          # 預篩與不預篩的整份診斷比對在 scripts/tests/test-consumer-governance.mjs(夜間 harness)。
+          # 預篩與不預篩的整份診斷比對在 scripts/tests/test-consumer-content-debt.mjs(夜間 harness)。
           node scripts/tests/lib/test-replay-path-scope.mjs
           # 本機檢查清單工具(work-process.md「本機檢查」照它跑)認得腳本裡的 glob 樣式(BL-237):改任何 *.spec.md 要列出 test:reciprocal-pointers,漏列 = 推上去才紅。
           node scripts/tests/gates/static/test-ci-steps-for-changes.mjs
@@ -4038,7 +4038,7 @@ jobs:
     # 候選、挑法、環境、留夜間清單(碰到只在第 0 格印 ::warning)、已知漏的方向見 scripts/gates/static/run-nightly-harness-for-changes.mjs 檔頭。
     # 界線(協調者判定,2026-12-08):守本檔「快、確定性」的範圍 —— 不裝 provider CLI、不跑 harness 執行器本身;需要 provider CLI 的與名字在 ci-workflow-scope 禁列的留夜間(NIGHTLY_ONLY)。
     # 五格,照量過的秒數平分(scripts/data/nightly-harness-seconds.json,用 --record 從本 job 的記錄寫):以前照檔名輪流發,重的全落在同一格,
-    # 2026-12-28 那一格撞到 25 分被取消、最後三支沒跑,其他四格只花 6–9 分。最久的單支約 12 分,再切也不會更短。
+    # 2026-12-28 那一格撞到 25 分被取消、最後三支沒跑,其他四格只花 6–9 分。當時最久的單支約 12 分,後來拆成兩支(test-consumer-governance、test-consumer-content-debt)。
     # 上限 25:最壞是一次挑到全部候選,最重的一格 + 每格準備約 4.5 分要在 25 的七成以內 —— test-ci-steps-for-changes.mjs 照秒數檔算,放不下就紅。
     # 不在同一台機器上並行:有的測試會在 repo 裡寫暫存檔。
     name: Nightly harness tests touched by this change(${{ matrix.shard }})

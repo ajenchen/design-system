@@ -1747,6 +1747,7 @@
      "test-closed-git-foreign-owner-invariant.mjs",
      "test-codex-run-guarded.mjs",
      "test-compat-policy-invariant.mjs",
+     "test-consumer-content-debt.mjs",
      "test-consumer-governance.mjs",
      "test-consumer-source-harness.mjs",
      "test-data-table-click-outside-invariant.mjs",
@@ -5545,7 +5546,7 @@
   "scripts/tests/gates/static/test-benchmark-citation-invariant.mjs": {
    "why": "測試檔:斷言或合成資料提到只准縮 / 棘輪,名單住被測的那一支"
   },
-  "scripts/tests/test-consumer-governance.mjs": {
+  "scripts/tests/test-consumer-content-debt.mjs": {
    "why": "測試檔:斷言或合成資料提到只准縮 / 棘輪,名單住被測的那一支"
   },
   "scripts/tests/lib/test-deep-audit-ci-attestation.mjs": {

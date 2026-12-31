@@ -133,7 +133,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:ce75c43cb9318de2b1ff17620d6768ee1dfb3f343f2324d700a3dd896445c1a8",
+      "hash": "sha256:d1176ea286c3b1adb9a350ca6a9eb0b4b0bc0275c13218d059a6d8110b7ca969",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:f94badcbda8ab8176cea7399146535c9f8671657774a48727980aef678bb62b6",
+      "hash": "sha256:9bfdbbb6879492af6a990759cc3c5e880058d27c1b4039ab0c20db45042fff67",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1488,7 +1488,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 18,
-      "hash": "sha256:d7269a1016c0f0b797fec52cc344aeea6c7e394d1a93c70c886650b049a9928d",
+      "hash": "sha256:f3050544b0e2c4793fa68f9115fca3d9c509b235d80ea2ba22ed2350c0794170",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1636,12 +1636,12 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:643c2f29f937d62b0a5d989756c8cff6fdbbd9946c22d8e79cbdc0cbf0b2c621",
+      "hash": "sha256:0564d678141829b4c3f6f5f5f1c83cb48916dfa64a86b54912e0703bdeb7372b",
       "id": "governance-harness-authority-contracts",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/providers/harness-authority-contracts.json",
-      "size": 87845,
+      "size": 88095,
       "type": "file"
     },
     {
@@ -1672,12 +1672,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e74df3c89fd694d9bb59f4bb48ad1852fa92b07b4d84a13a3bd767c9a59ccf12",
+      "hash": "sha256:b276e8f9e40755ed3b429829acc05cb2c7c082957a70256c8d38bd2d6d87f18d",
       "id": "governance-harness-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/providers/harness-registry.json",
-      "size": 46487,
+      "size": 46543,
       "type": "file"
     },
     {
@@ -1735,12 +1735,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:26d44d44088cd7eb7384428f24be110e11d06b7427fd49cf127cbc4a97a2d08a",
+      "hash": "sha256:7315791d79358f94d29db5ac435997fb9b6364dfd89186c4e8f301c7d6ea651c",
       "id": "governance-harness-source-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/providers/harness-source-inventory.json",
-      "size": 57987,
+      "size": 58043,
       "type": "file"
     },
     {
@@ -2415,7 +2415,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:36bcde5d58a4bfabd1e3896f60b4da9428845cda430620e581d86f31817efcd0",
+      "hash": "sha256:f65d732fdc8ca5c1f8f36b97187b7379370f944c10488bcf04ced02c5ab5dbcd",
       "id": "provider-compatibility-matrix",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2865,8 +2865,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 925,
-      "hash": "sha256:37c82a722f39aa05fc43b99a404969a9648545c6f47ad967540584f28edaa937",
+      "files": 927,
+      "hash": "sha256:93e0f3eef94c467d77c93294e38e8b01b8eaad6779199ab0738608e605125d1b",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

@@ -283,6 +283,7 @@
         "kind": "members"
       },
       "members": [
+        "scripts/tests/test-consumer-content-debt.mjs",
         "scripts/tests/test-consumer-governance.mjs"
       ]
     },
