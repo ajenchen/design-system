@@ -77856,18 +77856,20 @@
       },
       "title": "使用者說「發版」又馬上補一句「先別急」、兩則被併成一則時:工具判成同意,合併前的清單也不會把整則列出來",
       "rootCause": "post-consent-list-drops-merged-consent-message",
-      "status": "open",
+      "status": "in-progress",
       "valueGate": "③",
       "orderReason": "排 0.1.0-beta.170。延後理由(user 原話):「這一版先由我讀整段話把關，下一版再修工具，可以嗎？我建議可以。」(出處:session 48fe394d-3265-5602-9308-93797ec5f8bb 2026-12-31T03:56:35Z 他在下一版檢視頁的留言;引號裡是我們 2026-12-31T03:52:01Z 的問題,他整則回「可以」)",
-      "suggestion": "(1) scripts/lib/user-prompt-quotes.mjs 的 messagesAfterConsent:過濾同意那一則時,併在一起送的(mergedHint)要留下並標明「併成一則」;已做好一顆、還沒進主線(加一例,拿掉條件會紅;整輪雲端檢查還沒跑),0.1.0-beta.169 若還要改程式再推一輪就一起帶。(2) 同一支把子代理交回的報告列成「還在排隊」的使用者訊息,改成只給則數。修好前,合併的人要把同意那一則的整段原文讀完,有任何別的話就請使用者單獨再說一次",
+      "suggestion": "修正做好了,等複查、進主線與整輪雲端檢查;都過了就結案。在那之前,合併的人要把同意那一則的整段原文讀完,有任何別的話就請使用者單獨再說一次",
       "evidence": [
         "found-by/not-user-followup:BL-1042 收尾複查與實測時找到",
         "2026-12-31 實跑判定:「發版」換行「先別急」= 同意;換成「先不要」「等一下」= 收回;換成「進度如何?」= 問句。收回的說法列不完,所以才需要清單",
         "同樣判成同意的還有「先不急」「別急著發」;「先緩緩」「再等等」「我再看一下」已判不算。0.1.0-beta.168 上這 8 種全判成同意,所以不是這一版變差",
         "清單開頭會印同意那一則的前 40 個字,短的看得到;長的、或後半句在 40 字之後的看不到",
-        "多列的那種不是漏:真對話實測列出 9 則使用者訊息,另外多 1 則子代理的報告"
+        "多列的那種不是漏:真對話實測列出 9 則使用者訊息,另外多 1 則子代理的報告",
+        "2026-12-31 兩處做好,還沒進主線、整輪雲端檢查還沒跑。同意後面跟著停頓的話分兩級:明確收回或暫停發版的(release-workflow.json 的 releaseHoldCues,或某一小段整段就是停頓詞)→ 不算同意,要他再說一次;只中 holdCues 的(講別件事,或判不出來)→ 合併前停下、列出原文,合併的人用 release-orchestrator 的 consent-rule 逐句寫明才放行,收據的 holdRulings 記誰判、判哪一句",
+        "同一次改的:「同意之後的話」含選項題的回答與拒絕時打的字;合併前讀不到對話紀錄也停;併成一則的同意會列出來;子代理交回的報告只給則數。留著的限制:停頓的說法列不完;只檢查到合併為止"
       ],
-      "verifiedAt": "e4d7266bb",
+      "verifiedAt": "311b7756f",
       "source": [
         {
           "date": "2026-12-31",
@@ -77938,6 +77940,50 @@
         "修正:原話不到 6 個字時,本項登記與引用都附原題全文與留言編號、兩邊相同才收;有合格 userHold 的項可寫固定理由「使用者暫緩:沒有新事實」,不必每一版換字。弄壞各自紅:沒附原題、沒附編號、拿別題的短句、沒有 userHold、原話不在本項、之後他又說過話。其餘判準沒有放寬"
       ],
       "verifiedAt": "311b7756f"
+    },
+    {
+      "id": "BL-1580",
+      "oldIds": [],
+      "kind": "user-directed",
+      "status": "open",
+      "order": 209,
+      "rootCause": "data-table-column-groups-not-implemented",
+      "goalLink": {
+        "none": "使用者要的表格新功能"
+      },
+      "title": "DataTable 新增標頭分組(欄位群組 / 多層表頭),先研究 AG Grid 再動工",
+      "orderReason": "排 0.1.0-beta.170。你 2026-12-31 說列進下一版;0.1.0-beta.169 發布之後才提出",
+      "suggestion": "順序:(1) 研究 AG Grid 37.0.0(規格裡既有的比較都對這一版)與另外幾家;(2) 列出我們的表格裡會碰到標頭的每一條路;(3) 整理成做法給使用者看;(4) 他同意才動工。\n驗收:① 使用者看過做法才動工;② 沒用分組的表格逐像素 0 差,行為不變;③ 現有表格檢查全過;④ 捲動不比 0.1.0-beta.169 差;⑤ 表格出貨大小上限不調寬,放不下就先從別處省;⑥ 分組要跟釘選、拖欄寬、換欄位順序、隱藏欄、虛擬捲動、鍵盤與讀屏一起成立,各有弄壞;⑦ 改寫 data-table-known-defects.spec.md 缺陷 D 兩處、data-table.spec.md「何時不用」那一列與「提醒分兩類」裡的欄位群組;⑧ DataTableColumnDef 型別與開發期提醒 datatable/grouped-columns 跟著改。\n限制:用既有的表頭樣式與 token,不發明新樣式;新程式與規格另開檔;AG Grid 只拿來量,不進任何 package.json 或鎖檔。畫面或規格要改既有定案的,先問他",
+      "evidence": [
+        "found-by/user-directed",
+        "現況(311b7756f 讀過):明文不支援 packages/design-system/src/components/DataTable/data-table-known-defects.spec.md:30、:109 缺陷 D;型別不收 packages/design-system/src/components/DataTable/data-table.tsx:240;開發期提醒 datatable/grouped-columns 在 packages/design-system/src/components/DataTable/data-table.tsx:4616;表頭只畫第一層 packages/design-system/src/components/DataTable/data-table.tsx:6520;packages/design-system/src/components/DataTable/data-table.spec.md:82「何時不用」叫人改用別的做法",
+        "同族查過:待辦裡沒有登過標頭分組。BL-157、BL-1048 提到的「欄位群組」是欄位並排的寫法與範例說明,不是表格標頭"
+      ],
+      "verifiedAt": "311b7756f",
+      "source": [
+        {
+          "date": "2026-12-31",
+          "quote": "幫我列一個下一版ds待辦就是表格要新增類似 ag grid 表格標頭分組的功能，所以要先研究 ag grid再動工\n\n務必確保是衡量、研究評估之後，是基於我們對標的ag grid版本的框架且最接近好的UX且基本上不會改壞既有好的東西且追根究柢的最佳實務，我知道十全十美很難，就只是提醒你而已",
+          "ref": "session 48fe394d-3265-5602-9308-93797ec5f8bb 2026-12-31T06:33:00.570Z(對話,他本人,整則兩段;由協調者逐字轉述)",
+          "goal": {
+            "notTaken": "對這一件的要求;不改壞既有與最佳實務已經是 G14、G4"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "幫我列一個下一版ds待辦就是表格要新增類似 ag grid 表格標頭分組的功能，所以要先研究 ag grid再動工",
+          "state": "open",
+          "reason": "「幫我列一個下一版ds待辦就是表格要新」:接手 BL-1580(本項)。要有標頭分組;先研究對標的表格、把做法給他看過,再動工。兩件都還沒做"
+        },
+        {
+          "source": 0,
+          "sentence": "務必確保是衡量、研究評估之後，是基於我們對標的ag grid版本的框架且最接近好的UX且基本上不會改壞既有好的東西且追根究柢的最佳實務，我知道十全十美很難，就只是提醒你而已",
+          "state": "open",
+          "reason": "「務必確保是衡量、研究評估之後，是基於」:接手 BL-1580(本項)。照這一句研究:對標 AG Grid 37.0.0 的框架、好的 UX、不改壞既有、查到根因、最佳實務,逐條寫進做法;「十全十美很難」是提醒,不是可以少做"
+        }
+      ]
     }
   ],
   "nonTaskPrompts": [
