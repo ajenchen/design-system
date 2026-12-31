@@ -13,9 +13,9 @@
  * - 改寬:`patterns/resize-handle`(與欄寬把手同一顆);拖曳:DataTable 的 `DraggableHeaderCell`
  *
  * ── 對照(AG Grid 37.0.0,本機實跑 + 讀原始碼)──
- * - 群組標題靠左、橫捲時黏在左邊(`headerRendering/cells/columnGroup/groupStickyLabelFeature.ts`);這裡用 CSS sticky,不必跟著捲動跑程式
- * - 釘選把一組切成兩段時兩邊各寫一次標題;拉群組右邊的線依目前寬度比例分給底下的欄(`columnResize/groupResizeFeature.ts`)
- * - 欄只在自己那一組裡換位 = AG 的 `marryChildren`(`columnMove/columnMoveUtils.ts`);MUI X 預設同樣不讓欄離開群組
+ * - 群組標題靠左、橫捲時黏在左邊(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/headerRendering/cells/columnGroup/groupStickyLabelFeature.ts );這裡用 CSS sticky,不必跟著捲動跑程式
+ * - 釘選把一組切成兩段時兩邊各寫一次標題;拉群組右邊的線依目前寬度比例分給底下的欄(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/columnResize/groupResizeFeature.ts )
+ * - 欄只在自己那一組裡換位 = AG 的 `marryChildren`(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/columnMove/columnMoveUtils.ts );MUI X 預設同樣不讓欄離開群組(https://mui.com/x/react-data-grid/column-groups/ )
  */
 import * as React from 'react'
 import { flexRender, type Column, type Header, type RowData, type Table } from '@tanstack/react-table'

@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#五、Header vs Body 的視覺區隔 「**沒有分組的欄,欄名在最下面欄名那一列,上面留空、不畫線**」
- * @implements packages/design-system/src/components/DataTable/data-table.spec.md#五、Header vs Body 的視覺區隔 「欄拉寬到放得下,標頭自己變矮;左右釘選區一起變。」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#標頭分組 「**沒有分組的欄,欄名在最下面欄名那一列,上面留空、不畫線**」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#標頭分組 「兩組之間上、下各一段短線,不連成一條」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#標頭分組 「組裡的欄叫「群組名 欄名」(「本季 目標」)」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#標頭標題換行 「欄拉寬到放得下,標頭自己變矮;左右釘選區一起變。」
  * @gate-contract
  *   保證: 標頭分組與標題換行照 data-table.spec.md「標頭分組」「標頭標題換行」—— G1 長相(欄名同一列、上排留空處沒有線、組間上下兩段短線不相連、橫線內縮)、
  *         G2 釘選切開時三區每一層等高等頂、每段都有標題、G3 拉群組寬照按下時的比例分、G4 拖欄不出組 / 拖整組一起搬 / 沒分組的欄越過整組、
