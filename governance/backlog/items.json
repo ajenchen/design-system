@@ -77940,24 +77940,25 @@
       },
       "title": "使用者叫先不動的項,排程檢查沒有合格的延後寫法:短句不收,每一版還要重編理由",
       "rootCause": "schedule-deferral-rejects-short-quote-and-standing-hold",
-      "status": "in-progress",
+      "status": "done",
       "valueGate": "②",
-      "orderReason": "排 0.1.0-beta.170。版號一改成這一版,BL-977 與 BL-769 就會讓排程檢查紅",
-      "suggestion": "已修,等複查與雲端檢查;都過了就結案",
+      "orderReason": "排 0.1.0-beta.170。②:版號一改成 0.1.0-beta.170,BL-977 與 BL-769 就讓排程檢查(schedule-deferral-gate)紅;0.1.0-beta.169 還是綠",
+      "suggestion": "做完:短句附原題與編號才收、「使用者暫緩」的日期跟承載那句話的那一則對齊",
       "evidence": [
         "found-by/not-user-followup:0.1.0-beta.169 發布後改排待辦時碰到",
         "BL-977:他 2026-12-24T01:04:58Z 整則回「先照舊」,答的是「視窗很矮、人員小卡放不下時，要不要整張一起捲？」。三個字,檢查要至少 6 個字;有他的原話又不能判分診不符",
         "BL-769:已有 userHold(「這題標示暫緩」),往後移時還是要另寫理由,而且不能跟上一版一字不差",
         "修正:原話不到 6 個字時,本項登記與引用都附原題全文與留言編號、兩邊相同才收;有合格 userHold 的項可寫固定理由「使用者暫緩:沒有新事實」,不必每一版換字。弄壞各自紅:沒附原題、沒附編號、拿別題的短句、沒有 userHold、原話不在本項、之後他又說過話。其餘判準沒有放寬",
-        "2026-12-31 規格核對一輪,必修 1 還沒修:「使用者暫緩」拿手填的 userHold.date 比新舊,填得比後來的話晚就繞過;改成取承載那句原話的 source 日期,弄壞加一題"
+        "2026-12-31 規格核對一輪,必修 1:「使用者暫緩」拿手填的 userHold.date 比新舊,填得比後來的話晚就繞過;改成取承載那句原話的 source 日期,弄壞加一題。2026-12-31 已照這個修好,自我測試多一題「日期填得比後來那句晚」會紅"
       ],
+      "doneRef": "0.1.0-beta.170",
       "verifiedAt": "311b7756f"
     },
     {
       "id": "BL-1580",
       "oldIds": [],
       "kind": "user-directed",
-      "status": "open",
+      "status": "in-progress",
       "order": 209,
       "rootCause": "data-table-column-groups-not-implemented",
       "goalLink": {
@@ -77971,7 +77972,8 @@
         "現況(311b7756f 讀過):明文不支援 packages/design-system/src/components/DataTable/data-table-known-defects.spec.md:30、:109 缺陷 D;型別不收 packages/design-system/src/components/DataTable/data-table.tsx:240;開發期提醒 datatable/grouped-columns 在 packages/design-system/src/components/DataTable/data-table.tsx:4616;表頭只畫第一層 packages/design-system/src/components/DataTable/data-table.tsx:6520;packages/design-system/src/components/DataTable/data-table.spec.md:82「何時不用」叫人改用別的做法",
         "同族查過:待辦裡沒有登過標頭分組。BL-157、BL-1048 提到的「欄位群組」是欄位並排的寫法與範例說明,不是表格標頭",
         "2026-12-31 研究做到一半停下(source[1])。量過或讀過:AG Grid 37.0.0 的版面、收合、拖動、釘選切開、鍵盤大半;我們的表格碰到標頭的 20 多處;Ant Design、MUI X、Handsontable。還沒查:跨欄怎麼念給讀屏、AG Grid 的已知問題、沒分組時逐像素不變怎麼守、Carbon / Atlassian / Polaris",
-        "2026-12-31 大小是最大的卡點:DataTable 315,362 / 316,300 位元組,最小的試作就用掉 686,還沒含排序與篩選面板、樣式、拖欄限制。先試只有用到分組的表格才載入那一塊"
+        "2026-12-31 大小是最大的卡點:DataTable 315,362 / 316,300 位元組,最小的試作就用掉 686,還沒含排序與篩選面板、樣式、拖欄限制。先試只有用到分組的表格才載入那一塊",
+        "2026-12-31 程式、規格(packages/design-system/src/components/DataTable/data-table.spec.md「標頭分組」「標頭標題換行」)、檢查(scripts/gates/browser/data-table-column-group.mjs)都寫好,還沒進主線:DataTable 316.25 / 316.3 kB、樣式檔 33.06 / 33.1 kB,上限沒動;沒用分組的 76 則範例 1,032 格跟 0.1.0-beta.169 比,只有選取欄那條短線的兩端各差半格(變成跟旁邊的線一樣)。還差:使用者看過畫面、捲動比較、雲端整輪"
       ],
       "verifiedAt": "311b7756f",
       "source": [
@@ -78070,6 +78072,26 @@
       "evidence": [
         "found-by/not-user-followup:0.1.0-beta.169 補那一格時留下的問題",
         "0.1.0-beta.169 已經有那一格在驗,不是缺口;新裝的使用端拿到新版 Radix,碰不到"
+      ],
+      "verifiedAt": "311b7756f"
+    },
+    {
+      "id": "BL-1584",
+      "oldIds": [],
+      "kind": "engineering",
+      "goalLink": {
+        "none": "新 repo 安裝之後的檢查穩不穩;不是治理與檢查的速度或用量"
+      },
+      "title": "從 npm 建一個新 repo 的安裝檢查時好時壞,紅的時候看不到真正的錯誤",
+      "rootCause": "registry-install-tail-hides-error",
+      "status": "open",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.170。同一版第一次紅、第二次綠;不查清楚,下一次上架後的檢查還會誤紅",
+      "suggestion": "① 先讓紅的時候看得到原因:scripts/lib/registry-install-runner.mjs:253 的 tail 只留最後 40 行,被打包工具的提醒佔滿。② 有了真正的錯誤再修它。最可疑的是範本建置最後那幾支瀏覽器檢查用固定等待與 3 秒上限,機器慢就過不了,還沒證實。不准用略過、放寬或重跑求綠",
+      "evidence": [
+        "found-by/not-user-followup:0.1.0-beta.169 之後補跑上架後的安裝檢查",
+        "產品庫 run 52931445890:第 1 次「check-install (new repository)」的 npm run build 紅(357 秒),第 2 次同一版綠(393 秒);合併前同內容也綠",
+        "本機沒有重現:兩核心反覆跑 check-ui-geometry 4 次、最後那兩支瀏覽器測試 2 次都綠;套件本身沒壞"
       ],
       "verifiedAt": "311b7756f"
     }

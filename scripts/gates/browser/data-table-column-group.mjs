@@ -115,7 +115,7 @@ const CHECKS = {
       await expect('customer owner actual target rate lastTarget lastActual lastRate', '拖到別組應該不動')
       await drag(P + '[data-dt-column-group="thisQuarter"]', P + '[data-column-id="owner"]', 'before')
       await expect('customer actual target rate owner lastTarget lastActual lastRate', '拖整組')
-      await drag(P + '[data-column-id="customer"]', P + '[data-column-id="target"]', 'after')
+      await drag(P + '[data-column-id="customer"]', P + '[data-column-id="actual"]', 'after')
       await expect('customer actual target rate owner lastTarget lastActual lastRate', '指標還在整組的左半,不換')
       await drag(P + '[data-column-id="customer"]', P + '[data-column-id="rate"]', 'after')
       await expect('actual target rate customer owner lastTarget lastActual lastRate', '沒分組的欄越過整組')

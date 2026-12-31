@@ -1392,6 +1392,9 @@ jobs:
           node scripts/gates/browser/data-table-handle-layer-invariant.mjs
           node scripts/gates/browser/data-table-pinned-resize-invariant.mjs --selftest
           node scripts/gates/browser/data-table-pinned-resize-invariant.mjs
+          # 標頭分組與標題換行(BL-1580;data-table.spec.md「標頭分組」):長相、釘選切開、拉寬、拖欄、藏欄、讀屏名稱、橫捲
+          node scripts/gates/browser/data-table-column-group.mjs --selftest
+          node scripts/gates/browser/data-table-column-group.mjs
           # 各欄型照什麼排序(待辦 3f;data-table.spec.md「七、Column Type」):判定表真的用 TanStack 排 + 真瀏覽器逐列比,兩支都含對照組。同屬表頭排序,放這個 job。
           npm run test:data-table-column-sorting
           # 按著修飾鍵點擊之後不畫焦點框(待辦 3f G-16;focus-canonical.md「什麼時候畫(真焦點)」)。同屬表頭 / Shift+點擊,放這個 job。
