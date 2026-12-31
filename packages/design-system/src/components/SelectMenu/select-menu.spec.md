@@ -487,6 +487,7 @@ SelectMenu 是 **composite**(觸發點 + 搜尋框 + 捲動清單 + 浮動面),�
 - `calendar-parts.spec.md`
 - `combobox.spec.md`
 - `command.spec.md`
+- `data-table.spec.md`
 - `dropdown-menu.spec.md`
 - `empty.spec.md`
 - `menu-item.spec.md`

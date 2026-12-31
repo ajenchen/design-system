@@ -243,6 +243,7 @@ export interface I18nLabelCatalog {
   }
   'data-table-column-visibility-panel': {
     dragToReorder: string
+    emptyText: string
     hideAll: string
     hideAllDone: string
     hideColumn: string

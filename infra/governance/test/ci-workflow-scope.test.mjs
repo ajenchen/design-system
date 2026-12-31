@@ -3158,6 +3158,9 @@ test('任何 CI 步驟失敗都留下 check-run 註解:預設 shell 是 ci-tail-
   // 其他 workflow 用到註解 shell 就得進上面的逐 job 判定(否則半套:有的 job 簽不到腳本也不會紅)
   for (const file of readdirSync(resolve(ROOT, '.github/workflows')).filter((name) => name.endsWith('.yml'))) {
     if (!ANNOTATED_WORKFLOWS.includes(file)) assert.ok(!readWorkflow(file).includes(`${ANNOTATE_SCRIPT} --shell`), `${file} 用了註解 shell,要加進 ANNOTATED_WORKFLOWS`)
+    // 錯誤常印在前面:步驟把輸出接到 tail,真正的錯就不在紀錄裡,註解 shell 也看不到(取值的 $(… | tail -1) 不算)
+    const cut = readWorkflow(file).split('\n').filter((line) => /\|&?\s*tail\b/.test(line) && !/^\s*#|\$\(/.test(line))
+    assert.deepEqual(cut, [], `${file} 只留最後幾行輸出,紅了看不到真正的錯 —— 拿掉 | tail`)
   }
 
   // 照 runner 的呼叫方式實跑 workflow 裡寫的 shell 字串(ScriptHandler.cs:第一個空白前是指令、`string.Format(argFormat, 腳本路徑)`),

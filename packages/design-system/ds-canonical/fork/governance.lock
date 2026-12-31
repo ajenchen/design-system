@@ -1015,7 +1015,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/governance-check.mjs",
-      "sha256": "a8024a7eb743a3ebd700cf6b40ddfb7eb8b411f0be87599e922d813355fb51d5",
+      "sha256": "7fb08c0938ac35db0295270cf4585014b61fe4a98edb767850f9856acd43382e",
       "source": "scripts/governance-check.mjs",
       "classification": null,
       "destination": null
@@ -1431,7 +1431,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/ad079d8ec3ae0e9397fdd58ee4bb4520f88816bd9b3079a6bd26e4eb01e9ab0f.blob",
-      "sha256": "13c3b676ae087713ac2c7e1c50dba6ffc59d77698220f6553bbead8eeee634fd",
+      "sha256": "a2ae9e84c71001f84e50770eef161fa68bfe838bd669915a5cf309fe91cfc747",
       "source": "scripts/lib/registry-install-verification.mjs",
       "classification": null,
       "destination": "scripts/lib/registry-install-verification.mjs"
@@ -1599,7 +1599,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/fd421afcc55cead7ffd70bd214db278a2c6cbd2609f67887925e656be09d31af.blob",
-      "sha256": "3f33b62ffd62f403516d8342b7a9de25a04450ba744ae174ace948805db32aed",
+      "sha256": "3cae30c02d4e3c4e6f8384271b6e653cb71cdcefe7441f143b5caff65c77f5e9",
       "source": "scripts/lib/registry-install-runner.mjs",
       "classification": null,
       "destination": "scripts/lib/registry-install-runner.mjs"

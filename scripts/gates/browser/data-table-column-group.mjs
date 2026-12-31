@@ -106,7 +106,8 @@ async function drag(from, to, side, along = false) {
 /** 每一條回傳問題清單(空 = 過) */
 /** 「欄位顯示」面板:每一列、眼睛開或關、拖一列到另一列之後的欄順序 */
 const panel = async (name) => {
-  await open('column-group-states', `[data-case="${name}"] [data-sortable-list-handle]`)
+  await open('column-group-states', '[data-case="panel"] [data-sortable-list-handle]')
+  if (name === 'panel-locked') { await page.getByRole('button', { name: '鎖定客戶與本季目標' }).click(); await page.waitForSelector('[data-case="panel-locked"]'); await settle() }
   const P = page.locator(`[data-case="${name}"]`), row = (label, i = 0) => P.locator('[role="presentation"]', { hasText: new RegExp(`^${label}$`) }).nth(i)
   const eyes = () => P.locator('[role="presentation"] button:not([data-sortable-list-handle])').evaluateAll((els) => els.map((el) => (el.querySelector('.lucide-eye-off') ? '×' : '○')).join(''))
   const squashed = [] // 拖曳中列高變了(被縮放成目標那一塊的大小)

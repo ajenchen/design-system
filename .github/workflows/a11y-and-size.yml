@@ -79,8 +79,8 @@ jobs:
         with: { node-version-file: .node-version, cache: 'npm' }
       - run: npm run --silent setup:dependencies
       - name: Build DS lib + types(含 storybook-config,supply .storybook/main.ts 型別)
-        run: npm run build:lib 2>&1 | tail -10
+        run: npm run build:lib
       - name: Build production app(for aggregate budget)
-        run: npm run build 2>&1 | tail -10
+        run: npm run build
       - name: Run size-limit
-        run: npm run build:size 2>&1 | tail -10 && npx --no-install size-limit 2>&1 | tail -60
+        run: npm run build:size && npx --no-install size-limit

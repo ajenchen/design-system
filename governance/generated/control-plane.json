@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:86183b44d85ba4b1801b6ba66bbc8a1bb591d099a2ad46e2696ae7cb574890b9",
+      "hash": "sha256:3224e44afc71808ed5cd49f714560696cc54f2ac43926f07596684f474d7e2b6",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1488,7 +1488,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 18,
-      "hash": "sha256:0eb38a6793e54cc3237db25b072090d373ecd4c65a8539aad3ac3e3bf77292e4",
+      "hash": "sha256:9d96820423b57103af37f80b5082c185f7e7afe9db1fff5b670aea177a1e6a63",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1534,12 +1534,12 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:898036eac9c4d8feaa74320c074914ff446df269a90717a7f4a83b2a1cccde61",
+      "hash": "sha256:50c8c817dae3223204f7eab165df6a656fa3152ed3db8f7f5f11296f10458e81",
       "id": "governance-build-graph-definition",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/data/governance-build-graph.json",
-      "size": 29000,
+      "size": 29041,
       "type": "file"
     },
     {
@@ -1606,7 +1606,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 52,
-      "hash": "sha256:c28d15a082bbd06c3cd99eb5e4970ddc8cb175ae013e8c06393adf31ebeec19a",
+      "hash": "sha256:2c7d7c127d0bf04666cba3c8e263411ee7d4b7317e890fd1b0686aba7f2345ef",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2851,12 +2851,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:908dc9a269da8029729d57c954c00ffc439e65052aa92312ffc5406e1c87cd83",
+      "hash": "sha256:ff273e22927bed472a621d1688207c5068e9565e53b421fdfba1cfc5a36fab17",
       "id": "release-workflow-security-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/test-workflow-security.mjs",
-      "size": 132087,
+      "size": 135984,
       "type": "file"
     },
     {
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 929,
-      "hash": "sha256:2d8ffb84de13445c1873266a86b45d43a4c4f78bf4df0a55e2bc5d87532cddda",
+      "hash": "sha256:9de6ee19215755d625283c256eb5e38f82b9f25668a3ae5ee1262b88a2fe03bf",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

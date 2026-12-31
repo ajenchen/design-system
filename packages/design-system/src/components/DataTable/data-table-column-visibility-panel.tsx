@@ -6,7 +6,7 @@
  *
  * **固定零件**(恆渲染,不靠傳不傳某個參數決定 —— M23(f);data-table.spec.md L4「欄位顯示面板的固定零件」,2026-11-15):
  *   - 標題列:「恢復預設」(RotateCcw)+ ×
- *   - 搜尋(跨欄位 label match)—— 2026-11-15 前要另外傳 `searchable` 才有;`searchable` 已移除
+ *   - 搜尋(跨欄位 label match;沒有符合的欄 → 清單位置一列「沒有符合的欄位」)—— 2026-11-15 前要另外傳 `searchable` 才有;`searchable` 已移除
  *   - 可拖曳排序的欄位列 + Eye / EyeOff 切換;Locked 欄位(`lockedIds`)顯 Lock icon,不可 toggle / 不可 drag
  *     —— 2026-11-15 前要傳 `columnOrder` + `onColumnOrderChange` 才有拖曳;兩個現在必填(順序怎麼存只有產品能做,沒有內建 fallback)
  *   - 有分組的欄(`columns` 裡再放 `columns`)照組排:組名一列、組裡的欄縮進去;眼睛一次收整組,把手搬整組,組裡的欄只在自己那一組裡換位置(BL-1580)
@@ -29,6 +29,7 @@ import * as React from 'react'
 import { Eye, EyeOff, Search, RotateCcw } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
 import { Input } from '@/design-system/components/Input/input'
+import { MenuItem } from '@/design-system/components/Menu/menu-item'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { PopoverHeader, PopoverBody, PopoverFooter, PopoverTitle } from '@/design-system/components/Popover/popover'
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
@@ -61,6 +62,8 @@ export interface DataTableColumnVisibilityPanelLabels {
   searchPlaceholder: string
   /** 搜尋框的 aria-label */
   searchAriaLabel: string
+  /** 搜尋不到欄位時,清單位置那一列的字(讀屏也念這一句) */
+  emptyText: string
   /** 標題列「恢復預設」圖示鈕的 aria-label */
   resetToDefault: string
   /** 「恢復預設」按下後的 polite 播報 */
@@ -91,6 +94,7 @@ export const DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS: DataTableColumnV
   title: '欄位顯示',
   searchPlaceholder: '搜尋欄位…',
   searchAriaLabel: '搜尋欄位',
+  emptyText: '沒有符合的欄位',
   resetToDefault: '恢復預設',
   resetToDefaultDone: '已恢復預設欄位顯示',
   showAll: '顯示全部',
@@ -260,13 +264,17 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
     onColumnOrderChange(next)
   }
 
+  /** 這一欄(或這一組裡有一欄)符合搜尋字;`prefix` = 上面各層的組名 */
+  const matches = (column: ColumnVisibilityPanelColumn, prefix: string): boolean => column.columns
+    ? column.columns.some((c) => matches(c, `${prefix}${column.label} `))
+    : (prefix + column.label).toLowerCase().includes(search.toLowerCase())
+  // 沒有符合的欄 = 選單沒有結果:一列訊息(data-table.spec.md「欄位顯示面板的固定零件」;長相 = menu-item.spec.md「Message row」)
+  const noMatch = !columns.some((c) => matches(c, ''))
+
   /** 一層的列;有分組時組裡的欄是縮進去的另一份清單,所以只能在自己那一組裡排。`group` = 上面各層的組名(搜尋與播報念「本季 目標」) */
   const renderList = (level: readonly ColumnVisibilityPanelColumn[], group = ''): React.ReactElement => {
     // 一組排在它最前面那一欄的位置(欄順序由產品排散時也只列一次)
     const place = (column: ColumnVisibilityPanelColumn) => fullOrder.findIndex((id) => leafIds(column).includes(id))
-    const matches = (column: ColumnVisibilityPanelColumn, prefix: string): boolean => column.columns
-      ? column.columns.some((c) => matches(c, `${prefix}${column.label} `))
-      : (prefix + column.label).toLowerCase().includes(search.toLowerCase())
     const isLocked = (column: ColumnVisibilityPanelColumn) => leafIds(column).some((id) => lockedSet.has(id))
     const find = (id: string) => level.find((c) => c.id === id)
     const rows = level.filter((c) => matches(c, group)).sort((a, b) => place(a) - place(b))
@@ -280,6 +288,8 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
         announceOrder={columns.some((c) => c.columns) ? rows.map((c) => c.id) : fullOrder}
         {...(group && { gutter: 'none', role: 'group', 'aria-label': group.trim(), className: 'pl-6' })}
       >
+        {/* 清單留著、只換內容:焦點在列上時那一欄被拿掉,焦點才有清單本身可以去;上下留白也是清單給的(= MenuGroup 的 py-2) */}
+        {noMatch && <MenuItem message size="md">{labels.emptyText}</MenuItem>}
         {rows.map((column) => {
           const { id, label, columns: children } = column
           const ids = leafIds(column)
@@ -383,6 +393,8 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
       </PopoverFooter>
       {/* 恆渲染的 polite 區域(sr-only = 不佔版面):「恢復預設」與底部「顯示全部 / 全部隱藏」的結果播報 */}
       {bulk.liveRegion}
+      {/* 訊息列讀屏聽不到(presentation),同一句由這裡念;跟整批動作分開,才不會互相蓋掉 */}
+      <div role="status" className="sr-only" data-panel-empty-status="">{noMatch && labels.emptyText}</div>
     </div>
   )
 })

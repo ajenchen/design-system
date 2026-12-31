@@ -68,6 +68,19 @@ const gated = yaml.load("jobs:\n  g:\n    strategy: { matrix: { shard: ['0/2', '
 assert.deepEqual(planCell(gated, { job: 'g', matrix: { shard: '1/2' } }).map((s) => s.run), ['every'], '只在第 0 片跑的步驟,別片不跑')
 assert.throws(() => planCell(gated, { job: 'h' }), /認不得的步驟條件/)
 
+// shell 與工作目錄:步驟 → job → workflow,空字串 = 沒寫;看不出雲端怎麼跑的 shell 名稱拒跑
+const settings = (step, job, workflow) => {
+  const [planned] = planCell({ defaults: { run: workflow }, jobs: { j: { defaults: { run: job }, steps: [{ run: 'x', ...step }] } } }, { job: 'j' })
+  return [planned.shell, planned.cwd]
+}
+const at = (name) => ({ shell: `${name} {0}`, 'working-directory': name }), empty = { shell: '', 'working-directory': '' }
+assert.deepEqual(settings({}, at('job'), at('workflow')), ['job {0}', 'job'], 'job 設的 shell 與工作目錄蓋過 workflow')
+assert.deepEqual(settings(at('step'), at('job'), at('workflow')), ['step {0}', 'step'], '步驟自己寫的最優先')
+assert.deepEqual(settings({}, undefined, at('workflow')), ['workflow {0}', 'workflow'], 'job 沒設就用 workflow 的')
+assert.deepEqual(settings(empty, empty, at('workflow')), ['workflow {0}', 'workflow'], '空字串 = 沒寫')
+assert.deepEqual(settings({}, undefined, undefined), ['bash -eo pipefail {0}', '.'], '都沒寫')
+assert.throws(() => settings({}, { shell: 'bash' }, at('workflow')), /沒有 \{0\}/, '沒有 {0} 的 shell 照字面跑會變成什麼都沒跑的綠,拒跑')
+
 assert.deepEqual(planCell(doc, { job: 'consumer' }).map((s) => s.name), ['Build', 'Use'], '真的下載成品的,上游先就地建')
 assert.deepEqual(planCell(doc, { job: 'queued' }).map((s) => s.name), ['Only source'], '只為排隊的 needs 不就地建')
 
