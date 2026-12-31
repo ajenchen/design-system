@@ -1,5 +1,5 @@
 /**
- * dataTableColumnGroup — 表格標頭分組(兩層以上的表頭;BL-1580)。規則 → data-table.spec.md「標頭分組」。
+ * dataTableColumnGroup — 表格標頭分組(兩層以上的表頭;BL-1580)。規則 → data-table-header.spec.md「標頭分組」。
  *
  * 用法:`columns={[customer, dataTableColumnGroup<Row>({ id: 'thisQuarter', header: '本季', columns: [target, actual] })]}`。
  *
@@ -127,6 +127,8 @@ export interface ColumnGroupRowsProps<TData extends RowData> {
   widthOf: (column: GroupColumn<TData>) => number
   enableResize: boolean
   enableReorder: boolean
+  /** 這一區最後一欄後面還接一格列操作:最後一組的右邊也畫線,同欄名那一列 */
+  actionsAfter: boolean
   minColumnWidth: number
   /** 欄寬把手共用的三個回呼(`sizes` 把新的寬換成要寫回的欄寬) */
   resizeWires: (sizes: (next: number) => Record<string, number>) => Pick<React.ComponentProps<typeof ResizeHandle>, 'onValueChange' | 'onValueCommit' | 'onDraggingChange'>
@@ -135,7 +137,7 @@ export interface ColumnGroupRowsProps<TData extends RowData> {
   DraggableCell: React.ComponentType<{ id: string; disabled: boolean; isLocked: boolean; dropIndicatorSide: 'before' | 'after' | null; carries: string[]; children: React.ReactElement }>
 }
 
-function GroupResize<TData extends RowData>({ columns, name, controls, showLine, props }: { columns: GroupColumn<TData>[]; name: string; controls: string; showLine: boolean; props: ColumnGroupRowsProps<TData> }) {
+function GroupResize<TData extends RowData>({ columns, name = '', controls, showLine, props }: { columns: GroupColumn<TData>[]; name?: string; controls?: string; showLine: boolean; props: ColumnGroupRowsProps<TData> }) {
   const { widthOf, enableResize, minColumnWidth, resizeWires, resizeLabel } = props
   // 一律從開始那一刻的寬算比例:逐步用取整過的寬再分,拉遠了比例會跑掉。拖拉 = 按下時;鍵盤 = 第一下時(寬被別的操作改過就重新記)
   const startRef = React.useRef<{ from: number[]; wrote?: string } | null>(null)
@@ -168,6 +170,7 @@ function GroupResize<TData extends RowData>({ columns, name, controls, showLine,
       lineInsetStart="var(--table-cell-py)"
       lineInsetEnd="var(--table-cell-py)"
       isolatePointerDown
+      pointerOnly={!controls}
       {...wires}
       onDraggingChange={(dragging) => {
         startRef.current = dragging ? { from: widths } : null // 沒有 wrote = 拖拉中,不比對
@@ -176,6 +179,9 @@ function GroupResize<TData extends RowData>({ columns, name, controls, showLine,
     />
   )
 }
+
+/** 不是表頭格的地方讀不到格子層的 `--table-cell-py`,用同一條算法(data-table.css「格子的上下內距」) */
+const CELL_PY = { '--table-cell-py': 'calc((var(--table-header-row) - 1lh) / 2 - var(--field-border-width))' } as React.CSSProperties
 
 /** 群組列(每一層一列)+ 欄名那一列 */
 function ColumnGroupRows<TData extends RowData>(props: ColumnGroupRowsProps<TData>) {
@@ -198,20 +204,25 @@ function ColumnGroupRows<TData extends RowData>(props: ColumnGroupRowsProps<TDat
           <div key={group.id} {...(group.headers.some((h) => !h.isPlaceholder) && { role: 'row', 'aria-rowindex': level + 1 })} {...rowProps(wraps)}>
             {wrapping.map(({ h, z }) => z !== zone && (
               <div key={h.id} aria-hidden className="w-0 invisible overflow-hidden">
-                {/* 不是表頭格,讀不到格子層的 `--table-cell-py`,用同一條算法(data-table.css「格子的上下內距」) */}
-                <div className={cn('break-words', textClassName)} style={{ ...cellStyle, ['--table-cell-py' as string]: 'calc((var(--table-header-row) - 1lh) / 2 - var(--field-border-width))', width: widthOfHeader(h) }}>{titleOf(h)}</div>
+                <div className={cn('break-words', textClassName)} style={{ ...cellStyle, ...CELL_PY, width: widthOfHeader(h) }}>{titleOf(h)}</div>
               </div>
             ))}
             {group.headers.map((h, i) => {
               const leaves = leavesOf(h)
               const width = widthOfHeader(h)
-              // 沒有分組的欄:欄名在最下面那一列,這裡留空、不畫線(user 2026-12-31 定案)
-              if (h.isPlaceholder) return <div key={h.id} aria-hidden className="shrink-0" style={{ width }} />
+              // 短線畫在每一組的左右(user 2026-12-31 選「每一組左右都有上下兩段」);兩邊都是上面留空的欄就不畫。最後一格照欄名那一列:後面還接操作格才畫
+              const next = group.headers[i + 1]
+              const showLine = next ? !h.isPlaceholder || !next.isPlaceholder : !h.isPlaceholder && !!props.actionsAfter
+              // 沒有分組的欄:欄名在最下面那一列,這裡留空。右邊是一組時那段線跟下面那條欄寬把手是同一件事,一樣拖得動;鍵盤與讀屏只認下面那一顆
+              if (h.isPlaceholder) return (
+                <div key={h.id} aria-hidden className={cn('relative shrink-0', textClassName)} style={{ ...CELL_PY, paddingBlock: 'var(--table-cell-py)', width }}>
+                  {'\u00a0'/* 撐出跟隔壁標題一樣的高,短線才等長 */}
+                  {showLine && <GroupResize columns={leaves} showLine props={props} />}
+                </div>
+              )
               const name = nameOf(h.column.columnDef, h.column.id)
               const locked = leaves.some(isLocked)
               const Title = wrapsTitle(h.column) ? 'span' : TruncatedText
-              // 短線只畫在兩組之間:旁邊是上面留空的欄就不畫(同它左邊)
-              const showLine = group.headers[i + 1]?.isPlaceholder === false
               const drop = dropSideOf(h.id)
               const domId = `${idBase}-${level}-${i}`
               return (

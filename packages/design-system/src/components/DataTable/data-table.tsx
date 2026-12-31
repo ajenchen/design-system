@@ -4639,7 +4639,7 @@ function DataTableInner<TData extends RowData>(
     const grouped = columnTree.filter((c) => c.columns && !('groupParts' in c))
     if (grouped.length === 0) return
     dsDevWarn('datatable/grouped-columns',
-      `[DataTable] ${grouped.length} 個欄位定義手寫了巢狀 \`columns\`,群組標題不會出現;請用 dataTableColumnGroup 建(data-table.spec.md「標頭分組」)。`,
+      `[DataTable] ${grouped.length} 個欄位定義手寫了巢狀 \`columns\`,群組標題不會出現;請用 dataTableColumnGroup 建(data-table-header.spec.md「標頭分組」)。`,
       { subject: dsDevSubjectOf(tableRef.current) },
     )
   }, [columnTree])
@@ -5166,6 +5166,7 @@ function DataTableInner<TData extends RowData>(
   // 有任何一欄的欄名可以換行 → 三區的欄名列都改成「至少一行高、跟著最高的那一格長」(headerRowProps)
   const headerWraps = columns.some((c) => c.meta?.headerWrap)
   const headerAlign = headerWraps && 'items-start' // 沒有欄名換行時,每一格的寫法與畫面都跟以前逐字相同
+  const SortSlot = headerWraps ? ItemPrefix : 'span' // 欄名換行時,箭頭對齊第一行
   const headerPanel = cn(HEADER_PANEL, headerWraps && 'grid') // 三區本來就等高:格線讓裡面那一列把高撐滿
   /** 分組表格現在每一塊(欄或一組)的位置;沒有分組 = undefined */
   const groupUnits = React.useCallback(() => columnGroups?.units(table, isSystemColumn), [columnGroups, table])
@@ -6193,7 +6194,7 @@ function DataTableInner<TData extends RowData>(
     if (enabled && header.column.id === SELECT_COL_ID) {
       // 沒有全選(單選,或多選但 showSelectAll={false},BL-408)→ 跟「可選的列為 0」一樣停用:不畫勾選框、點了不動
       const isHeaderDisabled = selectableVisibleIds.length === 0 || !selectAllEnabled
-      const selectAll = selectAllEnabled && (
+      const headerCheckbox = selectAllEnabled && (
         <Checkbox
           size={size === 'lg' ? 'lg' : 'md'}
           checked={headerCheckedState}
@@ -6220,7 +6221,7 @@ function DataTableInner<TData extends RowData>(
           // 點在全選框本身 = 它自己切換(onCheckedChange),格子略過、不再切一次;兩者都不擋冒泡(BL-214,同選取格 SELECT_CELL_OWN_CLICK)
           onClick={isHeaderDisabled ? undefined : (e) => { if (!pressLandedOnInner(e, SELECT_CELL_OWN_CLICK)) toggleHeaderCheckbox() }}
         >
-          {headerWraps ? <ItemPrefix>{selectAll}</ItemPrefix> : selectAll}
+          {headerWraps ? <ItemPrefix>{headerCheckbox}</ItemPrefix> : headerCheckbox}
         </div>
       )
     }
@@ -6306,6 +6307,7 @@ function DataTableInner<TData extends RowData>(
     // 會換行的欄名:⌄ 照格子的規則浮在字上、不讓位(掛格子的 group 與 hoverGroup)—— 讓位會重新折行,標頭變高、整張表往下跳。
     // 已排序時箭頭在第一行最後,替 ⌄ 留它自己那一格(24 + 8),才不會蓋住箭頭;出現前後一樣寬,照樣不重新折行
     const headerWrap = header.column.columnDef.meta?.headerWrap
+    const menuRoom = headerWrap && sortDir && columnMenu.length > 0
     const HeaderTitle = headerWrap ? 'span' : TruncatedText
     return (
       <div
@@ -6382,8 +6384,10 @@ function DataTableInner<TData extends RowData>(
             // 實測(column-resize / AppShell 兩個 story、五個欄位):上 9 / 下 10 / 左 9–12 / 右 7(右邊那 7px 是排序箭頭),
             // 四周最小 7px ≥ 4 → 依 focus-canonical「問題二」預設往外。水平捲動時把表頭捲到一半不算「設計上貼邊」(v3 判準)。
             canSort && 'rounded-md',
-            headerWrap && (sortDir && columnMenu.length > 0 ? 'me-8' : 'hover-reveal-overlay-content'),
+            headerWrap && !menuRoom && 'hover-reveal-overlay-content',
           )}
+          // 排序中又能換行:箭頭一直都在,右邊固定讓出 ⌄ 的位置(24 + 間距 8),字不會被它蓋住
+          style={menuRoom ? { marginRight: 32 } : undefined}
         >
           <HeaderTitle className={cn('min-w-0', headerWrap && 'break-words')}>{flexRender(header.column.columnDef.header, header.getContext())}</HeaderTitle>
           {canSort && sortDir && (
@@ -6392,7 +6396,7 @@ function DataTableInner<TData extends RowData>(
             // 箭頭 ↔ 數字 2px(`gap-0.5`)= user 2026-10-30 視覺偏好(「不用給我看2px和4px的差異,我自己早就看過了,我認為視覺上2px比較好看,主要是不確定合理性」)
             // + AI 合理性查證(data-table.spec.md 同一列):元件內間距由該列自管;2px 比 label ↔ 指示的 8px(gap-2)更近,數字跟著箭頭成組、不跟 label 成組 ——
             // 依 tokens/layoutSpace/layoutSpace.spec.md 規則 3「gap 只看親疏不看 role」的親疏原理(Gestalt proximity)類推(同範疇的間距該規則交給元件 spec 自管)。
-            <span data-sort-indicator="" className={cn('inline-flex items-center gap-0.5 shrink-0', headerWraps && 'h-[1lh]')}>
+            <SortSlot data-sort-indicator="" className="inline-flex items-center gap-0.5 shrink-0">
               {/* 2026-05-18 改 per user 拍板:DataTable sort 跟 row size 變(轉述)+「做完」approval:
                   原固定 14 違反 uiSize.spec.md Icon Tier(sm/md→16, lg→20)。改 ICON_SIZE[size] 隨 DataTable size prop 變。
                   顏色不釘死(2026-08-18 user 拍板:與 label 同色連動(轉述)):繼承點擊區文字色 —
@@ -6403,7 +6407,7 @@ function DataTableInner<TData extends RowData>(
               {/* 順位數字:字級 / 行高 / 字重繼承表頭字(fieldDisplayTextClass(size),與 label 同一個),顏色繼承點擊區 = 與箭頭同一個 currentColor;
                   1–9 照寫、第 10 個以後「9+」(lib/sort-cycle.ts sortPriorityLabel)。aria-hidden:讀屏的順位走上面的 aria-describedby。 */}
               {priorityLabel && <span data-sort-priority="" aria-hidden className="shrink-0">{priorityLabel}</span>}
-            </span>
+            </SortSlot>
           )}
           {/* `hidden` 而不是 sr-only:sr-only 的字會算進排序區(role=button)的名字;被 aria-describedby 直接指到的 hidden 節點仍算描述
               (accname 1.2 §4.3.2 step 2A「not directly referenced by aria-labelledby or aria-describedby」)。 */}
@@ -6571,7 +6575,7 @@ function DataTableInner<TData extends RowData>(
     // 整列仍是一行高(border-box)40,不影響對齊。
     // (**註解不可寫成 `return (` 之後的 JSX 註解** —— `tsc -b` 會過但 esbuild 會炸,
     //  見失敗記憶索引「JSX 註解放在根元素前」。)
-    /** 表頭一列的高與對齊:一行高、格子置中;有標題可以換行的那一列(data-table.spec.md「標頭標題換行」)= 至少一行高、每一格撐滿、跟著最高的那一格長。
+    /** 表頭一列的高與對齊:一行高、格子置中;有標題可以換行的那一列(data-table-header.spec.md「標頭標題換行」)= 至少一行高、每一格撐滿、跟著最高的那一格長。
      *  換行那一種上下各讓半條線寬、底下再留線的那 1px:只有一行時,字跟不能換行的表頭同一個位置(那邊是 38 高的格子在 39 裡置中)。 */
     const headerRowProps = (wraps: boolean) => wraps
       ? { className: 'flex', style: { minHeight: 'var(--table-header-row)', paddingBlock: 'calc(var(--table-row-divider-width) / 2) calc(var(--table-row-divider-width) * 1.5)' } }
@@ -6652,6 +6656,7 @@ function DataTableInner<TData extends RowData>(
         widthOf={(column) => resolvedWidths.get(column.id) ?? column.getSize()}
         enableResize={enableColumnResize}
         enableReorder={enableColumnReorder}
+        actionsAfter={isRight && hasRowActions}
         minColumnWidth={MIN_COLUMN_WIDTH}
         resizeWires={columnResizeWires}
         resizeLabel={tableLabels.columnResizeHandle}
