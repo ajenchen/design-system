@@ -74193,8 +74193,8 @@
               "anchor": "要框的兩個用處在年檢視都不成立"
             },
             {
-              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:188",
-              "anchor": "background:var(--fc-page-bg-color)"
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:221",
+              "anchor": "`.fc-multimonth-daygrid{background:var(--fc-page-bg-color)}`"
             }
           ],
           "review": {
@@ -74416,8 +74416,8 @@
           "reason": "「查證一下」:FullCalendar、React Big Calendar 與自家色彩規格都查了",
           "landed": [
             {
-              "at": "packages/design-system/src/components/Calendar/calendar.spec.md:188",
-              "anchor": "background:var(--fc-page-bg-color)"
+              "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:221",
+              "anchor": "`.fc-multimonth-daygrid{background:var(--fc-page-bg-color)}`"
             },
             {
               "at": "packages/design-system/src/components/Calendar/calendar-views.spec.md:221",

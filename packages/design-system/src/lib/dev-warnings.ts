@@ -57,7 +57,7 @@ export const DS_DEV_WARNINGS = {
   'calendar/all-day-end-not-exclusive': { kind: 'misuse', summary: '全天事件 end 等於 start(end 不含)' },
   'calendar/create-button-hidden': { kind: 'misuse', summary: '傳了 hideCreate 又放 CalendarCreateButton,這一顆不畫' },
   'calendar/view-not-enabled': { kind: 'misuse', summary: 'view 不在 views 裡或已停用,改畫預設檢視(有月開月,沒有月開第一個沒停用的)' },
-  'calendar/views-order': { kind: 'misuse', summary: 'views 的順序不是時間跨度由小到大(日 → 週 → 月 → 年)、議程最後' },
+  'calendar/views-order': { kind: 'misuse', summary: 'views 的順序不是時間跨度由小到大(日 → 週 → 月)、議程最後' },
   'chart/series-name-collides-raw-color': { kind: 'misuse', summary: '圖表系列名跟原料色同名' },
   'chip-group/menu-layout-uncontrolled': { kind: 'misuse', summary: 'ChipGroup layout="menu" 沒有 value + onValueChange' },
   'datatable/middle-on-editable': { kind: 'misuse', summary: '可編輯的表寫 verticalAlign="middle",退回靠上' },
