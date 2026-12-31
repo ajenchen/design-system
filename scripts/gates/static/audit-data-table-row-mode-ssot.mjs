@@ -111,7 +111,7 @@ for (const file of FILES) {
         const isSignalOk = /^\s*getRowHasExtraContent\?: \(row: TData\) => boolean\s*$/.test(line)
           // 列快取依賴(2026-12-19 起比每一列的答案、不比函式身分):rowEl 的每列依賴那一行,而且只准是「=== true」的答案那一種寫法
           || (/^\s*const deps: unknown\[\] = \[row\.original, idx, /.test(line) && line.split('getRowHasExtraContent').length === 2 && line.includes(', getRowHasExtraContent?.(row.original) === true, '))
-          || /^\s*columns, data, size = 'md', standardRowHeight, verticalAlign, getRowHasExtraContent, /.test(line)
+          || /^\s*data, size = 'md', standardRowHeight, verticalAlign, getRowHasExtraContent, /.test(line)
           || (inHelper(i) && /^\s*extraContent: getRowHasExtraContent\?\.\(row\.original\) === true,\s*$/.test(line))
           // 三區等高的重量鍵(Fable 核對必修 2):只把「此刻宣告的列 id」串成字串,給全量重量當依賴 —— 只觸發重量、不切列高
           || /^\s*const extraContentKey = React\.useMemo\(\(\) => \(getRowHasExtraContent \? rows\.filter\(\(r\) => getRowHasExtraContent\(r\.original\) === true\)\.map\(\(r\) => r\.id\)\.join\('\\u0000'\) : ''\), \[rows, getRowHasExtraContent\]\)\s*$/.test(line)

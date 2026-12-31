@@ -16,8 +16,8 @@
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
-import { classifyConsentPrompt, userVoiceOfPrompt } from '../lib/release-consent-language.mjs'
-import { SETTLED_NOT_USER, consentPromptProvenance, consentSessionProvenance, consentWithdrawnAfter, isPromptReference, legacyConsentProvenance, messagesAfterConsent } from '../lib/user-prompt-quotes.mjs'
+import { classifyConsentPrompt, loadConsentPolicy, userVoiceOfPrompt } from '../lib/release-consent-language.mjs'
+import { SETTLED_NOT_USER, consentHoldsToRule, consentPromptProvenance, consentSessionProvenance, consentWithdrawnAfter, holdRulingWritten, isPromptReference, legacyConsentProvenance, messagesAfterConsent } from '../lib/user-prompt-quotes.mjs'
 import { nextConsumerVersion, withdrawnRelease, withdrawnReleaseMessage } from '../lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from '../lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from '../lib/reader-visible-story.mjs'
@@ -804,12 +804,36 @@ function settleWithdrawals({ provenanceFor, dryRun, now, outcome, remove }) {
 }
 const quoteOf = (receipt) => `「${String(receipt?.quote ?? '').trim().slice(0, 40)}」`
 
+const holdQuery = (receipt, now) => ({ sessionId: receipt.prompt?.sessionId ?? receipt.promptProvenance.sessionId, at: receipt.promptProvenance.at ?? receipt.recordedAt, recordedAt: new Date(now).toISOString(), rulings: receipt.holdRulings })
+const holdStopReason = (open) => `有 ${open.length} 句帶暫停 / 猶豫的詞、工具判不出是不是在講發版,先停。協調者逐句讀:是在講發版 → 問 user、請 user 再說一次「發版」;不是 → 跑 node scripts/tools/release-orchestrator.mjs consent-rule --quote-stdin --reason "為什麼講的不是發版" --by "誰判的"(整則原話從標準輸入給)。\n${open.map((item) => `     ${item.at}「${item.text}」(命中「${item.cue}」)`).join('\n')}`
+
+/** 協調者的那一行:只收目前停著的那幾句(整則原話相等),記進收據(誰判的、判哪一句、為什麼)。明確收回發版的不在停著的清單裡,寫不進去。 */
+export function writeHoldRuling({ quote, reason, by, holdsFor = consentHoldsToRule, now = Date.now() }) {
+  invariant(holdRulingWritten({ reason, by: 'x' }), `consent-rule 要寫 --reason "為什麼講的不是發版"(至少 ${loadConsentPolicy().holdRulingReasonMinCharacters} 個字;標點、空白、看不見的字元不算)`)
+  invariant(holdRulingWritten({ reason, by }), 'consent-rule 要寫 --by "誰判的"(標點、空白、看不見的字元不算)')
+  const key = (text) => String(text ?? '').replace(/\s+/gu, '')
+  const written = []
+  for (const name of [CURRENT_CONSENT_FILE, PENDING_CONSENT_FILE]) {
+    const file = resolve(consentDir(), name)
+    if (!existsSync(file)) continue
+    const receipt = JSON.parse(readFileSync(file, 'utf8'))
+    if (receipt?.promptProvenance?.status !== 'user') continue
+    const hit = holdsFor(holdQuery(receipt, now)).find((item) => key(item.text) === key(quote))
+    if (!hit) continue
+    const ruling = { quote: hit.text, at: hit.at, cue: hit.cue, reason: String(reason).trim(), by: String(by).trim(), ruledAt: new Date(now).toISOString() }
+    writeFileSync(file, `${JSON.stringify({ ...receipt, holdRulings: [...(receipt.holdRulings ?? []), ruling] }, null, 2)}\n`)
+    written.push(ruling)
+  }
+  invariant(written.length, 'consent-rule:停著的清單裡沒有這一句(要整則原話;明確收回發版的不能用這個放行)')
+  return written[0]
+}
+
 /**
  * 記下的同意到合併前都要再看一次:那一則說完到現在,同一個 session 裡 user 又說了收回的話(含送出了還沒進到對話的)→ 那份同意不算、
  * 說出是哪一則、請 user 再說一次。hook 只認得帶「發版」的撤回,「先不要」「算了」靠這裡。讀不到紀錄 → 照舊(這裡只多擋,不改讀不到時的判定)。
  * 收據標成 withdrawn、不刪:「一份同意一次發布」的帳(consentReleaseLedger)靠收據裡的授權編號,合併後才說「等一下」時刪掉就對不到帳。
  */
-function markRetractedConsent({ withdrawalFor, now, outcome, dryRun }) {
+function markRetractedConsent({ withdrawalFor, holdsFor = consentHoldsToRule, now, outcome, dryRun, stopOnUnmeasured = false }) {
   for (const [target, name] of [['current', CURRENT_CONSENT_FILE], ['pending', PENDING_CONSENT_FILE]]) {
     const file = resolve(consentDir(), name)
     if (!existsSync(file)) continue
@@ -817,7 +841,14 @@ function markRetractedConsent({ withdrawalFor, now, outcome, dryRun }) {
     try { receipt = JSON.parse(readFileSync(file, 'utf8')) } catch { continue }
     if (receipt?.promptProvenance?.status !== 'user') continue
     const later = withdrawalFor({ sessionId: receipt.prompt?.sessionId ?? receipt.promptProvenance.sessionId, at: receipt.promptProvenance.at ?? receipt.recordedAt, recordedAt: new Date(now).toISOString() })
-    if (later?.status !== 'withdrawn') continue
+    // 合併前最後那一次:讀不到紀錄 = 判不出 user 之後有沒有收回 → 停(BL-1577);不改收據,讀得到了照原樣判
+    if (stopOnUnmeasured && later?.status === 'unmeasured') { outcome.retracted.push({ target, receipt, reason: later.reason, unmeasured: true }); continue }
+    if (later?.status !== 'withdrawn') {
+      // 第二級:講別件事或判不出的停頓詞 → 先停、列原文;收據不改,協調者逐句寫明(consent-rule)後同一份同意照用
+      const open = holdsFor(holdQuery(receipt, now))
+      if (open.length) outcome.retracted.push({ target, receipt, unruled: true, reason: holdStopReason(open) })
+      continue
+    }
     // 還在排隊的看不出是誰送的:這一輪先不算、不標記,進到對話後再定(排程送的不算 user 收回)
     if (!dryRun && !later.undelivered) writeFileSync(file, `${JSON.stringify({ ...receipt, promptProvenance: { ...receipt.promptProvenance, status: 'withdrawn', reason: later.reason } }, null, 2)}\n`)
     outcome.retracted.push({ target, receipt, reason: later.reason })
@@ -833,7 +864,7 @@ function markRetractedConsent({ withdrawalFor, now, outcome, dryRun }) {
  * 回傳 { promoted, dropped, waiting }(各為 [{ target, receipt, reason }]),呼叫端照實說出來。provenanceFor 測試注入。
  * dryRun = 只判不寫(release:status 唯讀,standard-release SKILL「公開入口」):轉正與丟掉都只回報,由 release:auto 真的做。
  */
-export function settleConsentCandidates({ provenanceFor = receiptPromptProvenance, legacyFor = legacyReceiptProvenance, withdrawalFor = consentWithdrawnAfter, contentFor = consentSaidBeforeContent, dryRun = false, now = Date.now() } = {}) {
+export function settleConsentCandidates({ provenanceFor = receiptPromptProvenance, legacyFor = legacyReceiptProvenance, withdrawalFor = consentWithdrawnAfter, holdsFor = consentHoldsToRule, contentFor = consentSaidBeforeContent, dryRun = false, now = Date.now() , stopOnUnmeasured = false } = {}) {
   const outcome = { promoted: [], dropped: [], waiting: [], restored: [], withdrawn: [], withdrawalsWaiting: [], retracted: [], dryRun }
   const remove = (file) => { if (!dryRun) rmSync(file, { force: true }) }
   // 撤回先結算(③):還原的檔要在下面舊格式核對與暫存轉正之前回到磁碟(暫存轉正要比較磁碟上較新的那份)
@@ -863,7 +894,7 @@ export function settleConsentCandidates({ provenanceFor = receiptPromptProvenanc
       outcome.waiting.push({ target, receipt, reason: `${provenance.reason};${manualConsentLandingHint(receipt)}`, legacy: true })
     }
   }
-  markRetractedConsent({ withdrawalFor, now, outcome, dryRun })
+  markRetractedConsent({ withdrawalFor, holdsFor, now, outcome, dryRun, stopOnUnmeasured })
   const dir = candidateDir()
   if (!existsSync(dir)) return outcome
   const entries = []
@@ -932,7 +963,7 @@ export function describeSettledConsent(outcome) {
         : `排程 / 代理送來的「不要發版」${quote(record)} 不算你撤回,已還原你之前的同意(${reason})`)),
     ...(outcome.withdrawn ?? []).map(({ record, reason }) => `「不要發版」${quote(record)} 撤回成立(${reason})`),
     ...(outcome.withdrawalsWaiting ?? []).map(({ record, reason }) => `「不要發版」${quote(record)} 還沒確認是不是你打的,撤回照舊有效:${reason}`),
-    ...(outcome.retracted ?? []).map(({ receipt, reason }) => `發版同意 ${quote(receipt)} 不算了:${reason}`),
+    ...(outcome.retracted ?? []).map(({ receipt, reason, unruled, unmeasured }) => `發版同意 ${quote(receipt)} ${unruled || unmeasured ? '先停' : '不算了'}:${reason}`),
     ...outcome.promoted.map(({ receipt, reason, legacy }) => (outcome.dryRun
       ? `${kind(legacy)}發版同意 ${quote(receipt)} 已對過對話紀錄、是你打的(${reason});release:auto 下一次跑時正式記下,在那之前不算同意`
       : `${legacy ? '舊版 hook 記的' : ''}發版同意 ${quote(receipt)} 已對過對話紀錄、正式記下(${reason})`)),
@@ -6269,9 +6300,11 @@ function runAutomaticRelease({ json = false, noWait = false, maxWaitMs = 45 * 60
         }
       }
       // 讀觀察到現在隔了一段時間:合併前最後再看一次 user 有沒有收回
-      const lastLook = settleConsentCandidates()
+      const lastLook = settleConsentCandidates({ stopOnUnmeasured: true })
       if (lastLook.retracted.length) {
         for (const line of describeSettledConsent(lastLook)) console.error(`   (${line})`)
+        // 收回的那種收據已標掉,繞回去就停在等同意;讀不到、等協調者判的收據沒有改,繞回去會再走到這裡 → 直接停下回報
+        if (lastLook.retracted.every((item) => item.unmeasured || item.unruled)) return report
         continue
       }
       for (const line of describeMessagesAfterConsent()) console.error(line)
@@ -6563,7 +6596,7 @@ function quoteOption(flags) {
 }
 function parseCli(argv) {
   const [command, ...flags] = argv
-  invariant(['auto', 'status', 'consent', 'withdraw', 'candidate'].includes(command), 'Usage: release-orchestrator.mjs <auto|status|consent --quote "<user verbatim>" --session-id <session> [--prompt-id <id>]|withdraw|candidate --run <id> --sha512 <hex> --result <格>=pass|fail … --ref "<出處>" [--consumer <owner/repo>]> [--json] [--no-wait] [--full]')
+  invariant(['auto', 'status', 'consent', 'consent-rule', 'withdraw', 'candidate'].includes(command), 'Usage: release-orchestrator.mjs <auto|status|consent --quote "<user verbatim>" --session-id <session> [--prompt-id <id>]|withdraw|candidate --run <id> --sha512 <hex> --result <格>=pass|fail … --ref "<出處>" [--consumer <owner/repo>]> [--json] [--no-wait] [--full]')
   if (command === 'candidate') return parseCandidateFlags(flags)
   if (command === 'consent') {
     const quote = quoteOption(flags)
@@ -6582,6 +6615,10 @@ function parseCli(argv) {
       prompt: promptId || sessionId ? { promptId: promptId ?? '', sessionId: sessionId ?? '' } : null,
       transcripts: [valueOf('--transcript')].filter(Boolean),
     }
+  }
+  if (command === 'consent-rule') {
+    const valueOf = (flag) => { const at = flags.indexOf(flag); return at >= 0 && flags[at + 1] && !flags[at + 1].startsWith('--') ? flags[at + 1] : undefined }
+    return { command, quote: quoteOption(flags)?.trim(), reason: valueOf('--reason'), by: valueOf('--by') }
   }
   if (command === 'withdraw') {
     // ③:hook 轉交這一則的編號與原話(撤回先搬到撤回紀錄,確定不是 user 打的才由 release:auto 還原);沒帶 → 照舊直接刪
@@ -6651,6 +6688,8 @@ function main() {
     } else if (options.command === 'status') {
       const workflow = loadReleaseWorkflow()
       printReport(workflow, collectLiveObservation(workflow), options.json, { summarize: !options.full && !fullOutputRequested() })
+    } else if (options.command === 'consent-rule') {
+      console.log(`HOLD_RULING_RECORDED:${JSON.stringify(writeHoldRuling(options))}`)
     } else if (options.command === 'withdraw') {
       const removed = withdrawReleaseConsent({
         branch: run('git', ['branch', '--show-current'], { allowFailure: true }).stdout,

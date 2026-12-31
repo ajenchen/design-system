@@ -394,7 +394,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     if (view === 'agenda') return Array.from({ length: agendaDays }, (_, i) => addDays(refDay, i))
     return [refDay]
   }, [view, refDayMs, resolvedWeekStartsOn, isShown, agendaDays])
-  // 週 / 日 / 年 / 議程的標題【TITLE-MONTH(定)】:日 = 年月日;年 = 年份;週 / 議程 = 年月,跨月 = 月份區間(calendar-layout.ts calendarPeriodTitle 決定寫哪一種)
+  // 週 / 日 / 議程的標題【TITLE-MONTH(定)】:日 = 年月日;週 / 議程 = 年月,跨月 = 月份區間(calendar-layout.ts calendarPeriodTitle 決定寫哪一種);年 = 年份,直接用 yearTitle
   const periodTitleKind = view === 'month' || view === 'year' ? null : calendarPeriodTitle(view, periodDays, refDate)
   const periodTitle = view === 'year' ? formatters.yearTitle.format(refDate)
     : periodTitleKind === null ? monthTitle

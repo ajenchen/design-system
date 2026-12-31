@@ -212,14 +212,14 @@ export const MUTANTS = [
     what: '拖起列首把手時不接焦點(點按鈕不移焦點的瀏覽器,焦點留在表格外 → 對話框跟著關)',
     file: 'components/DataTable/data-table.tsx',
     expectRed: ['E-drag-table-handle'],
-    apply: (src) => replaceOnce(src, /\n    if \(grip && grip !== document\.activeElement\) handFocusTo\(grip, \{ preventScroll: true \}\)/, ''),
+    apply: (src) => replaceOnce(src, /\n    if \(grip && grip !== document\.activeElement\) handFocusTo\(grip, NO_SCROLL\)/, ''),
   },
   {
     id: 'data-table-handle-focus-ring',
     what: '拖起列首把手時不管是不是滑鼠、一律照鍵盤聚焦(把手多一圈鍵盤焦點框)',
     file: 'components/DataTable/data-table.tsx',
     expectRed: ['E-drag-table-handle'],
-    apply: (src) => replaceOnce(src, /handFocusTo\(grip, \{ preventScroll: true \}\)/, 'grip.focus({ preventScroll: true, focusVisible: true } as FocusOptions)'),
+    apply: (src) => replaceOnce(src, /handFocusTo\(grip, NO_SCROLL\)/, 'grip.focus({ preventScroll: true, focusVisible: true } as FocusOptions)'),
   },
   {
     id: 'data-table-scroll-latch-any-table',
@@ -1751,7 +1751,7 @@ export const MUTANTS = [
     what: '開著時不看捲動:那一列捲到看不到才拿掉,仍當成刪掉,焦點自己跑去下一列',
     file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
     expectRed: ['F-opener-gone', 'F-scroll-away'],
-    apply: (src) => replaceOnce(src, /doc\.addEventListener\('scroll', onScroll, true\)/, ''),
+    apply: (src) => replaceOnce(src, /return listen\(doc, 'scroll', onScroll\)/, 'void onScroll'),
   },
   {
     id: 'menu-own-list-scroll-as-away',

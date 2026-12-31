@@ -1672,7 +1672,11 @@ async function runTriggerChecks(page, code, { react19 = false } = {}) {
     const bareRuns = [await runBare(false), await runBare(true)]
     check('T-provider-missing', 'contract', '外層沒有 TooltipProvider:放不下的唯讀 Input 畫得出來、滑過看得到全文;切換可編輯 / 唯讀 / 停用時輸入框是同一個元素、焦點還在(一般模式與 StrictMode;BL-816)',
       bareRuns.every((r) => r.ok), bareRuns.map(({ id, present, shown, steps, errors }) => ({ id, present, shown, steps, errors })))
-    const runScan = async (strict) => {
+    // 掃描窗口 = 第一顆關掉後 300 毫秒(Tooltip 的 `skipDelayDuration`)。機器慢時指標還沒走到第二顆,窗口就過了:那一趟量不到「共用」,
+    // 記「關掉 → 第一次碰到第二顆」隔多久,超過就整組重來,三次都太慢算儀器失效(2026-12-31 CI 誤紅:只有一般模式那一掛是 delayed-open)
+    // @value-source: packages/design-system/src/tokens/motion/motion.spec.md 「| `MOTION_DELAY_SKIP_MS` | `300ms` |」
+    const SCAN_WINDOW_MS = 300
+    const runScan = async (strict, tries = 3) => {
       const id = await page.evaluate((s) => window.__tMount('scan', s), strict)
       await frames(6)
       const stateOf = (name) => page.evaluate(([h, n]) => document.querySelector(`[data-t-host="${h}"] [data-t="${n}"]`)?.getAttribute('data-state') ?? null, [id, name])
@@ -1681,6 +1685,12 @@ async function runTriggerChecks(page, code, { react19 = false } = {}) {
       await page.hover(at('匯出'))
       if (!await waitOpen('匯出')) throw new InstrumentError(`${id}:第一顆的提示沒打開,量不到掃描窗口`)
       const first = await stateOf('匯出')
+      await page.evaluate((h) => {
+        const el = (n) => document.querySelector(`[data-t-host="${h}"] [data-t="${n}"]`)
+        const seen = window.__tScan = { closed: 0, entered: 0 }
+        new MutationObserver(() => { if (el('匯出')?.getAttribute('data-state') === 'closed') seen.closed ||= performance.now() }).observe(el('匯出'), { attributes: true, attributeFilter: ['data-state'] })
+        el('列印').addEventListener('pointermove', () => { if (seen.closed) seen.entered ||= performance.now() })
+      }, id)
       // 連續移動(跟真的滑鼠一樣):瞬移只送一次 pointermove,那一次還在 Radix「正往提示內容移動」的保護期內、不算進觸發點
       const box = await (await page.$(at('列印'))).boundingBox()
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 12 })
@@ -1688,12 +1698,18 @@ async function runTriggerChecks(page, code, { react19 = false } = {}) {
       const opened = await waitOpen('列印')
       const second = await stateOf('列印')
       const effects = await page.evaluate((h) => window.__tEffects[h] ?? 0, id)
+      const gap = await page.evaluate(() => { const { closed, entered } = window.__tScan; return closed && entered ? Math.round(entered - closed) : 0 })
       await unmount(id)
-      return { id, first, second, opened, effects, ok: first === 'delayed-open' && second === 'instant-open' }
+      if (second === 'delayed-open' && gap >= SCAN_WINDOW_MS) {
+        if (tries <= 1) throw new InstrumentError(`${id}:機器太慢,第一顆關掉後 ${gap} 毫秒指標才到第二顆(窗口 ${SCAN_WINDOW_MS}),三次都量不到掃描窗口`)
+        await page.evaluate((h) => { window.__tEffects[h] = 0 }, id) // 作廢的那一趟不算進「重跑幾次」的對照
+        return runScan(strict, tries - 1)
+      }
+      return { id, first, second, opened, gap, effects, ok: first === 'delayed-open' && second === 'instant-open' }
     }
     const scanRuns = [await runScan(false), await runScan(true)]
     check('T-provider-shared', 'contract', '外層有一份 TooltipProvider:第一顆等 0.5 秒才出、滑到相鄰那顆立刻出(掃描窗口共用外層那一份,沒有自包;一般模式與 StrictMode;BL-816)',
-      scanRuns.every((r) => r.ok), scanRuns.map(({ id, first, second, opened }) => ({ id, first, second, opened })))
+      scanRuns.every((r) => r.ok), scanRuns.map(({ id, first, second, opened, gap }) => ({ id, first, second, opened, gap })))
     // 產品控制的外層提示:這次不開 → 裡面放不下的字照出全文;開了(當下或晚一點)→ 只留外層那一個
     const runHeld = async (mode) => {
       const id = await page.evaluate((k) => window.__tMount(k, false), `held-${mode}`)

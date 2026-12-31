@@ -2723,13 +2723,13 @@ syncBuiltinESMExports()
   const red = firstRedLines(data)
   const ci = at('.github/workflows/ci.yml').split('\n').map((l) => l.trim().replace(/^(- )?run: /, ''))
   assert.deepEqual([...red.keys()].filter((line) => !ci.includes(line)), [], 'ci.yml 找不到這幾行,推送前就少跑')
-  assert.equal(red.size, 13)
+  assert.equal(red.size, 20)
   assert.ok(data.reds.some((r) => r.notFixed && !red.has(r.line)), '寫了 notFixed 的不收')
   assert.ok(red.get('npm run test:public-surface').seconds > 60, '固定行不受單支秒數擋')
   const sb = { prep: ['npm run build:lib', 'npm run build-storybook'], prepFixed: [], prepEmbedded: ['npm run build:lib', 'npm run build-storybook'] }
   const reads = { closureOf: (f) => [f], readText: () => "'storybook-static'", firstRed: red }
   const unread = [...red].filter(([, row]) => row.noStorybook).map(([l]) => l)
-  assert.equal(unread.length, 11)
+  assert.equal(unread.length, 18)
   assert.deepEqual(stepPrep(sb, { ...reads, commands: unread }), ['npm run build:lib'])
   assert.deepEqual(stepPrep(sb, { ...reads, commands: [...unread, 'node scripts/other.mjs'] }), sb.prep, '對照:混到沒實測過的行照舊建')
   // 指紋:腳本一改,「不讀 Storybook」就不算數

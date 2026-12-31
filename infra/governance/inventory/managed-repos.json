@@ -119,6 +119,7 @@
         {"pattern": "scripts/lib/playwright-runtime.mjs", "mode": "upstream-managed", "owner": "design-system-governance"},
         {"pattern": "scripts/verify-registry-install.mjs", "mode": "upstream-managed", "owner": "design-system-governance"},
         {"pattern": "scripts/lib/registry-install-runner.mjs", "mode": "upstream-managed", "owner": "design-system-governance"},
+        {"pattern": "scripts/lib/failure-lines.mjs", "mode": "upstream-managed", "owner": "design-system-governance"},
         {"pattern": "scripts/lib/registry-install-verification.mjs", "mode": "upstream-managed", "owner": "design-system-governance"},
         {"pattern": "scripts/lib/registry-egress-gateway.mjs", "mode": "upstream-managed", "owner": "design-system-governance"},
         {"pattern": "scripts/lib/fake-npm-mirror.mjs", "mode": "upstream-managed", "owner": "design-system-governance"},

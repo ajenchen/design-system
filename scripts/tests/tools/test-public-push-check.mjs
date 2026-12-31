@@ -8,7 +8,8 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { checkOutgoing, checkRound, headVerdict, liveRoundsOf, outgoingBundleArgs, outgoingId, pushedBranches, pushedCommits, pushedNames, targetsPublic } from '../../tools/public-push-check.mjs'
+import { argProblems } from '../../gates/static/ci-steps-for-changes.mjs'
+import { checkOutgoing, checkRound, FIRST_RED_ARGS, firstRedReport, headVerdict, liveRoundsOf, outgoingBundleArgs, outgoingId, pushedBranches, pushedCommits, pushedNames, targetsPublic } from '../../tools/public-push-check.mjs'
 
 const A = 'a'.repeat(40)
 const B = 'b'.repeat(40)
@@ -26,18 +27,18 @@ assert.deepEqual(pushedBranches(`refs/heads/x ${A} refs/heads/x ${A}\n`), [], '�
 // BL-1513:PR 已是正式時,推送前就判合併會停的事
 const round = (over = {}, pull = { state: 'ready', number: 7, head: B }) => {
   const asked = []
-  const deps = { pullRequest: () => pull, head: () => A, dirty: () => false, liveRounds: () => { asked.push('live'); return [] }, stops: (what) => { asked.push(what); return [] }, ...over }
+  const deps = { pullRequest: () => pull, head: () => A, dirty: () => false, liveRounds: () => { asked.push('live'); return [] }, stops: (what) => { asked.push(what); return [] }, fetchMain: () => { asked.push('fetch-main'); return { ok: true } }, firstRed: () => { asked.push('first-red'); return { status: 0, output: '' } }, ...over }
   return { ...checkRound([{ sha: A, branch: 'feature/x' }], deps), asked }
 }
 const named = 'defense-health/overlap/a › b'
-assert.deepEqual(round(), { ok: true, message: '合併會停的事都清了', asked: ['live', { live: [], sha: A, branch: 'feature/x' }] }, '都清了 → 放行')
+assert.deepEqual(round(), { ok: true, message: '合併會停的事都清了,首輪紅過的那幾支也過了', asked: ['live', { live: [], sha: A, branch: 'feature/x' }, 'fetch-main', 'first-red'] }, '都清了 → 先抓主線、再跑首輪紅過的,放行')
 const stopped = round({ stops: () => [`${named}:重疊候選`] })
 assert.equal(stopped.ok, false, '有沒人點名的鍵 → 推送紅')
 assert.ok(stopped.message.includes(named), '印得出是哪一個鍵')
 for (const state of ['draft', 'none']) assert.deepEqual(round({ stops: () => [named] }, { state }), { ok: true, message: null, asked: [] }, `${state}:不開整輪 → 不判、不多讀`)
 assert.equal(round({}, { state: 'unreadable' }).ok, false, '讀不到是不是草稿 → 不放行')
 const still = [{ id: 5, status: 'in_progress' }]
-assert.deepEqual([round({ liveRounds: () => still }).ok, round({ liveRounds: () => still }).asked.at(-1).live], [true, still], '上一輪還在跑 → 不擋,但算進停點的讀數')
+assert.deepEqual([round({ liveRounds: () => still }).ok, round({ liveRounds: () => still }).asked.find((x) => x.live)?.live], [true, still], '上一輪還在跑 → 不擋,但算進停點的讀數')
 assert.equal(round({ liveRounds: () => still, stops: ({ live }) => (live.length ? [named] : []) }).ok, false, '算進去之後會停 → 擋')
 assert.match(round({ liveRounds: () => null }).message, /不是不合格.*再推一次/, '讀不到 → 不放行,講清楚是讀不到、怎麼重試')
 assert.equal(round({ liveRounds: () => null }).ok, false)
@@ -45,6 +46,19 @@ assert.match(round({ stops: () => ['讀不到(不是不合格) x'] }).message, /
 assert.doesNotMatch(stopped.message, /再推一次/, '真的沒清的不叫人重試')
 assert.equal(round({ head: () => B }).ok, false, '推的不是現在的 HEAD → 停點判的是別份內容')
 assert.equal(round({ dirty: () => true }).ok, false, '有沒提交的改動 → 同上')
+// BL-1021:停點清了才跑首輪紅過的那幾支;紅、沒量到、起不來都不送
+assert.ok(!stopped.asked.includes('first-red'), '停點沒清 → 不花那 4 分')
+const noMain = round({ fetchMain: () => ({ ok: false, detail: 'offline' }) })
+assert.deepEqual([noMain.ok, noMain.asked.includes('first-red')], [false, false], '抓不到主線 → 沒量到、不送,也不拿舊的主線去跑')
+assert.match(noMain.message, /沒量到.*offline/)
+const summary = '比對用的主線 origin/main = abc\nOK   [1/3] a\nDONE fails=1 ok=1 skipped=1\n  FAIL [2] b → log\n  SKIP [3] c:交 PR CI\n'
+const red = round({ firstRed: () => ({ status: 1, output: summary }) })
+assert.equal(red.ok, false, '首輪紅過的又紅 → 不送')
+assert.match(red.message, /有紅[\s\S]*比對用的主線 origin\/main = abc[\s\S]*FAIL \[2\] b/)
+assert.doesNotMatch(red.message, /SKIP|OK   \[1/, '只印總結與紅的,不印交 CI 的')
+for (const status of [2, null]) assert.match(round({ firstRed: () => ({ status, output: 'boom' }) }).message, /沒量到[\s\S]*boom/, `結束碼 ${status} → 沒量到,不送`)
+assert.equal(firstRedReport('x'), '  x')
+assert.equal(argProblems(FIRST_RED_ARGS.slice(1)), null, '掛鉤用的參數是那支工具收的')
 const runsBody = (runs) => ({ ok: true, text: JSON.stringify({ workflow_runs: runs }) })
 assert.deepEqual(liveRoundsOf(runsBody([{ id: 1, status: 'completed' }, { id: 2, status: 'in_progress' }, { id: 3, status: 'queued' }])).map((run) => run.id), [2, 3])
 for (const bad of [{ ok: false, text: '' }, { ok: true, text: 'x' }, { ok: true, text: '{}' }]) assert.equal(liveRoundsOf(bad), null, '讀不到 ≠ 沒有在跑')

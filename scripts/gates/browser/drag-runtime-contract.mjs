@@ -444,7 +444,7 @@ const COLUMN_MUTANTS = [
   { id: 'dead-gap', what: '整欄拖過的不算(停在下一欄的前半就不換)', rows: ['left-between', 'right-between'],
     make: () => mutantFor(SORTABLE_ROOT, COLUMN_LIB, (src) => replaceOnce(src, /passed === from \? null : order\[passed\]/, 'passed !== undefined ? null : order[passed]')) },
   { id: 'any-zone', what: '別區的欄也當落點', rows: ['zone-out', 'zone-over'],
-    make: () => mutantFor(SORTABLE_ROOT, 'components/DataTable/data-table.tsx', (src) => replaceOnce(src, /String\(c\.id\) !== sourceId && columnZoneOf\(String\(c\.id\)\) === columnZoneOf\(sourceId\)/, 'String(c.id) !== sourceId')) },
+    make: () => mutantFor(SORTABLE_ROOT, 'components/DataTable/data-table.tsx', (src) => replaceOnce(src, /String\(c\.id\) !== sourceId && columnScopeOf\(String\(c\.id\)\) === columnScopeOf\(sourceId\)/, 'String(c.id) !== sourceId')) },
   { id: 'column-order', what: '順序照欄序、不照畫面(凍結的欄夾在中間時,落點算到別區)', rows: ['mid-left-right-short', 'mid-left-left-short', 'mid-right-right-short', 'mid-right-left-short', 'mid-both-right-short', 'mid-both-left-short', 'pins-own-order'],
     make: () => mutantFor(SORTABLE_ROOT, 'components/DataTable/data-table.tsx', (src) => replaceOnce(src, /return columnsOnScreen\(table\)\n/, 'return table.getVisibleLeafColumns()\n')) },
   { id: 'say-column-order', what: '播報的第幾項照欄序、不照畫面', rows: ['mid-key-first'],
@@ -454,7 +454,7 @@ const COLUMN_MUTANTS = [
   { id: 'walk-column-order', what: '試算表的方向鍵、選取範圍照欄序、不照畫面', rows: ['walk-left', 'walk-right'],
     make: () => mutantFor(SORTABLE_ROOT, 'components/DataTable/data-table.tsx', (src) => src.replaceAll('const allCols = columnsOnScreen(table)', 'const allCols = table.getVisibleLeafColumns()')) },
   { id: 'line-elsewhere', what: '線畫在另一側(線與放開對不上)', rows: ['left-past', 'right-past'],
-    make: () => mutantFor(SORTABLE_ROOT, 'components/DataTable/data-table.tsx', (src) => replaceOnce(src, /side: columnDropSide\(reorderableColumnIdsRef\.current, sourceId, targetId\)/, 'side: columnDropSide(reorderableColumnIdsRef.current, targetId, sourceId)')) },
+    make: () => mutantFor(SORTABLE_ROOT, 'components/DataTable/data-table.tsx', (src) => replaceOnce(src, /side: columnDropSide\(columnOrderAround\(sourceId\), sourceId, targetId\)/, 'side: columnDropSide(columnOrderAround(sourceId), targetId, sourceId)')) },
 ]
 /** 跑指定的格,回 [{ id, what, got: { line, order }, pass }] */
 async function runColumns(page, css, mutate, only) {

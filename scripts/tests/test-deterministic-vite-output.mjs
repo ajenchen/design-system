@@ -12,7 +12,7 @@ import {
   orderedModuleGraphPlugin,
 } from '../../packages/design-system/vite-deterministic-output.mjs'
 import { devDisplayNamesPlugin, displayNamesReadAtRuntime, guardOnce } from '../../packages/design-system/vite-dev-display-names.mjs'
-import { stripComments, stripCssComments } from '../../packages/design-system/vite-strip-comments.mjs'
+import { dropInnerPureMarks, stripComments, stripCssComments } from '../../packages/design-system/vite-strip-comments.mjs'
 import { listedNames, reexportAll, reexportOnce, reexportOncePlugin } from '../../packages/design-system/vite-reexport-once.mjs'
 
 test('empty CSS placeholders are independent of checkout-path length', () => {
@@ -183,6 +183,28 @@ test('出貨的 JS 不帶註解:程式、字串、行號不變,打包工具要�
   assert.ok(files.length > 300)
   for (const [file, code] of files) assert.doesNotMatch(code, /^\s*\/\/(?!# sourceMappingURL)/m, file)
   assert.ok(files.some(([, code]) => code.includes('/* @__PURE__ */')))
+})
+
+test('「沒用到可以丟」的標記只留最外層:函式裡的拿掉,字串裡寫的、別的註解照舊,行數不變', () => {
+  const code = [
+    'const A = /* @__PURE__ */ React.forwardRef((props, ref) => {',
+    '  const seen = /* @__PURE__ */ new Set(), text = "/* @__PURE__ */ new Set()";',
+    '  return () => /* @__PURE__ */ new Map();',
+    '});',
+    'const B = Object.assign(A, {',
+    '  Bar: /* @__PURE__ */ React.memo(A) /* kept */',
+    '});',
+    '',
+  ].join('\n')
+  const out = dropInnerPureMarks(code, parseAst)
+  assert.equal(out, code.replace('seen = /* @__PURE__ */ new', 'seen = new').replace('=> /* @__PURE__ */ new', '=> new'))
+  assert.equal(out.split('\n').length, code.split('\n').length)
+  // 出貨檔:函式裡一個都不剩;最外層的 forwardRef 還帶著,沒用到的元件產品打包時才丟得掉
+  for (const file of ['components/DataTable/data-table.js', 'components/Tooltip/tooltip.js']) {
+    const built = readFileSync(path.join(root, 'dist', file), 'utf8')
+    assert.equal(dropInnerPureMarks(built, parseAst), built, file)
+    assert.match(built, /^const \w+ = .*\/\* @__PURE__ \*\/ /m, file)
+  }
 })
 
 test('出貨的樣式檔不帶註解:規則一條都不變,授權聲明留著', () => {

@@ -240,9 +240,9 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       'npm run test:data-table-header-scroll-sync',
     ], 'verify-browser-datatable-handles 第 b 格:依序跑的四條')
     assert.deepEqual(handles.commands.c, [
-      ...['handle-clip-invariant.mjs', 'scroll-perception.mjs --frames', 'handle-layer-invariant.mjs', 'pinned-resize-invariant.mjs'].flatMap((line) => [`${gate}${line} --selftest`, `${gate}${line}`]),
+      ...['handle-clip-invariant.mjs', 'scroll-perception.mjs --frames', 'handle-layer-invariant.mjs', 'pinned-resize-invariant.mjs', 'column-group.mjs'].flatMap((line) => [`${gate}${line} --selftest`, `${gate}${line}`]),
       'npm run test:data-table-column-sorting', 'npm run test:modifier-click-focus', 'npm run test:data-table-row-estimate-density',
-    ], 'verify-browser-datatable-handles 第 c 格:同時跑的十一條')
+    ], 'verify-browser-datatable-handles 第 c 格:同時跑的十三條')
     for (const step of handles.raw.steps.filter((s) => s.run && /^matrix\.part/.test(s.if ?? ''))) {
       assert.equal(/^\s*# ci-parallel: \d+$/m.test(step.run), step.if === "matrix.part == 'c'", `verify-browser-datatable-handles:只有第 c 格同時跑(${step.name})`)
     }
@@ -604,7 +604,11 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     // (verify-fresh-consumer 等打包那一個 job:它的每一格都下載同一份候選)
     assert.equal(workflow.jobs[upstream].if, browserScoped.has(upstream) ? scopeCondition(upstream) : null, `${upstream} 的 if`)
     // BL-499:要 Storybook / build:lib 的瀏覽器 job 另外等 build-browser-artifact(下載它建的那一份);不用建置的四個照舊只等 ci-scope
+    // BL-1538:這三個原始碼 harness 長格群不下載建置,卻刻意等參考建置 —— 只為排隊順序(讓要建置的長格先拿到機器),不是吃它的產出。
+    // 原本 needs 擋的(依改動選 job:ci-scope + if)不變。參考建置沒選到時照樣 success,不會連帶略過;它自己紅的那一輪這三個略過,fan-in 與全套把「點名要跑卻 skipped」判紅,不會假綠。
+    const QUEUED_AFTER_REFERENCE = new Set(['verify-browser-nested-dismiss', 'verify-browser-nested-dismiss-parts', 'verify-browser-escape-focus-control'])
     const expectedNeeds = !browserScoped.has(upstream) ? (upstream === 'verify-fresh-consumer' ? 'pack-release-candidate' : null)
+      : QUEUED_AFTER_REFERENCE.has(upstream) ? [SCOPE_JOB, REFERENCE_BUILD_JOB].sort()
       : BROWSER_JOBS_WITHOUT_BUILD.has(upstream) ? SCOPE_JOB : [SCOPE_JOB, BROWSER_BUILD_JOB, ...(REFERENCE_CONSUMERS.includes(upstream) ? [REFERENCE_BUILD_JOB] : [])].sort()
     const actualNeeds = workflow.jobs[upstream].needs
     assert.deepEqual(Array.isArray(actualNeeds) ? [...actualNeeds].sort() : actualNeeds, expectedNeeds, `${upstream} 的 needs`)
@@ -3070,7 +3074,7 @@ const ANNOTATE_SHELL = `node ${ANNOTATE_SCRIPT} --shell {0}`
 const PLAIN_SHELL = 'bash -eo pipefail {0}'
 // 前 6 支原本就是 bash -eo pipefail {0}(換成註解 shell 語意不變);第 7、8 支原本沒寫 shell(bash -e),每一步都是單一指令、沒有管線
 // 發布後的兩個驗證 job 都簽出根目錄。只有不簽出程式碼的回報 job 使用 bash。
-const ANNOTATED_WORKFLOWS = ['ci.yml', 'escape-focus-neighbours.yml', 'focus-deep-gates.yml', 'story-screenshots.yml', 'a11y-and-size.yml', 'visual-regression.yml', 'governance-harnesses.yml', 'packaging-canary.yml', 'verify-published-consumer.yml']
+const ANNOTATED_WORKFLOWS = ['ci.yml', 'ci-red-cell-watch.yml', 'escape-focus-neighbours.yml', 'focus-deep-gates.yml', 'story-screenshots.yml', 'a11y-and-size.yml', 'visual-regression.yml', 'governance-harnesses.yml', 'packaging-canary.yml', 'verify-published-consumer.yml']
 // 退回 bash 的 job(理由寫在各 job 的註解;下面的判定也驗「理由仍成立」—— 簽到完整 repo 根了就得拿掉)
 // BL-340(2026-12-09):verify 改成簽出 repo 跑 --fan-in,不再退回 bash(走預設的註解 shell)
 // 2026-12-19(0.1.0-beta.168 sched 包):四支排程 workflow 的 request-gate 同 rebake-gate,只稀疏簽出請求檔與判定腳本

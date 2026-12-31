@@ -484,7 +484,7 @@ const must = [
   ['⌄ 選單「取消排序」:按了經 nextSorting remove', /case 'cancelSort': return applyHeaderSorting\(header\.column\.id, \{ kind: 'remove' \}\)/],
   ['選單項與 ⌄ 讀屏名的字走 tableLabels(labels prop → I18nProvider → 預設)', /startIcon=\{COLUMN_MENU_ICONS\[item\]\} onClick=\{\(\) => runColumnMenuItem\(item\)\}>\{tableLabels\[item\]\}/],
   ['⌄ 讀屏名 = tableLabels.columnMenu(欄名)', /aria-label=\{tableLabels\.columnMenu\(columnAccessibleName\(header\.column\)\)\}/],
-  ['播報與順位描述用 tableLabels(不是寫死的預設那一份)', /\}, tableLabels\)\)\s*\n\s*\}, \[table, tableLabels\]\)/],
+  ['播報與順位描述用 tableLabels(不是寫死的預設那一份)', /setSortAnnouncement\(sortChangeAnnouncement\([\s\S]{0,260}?\n    \}, tableLabels\)\)\n  \}\n/],
   ['順位描述用 tableLabels', /sortPriorityDescription\(sortingState, header\.column\.id, tableLabels\)/],
   ['數字經 sortPriorityLabel', /sortPriorityLabel\(sortingState, header\.column\.id\)/],
 ]
