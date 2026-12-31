@@ -2913,7 +2913,8 @@
         {"id":"0.1.0-beta.170/DataTableProps.onColumnReorder.order","target":"DataTable 的 onColumnReorder 第 4 個參數 order","note":"換好之後的整份欄順序(含藏起來的欄),可以直接寫回 columnOrder,不用自己算。只收前三個參數的寫法不用改。","spec":"src/components/DataTable/data-table.spec.md「標頭分組」","paths":["packages/design-system/src/components/DataTable/data-table.tsx"]}
       ],
       "updated": [
-        {"id":"0.1.0-beta.170/Popover.reopen-first-frame","target":"React 18 上,內容打開後才變寬的小窗、提示、選單","note":"關掉再打開時,不會先在旁邊閃一格、再跳到下方。React 19 本來就沒有這一格。停下來的位置、第一次打開都跟以前一樣,產品不用改。","spec":"src/tokens/elevation/elevation.spec.md「擺放」","paths":["packages/design-system/src/lib/overlay-placement.ts"]}
+        {"id":"0.1.0-beta.170/Popover.reopen-first-frame","target":"React 18 上,內容打開後才變寬的小窗、提示、選單","note":"關掉再打開時,不會先在旁邊閃一格、再跳到下方。React 19 本來就沒有這一格。停下來的位置、第一次打開都跟以前一樣,產品不用改。","spec":"src/tokens/elevation/elevation.spec.md「擺放」","paths":["packages/design-system/src/lib/overlay-placement.ts"]},
+        {"id":"0.1.0-beta.170/Command.option-place-dev-warning","target":"用 CommandList、CommandItem 自己組的清單","note":"選項外面多包一層 `<div>`、又不在 CommandGroup 裡時,開發時會印提醒 command/option-wrapped-outside-group:這樣寫,使用者一打字、選項一更新,整塊畫面會不見(以前的版本也會,只是沒說)。把選項直接放進 CommandList 或用 CommandGroup 包起來;用 SelectMenu、Select、Combobox 的不用改,正式建置沒有變。","spec":"src/components/Command/command.spec.md「邊界案例」","paths":["packages/design-system/src/components/Command/command.tsx","packages/design-system/src/components/Command/command-search.tsx","packages/design-system/src/lib/dev-warnings.ts"]}
       ]
     }
   }
