@@ -438,13 +438,10 @@ export const HeaderWrap: Story = {
   render: () => {
     const columns = React.useMemo(() => [
       quarterCol.accessor('customer', { header: '客戶', meta: { type: 'string', width: 160 } }),
-      dataTableColumnGroup<AccountQuarter>({
-        id: 'thisQuarter', header: '本季', columns: [
-          quarterCol.accessor('target', { header: '目標', meta: { type: 'number', width: 110 } }),
-          quarterCol.accessor('actual', { header: '實際', meta: { type: 'number', width: 120 } }),
-          quarterCol.accessor('rate', { header: '達成率（含已簽約未入帳）', meta: { type: 'number', suffix: '%', width: 150, headerWrap: true } }),
-        ],
-      }),
+      quarterCol.accessor('owner', { header: '業務', meta: { type: 'string', width: 120 } }),
+      quarterCol.accessor('target', { header: '目標', meta: { type: 'number', width: 110 } }),
+      quarterCol.accessor('actual', { header: '實際', meta: { type: 'number', width: 120 } }),
+      quarterCol.accessor('rate', { header: '達成率（含已簽約未入帳）', meta: { type: 'number', suffix: '%', width: 170, headerWrap: true } }),
     ], [])
     const [sorting, setSorting] = React.useState<SortingState>([{ id: 'actual', desc: true }])
     return (
@@ -464,7 +461,10 @@ export const HeaderWrap: Story = {
   },
 }
 
-/* 標頭分組的各種情況,給 data-table-column-group 閘量:釘選把一組切成三段(標題換行、橫捲)、可以改寬與拖欄的一張、組裡再分組並藏欄。 */
+/* 標頭分組的各種情況,給 data-table-column-group 閘量:釘選把一組切成三段(標題換行、橫捲)、可以改寬與拖欄的一張、組裡再分組並藏欄、
+   筆數多到只畫看得到的列(虛擬捲動)又釘選。 */
+const MANY_QUARTERS: AccountQuarter[] = Array.from({ length: 400 }, (_, i) => ({ ...ACCOUNT_QUARTERS[i % ACCOUNT_QUARTERS.length], id: `m${i}` }))
+
 export const ColumnGroupStates: Story = {
   name: '標頭分組各種情況',
   tags: ['test-only'],
@@ -511,6 +511,9 @@ export const ColumnGroupStates: Story = {
           {/* 藏整組 / 全部藏:閘按這兩顆 */}
           <Button onClick={() => setColumnVisibility({ rate: false, lastTarget: false, lastActual: false, lastRate: false })}>隱藏上季</Button>
           <Button onClick={() => setColumnVisibility({ target: false, actual: false, rate: false, lastTarget: false, lastActual: false, lastRate: false })}>隱藏全年</Button>
+        </div>
+        <div data-case="virtual" className="w-[900px]">
+          <DataTable columns={plain} data={MANY_QUARTERS} maxHeight={320} enableColumnResize pinnedLeftColumns={['customer']} />
         </div>
       </ExampleStack>
     )

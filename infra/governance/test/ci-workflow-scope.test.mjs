@@ -240,9 +240,9 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       'npm run test:data-table-header-scroll-sync',
     ], 'verify-browser-datatable-handles 第 b 格:依序跑的四條')
     assert.deepEqual(handles.commands.c, [
-      ...['handle-clip-invariant.mjs', 'scroll-perception.mjs --frames', 'handle-layer-invariant.mjs', 'pinned-resize-invariant.mjs'].flatMap((line) => [`${gate}${line} --selftest`, `${gate}${line}`]),
+      ...['handle-clip-invariant.mjs', 'scroll-perception.mjs --frames', 'handle-layer-invariant.mjs', 'pinned-resize-invariant.mjs', 'column-group.mjs'].flatMap((line) => [`${gate}${line} --selftest`, `${gate}${line}`]),
       'npm run test:data-table-column-sorting', 'npm run test:modifier-click-focus', 'npm run test:data-table-row-estimate-density',
-    ], 'verify-browser-datatable-handles 第 c 格:同時跑的十一條')
+    ], 'verify-browser-datatable-handles 第 c 格:同時跑的十三條')
     for (const step of handles.raw.steps.filter((s) => s.run && /^matrix\.part/.test(s.if ?? ''))) {
       assert.equal(/^\s*# ci-parallel: \d+$/m.test(step.run), step.if === "matrix.part == 'c'", `verify-browser-datatable-handles:只有第 c 格同時跑(${step.name})`)
     }

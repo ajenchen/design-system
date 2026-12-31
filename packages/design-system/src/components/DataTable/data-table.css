@@ -597,10 +597,14 @@
 .dtHeaderColDivider::after {
   content: '';
   position: absolute;
-  /* 上下各內縮一個格子內距,同一般欄的 `lineInsetStart/End`。選取格裡的 16px 勾選框包在一行字高(`1lh`)的盒子裡(data-table.tsx),
-     格子才跟隔壁一樣高、線才一樣長;標題換行、標頭變高時兩種線一起變長。 */
-  top: var(--table-cell-py);
-  bottom: var(--table-cell-py);
+  /* 線高 = **一個行高**,垂直置中。等價於一般欄的「上下各內縮 --table-cell-py」
+     (實測:一般表頭格 38 高、內縮 8.5,38 - 17 = 21 = 1lh),但**不依賴格子自己的高度** ——
+     選取格裡裝的是 16px 的 checkbox 不是一行字,若照抄「上下內縮」會得到比隔壁短的線。
+     2026-09-24 實測翻案:先前用 top/bottom: var(--table-cell-py) 得到 16px,隔壁是 21px。
+     標題換行、標頭變高時格子跟著撐高,這時才照內縮算,跟隔壁的線一起變長(BL-1580)。 */
+  top: 50%;
+  transform: translateY(-50%);
+  height: max(1lh, 100% - 2 * var(--table-cell-py));
   right: 0;
   width: 1px;
   background: var(--divider);

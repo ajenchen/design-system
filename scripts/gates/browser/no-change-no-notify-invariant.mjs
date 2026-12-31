@@ -99,7 +99,7 @@ process.exitCode = await runSourceRows({
     { id: 'once-all-copy', group: 'once', what: '選了全部:沒有變也給一份新的(修前)', file: 'components/DataTable/data-table.tsx', red: ['once-all-pages'], apply: (s) => replaceOnce(s, /set\.size === had\) return/, '!all && set.size === had) return') },
     { id: 'once-twice-count', group: 'once', what: '跟沒有去掉重複的比數量 → 勾不上', file: 'components/DataTable/data-table.tsx', red: ['once-twice', 'once-twice-out'], apply: (s) => replaceOnce(s, /, had = set\.size\n/, ', had = (all ? sel.excluded : sel.ids).length\n') },
     { id: 'once-fit-twice', group: 'once', what: '自動調整寬度自己又通知一次(修前)', file: 'components/DataTable/data-table.tsx', red: ['once-width'], apply: (s) => replaceOnce(s, /(table\.setColumnSizing\(prev => \(\{ \.\.\.prev, \[header\.column\.id\]: next \}\)\))/, '$1; onColumnResize?.(header.column.id, next)') },
-    { id: 'once-width-same', group: 'once', what: '放開、鍵盤每一步都直接通知,不看寬有沒有變(修前)', file: 'components/DataTable/data-table.tsx', red: ['once-width'], apply: (s) => replaceOnce(s, /onValueCommit=\{\(\) => \{ liveColumnResizeRef\.current = false \}\}/, 'onValueCommit={(final) => { liveColumnResizeRef.current = false; prevColumnSizingRef.current = { ...prevColumnSizingRef.current, [colId]: final }; onColumnResize?.(colId, final) }}') },
+    { id: 'once-width-same', group: 'once', what: '放開、鍵盤每一步都直接通知,不看寬有沒有變(修前)', file: 'components/DataTable/data-table.tsx', red: ['once-width'], apply: (s) => replaceOnce(s, /onValueCommit: \(\) => \{ liveColumnResizeRef\.current = false \}/, 'onValueCommit: (final) => { liveColumnResizeRef.current = false; const next = sizes(final); prevColumnSizingRef.current = { ...prevColumnSizingRef.current, ...next }; for (const id in next) onColumnResize?.(id, next[id]) }') },
   ],
 })
 

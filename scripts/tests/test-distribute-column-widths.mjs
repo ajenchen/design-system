@@ -97,7 +97,7 @@ eq('available 非有限值 → 回 base', distributeColumnWidths([100, 200], [un
 }
 
 // ── 拉群組右邊的線:新的總寬怎麼分給底下的欄(lib/group-width.ts;data-table.spec.md「標頭分組」)──
-// @implements packages/design-system/src/components/DataTable/data-table.spec.md#五、Header vs Body 的視覺區隔 「碰到自己的 `minWidth` / `maxWidth` 就停在那裡、其餘的補」
+// @implements packages/design-system/src/components/DataTable/data-table.spec.md#標頭分組 「碰到自己的 `minWidth` / `maxWidth` 就停在那裡、其餘的補」
 {
   const file = join(__dirname, '../../packages/design-system/src/components/DataTable/lib/group-width.ts')
   writeFileSync(join(__dirname, '../.gate-bundles/group-width.mjs'), (await transform(readFileSync(file, 'utf8'), { loader: 'ts', format: 'esm' })).code)

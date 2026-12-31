@@ -13,12 +13,12 @@
  * - 改寬:`patterns/resize-handle`(與欄寬把手同一顆);拖曳:DataTable 的 `DraggableHeaderCell`
  *
  * ── 對照(AG Grid 37.0.0,本機實跑 + 讀原始碼)──
- * - 群組標題靠左、橫捲時黏在左邊(`headerRendering/cells/columnGroup/groupStickyLabelFeature.ts`);這裡用 CSS sticky,不必跟著捲動跑程式
- * - 釘選把一組切成兩段時兩邊各寫一次標題;拉群組右邊的線依目前寬度比例分給底下的欄(`columnResize/groupResizeFeature.ts`)
- * - 欄只在自己那一組裡換位 = AG 的 `marryChildren`(`columnMove/columnMoveUtils.ts`);MUI X 預設同樣不讓欄離開群組
+ * - 群組標題靠左、橫捲時黏在左邊(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/headerRendering/cells/columnGroup/groupStickyLabelFeature.ts );這裡用 CSS sticky,不必跟著捲動跑程式
+ * - 釘選把一組切成兩段時兩邊各寫一次標題;拉群組右邊的線依目前寬度比例分給底下的欄(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/columnResize/groupResizeFeature.ts )
+ * - 欄只在自己那一組裡換位 = AG 的 `marryChildren`(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/columnMove/columnMoveUtils.ts );MUI X 預設同樣不讓欄離開群組(https://mui.com/x/react-data-grid/column-groups/ )
  */
 import * as React from 'react'
-import { flexRender, type Column, type Header, type RowData, type Table } from '@tanstack/react-table'
+import { flexRender, type Column, type Header, type HeaderGroup, type RowData, type Table } from '@tanstack/react-table'
 import { cn } from '@/lib/utils'
 import { dropIndicatorColumn } from '@/lib/drag-visual'
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
@@ -46,15 +46,18 @@ interface ColumnUnit {
   name: string
   /** 這一塊底下全部的欄(含藏起來的:搬一組時一起走,再打開才不會散掉) */
   leaves: string[]
-  isGroup: boolean
   locked: boolean
 }
 
-const isLocked = (column: { columnDef: { meta?: unknown } }) => (column.columnDef.meta as { locked?: boolean } | undefined)?.locked === true
+type Titled = { header?: Parameters<typeof resolveColumnName>[0]; meta?: Parameters<typeof resolveColumnName>[1] }
+const nameOf = (def: Titled, fallback: string) => resolveColumnName(def.header, def.meta, fallback)
+const titleOf = <TData extends RowData>(h: GroupHeader<TData>) => flexRender(h.column.columnDef.header, h.getContext())
+const isLocked = (column: { columnDef: { meta?: unknown } }) => (column.columnDef.meta as { locked?: boolean } | undefined)?.locked
 
-function columnUnits<TData extends RowData>(table: GroupTable<TData>) {
+/** `isSystem` = 勾選、拖曳把手、列操作那幾欄:不能搬,也不算進「第幾欄」 */
+function columnUnits<TData extends RowData>(table: GroupTable<TData>, isSystem: (id: string) => boolean) {
   const units = new Map<string, ColumnUnit>()
-  const region = (zone: Zone, headers: GroupHeader<TData>[], inZone: GroupColumn<TData>[]) => {
+  const region = (zone: Zone, groups: HeaderGroup<DataTableFeatures, TData>[], inZone: GroupColumn<TData>[]) => {
     const ids = new Set(inZone.map((c) => c.id))
     const walk = (list: GroupHeader<TData>[], scope: string) => {
       for (const h of list) {
@@ -62,37 +65,47 @@ function columnUnits<TData extends RowData>(table: GroupTable<TData>) {
         if (h.isPlaceholder) { walk(h.subHeaders, scope); continue }
         const leaves = h.column.getLeafColumns().filter((c) => ids.has(c.id))
         units.set(h.id, {
-          id: h.id, scope, zone, columnId: h.column.id, isGroup: h.subHeaders.length > 0,
-          name: resolveColumnName(h.column.columnDef.header, h.column.columnDef.meta, ''),
+          id: h.id, scope, zone, columnId: h.column.id,
+          name: nameOf(h.column.columnDef, ''),
           leaves: leaves.map((c) => c.id), locked: leaves.some(isLocked),
         })
         walk(h.subHeaders, h.id)
       }
     }
-    walk(headers, zone)
+    walk(groups[0]?.headers ?? [], zone)
   }
-  region('start', table.getStartHeaderGroups()[0]?.headers ?? [], table.getStartLeafColumns())
-  region('center', table.getCenterHeaderGroups()[0]?.headers ?? [], table.getCenterLeafColumns())
-  region('end', table.getEndHeaderGroups()[0]?.headers ?? [], table.getEndLeafColumns())
-  const siblings = (id: string) => [...units.values()].filter((u) => u.scope === units.get(id)?.scope)
+  region('start', table.getStartHeaderGroups(), table.getStartLeafColumns())
+  region('center', table.getCenterHeaderGroups(), table.getCenterLeafColumns())
+  region('end', table.getEndHeaderGroups(), table.getEndLeafColumns())
+  const within = (scope: string | undefined) => [...units.values()].filter((u) => u.scope === scope && !isSystem(u.id))
   return {
     get: (id: string) => units.get(id),
-    /** 同一個範圍裡、畫面由左到右的每一塊 */
-    siblings,
+    /** 同一個範圍裡搬得動的每一塊,照畫面由左到右 */
+    movable: (id: string) => within(units.get(id)?.scope).filter((u) => !u.locked).map((u) => u.id),
+    /** 拖曳播報念的名字與位置:在自己那一組(或最外層)裡的第幾個 —— 跨組換不了位,念整張表的位置會對不上 */
+    describe(id: string) {
+      const list = within(units.get(id)?.scope), at = list.findIndex((u) => u.id === id)
+      return { name: list[at]?.name || undefined, position: at + 1 || undefined, count: list.length }
+    },
     /** 指標底下那一格換算成跟 `sourceId` 同一個範圍的那一塊(拖沒分組的欄經過一組的子欄 → 那一組);沒有 = undefined */
-    lift(id: string | undefined, sourceId: string): string | undefined {
+    lift(id: string, sourceId: string): string | undefined {
       const scope = units.get(sourceId)?.scope
-      let unit = id === undefined ? undefined : units.get(id)
+      let unit = units.get(id)
       while (unit && unit.scope !== scope) unit = units.get(unit.scope)
       return unit?.id
+    },
+    /** 搬欄只看指標在哪一欄的左右範圍、不看在第幾層:指標在群組列時,換成同一個左右位置的欄名那一列(沒有分組的欄上面留空,不換就沒有落點) */
+    onNames<P extends { x: number; y: number } | null>(pointer: P, rects: ReadonlyMap<string | number, { top: number }>): P {
+      const tops = [...units.keys()].flatMap((id) => rects.get(id)?.top ?? [])
+      const names = Math.max(...tops)
+      return pointer && pointer.y >= Math.min(...tops) && pointer.y < names ? { ...pointer, y: names + 1 } : pointer
     },
     /** 落點線要畫在哪幾格:目標是一組時,標題和那一側最外面的欄名各畫一段,線才從上到下連著 */
     edge(id: string, side: 'before' | 'after'): string[] {
       const out = [id]
-      for (let kids = [...units.values()].filter((u) => u.scope === id); kids.length > 0;) {
-        const next = kids[side === 'before' ? 0 : kids.length - 1].id
-        out.push(next)
-        kids = [...units.values()].filter((u) => u.scope === next)
+      for (let kids = within(id); kids.length; kids = within(id)) {
+        id = kids[side === 'before' ? 0 : kids.length - 1].id
+        out.push(id)
       }
       return out
     },
@@ -124,19 +137,21 @@ export interface ColumnGroupRowsProps<TData extends RowData> {
 
 function GroupResize<TData extends RowData>({ columns, name, controls, showLine, props }: { columns: GroupColumn<TData>[]; name: string; controls: string; showLine: boolean; props: ColumnGroupRowsProps<TData> }) {
   const { widthOf, enableResize, minColumnWidth, resizeWires, resizeLabel } = props
-  // 拖拉中一律從按下那一刻的寬算比例:逐步用取整過的寬再分,拖遠了比例會跑掉
-  const startRef = React.useRef<number[] | null>(null)
-  const metaOf = (c: GroupColumn<TData>) => c.columnDef.meta as { minWidth?: number; maxWidth?: number } | undefined
+  // 一律從開始那一刻的寬算比例:逐步用取整過的寬再分,拉遠了比例會跑掉。拖拉 = 按下時;鍵盤 = 第一下時(寬被別的操作改過就重新記)
+  const startRef = React.useRef<{ from: number[]; wrote?: string } | null>(null)
   const widths = columns.map(widthOf)
   const limits = columns.map((c, i) => {
-    if (!columnAllowsResize(c.columnDef)) return { min: widths[i], max: widths[i] }
-    return { min: metaOf(c)?.minWidth ?? minColumnWidth, max: metaOf(c)?.maxWidth }
+    const meta = c.columnDef.meta as { minWidth?: number; maxWidth?: number } | undefined
+    return columnAllowsResize(c.columnDef) ? { min: meta?.minWidth ?? minColumnWidth, max: meta?.maxWidth } : { min: widths[i], max: widths[i] }
   })
   const total = (list: number[]) => list.reduce((a, b) => a + b, 0)
   const canResize = enableResize && columns.some((c) => columnAllowsResize(c.columnDef))
   if (!canResize && !showLine) return null
   const wires = resizeWires((next) => {
-    const sized = distributeGroupWidth(startRef.current ?? widths, limits, next)
+    const held = startRef.current
+    const from = held && (!held.wrote || held.wrote === String(widths)) ? held.from : widths
+    const sized = distributeGroupWidth(from, limits, next)
+    if (!held || held.wrote) startRef.current = { from, wrote: String(sized) }
     return Object.fromEntries(columns.map((c, i) => [c.id, sized[i]]))
   })
   return (
@@ -145,7 +160,7 @@ function GroupResize<TData extends RowData>({ columns, name, controls, showLine,
       position="end"
       value={Math.round(total(widths))}
       min={total(limits.map((l) => l.min))}
-      max={limits.every((l) => l.max !== undefined) ? total(limits.map((l) => l.max as number)) : undefined}
+      max={total(limits.map((l) => l.max as number)) || undefined /* 有一欄沒有上限 → 加出 NaN → 整組沒有上限 */}
       ariaLabel={resizeLabel(name)}
       ariaControls={controls}
       disabled={!canResize}
@@ -155,21 +170,12 @@ function GroupResize<TData extends RowData>({ columns, name, controls, showLine,
       isolatePointerDown
       {...wires}
       onDraggingChange={(dragging) => {
-        startRef.current = dragging ? widths : null
+        startRef.current = dragging ? { from: widths } : null // 沒有 wrote = 拖拉中,不比對
         wires.onDraggingChange?.(dragging)
       }}
     />
   )
 }
-
-// 兩份樣式寫在這裡、不進 data-table.css:只有分組用得到,沒用到的產品不必帶
-/** 群組標題底下的橫線:落在群組那一列留給線的那 1px 上(格子在 39 高的區域裡置中,離列底 1.5 條線寬),左右各內縮一個格子內距 */
-const GROUP_LINE: React.CSSProperties = {
-  insetInline: 'var(--table-cell-px)', bottom: 'calc(var(--table-row-divider-width) * -1.5)', height: 'var(--table-row-divider-width)',
-}
-/** 撐高物不是表頭格,讀不到格子層的 `--table-cell-py`,用同一條算法(data-table.css「格子的上下內距」) */
-const SIZER_PY = 'calc((var(--table-header-row) - 1lh) / 2 - var(--field-border-width))'
-const SIZER_PADDING: React.CSSProperties = { paddingTop: SIZER_PY, paddingBottom: SIZER_PY }
 
 /** 群組列(每一層一列)+ 欄名那一列 */
 function ColumnGroupRows<TData extends RowData>(props: ColumnGroupRowsProps<TData>) {
@@ -177,21 +183,23 @@ function ColumnGroupRows<TData extends RowData>(props: ColumnGroupRowsProps<TDat
   const zones = { start: table.getStartHeaderGroups(), center: table.getCenterHeaderGroups(), end: table.getEndHeaderGroups() }
   const groups = zones[zone]
   const idBase = React.useId()
-  const order = table.getVisibleLeafColumns().map((c) => c.id)
-  const leavesOf = (h: GroupHeader<TData>) => h.getLeafHeaders().filter((l) => l.subHeaders.length === 0).map((l) => l.column)
+  // 畫面由左到右(凍結區在兩側),讀屏的欄序號照這個數
+  const order = Object.values(zones).flatMap((z) => z[z.length - 1]?.headers.map((h) => h.column.id) ?? [])
+  const leavesOf = (h: GroupHeader<TData>) => h.getLeafHeaders().filter((l) => !l.subHeaders.length).map((l) => l.column)
   const widthOfHeader = (h: GroupHeader<TData>) => leavesOf(h).reduce((sum, c) => sum + widthOf(c), 0)
   return (
     <div className="flex flex-col">
       {groups.slice(0, -1).map((group, level) => {
         // 三區各畫各的,但同一層要一樣高:別區會換行的標題在這裡也用原寬排一次(寬 0、看不見),高度就由同一組標題決定
         const wrapping = (Object.keys(zones) as Zone[]).flatMap((z) => (zones[z][level]?.headers ?? []).filter((h) => !h.isPlaceholder && wrapsTitle(h.column)).map((h) => ({ h, z })))
+        const wraps = wrapping.length > 0
         // 整列都是占位格(這一區沒有分組的欄)→ 不算一列,只留高度(axe aria-required-children,同欄名那一列)
-        const titled = group.headers.some((h) => !h.isPlaceholder)
         return (
-          <div key={group.id} role={titled ? 'row' : undefined} aria-rowindex={titled ? level + 1 : undefined} {...rowProps(wrapping.length > 0)}>
+          <div key={group.id} {...(group.headers.some((h) => !h.isPlaceholder) && { role: 'row', 'aria-rowindex': level + 1 })} {...rowProps(wraps)}>
             {wrapping.map(({ h, z }) => z !== zone && (
               <div key={h.id} aria-hidden className="w-0 invisible overflow-hidden">
-                <div className={cn('break-words', textClassName)} style={{ ...cellStyle, ...SIZER_PADDING, width: widthOfHeader(h) }}>{flexRender(h.column.columnDef.header, h.getContext())}</div>
+                {/* 不是表頭格,讀不到格子層的 `--table-cell-py`,用同一條算法(data-table.css「格子的上下內距」) */}
+                <div className={cn('break-words', textClassName)} style={{ ...cellStyle, ['--table-cell-py' as string]: 'calc((var(--table-header-row) - 1lh) / 2 - var(--field-border-width))', width: widthOfHeader(h) }}>{titleOf(h)}</div>
               </div>
             ))}
             {group.headers.map((h, i) => {
@@ -199,13 +207,13 @@ function ColumnGroupRows<TData extends RowData>(props: ColumnGroupRowsProps<TDat
               const width = widthOfHeader(h)
               // 沒有分組的欄:欄名在最下面那一列,這裡留空、不畫線(user 2026-12-31 定案)
               if (h.isPlaceholder) return <div key={h.id} aria-hidden className="shrink-0" style={{ width }} />
-              const name = resolveColumnName(h.column.columnDef.header, h.column.columnDef.meta, h.column.id)
+              const name = nameOf(h.column.columnDef, h.column.id)
               const locked = leaves.some(isLocked)
-              const title = flexRender(h.column.columnDef.header, h.getContext())
+              const Title = wrapsTitle(h.column) ? 'span' : TruncatedText
               // 短線只畫在兩組之間:旁邊是上面留空的欄就不畫(同它左邊)
               const showLine = group.headers[i + 1]?.isPlaceholder === false
               const drop = dropSideOf(h.id)
-              const domId = `${idBase}-${encodeURIComponent(h.id)}`
+              const domId = `${idBase}-${level}-${i}`
               return (
                 <DraggableCell key={h.id} id={h.id} disabled={!enableReorder || locked} isLocked={locked} dropIndicatorSide={null} carries={h.getLeafHeaders().map((l) => l.id)}>
                   <div
@@ -215,17 +223,18 @@ function ColumnGroupRows<TData extends RowData>(props: ColumnGroupRowsProps<TDat
                     aria-colspan={leaves.length}
                     aria-colindex={order.indexOf(leaves[0].id) + 1}
                     data-dt-column-group={h.column.id}
-                    className={cn('relative flex text-fg-secondary font-normal shrink-0 min-w-0 select-none', wrapping.length > 0 ? 'items-start' : 'items-center', textClassName)}
-                    style={{ ...cellStyle, flex: `0 0 ${width}px`, width }}
+                    className={cn('relative flex text-fg-secondary font-normal shrink-0 min-w-0 select-none', wraps ? 'items-start' : 'items-center', textClassName)}
+                    style={{ ...cellStyle, width }}
                   >
                     {/* 橫捲時標題留在看得到的左緣,直到這一組捲完;凍結區不捲,而且它自己是裁切容器(sticky 會認成它) */}
-                    <div className={cn('min-w-0 max-w-full', zone === 'center' && 'sticky')} style={zone === 'center' ? { left: 'calc(var(--dt-cover-left, 0px) + var(--table-cell-px))' } : undefined}>
-                      {wrapsTitle(h.column) ? <span className="block break-words">{title}</span> : <TruncatedText className="min-w-0">{title}</TruncatedText>}
+                    <div className={cn('min-w-0 max-w-full', zone === 'center' && 'sticky')} style={{ left: 'calc(var(--dt-cover-left, 0px) + var(--table-cell-px))' }}>
+                      <Title className="block min-w-0 break-words">{titleOf(h)}</Title>
                     </div>
-                    {/* 標題管到哪幾欄:一條橫線,左右各內縮一個格子內距;落在這一列留給線的那 1px 上 */}
-                    <span aria-hidden data-dt-group-line="" className="absolute bg-divider" style={GROUP_LINE} />
+                    {/* 標題管到哪幾欄:一條橫線,左右各內縮一個格子內距;落在這一列留給線的那 1px 上(格子在 39 高的區域裡置中,離列底 1.5 條線寬)。
+                        樣式寫在這裡、不進 data-table.css:只有分組用得到,沒用到的產品不必帶 */}
+                    <span aria-hidden data-dt-group-line="" className="absolute bg-divider" style={{ insetInline: 'var(--table-cell-px)', bottom: 'calc(var(--table-row-divider-width) * -1.5)', height: 'var(--table-row-divider-width)' }} />
                     {/* 落點線往下多畫兩條線寬,跨過兩列之間的空隙,跟底下欄名那一段接成一條 */}
-                    {drop && <span aria-hidden data-dt-group-drop="" className={dropIndicatorColumn[drop]} style={{ bottom: 'calc(var(--table-row-divider-width) * -2)' }} />}
+                    {drop && <span aria-hidden className={dropIndicatorColumn[drop]} style={{ bottom: 'calc(var(--table-row-divider-width) * -2)' }} />}
                     <GroupResize columns={leaves} name={name} controls={domId} showLine={showLine} props={props} />
                   </div>
                 </DraggableCell>
@@ -240,7 +249,7 @@ function ColumnGroupRows<TData extends RowData>(props: ColumnGroupRowsProps<TDat
   )
 }
 
-const wrapsTitle = (column: { columnDef: { meta?: unknown } }) => (column.columnDef.meta as { headerWrap?: boolean } | undefined)?.headerWrap === true
+const wrapsTitle = (column: { columnDef: { meta?: unknown } }) => (column.columnDef.meta as { headerWrap?: boolean } | undefined)?.headerWrap
 
 /** 掛在群組欄定義上、給 DataTable 主體呼叫的接點(@internal) */
 const columnGroupParts = { Rows: ColumnGroupRows, units: columnUnits }
@@ -273,11 +282,11 @@ export interface DataTableColumnGroupDef<TData extends RowData> {
  * 表頭格畫的字不變。
  */
 export function dataTableColumnGroup<TData extends RowData>({ id, header, meta, columns }: DataTableColumnGroupOptions<TData>): DataTableColumnGroupDef<TData> {
-  const groupName = resolveColumnName(header, meta, '')
+  const groupName = nameOf({ header, meta }, '')
   type Def = DataTableColumnDef<TData> | DataTableColumnGroupDef<TData>
   const named = (def: Def): Def => {
     if (def.columns) return { ...def, columns: (def as DataTableColumnGroupDef<TData>).columns.map(named) } as Def
-    const own = resolveColumnName(def.header, def.meta, '')
+    const own = nameOf(def, '')
     return groupName && own ? ({ ...def, meta: { ...def.meta, headerName: `${groupName} ${own}` } } as Def) : def
   }
   return { id, header, meta, columns: columns.map(named), groupParts: columnGroupParts }
