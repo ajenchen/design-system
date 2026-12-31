@@ -830,7 +830,7 @@ export function writeHoldRuling({ quote, reason, by, holdsFor = consentHoldsToRu
 
 /**
  * 記下的同意到合併前都要再看一次:那一則說完到現在,同一個 session 裡 user 又說了收回的話(含送出了還沒進到對話的)→ 那份同意不算、
- * 說出是哪一則、請 user 再說一次。hook 只認得帶「發版」的撤回,「先不要」「算了」靠這裡。讀不到紀錄 → 照舊(這裡只多擋,不改讀不到時的判定)。
+ * 說出是哪一則、請 user 再說一次。hook 只認得帶「發版」的撤回,「先不要」「算了」靠這裡。讀不到紀錄 → 平常照舊(這裡只多擋);合併前最後那一次(stopOnUnmeasured)讀不到就停(BL-1577)。
  * 收據標成 withdrawn、不刪:「一份同意一次發布」的帳(consentReleaseLedger)靠收據裡的授權編號,合併後才說「等一下」時刪掉就對不到帳。
  */
 function markRetractedConsent({ withdrawalFor, holdsFor = consentHoldsToRule, now, outcome, dryRun, stopOnUnmeasured = false }) {
