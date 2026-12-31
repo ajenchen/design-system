@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 /** ci-watch-red-cells(BL-1560):認得出是哪一格、每格只量一次、彙整格不量、量到上限就停、第二次綠只是記下來。 */
+// @gate-contract
+//   保證: 盯梢認得出是哪一格、只量一次、不改合併判定;讀不到、量不了、雲端沒寫哪一步紅都照實寫,不寫成沒有紅
+//   紅: 讀失敗回空清單、漏了第一個紅的步驟、超過上限還量、重量帶著 token、流程多了寫入權限或跟 ci.yml 觸發不同 → 斷言失敗、exit 1
+//   綠: 全部情境判對、exit 0;API 與時間全是注入的假物件,不連網,重跑結果相同
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import yaml from 'js-yaml'

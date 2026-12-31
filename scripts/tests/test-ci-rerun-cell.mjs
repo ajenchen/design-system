@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 /** ci-rerun-cell(BL-1560)的行為:紅照紅、只重跑一次、量不出同一件事就拒跑。 */
+// @gate-contract
+//   保證: 重量的那一格跟雲端量同一件事,而且結論不說錯 —— 紅照寫紅;紅的那一步沒重跑、上游在這台失敗、認不得的寫法一律「沒量到」
+//   紅: 把沒重跑寫成第二次綠、把上游失敗寫成第二次紅、同一格重跑兩次、或拿錯 commit 也量 → 斷言失敗、exit 1
+//   綠: 全部情境結束碼與字句都對、exit 0;在暫存夾具 repo 跑,不連網,重跑結果相同
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
