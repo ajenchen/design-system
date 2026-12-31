@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import yaml from 'js-yaml'
-import { MAX_CELLS, SAME_EVENT_MS, cellNames, readers, watch, withoutToken } from '../../../gates/static/ci-watch-red-cells.mjs'
+import { MAX_CELLS, cellNames, readers, watch, withoutToken } from '../../../gates/static/ci-watch-red-cells.mjs'
 
 const doc = yaml.load(`
 jobs:
@@ -81,7 +81,9 @@ const listed = (runs) => readers(async (path) => (path === 'actions/runs/9' ? at
 const old = at(1, -40 * 60_000, 'completed')
 assert.equal(await listed([old]), null)
 assert.equal((await listed([at(2, 1000), old])).id, 2)
-assert.equal((await listed([at(3, 1000 - SAME_EVENT_MS), old])).id, 3, '同一個事件開的那一輪早幾秒建立,也是它')
+assert.equal((await listed([at(3, -1000), old])).id, 3, '同一個事件開的那一輪早一秒建立,也是它')
+// 同一個 commit 的前後兩輪:上一輪只早 5 秒、已被取消(雲端真的有這種)→ 不拿
+assert.equal(await listed([at(4, -5000, 'completed')]), null)
 // 讀不到自己的建立時間 → 這次當沒讀到,不隨便拿一輪
 assert.equal(await readers(async (path) => (path === 'actions/runs/9' ? {} : { workflow_runs: [old] }), 'abc', 9, () => {}).findRun(), null)
 

@@ -807,6 +807,10 @@ struct_start "$TX_STRUCT" '可以,照做'; struct_refuse "$TX_STRUCT" Read "$DT_
 expect_pass_silent "8k10. 說「可以」之後拒絕的只是讀這個檔 → 仍 approved"
 struct_start "$TX_STRUCT" '可以,照做'; struct_refuse "$TX_STRUCT" Edit "$DT_FILE" ''; struct_ask "$TX_STRUCT" "$Q_PLAIN" '改成跟文字同色'; struct_edit
 expect_pass_silent "8k10. 拒絕之後又答應了點名這個檔的題 → approved"
+struct_start "$TX_STRUCT" '研究一下 data-table.tsx 的排序箭頭' 'data-table.tsx 的排序箭頭改成跟文字同色。'; struct_refuse "$TX_STRUCT" Edit "$DT_FILE" ''; struct_ask "$TX_STRUCT" '排序箭頭用哪個顏色?' '改成跟文字同色'; struct_edit
+expect_pass_silent "8k10. 先拒絕改檔,之後在沒點名檔案的題答應 → approved(以後面的為準)"
+struct_start "$TX_STRUCT" '研究一下 data-table.tsx 的排序箭頭' 'data-table.tsx 的排序箭頭改成跟文字同色。'; struct_ask "$TX_STRUCT" '順便跑全套測試的範圍?' '不要'; struct_ask "$TX_STRUCT" '排序箭頭用哪個顏色?' '改成跟文字同色'; struct_edit
+expect_pass_silent "8k10. 先在不相干的題說不要,之後那題答應 → approved"
 struct_start "$TX_STRUCT" '研究一下排序箭頭'; struct_ask "$TX_STRUCT" "$Q_PLAIN" '改成跟文字同色'; struct_ask "$TX_STRUCT" 'button.tsx 的高度用哪個?' '不要'; struct_edit
 expect_pass_silent "8k5. 這個檔同意了,之後拒絕的是別的檔 → 仍 approved"
 struct_start "$TX_STRUCT" '研究一下排序箭頭'; struct_ask "$TX_STRUCT" "$Q_PLAIN" '改成跟文字同色'; struct_ask "$TX_STRUCT" '順便跑無障礙全掃的範圍?' '[No preference]' '{"annotations":{"順便跑無障礙全掃的範圍?":{"unanswered":"skipped"}}}'; struct_edit

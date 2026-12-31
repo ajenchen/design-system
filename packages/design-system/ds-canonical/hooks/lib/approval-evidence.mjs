@@ -2402,12 +2402,14 @@ function withdraws({ refusedTool, concerns, words }, target) {
 /**
  * 他最後一則話之後收回了:更早那句「可以」不能再拿來改這個檔。收回 = 點名這個檔的最新一題被拒絕;或(在那一題答應之後,沒有就從那則話起算)
  * 拒絕了沒講明是別的檔的一題、拒絕改這個檔、送來還沒讀到的「先不要」。
+ * bySelection = 這次靠的是選項題的回答:那之後有沒有收回由 selectionStands 判,這裡只看點名這個檔的那一題 —— 他先拒絕、後來在沒點名檔案的題答應了,是真的同意。
  */
-function refusedSincePlainMessage(state, target) {
+function refusedSincePlainMessage(state, target, bySelection) {
   const asked = state.decisions.selections.filter((one) => one.index > state.lastPlainIndex)
   const about = asked.filter((one) => partsAbout(one, target).length).at(-1)
   const outcome = about ? selectionOutcome(about, target) : null
   if (outcome === 'refused') return true
+  if (bySelection) return false
   const from = outcome === 'answered' ? about.index : state.lastPlainIndex
   return asked.some((one) => one.index > from && !partsAbout(one, target).length && selectionOutcome(one, target) === 'refused' && !namesAnotherFile(one))
     || state.decisions.setbacks.some((setback) => setback.index > from && withdraws(setback, target))
@@ -2419,7 +2421,7 @@ export function authorizationEvidence(transcriptPath, {
 } = {}) {
   const state = transcriptState(transcriptPath)
   const evidence = evidenceFromState(state, { target, hookInput })
-  if (evidence.decision !== 'approved' || evidence.decisionDomain !== 'product-ui-ux' || !orOnError(() => refusedSincePlainMessage(state, target), true)) return evidence
+  if (evidence.decision !== 'approved' || evidence.decisionDomain !== 'product-ui-ux' || !orOnError(() => refusedSincePlainMessage(state, target, evidence.reasonCode === 'ASK_USER_QUESTION_SELECTION'), true)) return evidence
   return { ...evidence, decision: 'blocked', reasonCode: 'TARGET_BOUND_DENIAL_OR_REVOCATION', targetBinding: null }
 }
 

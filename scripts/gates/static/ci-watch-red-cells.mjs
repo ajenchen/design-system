@@ -75,9 +75,10 @@ export async function watch({ findRun, listJobs, measure, names, note, sleep, de
  * 兩個讀取。讀不到就下一次再讀(盯的人不能因為 API 一次沒回就收工),而且回 null、不回空清單:
  * 空清單會被讀成「沒有紅」。
  * ownRun = 盯的這一輪自己的編號。同一個 commit 可能有好幾輪(草稿時一輪、轉正式又一輪):比自己早建立的是上一輪,不拿 ——
- * 新的那一輪還沒列出來時拿到舊的,會看到「已經結束」就收工。同一個事件開的兩輪建立時間差在幾秒內,所以留 SAME_EVENT_MS。
+ * 新的那一輪還沒列出來時拿到舊的,會看到「已經結束」就收工。同一個事件開的兩支流程實測差 0 到 1 秒(2026-12-31 讀 147 對),
+ * 同一個 commit 的前後兩輪最近只差 5 秒,所以只容許 2 秒。
  */
-export const SAME_EVENT_MS = 10_000
+export const SAME_EVENT_MS = 2_000
 export function readers(api, head, ownRun, log = console.log) {
   const soft = (read) => async (...args) => { try { return await read(...args) } catch (error) { log(`· 這次沒讀到:${error.message}`); return null } }
   return {
