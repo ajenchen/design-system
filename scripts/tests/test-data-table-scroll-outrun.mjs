@@ -174,7 +174,7 @@ const MAIN_DRIVES = [
   /\n    e\.preventDefault\(\)\n    noteDriven\(shellRef\)\n[^\n]+\n    else box\.scrollTop \+= dy\n/,
   /\n    e\.preventDefault\(\)\n    noteDriven\(shellRef\)\n    if \(edge && rowsJump\) virtualizer/,
   /\n    if \(\/\^\(Page\|Home\|End\)\/\.test\(e\.key\) && !isTextEntryElement\(from\) && smoothUnlessReduced\(\) === 'auto'\) noteDriven\(shellRef\)\n/,
-  /\n      if \(options\.behavior\) noteDriven\(shellRef\)\n/,
+  /\n      if \(called\) noteDriven\(shellRef\)\n/,
   /\n      noteDriven\(shellRef\)\n      cb\.scrollBy\(/,
 ]
 const NOTES_NOW = /\nconst noteDriven = [^\n]*\{ shell\.current\.drivenAt = performance\.now\(\) \}\n/

@@ -1628,8 +1628,9 @@ async function runTriggerChecks(page, code, { react19 = false } = {}) {
     const bareRuns = [await runBare(false), await runBare(true)]
     check('T-provider-missing', 'contract', '外層沒有 TooltipProvider:放不下的唯讀 Input 畫得出來、滑過看得到全文;切換可編輯 / 唯讀 / 停用時輸入框是同一個元素、焦點還在(一般模式與 StrictMode;BL-816)',
       bareRuns.every((r) => r.ok), bareRuns.map(({ id, present, shown, steps, errors }) => ({ id, present, shown, steps, errors })))
-    // 掃描窗口 = 第一顆關掉後 300 毫秒(Radix `skipDelayDuration` 預設)。機器慢時指標還沒走到第二顆,窗口就過了:那一趟量不到「共用」,
+    // 掃描窗口 = 第一顆關掉後 300 毫秒(Tooltip 的 `skipDelayDuration`)。機器慢時指標還沒走到第二顆,窗口就過了:那一趟量不到「共用」,
     // 記「關掉 → 第一次碰到第二顆」隔多久,超過就整組重來,三次都太慢算儀器失效(2026-12-31 CI 誤紅:只有一般模式那一掛是 delayed-open)
+    // @value-source: packages/design-system/src/tokens/motion/motion.spec.md 「| `MOTION_DELAY_SKIP_MS` | `300ms` |」
     const SCAN_WINDOW_MS = 300
     const runScan = async (strict, tries = 3) => {
       const id = await page.evaluate((s) => window.__tMount('scan', s), strict)
