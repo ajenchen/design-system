@@ -30,6 +30,20 @@ function readList(ts, text) {
   return { byId, fixed: JSON.stringify([source.statements.filter((node) => !isList(node)).map((node) => plain(ts, node, source)), spreads]) }
 }
 
+/**
+ * 程式本身有沒有變:逐字詞比,註解與空白不算。一樣 → [];不一樣 → ['code'];任一版讀不懂 → null。
+ * @returns {string[] | null}
+ */
+export function changedCode(before, after) {
+  const ts = createRequire(import.meta.url)('typescript')
+  const [was, now] = [before, after].map((text) => {
+    const source = ts.createSourceFile('gate.mjs', maskComments(text), ts.ScriptTarget.Latest, true, ts.ScriptKind.JS)
+    return source.parseDiagnostics.length ? null : plain(ts, source, source)
+  })
+  if (was === null || now === null) return null
+  return was === now ? [] : ['code']
+}
+
 /** @returns {string[] | null} 新版裡新增或定義變了的突變 id;說不出 → null */
 export function changedMutants(before, after) {
   const ts = createRequire(import.meta.url)('typescript')

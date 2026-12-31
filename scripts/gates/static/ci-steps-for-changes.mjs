@@ -112,7 +112,7 @@ import { mergedChanges, selectionForRound } from '../../lib/ci-round-reuse.mjs'
 import { readReuseEvidence, readReusePlan } from '../../lib/ci-round-reuse-github.mjs'
 import { baseEvidenceVerdict, expectedCiJobNames, readBaseCiEvidence, skippableJobs } from '../../lib/ci-full-suite.mjs'
 import { CONTROL_SCOPE_ENV, controlScope, wideScope } from '../../lib/ci-control-scope.mjs'
-import { changedMutants, changedRows } from '../../lib/mutant-list-changes.mjs'
+import { changedCode, changedMutants, changedRows } from '../../lib/mutant-list-changes.mjs'
 import { controlTargets, pageSources } from '../../lib/ci-control-targets.mjs'
 import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition } from '../../lib/ci-job-names.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
@@ -2796,7 +2796,7 @@ cli: if (isDirectRun(import.meta.url)) {
       }
     }
     // 草稿依改動那一輪:改動碰不到的對照組不跑(ci-control-scope.mjs)。只要略過一支,這一輪就不是全套 —— mode 一定是 selective,名字不會是必過檢查
-    const scopeInput = { run: sel.run, files: sel.files.filter((f) => !sel.versionOnly.includes(f) && !sel.regenerated.includes(f)), doc, scripts: pkgScripts, closureOf: (gate) => importClosure(gate), readText: (file) => readFileSync(join(ROOT, file), 'utf8'), targetsOf: (gate) => controlTargets(readFileSync(join(ROOT, gate), 'utf8'), { root: ROOT }), changedOf: (list) => changedSince(input.groups, list, changedMutants), rowsOf: (gate) => changedSince(input.groups, gate, changedRows), pageOf: (gate, code) => pageSources(code, { gate: maskComments(readFileSync(join(ROOT, gate), 'utf8')), root: ROOT }) }
+    const scopeInput = { run: sel.run, files: sel.files.filter((f) => !sel.versionOnly.includes(f) && !sel.regenerated.includes(f)), doc, scripts: pkgScripts, closureOf: (gate) => importClosure(gate), readText: (file) => readFileSync(join(ROOT, file), 'utf8'), targetsOf: (gate) => controlTargets(readFileSync(join(ROOT, gate), 'utf8'), { root: ROOT }), changedOf: (list) => changedSince(input.groups, list, changedMutants), rowsOf: (gate) => changedSince(input.groups, gate, changedRows), codeOf: (gate) => changedSince(input.groups, gate, changedCode), pageOf: (gate, code) => pageSources(code, { gate: maskComments(readFileSync(join(ROOT, gate), 'utf8')), root: ROOT }) }
     const controls = input.premerge ? wideScope(scopeInput) : sel.fullReasons.length ? {} : controlScope({ mode: 'selective', ...scopeInput })
     if (Object.keys(controls).length && !input.premerge) sel = { ...sel, mode: 'selective' }
     const report = scopeReport(sel, input.groups.map((g) => `${g.jobs ? `${g.jobs.length} 個 job ` : '其餘 '}跟${g.basis}比(改到 ${g.files.length} 個檔)`).join(';') || null)

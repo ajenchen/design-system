@@ -14,7 +14,7 @@ import { parse } from 'yaml'
 import { importClosure } from '../../gates/static/ci-steps-for-changes.mjs'
 import { CONTROL_SCOPE_ENV, commandToRun, commandsOfLine, controlScope, rewriteControls, scopeFromEnv, wideScope } from '../../lib/ci-control-scope.mjs'
 import { controlTargets, DS_SOURCE, pageImports, pageSources } from '../../lib/ci-control-targets.mjs'
-import { changedMutants, changedRows } from '../../lib/mutant-list-changes.mjs'
+import { changedCode, changedMutants, changedRows } from '../../lib/mutant-list-changes.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -73,6 +73,8 @@ check('只改說明文件 → 不看頁面,照樣可以略過', () => assert.dee
   for (const [why, over] of [['名單沒改', { files: [C] }], ['說不出是哪幾個', { changedOf: () => null }], ['沒有突變變了', { changedOf: () => [] }], ['檢查不認得 --wide', { readText: () => '' }], ['那個 job 這一輪沒選到', { run: [] }]]) check(`合併前:${why} → 照原文跑`, () => assert.deepEqual(wide(over), {}))
   const own = (over = {}) => wide({ files: [C], readText: () => "argv '--wide=all'", changedOf: () => { throw new Error('名單在自己檔裡的不比對') }, ...over })
   check('合併前:名單在檢查自己檔裡、那支檔改了 → 每個突變量全部的列', () => assert.deepEqual(own(), { [C]: 'wide:all' }))
+  for (const [why, code, want] of [['只改註解與空白', [], {}], ['程式改了', ['code'], { [C]: 'wide:all' }], ['說不出', null, { [C]: 'wide:all' }]]) check(`合併前:名單在自己檔裡,${why} → ${JSON.stringify(want)}`, () => assert.deepEqual(own({ codeOf: () => code }), want))
+  for (const [why, now, want] of [['沒變', "check('R1', 1)", []], ['只改註解與空行', "// 說明\n\ncheck('R1', /* 一 */ 1)", []], ['判準改了', "check('R1', 2)", ['code']], ['字串裡像註解的字改了', "check('R1 // x', 1)", ['code']], ['讀不懂', 'check(', null]]) check(`程式新舊比對:${why} → ${JSON.stringify(want)}`, () => assert.deepEqual(changedCode("check('R1', 1)", now), want))
   for (const [why, over] of [['那支檔沒改', { files: [SHARED] }], ['那個 job 這一輪沒選到', { run: [] }]]) check(`合併前:名單在自己檔裡,${why} → 照原文跑`, () => assert.deepEqual(own(over), {}))
   // 真的那一支:改名、拿掉旗標、或 ci.yml 不再把清單帶進去,這裡就紅
   check('浮層點外關閉那支改了 → ci.yml 那一行真的多帶 --wide=all', () => {

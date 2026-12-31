@@ -19,6 +19,7 @@
  * 合併前那一輪(wideScope):一支都不略過、每個突變都跑,只是定義跟 main 不同的那幾個加上 `--wide=`,連鄰居該紅的列一起量;檢查檔裡新加或改過的列加上 `--rows=`,鄰居突變也量。
  * 突變與列都寫在檢查自己檔裡、認得 `--wide=all` 的:那支檔跟 main 不同 → 整支每個突變都量全部的列。
  * 不只加量定義變了的那幾個:新加一列時,早就在的突變該跟著寫的那一列漏掉了,它的定義正好沒變。
+ * 只改註解與空白的不算改(BL-1538):程式逐字詞相同,每個突變量每一列的結果就跟 main 那一份相同,加量重量的是夜間在量的同一件事;說不出 → 照舊量全部。
  *
  * 接線:ci-scope 把清單放進輸出 controls,瀏覽器 job 用環境變數 CI_CONTROL_SCOPE 帶進來,步驟的 shell(ci-tail-keep-annotations)
  * 在跑之前改寫那幾行(rewriteControls)。沒有這個變數、讀不懂 → 照原文跑。ci.yml 的指令一個字都不用改。
@@ -110,12 +111,12 @@ export function controlScope({ mode, run, files, doc, scripts, closureOf, readTe
  * 合併前那一輪:突變名單的定義跟 main 不同的那幾個、檢查檔裡新加或改過的列 → 'wide:<id,…>|<列,…>';名單在檢查自己檔裡而那支檔改了 → 'wide:all'。只加量、不略過任何東西,所以不影響那一輪算不算合併前全套。
  * CI 設定改了、整套都跑的那一輪也照加。說不出是哪幾個(changedOf / rowsOf 回 null;main 還沒有這份名單檔也算)→ 那一半不加,由排程那一輪接手。
  */
-export function wideScope({ run, files, doc, scripts, closureOf, readText, changedOf, rowsOf = () => null }) {
+export function wideScope({ run, files, doc, scripts, closureOf, readText, changedOf, rowsOf = () => null, codeOf = () => null }) {
   const scope = {}
   const lines = run.flatMap((job) => (doc?.jobs?.[job]?.steps ?? []).flatMap((step) => String(step.run ?? '').split('\n')))
   for (const hit of lines.flatMap((line) => commandsOfLine(line, scripts) ?? []).map(gateOf)) {
     if (!hit?.control || !readText(hit.gate).includes(WIDE_FLAG)) continue
-    if (readText(hit.gate).includes(WIDE_ALL)) { if (files.includes(hit.gate)) scope[hit.gate] = 'wide:all'; continue }
+    if (readText(hit.gate).includes(WIDE_ALL)) { if (files.includes(hit.gate) && codeOf(hit.gate)?.length !== 0) scope[hit.gate] = 'wide:all'; continue }
     const lists = [...closureOf(hit.gate)].filter((file) => MUTANT_LIST.test(file) && files.includes(file))
     const ids = lists.length === 1 ? changedOf(lists[0]) : null
     const rows = files.includes(hit.gate) && readText(hit.gate).includes(ROWS_FLAG) ? rowsOf(hit.gate) : null

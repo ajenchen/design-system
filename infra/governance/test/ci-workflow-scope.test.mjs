@@ -604,7 +604,11 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     // (verify-fresh-consumer 等打包那一個 job:它的每一格都下載同一份候選)
     assert.equal(workflow.jobs[upstream].if, browserScoped.has(upstream) ? scopeCondition(upstream) : null, `${upstream} 的 if`)
     // BL-499:要 Storybook / build:lib 的瀏覽器 job 另外等 build-browser-artifact(下載它建的那一份);不用建置的四個照舊只等 ci-scope
+    // BL-1538:這三個原始碼 harness 長格群不下載建置,卻刻意等參考建置 —— 只為排隊順序(讓要建置的長格先拿到機器),不是吃它的產出。
+    // 原本 needs 擋的(依改動選 job:ci-scope + if)不變。參考建置沒選到時照樣 success,不會連帶略過;它自己紅的那一輪這三個略過,fan-in 與全套把「點名要跑卻 skipped」判紅,不會假綠。
+    const QUEUED_AFTER_REFERENCE = new Set(['verify-browser-nested-dismiss', 'verify-browser-nested-dismiss-parts', 'verify-browser-escape-focus-control'])
     const expectedNeeds = !browserScoped.has(upstream) ? (upstream === 'verify-fresh-consumer' ? 'pack-release-candidate' : null)
+      : QUEUED_AFTER_REFERENCE.has(upstream) ? [SCOPE_JOB, REFERENCE_BUILD_JOB].sort()
       : BROWSER_JOBS_WITHOUT_BUILD.has(upstream) ? SCOPE_JOB : [SCOPE_JOB, BROWSER_BUILD_JOB, ...(REFERENCE_CONSUMERS.includes(upstream) ? [REFERENCE_BUILD_JOB] : [])].sort()
     const actualNeeds = workflow.jobs[upstream].needs
     assert.deepEqual(Array.isArray(actualNeeds) ? [...actualNeeds].sort() : actualNeeds, expectedNeeds, `${upstream} 的 needs`)
