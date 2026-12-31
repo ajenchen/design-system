@@ -74,7 +74,7 @@
    "line": "npm run --silent test:setup-governance",
    "localSeconds": 21,
    "readsStorybook": false,
-   "scriptHash": "cb80049e2410"
+   "scriptHash": "5310ecc816fb"
   },
   {
    "run": "第六輪",
@@ -122,7 +122,7 @@
    "line": "node scripts/gates/static/ds-range-latest-root.mjs --check",
    "localSeconds": 0.5,
    "readsStorybook": false,
-   "scriptHash": "1aebe0958da0"
+   "scriptHash": "7ce66ee4b7af"
   },
   {
    "run": "第九輪",

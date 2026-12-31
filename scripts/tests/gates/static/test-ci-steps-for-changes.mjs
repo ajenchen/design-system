@@ -2729,7 +2729,7 @@ syncBuiltinESMExports()
   const sb = { prep: ['npm run build:lib', 'npm run build-storybook'], prepFixed: [], prepEmbedded: ['npm run build:lib', 'npm run build-storybook'] }
   const reads = { closureOf: (f) => [f], readText: () => "'storybook-static'", firstRed: red }
   const unread = [...red].filter(([, row]) => row.noStorybook).map(([l]) => l)
-  assert.equal(unread.length, 22)
+  assert.equal(unread.length, 23)
   assert.deepEqual(stepPrep(sb, { ...reads, commands: unread }), ['npm run build:lib'])
   assert.deepEqual(stepPrep(sb, { ...reads, commands: [...unread, 'node scripts/other.mjs'] }), sb.prep, '對照:混到沒實測過的行照舊建')
   // 指紋:腳本一改,「不讀 Storybook」就不算數
