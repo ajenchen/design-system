@@ -156,6 +156,7 @@ import { createGitPathReader } from '../../lib/git-path-at-rev.mjs'
 import {
   closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowser, launchBrowserOrSkip, openStory, ownSurfacePosition, requireFreshStorybookBuild, requireStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError,
 } from '../../lib/launch-browser.mjs'
+import { printSelftestLine } from '../../lib/gate-selftest-meta.mjs'
 import { classifyFirst, installPageKit } from './header-first-gap-invariant.mjs'
 import { bottomWant, classifyBox, FOLLOW_STEP } from './header-content-sides-invariant.mjs'
 import { edgeRule } from '../static/gen-layout-space-edge-selectors.mjs'
@@ -2170,7 +2171,8 @@ async function selftestRetry() {
 /** --selftest (b):真建置。回 problems(空 = 通過)。 */
 async function selftestBrowser(browser, server, ex) {
   const problems = []
-  const out = (s) => console.log(s)
+  // 夜間會把這裡的輸出再讀一遍;印出機讀標記會被讀成「沒量到」(2026-12-31 夜間紅),用這支印就當場紅
+  const out = printSelftestLine
   const exSel = exceptionSelectors(ex)
   const page = await browser.newPage({ viewport: VIEWPORT })
   const isControl = (r) => r.via !== 'initial' && (r.trigger ?? '').includes(CONTROL_TRIGGER) && r.declared === 'fill' && /data-data-table-outer/.test(r.lastDesc ?? '')

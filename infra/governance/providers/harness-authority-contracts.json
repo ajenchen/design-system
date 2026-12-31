@@ -1097,6 +1097,10 @@
         },
         {
           "kind": "test-path",
+          "path": "scripts/tests/test-consumer-content-debt.mjs"
+        },
+        {
+          "kind": "test-path",
           "path": "scripts/tests/test-consumer-governance.mjs"
         },
         {
@@ -1127,6 +1131,10 @@
             {
               "kind": "test-path",
               "path": "scripts/tests/test-fork-governance.mjs"
+            },
+            {
+              "kind": "test-path",
+              "path": "scripts/tests/test-consumer-content-debt.mjs"
             },
             {
               "kind": "test-path",

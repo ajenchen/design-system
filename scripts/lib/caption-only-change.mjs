@@ -42,6 +42,7 @@ export const ALIGN_PLAN_KIND = 'visual-example-align-plan'
 export const ALIGNED_FILE = 'example-aligned.json'
 export const ALIGNED_KIND = 'visual-example-aligned'
 /** 一張圖最多對齊重拍幾次;超過 → 不排,照原路問(同樣大小的東西排滿整頁時,一塊要試的位置太多)。 */
+// @value-role: output-cap — 一張圖最多排幾次重拍;超過就不排、照原路問使用者,不是通過與否的判準
 export const MAX_ALIGNED_SHOTS = 80
 /** 瀏覽器的版面以 1/64 像素為單位;同一個大小在不同的小數位置加減出來會差這麼多。 */
 const LAYOUT_UNIT = 1 / 64

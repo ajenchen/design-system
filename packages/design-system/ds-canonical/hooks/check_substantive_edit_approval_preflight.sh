@@ -363,6 +363,8 @@ echo "  (governance/memory/feedback_ship_then_revert_anti_pattern.md SSOT)" >&2
 echo "" >&2
 echo "修法:" >&2
 echo "  - 產品／UI／UX 真取捨:先取得 exact target + exact choice，再由可驗證 transcript 重送。" >&2
+echo "    用選項題問:題目點名要改的檔、直接問「用哪一個」,選項寫做法。題目寫「要不要 / 是否 / 建議」、或他答完之後又過了" >&2
+echo "    上千筆紀錄才改,他點的就認不出來,要照這個寫法重問一次。" >&2
 echo "  - 工程 remediation:補可驗證 operation/transcript evidence；provider 無 transcript 能力時走" >&2
 echo "    同一 canonical runner + protected hard gate，不向 user 索取工程核准。" >&2
 echo "" >&2

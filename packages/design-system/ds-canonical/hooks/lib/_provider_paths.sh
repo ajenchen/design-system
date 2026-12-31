@@ -235,7 +235,7 @@ governance_path_is_under() {
 #(GOVERNANCE_REPLAY_MEMO_DIR,0700、同一使用者)時共用;沒給 → 每次照算(寫入當下的 hook 走這條)。暫存夾或紀錄不合規格 →
 # 丟 ReplayMemoUnsafe,呼叫端轉成 GOVERNANCE_INTEGRITY(fail closed)。命中與沒命中都回傳「JSON 來回一次」後的值,判定逐位元相同。
 # 兩面:hooks/tests/test_check_consumer_ds_primitive_misuse.sh 預放一筆不同的紀錄 → 判定跟著紀錄走(證明真的讀它);
-# scripts/tests/test-consumer-governance.mjs 共用 / 不共用(--replay-reference)兩份報告逐筆相同。
+# scripts/tests/test-consumer-content-debt.mjs 共用 / 不共用(--replay-reference)兩份報告逐筆相同。
 # 同族:hooks/lib/_micro_geometry.sh 的 repo-markers(紀錄形狀由 test_check_escape_marker_abuse.sh M-series 固定,未併入)。
 GOVERNANCE_REPLAY_MEMO_PY=""
 IFS= read -r -d '' GOVERNANCE_REPLAY_MEMO_PY <<'PY' || true

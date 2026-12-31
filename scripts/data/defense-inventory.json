@@ -502,6 +502,7 @@
     "gate:scripts/gates/static/ci-install-cjk-font.mjs": "ci-infra",
     "gate:scripts/gates/static/ci-steps-for-changes.mjs": "backlog-flow",
     "gate:scripts/gates/static/ci-tail-keep-annotations.mjs": "pr-ci-surface",
+    "gate:scripts/gates/static/ci-watch-red-cells.mjs": "pr-ci-surface",
     "gate:scripts/gates/static/closed-git-foreign-owner-invariant.mjs": "release-install",
     "gate:scripts/gates/static/code-pointer-liveness-invariant.mjs": "spec-links",
     "gate:scripts/gates/static/code-quality-audit.mjs": "ui-source",

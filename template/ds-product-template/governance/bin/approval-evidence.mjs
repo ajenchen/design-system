@@ -176,6 +176,68 @@ function hasGenuineUserRecord(records) {
   return records.some((record) => userVoiceText(record) !== '')
 }
 
+const contentItems = (record, role, type) => {
+  // 紀錄型別對不上的是重放副本(例:api-request-blob),不是那次對話本身
+  if (typeof record?.type === 'string' && record.type !== role) return []
+  const message = record?.message || record
+  return message?.role === role && Array.isArray(message.content) ? message.content.filter((item) => item?.type === type) : []
+}
+const toolUses = (record) => contentItems(record, 'assistant', 'tool_use').filter((item) => typeof item.id === 'string')
+const toolResults = (record) => contentItems(record, 'user', 'tool_result').filter((item) => typeof item.tool_use_id === 'string')
+
+/** 問的那一題自己寫的字(題目、標題);AI 寫的,只用來看問的是哪個檔 */
+const askedText = (question) => [question?.question, question?.header].filter((text) => typeof text === 'string' && text.trim()).join('\n')
+const UNANSWERED = ['skipped', 'replied_in_chat', 'dismissed']
+
+/**
+ * 選項題的一次問答:逐題拆開他選的、寫的備註、有沒有回答(欄位照 Claude Code 的 AskUserQuestion 輸出:answers / annotations / response /
+ * afkTimeoutMs)。沒有結構欄位的舊紀錄 = 一題,回答照句型切(selectionAnswerOnly)。只給 selectionStands 用來收回同意,不拿來給同意。
+ */
+function selectionEvent({ index, record, item, questions }) {
+  const result = record.toolUseResult && typeof record.toolUseResult === 'object' ? record.toolUseResult : {}
+  const structured = result.answers && typeof result.answers === 'object'
+  const text = (value) => [value].flat().filter((one) => typeof one === 'string' && one.trim())
+  // 紀錄寫明是機器送的、或別的代理的對話:不是他按的
+  const byMachine = record.isSidechain === true || record.isSynthetic === true || promptRecordOrigin(record).origin === 'not-user'
+  const closed = byMachine || item.is_error === true || typeof result.afkTimeoutMs === 'number'
+  if (!structured) {
+    const words = text(selectionAnswerOnly(toolResultText(item.content)))
+    return { index, closed, said: [], parts: [{ asked: questions.map(askedText).join('\n'), words, picked: words.length, answered: words.length > 0 }] }
+  }
+  const notes = result.annotations && typeof result.annotations === 'object' ? result.annotations : {}
+  const names = [...new Set([...questions.map((question) => question?.question), ...Object.keys(result.answers), ...Object.keys(notes)])]
+  const parts = names.map((name) => {
+    const unanswered = UNANSWERED.includes(notes[name]?.unanswered)
+    // 沒答的那題,answers 裡是平台填的字(例:[No preference]),不是他選的
+    const picked = unanswered ? [] : text(result.answers[name])
+    return {
+      asked: askedText(questions.find((question) => question?.question === name) ?? { question: name }),
+      words: [...picked, ...text(notes[name]?.notes)],
+      picked: picked.length,
+      answered: picked.length > 0,
+    }
+  })
+  return { index, closed, said: text(result.response), parts }
+}
+
+/** user 拒絕某個工具:Claude Code 寫的固定句,後面接他順手打的字。回 null(不是他拒絕的)或他打的字(沒打 = '') */
+const TOOL_REFUSED_BY_USER = "The user doesn't want to proceed with this tool use"
+const TOOL_REFUSAL_WORDS = 'the user said:'
+function refusedByUser(item) {
+  const text = item.is_error === true ? toolResultText(item.content) : ''
+  if (!text.includes(TOOL_REFUSED_BY_USER)) return null
+  const at = text.indexOf(TOOL_REFUSAL_WORDS)
+  return at < 0 ? '' : text.slice(at + TOOL_REFUSAL_WORDS.length).trim()
+}
+
+/** 他送來、還沒進到對話的話(還在排隊、沒寫來源、分不出是誰送的):不拿來當同意,只看是不是在收回 */
+function unreadUserWords(record) {
+  if (record?.type === 'queue-operation') return record.operation === 'enqueue' && typeof record.content === 'string' && !/^\s*(?:<[a-z]|\[SYSTEM)/u.test(record.content) ? record.content : ''
+  const queued = record?.type === 'attachment' ? record.attachment : null
+  if (queued) return queued.type === 'queued_command' && queued.commandMode === 'prompt' && queued.isMeta !== true && !queued.origin?.kind ? textContent(queued.prompt) || String(queued.prompt ?? '') : ''
+  return record?.turnOrigin === 'sdk' && promptRecordOrigin(record).origin !== 'not-user' ? textContent((record.message || record).content) : ''
+}
+
 function transcriptState(transcriptPath) {
   const stat = statSync(transcriptPath)
   if (!stat.isFile()) throw new Error('transcript is not a regular file')
@@ -218,6 +280,8 @@ function transcriptState(transcriptPath) {
   }
   const plainUserRecordIndexes = []
   let latestSelection = null
+  // 讀不出來(形狀沒見過的紀錄)= null:之後一律當成沒有同意。這裡丟例外的話,入口會把這道檢查當成沒跑完而放行
+  const decisions = orOnError(() => userDecisionEvents(records), null)
   for (const [index, record] of records.entries()) {
     const message = record?.message || record
     // 中途送來的 user 訊息不是 role=user 的紀錄(queuedHumanPromptText),照一般訊息計(BL-274(4))
@@ -279,15 +343,56 @@ function transcriptState(transcriptPath) {
       .filter((entry) => entry.index > proposalFloor && entry.index < latestSelection.index)
       .map((entry) => entry.text)
       .join('\n')
-    latestAskUserSelection = { answerText: latestSelection.answerText, proposalText }
+    latestAskUserSelection = {
+      answerText: latestSelection.answerText,
+      proposalText,
+      floor: proposalFloor,
+      restated: userMessages.filter((_text, order) => plainUserRecordIndexes[order] > latestSelection.index),
+    }
   }
   return {
     records,
     userMessages,
     latestUserMessage: userMessages.at(-1) ?? '',
     latestAskUserSelection,
+    decisions,
+    lastPlainIndex: plainUserRecordIndexes.at(-1) ?? -1,
     turnRecords: lastUserRecordIndex >= 0 ? records.slice(lastUserRecordIndex + 1) : [],
   }
+}
+
+/** 新加的判定出錯時要給的答案(都給「不算同意」那一邊) */
+function orOnError(judge, answer) {
+  try { return judge() } catch { return answer }
+}
+
+/** 每一次選項題問答(問了還沒答的也算一次,沒回答),與他拒絕工具、或還沒進到對話的話(setbacks:{ index, concerns = 拒絕的是什麼, words }) */
+function userDecisionEvents(records) {
+  const calls = new Map()
+  for (const [index, record] of records.entries()) for (const item of toolUses(record)) calls.set(item.id, { index, item })
+  const isAsk = (call) => call?.item.name === 'AskUserQuestion'
+  const questionsOf = (call) => (Array.isArray(call.item.input?.questions) ? call.item.input.questions : [])
+  const selections = []
+  const setbacks = []
+  const answeredAsks = new Set()
+  for (const [index, record] of records.entries()) {
+    const words = unreadUserWords(record).trim()
+    if (words) setbacks.push({ index, concerns: '', words })
+    for (const item of toolResults(record)) {
+      const call = calls.get(item.tool_use_id)
+      if (isAsk(call)) {
+        selections.push(selectionEvent({ index, record, item, questions: questionsOf(call) }))
+        answeredAsks.add(item.tool_use_id)
+        continue
+      }
+      const said = refusedByUser(item)
+      if (said !== null) setbacks.push({ index, refusedTool: call?.item.name ?? '', concerns: ['file_path', 'notebook_path', 'path', 'command'].map((field) => call?.item.input?.[field] ?? '').join('\n'), words: said })
+    }
+  }
+  for (const [id, call] of calls) {
+    if (isAsk(call) && !answeredAsks.has(id)) selections.push(selectionEvent({ index: call.index, record: {}, item: { is_error: true }, questions: questionsOf(call) }))
+  }
+  return { selections: selections.sort((left, right) => left.index - right.index), setbacks }
 }
 
 function normalizedUnicodeText(value) {
@@ -812,6 +917,35 @@ function selectionAnswerOnly(text) {
 // 「照 / 依 / 按 / 就(你的)建議|提議|推薦」是接受建議,不是「還在建議」—— 判 tentative 前先換成中性詞。
 const withoutAcceptancePhrases = (text) => String(text || '')
   .replace(/(?:照|依|按|就)\s*(?:你|您)?\s*(?:的)?\s*(?:建議|提議|推薦)/gu, '照辦')
+
+/**
+ * 他的回答是不是「沒有同意」(2026-12-31 加,只用來收回同意)。改前只看有沒有「不要改 / 考慮」這類完整說法,回答「不要」「先不要」
+ * 「我再想想」都被當成同意。回答可以是任何一個選項的字,這份清單列不完,所以沒命中 ≠ 同意:它只加在原本的判定後面,不取代任何一條。
+ * 比的是整小段(「不要底線」「保留底線,只改顏色」是在選做法);同一句另外寫出做法(「不用,就藍色」)不算拒絕。
+ */
+const NOT_APPROVAL_CLAUSE = new RegExp(`^(?:${[
+  // 拒絕、維持現狀、跳過
+  '(?:我|先|暫時|暂时|現在|目前|都|全部|還是|这|這|版|次|題|题|那|就|也|通通|統統|真的|\\s)*(?:不要|不用|不必|不需要|不想|没必要|沒必要|別|别|不|暫不)(?:再)?(?:要|改|動|动|做|換|選|选|調整|调整|好|行|可以|可|同意|贊成|喜歡|接受|確定|确定|處理)?(?:了|吧|啊|喔|的|這個|這樣|它|\\s)*',
+  '(?:先|就|還是|都|請|\\s)*(?:維持|维持|保持|照|用|留著|沿用)(?:現狀|现状|現況|不動|原樣|原样|原狀|不變|不变|舊|旧|原本|原來|現在|目前)(?:的.{0,6}|這樣)?(?:就好|就可以|吧|樣子|\\s)*',
+  '(?:現在|目前|原本)(?:這樣|的)(?:就好|就可以|比較好|\\s)*',
+  '(?:先|這題|這個|都|\\s)*(?:跳過|略過|否|拒絕|拒绝|都沒有|以上皆非|皆非|(?:以上)?都不是|算了|取消|免了|停|停止|暫停|待定|未定|暫緩|延後|退回|還原|改回來|先放一邊|沒選|不變|保留意見)(?:這題|這個|它|了|吧|\\s)*',
+  'no|nope|nah|no\\s+(?:thanks|thank\\s+you|changes?|preference|action)|none(?:\\s+of\\s+(?:these|the\\s+above))?|neither(?:\\s+of\\s+(?:these|them))?|not\\s+this\\s+one|cancel|stop|reject(?:ed)?|skip(?:\\s+(?:this|it))?|do\\s+nothing|status\\s+quo|revert(?:\\s+it)?|defer|postpone|tbd|user\\s+(?:dismissed|skipped)|don[\'’]?t(?:\\s+change(?:\\s+(?:it|anything))?)?|(?:keep|leave)\\s+(?:it|current|existing|as[-\\s]is|(?:it|the)\\s+(?:current|as[-\\s]is)).{0,16}',
+  // 猶豫、延後
+  '(?:我|先|還|还|再|讓我|給我|\\s)*(?:再|先|讓我|給我|我)\\s*(?:想|看|討論|研究|確認|比較|觀察|問)(?:想|看|一下|一想|清楚|過|完|圖|情況|再說|\\s)*',
+  '(?:先|我|再|\\s)*(?:等(?:我|一下|會|到|之後|下一?版).{0,16}|等等(?:再.{0,4})?|晚點.{0,8}|改天.{0,8}|明天.{0,8}|(?:之後|以後|下次|下一?版)(?:再.{0,8})?|再說|再決定|再議)',
+  '(?:我|\\s)*(?:還|还|尚|仍)(?:沒|没|未|不(?:想|要|行|能|知道|清楚|確定)).{0,12}|(?:我|\\s)*(?:沒(?:有)?(?:決定|想好|想法|意見)|不知道|不清楚|看不懂|先放著|擱著).{0,4}',
+  '(?:maybe\\s+)?later|not\\s+(?:yet|sure|now).{0,16}|wait.{0,16}|hold(?:\\s+(?:on|off))?|undecided|unsure|let\\s+me\\s+(?:think|see|check).{0,16}',
+].join('|')})$`, 'iu')
+/** 帶條件或反問:出現就不算 */
+const CONDITIONAL_ANSWER = /(?:除非|前提是|要看|看情況)|^(?:為什麼|为什么|為何|why\b)/iu
+/** 同一句另外寫出做法 */
+const STATES_A_CHOICE = /就(?!這樣|好|先|是)|只|改成|改用|改為|換成/u
+function isNotApproval(answer) {
+  const clauses = normalizedUnicodeText(answer).split(/[\n,，。.;；!！?？、:：~～()（）[\]]+/u).map((clause) => clause.trim()).filter(Boolean)
+  if (!/[\p{L}\p{N}]/u.test(clauses.join('')) || clauses.some((clause) => CONDITIONAL_ANSWER.test(clause))) return true
+  return clauses.some((clause) => NOT_APPROVAL_CLAUSE.test(clause))
+    && !clauses.some((clause) => STATES_A_CHOICE.test(clause) && !NOT_APPROVAL_CLAUSE.test(clause))
+}
 
 const TENTATIVE_OR_CONDITIONAL_UI_PATTERNS = [
   /(?:還在|正在|先)?\s*(?:考慮|評估|思考|猶豫|未決定|尚未決定|暫定|提議|建議)/u,
@@ -2206,11 +2340,81 @@ function isLeadingBareApprovalDelegation(latestNormalized) {
     && !matchesAny(TENTATIVE_OR_CONDITIONAL_UI_PATTERNS, accepted)
 }
 
+/** 問的是按鈕上要寫什麼字時,「取消」「Skip」是他選的文案,不是拒絕 */
+const ASKS_FOR_WORDING = /文案|字樣|按鈕(?:文字|名稱|上)|\b(?:copy|wording|button\s+(?:text|label))\b/iu
+const BUTTON_WORDING = /^\s*(?:取消|停止|暫停|略過|跳過|cancel|stop|skip|later)\s*$/iu
+const NAMES_A_FILE = /[\w-]+\.(?:tsx|ts|css)\b/iu
+/** 他的回答裡說這個檔不動(「保留底線」是在選做法,不算) */
+const LEFT_ALONE = /不\s*(?:動|改|變|碰|調)|維持|照舊|現狀|原樣|排除|除外|\b(?:unchanged|leave|as[-\s]is)\b/iu
+/** 「重申」裡夾著收回:「我不是跟你說了先不要嗎」「照你建議延到下一版」 */
+const TAKES_IT_BACK = /先\s*(?:不要|別|停|跳過)|(?:改變|改)\s*主意|反悔|不(?:要|做|改)了|算了|改回|下一?版|取消|暫停/u
+
+const partsAbout = (event, target) => event.parts.filter((part) => exactTargetBinding(part.asked, target))
+const startsWithDenial = (words) => matchesAny(TARGET_DENIAL_PATTERNS, withoutNoWaitClauses(withoutAcceptancePhrases(messageClauses(words)[0] ?? '')))
+/** 對這個對象,這次問答的結果。有點名這個檔的題就只看那幾題;沒有就每一題都算 */
+function selectionOutcome(event, target) {
+  const about = partsAbout(event, target)
+  const parts = about.length ? about : event.parts
+  const refuses = (word, asked = '') => startsWithDenial(word) || (isNotApproval(word) && !(ASKS_FOR_WORDING.test(asked) && BUTTON_WORDING.test(word)))
+  if (parts.some((part) => part.words.some((word) => refuses(word, part.asked))) || event.said.some((word) => refuses(word))) return 'refused'
+  return !event.closed && parts.every((part) => part.answered) ? 'answered' : 'unanswered'
+}
+
+/** 題目只點名別的檔,或他的回答只點名別的檔、說這個檔不動:那次回答不是在同意改這個檔 */
+function choosesAnotherFile(event, target) {
+  const about = partsAbout(event, target)
+  if (!about.length && NAMES_A_FILE.test(event.parts.map((part) => part.asked).join('\n'))) return true
+  const parts = about.length ? about : event.parts
+  const said = [...parts.flatMap((part) => part.words.slice(part.picked)), ...event.said]
+  const words = [...parts.flatMap((part) => part.words), ...event.said].join('\n')
+  // 備註裡提到別的檔多半是參考(「參考 card.tsx 的寫法」),寫「只」才是在限定
+  const elsewhere = [...parts.flatMap((part) => part.words.slice(0, part.picked)), ...said.filter((note) => /只|僅|\bonly\b/iu.test(note))].join('\n')
+  return (NAMES_A_FILE.test(elsewhere) && !exactTargetBinding(words, target))
+    || messageClauses(words).some((clause) => exactTargetBinding(clause, target) && LEFT_ALONE.test(clause) && !/其他|其餘|別的/u.test(clause))
+}
+
+/**
+ * 原本會放行的那次點選還算不算數(2026-12-31;只會把放行改成擋)。原本只要有答案就算同意,於是「不要」「我再想想」、關掉題目、逾時沒答都放行。
+ * 看他前一則話之後的每一次問答:點名這個檔的最新一題說了算(沒有就看最新那一題),它要有回答、不是拒絕、選的不是別的檔;
+ * 之後又有一題拒絕(講明是別的檔除外)、他拒絕改這個檔、或之後的「重申」其實是收回 → 不算。
+ */
+function selectionStands(state, target) {
+  const { floor, restated } = state.latestAskUserSelection
+  const asked = state.decisions.selections.filter((one) => one.index > floor)
+  const deciding = asked.filter((one) => partsAbout(one, target).length).at(-1) ?? asked.at(-1)
+  if (!deciding || selectionOutcome(deciding, target) !== 'answered' || choosesAnotherFile(deciding, target)) return false
+  const namesAnotherFile = (one) => NAMES_A_FILE.test(one.parts.map((part) => part.asked).join('\n'))
+  if (asked.some((one) => one.index > deciding.index && selectionOutcome(one, target) === 'refused' && !namesAnotherFile(one))) return false
+  if (restated.some((text) => TAKES_IT_BACK.test(text) || isNotApproval(text))) return false
+  return !state.decisions.setbacks.some((setback) => setback.index > deciding.index && withdraws(setback, target))
+}
+
+const WRITING_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit'])
+/** 他拒絕的是改這個檔(或整份計畫),或送來的話開頭就在說先不要 */
+function withdraws({ refusedTool, concerns, words }, target) {
+  const refusal = Boolean(words) && (isNotApproval(words) || startsWithDenial(words) || TAKES_IT_BACK.test(words))
+  if (refusedTool === undefined || refusedTool === 'ExitPlanMode') return refusal
+  // 拒絕寫檔 = 不要這個改動;拒絕別的工具(可能只是讀這個檔)要他自己說不要才算
+  return Boolean(exactTargetBinding(`${concerns}\n${words}`, target)) && (WRITING_TOOLS.has(refusedTool) || refusal)
+}
+
+/** 他最後一則話之後,點名這個檔的最新一題被他拒絕:更早那句「可以」不能再拿來改這個檔 */
+function refusedSincePlainMessage(state, target) {
+  const event = state.decisions.selections.filter((one) => one.index > state.lastPlainIndex && partsAbout(one, target).length).at(-1)
+  return Boolean(event) && selectionOutcome(event, target) === 'refused'
+}
+
 export function authorizationEvidence(transcriptPath, {
   target = '',
   hookInput = null,
 } = {}) {
   const state = transcriptState(transcriptPath)
+  const evidence = evidenceFromState(state, { target, hookInput })
+  if (evidence.decision !== 'approved' || evidence.decisionDomain !== 'product-ui-ux' || !orOnError(() => refusedSincePlainMessage(state, target), true)) return evidence
+  return { ...evidence, decision: 'blocked', reasonCode: 'TARGET_BOUND_DENIAL_OR_REVOCATION', targetBinding: null }
+}
+
+function evidenceFromState(state, { target, hookInput }) {
   lastAbsoluteTargetPath = String(hookInput?.tool_input?.file_path || hookInput?.tool_input?.path || target || '')
   const operationText = toolOperations(state.turnRecords, hookInput, target)
   const latestNormalized = normalizeText(state.latestUserMessage)
@@ -2219,7 +2423,7 @@ export function authorizationEvidence(transcriptPath, {
     return commentOnlyEvidence(target, { latestNormalized, operationText })
   }
   const selection = state.latestAskUserSelection
-  if (selection) {
+  if (selection && orOnError(() => selectionStands(state, target), false)) {
     // A structured AskUserQuestion selection is the user saying yes to one exact presented
     // choice. Approval semantics come exclusively from the harness-authored answer text
     // (a decline, an "Other" answer that questions or forbids, or any tentative phrasing

@@ -28,7 +28,7 @@
     "schemaPath": "infra/governance/schemas/harness-authority-contracts.schema.json",
     "schemaVersion": 2,
     "kind": "provider-neutral-governance-harness-authority-contracts",
-    "sha256": "643c2f29f937d62b0a5d989756c8cff6fdbbd9946c22d8e79cbdc0cbf0b2c621",
+    "sha256": "0564d678141829b4c3f6f5f5f1c83cb48916dfa64a86b54912e0703bdeb7372b",
     "schemaSha256": "bba73861c87bc3047b70376e891a9464d525e9648fadd6e7d8fb406b57d10dce",
     "projectionPolicy": "registry-authority-and-claim-fields-are-exact-derived-projections"
   },
@@ -37,7 +37,7 @@
     "path": "infra/governance/providers/harness-source-inventory.json",
     "schemaVersion": 2,
     "kind": "provider-neutral-governance-harness-source-inventory",
-    "sha256": "26d44d44088cd7eb7384428f24be110e11d06b7427fd49cf127cbc4a97a2d08a",
+    "sha256": "5bd540651ac36f9bb376030b5d96c70f9edd9d64604f6b695433c1091ae59e62",
     "closurePolicy": "every-discovered-source-exactly-one-execution-or-reviewed-exclusion"
   },
   "runner": {
@@ -604,6 +604,7 @@
       "testPaths": [
         "scripts/tests/test-fork-governance.mjs",
         "scripts/tests/test-fork-story-invariants-override.mjs",
+        "scripts/tests/test-consumer-content-debt.mjs",
         "scripts/tests/test-consumer-governance.mjs",
         "scripts/tests/test-consumer-source-harness.mjs",
         "scripts/tests/test-product-template-scaffold-lock.mjs"

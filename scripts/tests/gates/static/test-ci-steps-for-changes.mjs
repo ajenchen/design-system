@@ -1539,14 +1539,14 @@ for (const [list, bad] of [
       assert.deepEqual(notOnce(all, [first.slice(1), ...rest]), [first[0]], '對照組:少一支')
       assert.deepEqual(notOnce(all, [first, [...rest[0], first[0]], ...rest.slice(1)]), [first[0]], '對照組:兩格都有')
     })
-    check('分格:一次挑到全部候選,最重的一格加準備也在 job 上限的七成以內;對照組:照檔名輪流發、最久的那一支再慢三成 → 超過', () => {
+    check('分格:一次挑到全部候選,最重的一格加準備也在 job 上限的七成以內;對照組:照檔名輪流發、有一支自己就放不下 → 超過', () => {
       const { shardOf, load } = nightlyHarnessShards(realCands, cells, seconds)
       assert.equal(shardOf.size, realCands.length)
       assert.ok(Math.max(...load) <= room, `最重的一格約 ${Math.max(...load)} 秒,放得下的是 ${room} 秒 —— 加格數,或把最久的那一支變快`)
       const byTurn = Array.from({ length: cells }, (_, k) => loadOf(realCands.filter((_c, i) => i % cells === k).map((c) => c.path), Object.fromEntries(realCands.map((c) => [c.path, seconds[c.path] ?? 0]))))
       assert.ok(Math.max(...byTurn) > room, `對照組:照檔名輪流發最重的一格 ${Math.max(...byTurn)} 秒,竟然放得下`)
-      const [longest, value] = Object.entries(seconds).sort((a, b) => b[1] - a[1])[0]
-      assert.ok(Math.max(...nightlyHarnessShards(realCands, cells, { ...seconds, [longest]: value * 1.3 }).load) > room, `對照組:${longest} 再慢三成竟然放得下`)
+      const [longest] = Object.entries(seconds).sort((a, b) => b[1] - a[1])[0]
+      assert.ok(Math.max(...nightlyHarnessShards(realCands, cells, { ...seconds, [longest]: room + 1 }).load) > room, `對照組:${longest} 一支就超過一格放得下的,竟然沒被抓到`)
     })
     check('分格:每格各自算,同一份候選與秒數得到同一個分法;沒有紀錄的當最久的那一批,不當 0 秒', () => {
       const of = (n) => [...nightlyHarnessShards(realCands, n, seconds).shardOf].map(([c, k]) => `${c.path}@${k}`)

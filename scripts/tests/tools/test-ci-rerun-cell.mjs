@@ -11,9 +11,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import yaml from 'js-yaml'
-import { planCell } from '../ci-rerun-cell.mjs'
+import { planCell } from '../../tools/ci-rerun-cell.mjs'
 
-const tool = fileURLToPath(new URL('../ci-rerun-cell.mjs', import.meta.url))
+const tool = fileURLToPath(new URL('../../tools/ci-rerun-cell.mjs', import.meta.url))
 const fixture = `
 on: push
 jobs:

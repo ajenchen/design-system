@@ -8206,6 +8206,18 @@ async function runChecks(page, only, claim = () => true) {
     }, dy)
     await d.settle()
   }
+  // 選單只把 1 秒內接著打的字算成同一串(Radix 的計時);機器太忙、兩鍵真的隔超過 1 秒時,打進去的是兩串,不是元件跳錯:等那一串過期再打一次,一直太慢 = 量不到
+  const typeAhead = async (text) => {
+    for (let tries = 0; tries < 5; tries += 1) {
+      await page.evaluate(() => { const at = window.__typedAt = []; window.__typedStop = new AbortController(); addEventListener('keydown', () => at.push(performance.now()), { capture: true, signal: window.__typedStop.signal }) })
+      await page.keyboard.type(text, { delay: 30 })
+      const gap = await page.evaluate(() => { window.__typedStop.abort(); return Math.max(...window.__typedAt.slice(1).map((at, i) => at - window.__typedAt[i])) })
+      if (gap < 1000) return
+      await page.waitForFunction(() => performance.now() - window.__typedAt.at(-1) > 1100)
+      await d.press('Home') // 從同一個地方再打
+    }
+    throw new InstrumentError(`打「${text}」打了 5 次,兩鍵都隔超過 1 秒,量不到打字跳到項目`)
+  }
   const long = {}
   const longStyle = await page.addStyleTag({ content: STYLE })
   try {
@@ -8223,7 +8235,7 @@ async function runChecks(page, only, claim = () => true) {
         await d.press('End'); got.end = await listState()
         await d.press('ArrowUp'); got.beforeEnd = await listState()
         await d.press('Home'); got.home = await listState()
-        if (kind === 'menu') { await page.keyboard.type('e59', { delay: 30 }); await d.settle(); got.typed = await listState() }
+        if (kind === 'menu') { await typeAhead('e59'); await d.settle(); got.typed = await listState() }
         await scrollToMiddle(); got.middle = await listState()
         got.edited = []
         for (const n of [30, 31, 30, 0]) { await page.evaluate((count) => window.__addBins(count), n); await d.settle(); got.edited.push(await listState()) }
@@ -8250,7 +8262,7 @@ async function runChecks(page, only, claim = () => true) {
             return state
           }
           if (kind === 'menu') {
-            got.typedMidway = await midway(() => page.keyboard.type('e59', { delay: 30 }))
+            got.typedMidway = await midway(() => typeAhead('e59'))
           }
           await scrollBy(1e6); got.bottom = await listState()
           got.backMidway = await midway(() => scrollBy(-64))
