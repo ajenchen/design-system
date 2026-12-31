@@ -610,6 +610,61 @@
   pointer-events: none;
 }
 
+/* ── 標頭分組與標題換行(data-table.spec.md「標頭分組」「標頭標題換行」)──
+   群組標題底下的橫線:落在群組那一列留給線的那 1px 上(格子在 39 高的區域裡置中,離列底 1.5 條線寬),左右各內縮一個格子內距。 */
+[data-dt-group-line] {
+  left: var(--table-cell-px);
+  right: var(--table-cell-px);
+  bottom: calc(var(--table-row-divider-width) * -1.5);
+  height: var(--table-row-divider-width);
+}
+
+/* 有欄名可以換行的那一列:至少一行高、跟著最高的那一格長;每一格撐滿(短線跟著長),字從第一行開始。
+   上下各讓半條線寬 + 底下留給線的那 1px = 一行時跟不能換行的標頭同一個位置(那邊是 38 高的格子在 39 裡置中)。 */
+[data-dt-header-wrap]:not(.dtHeaderRowGroup) {
+  height: auto;
+  min-height: var(--table-header-row);
+  align-items: stretch;
+  padding-block: calc(var(--table-row-divider-width) / 2) calc(var(--table-row-divider-width) * 1.5);
+}
+
+[data-dt-header-wrap]:not(.dtHeaderRowGroup) > [role="columnheader"],
+[data-dt-header-wrap] > [role="columnheader"] > :first-child:not([role="checkbox"]) {
+  align-items: flex-start;
+}
+
+/* 排序箭頭、⌄ 留在第一行 */
+[data-dt-header-wrap] > [role="columnheader"] :is([data-sort-indicator], [data-col-menu]) {
+  height: 1lh;
+}
+
+/* 全選框對第一行,短線跟隔壁一樣撐滿 */
+[data-dt-header-wrap] > .dtHeaderColDivider {
+  display: grid;
+  grid-template-rows: 1lh;
+}
+
+[data-dt-header-wrap] > .dtHeaderColDivider > * {
+  align-self: center;
+}
+
+[data-dt-header-wrap] > .dtHeaderColDivider::after {
+  top: var(--table-cell-py);
+  bottom: var(--table-cell-py);
+  height: auto;
+  transform: none;
+}
+
+/* 左 / 中 / 右三區的欄名列一樣高:區塊本來就等高,欄名那一列把剩下的高吃掉 */
+.dtHeaderRowGroup[data-dt-header-wrap] :is([data-datatable-header-panel], [data-datatable-header-panel="center"] > div) {
+  display: flex;
+  flex-direction: column;
+}
+
+.dtHeaderRowGroup[data-dt-header-wrap] :is([data-dt-header-wrap="names"], [data-datatable-header-panel="center"] > div) {
+  flex: 1 0 auto;
+}
+
 .dtHeaderColDivider[data-dt-last-col]::after {
   /* 與 .dtCellGrid 同判準:本區最後一欄由凍結邊界線 / 外框接管,不重複畫。 */
   content: none;

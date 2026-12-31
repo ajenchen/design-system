@@ -4,6 +4,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { Pencil, Trash2, MoreVertical, Search, Filter, Eye, Download, Plus, ArrowUpDown, Copy, Bug, BookOpen, SquareCheck } from 'lucide-react'
 import { DataTable, DataTableCellContent, createDataTableColumnHelper, type DataTableApi, type DataTableColumnDef, type DataTableLabels, type DataTableRowMoveAction, type DataTableSelection } from './data-table'
+import { dataTableColumnGroup } from './data-table-column-group'
 import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { ICON_SIZE, ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
@@ -371,6 +372,93 @@ export const ColumnReorder: Story = {
           enableColumnResize
           enableColumnReorder
           onColumnReorder={handleColumnReorder}
+        />
+      </ExampleGroup>
+    )
+  },
+}
+
+/* ── 標頭分組(BL-1580;data-table.spec.md「標頭分組」):同一批數字分兩季比,欄名重複靠上面那一層分 ── */
+interface AccountQuarter { id: string; customer: string; owner: string; target: number; actual: number; rate: number; lastTarget: number; lastActual: number; lastRate: number }
+
+const ACCOUNT_QUARTERS: AccountQuarter[] = [
+  { id: 'a1', customer: '遠東建設', owner: '林怡君', target: 1200, actual: 1340, rate: 1.117, lastTarget: 980, lastActual: 1010, lastRate: 1.031 },
+  { id: 'a2', customer: '台灣高鐵', owner: '陳柏翰', target: 860, actual: 790, rate: 0.919, lastTarget: 820, lastActual: 845, lastRate: 1.03 },
+  { id: 'a3', customer: '中華電信', owner: '王雅婷', target: 640, actual: 655, rate: 1.023, lastTarget: 600, lastActual: 612, lastRate: 1.02 },
+  { id: 'a4', customer: '統一企業', owner: '林怡君', target: 1520, actual: 1488, rate: 0.979, lastTarget: 1400, lastActual: 1466, lastRate: 1.047 },
+  { id: 'a5', customer: '長榮航空', owner: '張志豪', target: 730, actual: 812, rate: 1.112, lastTarget: 700, lastActual: 655, lastRate: 0.936 },
+]
+
+const quarterCol = createDataTableColumnHelper<AccountQuarter>()
+const percent = (value: number) => `${Math.round(value * 100)}%`
+
+export const ColumnGroups: Story = {
+  name: '標頭分組',
+  render: () => {
+    const columns = React.useMemo(() => [
+      quarterCol.accessor('customer', { header: '客戶', meta: { type: 'string', width: 140 } }),
+      quarterCol.accessor('owner', { header: '業務', meta: { type: 'string', width: 110 } }),
+      dataTableColumnGroup<AccountQuarter>({
+        id: 'thisQuarter', header: '本季', columns: [
+          quarterCol.accessor('target', { header: '目標', meta: { type: 'number', width: 110 } }),
+          quarterCol.accessor('actual', { header: '實際', meta: { type: 'number', width: 110 } }),
+          quarterCol.accessor('rate', { header: '達成率', cell: (c) => percent(c.getValue()), meta: { type: 'number', width: 110 } }),
+        ],
+      }),
+      dataTableColumnGroup<AccountQuarter>({
+        id: 'lastQuarter', header: '上季', columns: [
+          quarterCol.accessor('lastTarget', { header: '目標', meta: { type: 'number', width: 110 } }),
+          quarterCol.accessor('lastActual', { header: '實際', meta: { type: 'number', width: 110 } }),
+          quarterCol.accessor('lastRate', { header: '達成率', cell: (c) => percent(c.getValue()), meta: { type: 'number', width: 110 } }),
+        ],
+      }),
+    ], [])
+    const [columnOrder, setColumnOrder] = React.useState<string[]>([])
+    return (
+      <ExampleGroup className="max-w-5xl">
+        <DocText>
+          兩季都有「目標、實際、達成率」，用上面那一層分。點欄名排序；拖欄名只在自己那一組裡換位置，拖「本季」整組一起搬；拖「本季」右側的分隔線，底下三欄照比例一起變寬。
+        </DocText>
+        <DataTable
+          columns={columns}
+          data={ACCOUNT_QUARTERS}
+          maxHeight="none"
+          tableOptions={{ state: { columnOrder } }}
+          enableColumnResize
+          enableColumnReorder
+          onColumnReorder={(_source, _target, _position, order) => setColumnOrder(order)}
+        />
+      </ExampleGroup>
+    )
+  },
+}
+
+/* ── 標頭標題換行(BL-1580;data-table.spec.md「標頭標題換行」):哪一欄可以換行由產品逐欄指定 ── */
+export const HeaderWrap: Story = {
+  name: '標題換行',
+  render: () => {
+    const columns = React.useMemo(() => [
+      quarterCol.accessor('customer', { header: '客戶', meta: { type: 'string', width: 160 } }),
+      dataTableColumnGroup<AccountQuarter>({
+        id: 'thisQuarter', header: '本季', columns: [
+          quarterCol.accessor('target', { header: '目標', meta: { type: 'number', width: 110 } }),
+          quarterCol.accessor('actual', { header: '實際', meta: { type: 'number', width: 120 } }),
+          quarterCol.accessor('rate', { header: '達成率（含已簽約未入帳）', cell: (c) => percent(c.getValue()), meta: { type: 'number', width: 150, headerWrap: true } }),
+        ],
+      }),
+    ], [])
+    const [sorting, setSorting] = React.useState<SortingState>([{ id: 'actual', desc: true }])
+    return (
+      <ExampleGroup className="max-w-5xl">
+        <DocText>
+          「達成率」要看到完整條件才不會誤讀，所以這一欄指定換行，標頭跟著長高；其他欄名留在第一行。把這一欄拉寬到放得下，標頭會自己變矮。
+        </DocText>
+        <DataTable columns={columns} data={ACCOUNT_QUARTERS} maxHeight="none"
+          enableColumnResize
+          tableOptions={{
+            state: { sorting },
+            onSortingChange: (updater) => setSorting(typeof updater === 'function' ? updater(sorting) : updater),
+          }}
         />
       </ExampleGroup>
     )

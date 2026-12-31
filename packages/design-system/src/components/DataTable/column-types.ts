@@ -73,6 +73,8 @@ declare module '@tanstack/react-table' {
     /** 這一欄換行、撐高那一列(換不換行逐欄決定,沒標的文字欄單行截斷 —— data-table.spec.md「四、行高模式」);
      *  沒有空白的長字在字中斷行(同檔「十一、Cell 單行截斷原則」換行欄的長字) */
     wrap?: boolean
+    /** 這一欄的**欄名**放不下就換行、標頭跟著長高(預設一行、「…」);其他欄名留在第一行。跟資料格的 `wrap` 各管各的(data-table.spec.md「標頭標題換行」) */
+    headerWrap?: boolean
     /**
      * Max visible lines before ellipsis(2026-05-14 I9 per codex verdict + user 拍板)。
      * Only effective when `wrap=true`。view 用 `line-clamp-N`,edit textarea
