@@ -332,6 +332,7 @@ test('review example pixels:範例只是換到別的小數位置 → 對齊重�
   const browser = await launchBrowser()
   t.after(() => closeBrowserBetweenRounds(browser))
   const page = await browser.newPage({ viewport: { width: 480, height: 320 } })
+  const boxesOnly = (p) => p.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks: ['data:text/javascript,export const none = 1'] }) // 對齊重拍只要框,跟 visual-audit.mjs 一樣
   const measure = (p) => measureExamples(p, { docChunks: ['data:text/javascript,export const none = 1'] })
   const settle = (p) => untilSettled(p, '換測試頁', { frames: 3, pendingTimers: false })
   const open = async ({ gap, body, css = '', frame = 200 }) => {
@@ -349,7 +350,7 @@ test('review example pixels:範例只是換到別的小數位置 → 對齊重�
     const [old, head] = [await shoot(before), await shoot(after)]
     const plan = alignmentPlan(old.measure, head.measure, head.png)
     const shots = {}
-    for (const [side, what] of [['old', before], ['new', after]]) { await open(what); shots[side] = await shootAlignedPlan(page, plan, side, { measure, settle }) }
+    for (const [side, what] of [['old', before], ['new', after]]) { await open(what); shots[side] = await shootAlignedPlan(page, plan, side, { measure: boxesOnly, settle }) }
     return { plain: proveCaptionOnly(old, head), aligned: proveCaptionOnly(old, head, alignedKeys(shots.old, shots.new)), plan }
   }
   const card = (inner = '前端工程', style = '') => `<div class="card" style="${style}">${inner}</div>`
@@ -388,11 +389,30 @@ test('review example pixels:範例只是換到別的小數位置 → 對齊重�
       ['變寬', tip(''), tip('width: 12px')], ['往下 2', tip(''), tip('top: -14px')], ['換字', word('8'), word('3')], ['細線左移', rule(10), rule(8)], ['陰影變色', beam('#c00'), beam('#00c')],
     ]) assert.equal((await prove({ gap, ...before }, { gap: gap + by, ...after })).aligned.proven, false, `框外的東西${what}(距離 ${gap}、移 ${by}):不該證得出`)
   }
+  // 疊在白底上看不到、疊在說明字上才看得到的(跟底色同色的塊、模糊、只染到字的混色):藏了說明字之後底下照樣只有底色,要靠「只留說明字」那一張
+  const over = (style) => tip(`left: 4px; top: -18px; width: 110px; height: 4px; background: #fff; ${style}`)
+  const halo = (offset) => ({ body: card('', `outline: 4px solid #fff; outline-offset: ${offset}px`) })
+  for (const [gap, by] of [[8, -1.5], [8.5, 3.4]]) {
+    for (const [what, before, after] of [
+      ['白塊往上移到字上', over('top: -8px'), over('')], ['半透明白塊變寬', over('background: #fff9; width: 10px'), over('background: #fff9')],
+      ['白色外框線離遠', halo(1), halo(12)], ['底下變模糊', over('background: none'), over('background: none; backdrop-filter: blur(2px)')],
+      ['混色只染到字', over('background: #c00; mix-blend-mode: screen; width: 10px'), over('background: #c00; mix-blend-mode: screen')],
+      ['白塊的裁形變大', over('clip-path: inset(0 105px 0 0)'), over('clip-path: inset(0)')],
+    ]) assert.equal((await prove({ gap, ...before }, { gap: gap + by, ...after })).aligned.proven, false, `疊在說明字上的${what}(距離 ${gap}、移 ${by}):不該證得出`)
+  }
   // 量完把說明字放回原樣,不影響後面的拍照
   await open({ ...here, body: card() })
   const untouched = [await page.screenshot(), await page.content()]
   await measure(page)
   assert.deepEqual([await page.screenshot(), await page.content()], untouched, '量說明字底下之後頁面要跟量之前一樣')
+  // 量的時候元件會藏起來一下:焦點要還在原處,元件不能收到失焦(收到就會自己收合),帶過場的也要當場就回到原樣
+  await open({ ...here, css: '.card input { transition: all 2s }', body: card('<input value="前端">') })
+  await page.evaluate(() => { const input = document.querySelector('.card input'); input.focus(); for (const type of ['focus', 'blur', 'focusin', 'focusout']) input.addEventListener(type, () => { document.body.dataset.heard = type }) })
+  await settle(page)
+  const focused = await page.screenshot({ caret: 'hide' })
+  await measure(page)
+  assert.deepEqual(await page.evaluate(() => [document.activeElement.tagName, document.activeElement.matches(':focus-visible'), document.body.dataset.heard ?? null]), ['INPUT', true, null], '量完焦點要還在原處,元件沒有收到失焦')
+  assert.deepEqual(await page.screenshot({ caret: 'hide' }), focused, '帶過場的元件量完當場就要跟量之前一樣')
   // 看得到的改變,量樣式最容易漏的那幾類;一律連同「換了小數位置」一起測
   const icon = (color) => `url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><rect width='20' height='20' fill='${color}'/></svg>")`
   for (const [what, before, after] of [

@@ -28,13 +28,29 @@ function onlyColour(png, [left, top, width, height]) {
   return only
 }
 
-/** 量範例(EXAMPLE_ROOTS_PROBE),再把說明字藏起來拍一張,每一行字補一個 under = 底下的顏色(caption-only-change.mjs 第 6 條要用)。拍完放回原樣。 */
+/** 一行字的範圍,兩張圖是不是逐像素相同。 */
+function sameLine(a, b, [left, top, width, height]) {
+  for (let y = Math.max(0, top - GLYPH_OVERHANG); y < Math.min(a.height, top + height + GLYPH_OVERHANG); y++) for (let x = Math.max(0, left - GLYPH_OVERHANG); x < Math.min(a.width, left + width + GLYPH_OVERHANG); x++) {
+    const i = (y * a.width + x) * 4
+    if (a.data.readUInt32BE(i) !== b.data.readUInt32BE(i)) return false
+  }
+  return true
+}
+
+/**
+ * 量範例(EXAMPLE_ROOTS_PROBE),每一行字再補兩樣(caption-only-change.mjs 第 6 條要用),拍完放回原樣:
+ * under = 說明字藏起來時底下的顏色;clear = 只留說明字、其他全藏時,這一行跟原本拍到的一樣(不一樣 = 上面疊了東西)。
+ */
 export async function measureExamples(page, options) {
+  const shot = async () => PNG.sync.read(await page.screenshot({ fullPage: false }))
+  const plain = await shot()
   const measure = await page.evaluate(EXAMPLE_ROOTS_PROBE, { ...options, hide: true })
   try {
     if (!Array.isArray(measure.texts)) return measure
-    const png = PNG.sync.read(await page.screenshot({ fullPage: false }))
-    return { ...measure, texts: measure.texts.map((text) => ({ ...text, under: text.lines.map((line) => onlyColour(png, line)) })) }
+    const bare = await shot()
+    await page.evaluate(() => window.__onlyExampleCaptions())
+    const alone = await shot()
+    return { ...measure, texts: measure.texts.map((text) => ({ ...text, under: text.lines.map((line) => onlyColour(bare, line)), clear: text.lines.map((line) => sameLine(plain, alone, line)) })) }
   } finally {
     await page.evaluate(() => window.__showExampleCaptions?.())
   }

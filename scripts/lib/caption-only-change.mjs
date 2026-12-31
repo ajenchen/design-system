@@ -21,6 +21,8 @@
 //      (兩張圖框外相同的像素裡最多的那一色)。上一版有、這一版拿掉的範例,說明頁自己畫的色樣、表格線,變了都落在這一條。
 //   6. 說明字底下是空的:把說明字藏起來再拍一張,每一行字的範圍都只有底色(example-align.mjs measureExamples 量,記在 texts[].under)。
 //      元件畫在自己框外的小點、陰影整個落在說明字的行框裡時,第 2、5 條都看不到(BL-1199)。
+//      說明字上面也沒有東西:只留說明字再拍一張,每一行都跟原本拍到的一樣(texts[].clear)。跟底色同色的疊層、模糊、只染到字的混色,
+//      藏了說明字之後底下照樣只有底色,疊在字上才看得出來。
 //   7. 骨架一樣(examplesKept,不看位置與字):畫面外的、以及上面幾條看不到的,多一道。
 //
 // 純函式,不讀檔、不碰 git。兩面測試:visual-baseline-diff-report.mjs --selftest「只有說明字變」、
@@ -164,7 +166,7 @@ export function proveCaptionOnly(old, head, aligned = new Set()) {
   }
   if (!blocks.length) return refuse('這一版的圖裡看不到任何範例')
   // 說明字:範例以外的字,只算圖裡看得到的
-  const linesIn = (texts, png) => texts.map(({ doc, lines, under }) => ({ doc, lines: lines.map(([x, y, w, h], i) => ({ x, y, w, h, under: under?.[i] })).filter((line) => visible(line, png)) })).filter((text) => text.lines.length)
+  const linesIn = (texts, png) => texts.map(({ doc, lines, under, clear }) => ({ doc, lines: lines.map(([x, y, w, h], i) => ({ x, y, w, h, under: under?.[i], clear: clear?.[i] })).filter((line) => visible(line, png)) })).filter((text) => text.lines.length)
   const oldBlocks = blocks.map((block) => block.old)
   const newBlocks = blocks.map((block) => block.new)
   const within = (line, boxes) => boxes.some((box) => line.x + line.w / 2 >= box.x && line.x + line.w / 2 < box.x + box.w && line.y + line.h / 2 >= box.y && line.y + line.h / 2 < box.y + box.h)
@@ -208,6 +210,7 @@ export function proveCaptionOnly(old, head, aligned = new Set()) {
   if (!changedPixels) return refuse('兩張圖一樣,沒有東西變')
   // 說明字蓋住的地方上面沒有比到:元件畫在自己框外的東西(偽元素、陰影)可能整個落在那裡
   for (const line of [...oldLines, ...newLines]) if (line.under !== ground) return refuse(line.under === undefined ? '沒有量到說明字底下有沒有別的東西' : `說明字底下有別的東西(x ${line.x}、y ${line.y}),看不出它有沒有變`)
+  for (const line of [...oldLines, ...newLines]) if (line.clear !== true) return refuse(line.clear === undefined ? '沒有量到說明字上面有沒有疊東西' : `說明字上面疊了別的東西(x ${line.x}、y ${line.y}),看不出它有沒有變`)
   const kept = examplesKept(a, b)
   if (kept.kept !== true) return refuse(`元件的骨架也要一樣,但是${kept.detail}`)
   return { proven: true, blocks, captions: { old: oldLines.map(boxOf), new: newLines.map(boxOf) }, changedPixels }

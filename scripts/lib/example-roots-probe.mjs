@@ -28,7 +28,7 @@
 // 只取字的行框,不取整格 —— 同一格裡說明頁畫的色樣不能算成字;帶底色的字塊(行內程式碼除外)與用行內 style 指定樣子的字是示範,不列。
 // 這兩樣給 caption-only-change.mjs 證「只有說明字變」用(BL-1033)。
 //
-// hide = 量完把說明字藏起來(window.__showExampleCaptions() 放回去);texts[].under 由 example-align.mjs measureExamples 補。
+// hide = 量完把說明字藏起來(window.__onlyExampleCaptions() 改成只留說明字,window.__showExampleCaptions() 放回去);texts[].under、clear 由 example-align.mjs measureExamples 補。
 //
 // 量不到(說明模組載不進來、頁上沒有 React)→ roots = null 並寫原因;判定端把 null 當「量不到元件框」,不當成沒變。
 // 這是 page.evaluate 的函式本體:不准引用模組裡的其他東西(Playwright 只送函式原始碼進頁面)。
@@ -254,6 +254,12 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, hide = fals
     // 說明字藏起來(不重排):認得出的整個元素藏,裡面不是說明字的照樣看得見;整頁都認不出說明字(手寫的舊頁)→ 只把每一段字的筆畫變透明。
     // 頁上認得出說明字時,認不出的字是元件的,不藏 —— 元件的字凸到說明字底下要看得到
     const touched = new Map()
+    // 藏掉聚焦中的東西,瀏覽器會把焦點收走、元件收到失焦就收合:這段期間的焦點事件不讓頁面收到,放回時再聚焦回去
+    const focused = document.activeElement
+    const ring = focused?.matches(':focus-visible') ?? false
+    const mute = (event) => event.stopImmediatePropagation()
+    const FOCUS_EVENTS = ['focus', 'blur', 'focusin', 'focusout']
+    for (const type of FOCUS_EVENTS) window.addEventListener(type, mute, true)
     const show = (el, value) => { if (!touched.has(el)) touched.set(el, el.getAttribute('style')); el.style.setProperty('transition', 'none', 'important'); el.style.setProperty('visibility', value, 'important') }
     const drawn = [...docEls].flatMap((el) => [...el.children]).filter((child) => !docEls.has(child) && !hidden(child)) // 先看完再藏:藏了之後裡面都算看不見
     for (const el of docEls) show(el, 'hidden')
@@ -265,11 +271,32 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, hide = fals
       sheet.replaceSync('::highlight(example-captions) { color: transparent; -webkit-text-fill-color: transparent }')
       document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
     }
+    const alone = new CSSStyleSheet()
+    // 反過來:只留說明字,其他全藏(連偽元素)。認不出說明字的舊頁 → 留每一段字,那些元素自己的底與框也不畫
+    window.__onlyExampleCaptions = () => {
+      alone.replaceSync('body *, body *::before, body *::after, body::before, body::after { visibility: hidden !important; transition: none !important }')
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets.filter((one) => one !== sheet), alone]
+      CSS.highlights.delete('example-captions')
+      for (const child of drawn) show(child, 'hidden')
+      for (const el of docText ? docEls : texts.map((text) => text.el)) {
+        show(el, 'visible')
+        if (!docText) for (const [name, value] of [['background', 'none'], ['border-color', 'transparent'], ['box-shadow', 'none'], ['outline', 'none'], ['backdrop-filter', 'none']]) el.style.setProperty(name, value, 'important')
+      }
+    }
     window.__showExampleCaptions = () => {
+      // 先不准過場再放回,放完才交還:不然帶過場的元件會從藏起來的樣子慢慢變回來,後面拍到半路
+      alone.replaceSync('*, *::before, *::after { transition: none !important }')
+      if (!document.adoptedStyleSheets.includes(alone)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, alone]
       // 先讀一次再拿掉:Chrome 對還沒被讀過的 style 直接 removeAttribute,會留下一個空的 style=""
       for (const [el, style] of touched) if (style === null) { el.getAttribute('style'); el.removeAttribute('style') } else el.setAttribute('style', style)
       CSS.highlights.delete('example-captions')
       document.adoptedStyleSheets = document.adoptedStyleSheets.filter((one) => one !== sheet)
+      void document.body.offsetWidth
+      if (focused && focused !== document.body && document.activeElement !== focused) focused.focus({ preventScroll: true, focusVisible: ring })
+      void getComputedStyle(document.body).visibility
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((one) => one !== alone)
+      for (const type of FOCUS_EVENTS) window.removeEventListener(type, mute, true)
+      delete window.__onlyExampleCaptions
       delete window.__showExampleCaptions
     }
   }

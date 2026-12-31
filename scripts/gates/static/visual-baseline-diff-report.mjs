@@ -232,15 +232,15 @@ function selftestCaptionOnly() {
     png.data.fill(255)
     const fill = (x, y, w, h, value) => { for (let v = Math.max(0, y); v < Math.min(H, y + h); v++) for (let u = Math.max(0, x); u < Math.min(W, x + w); u++) { const i = (v * W + u) * 4; png.data[i] = png.data[i + 1] = png.data[i + 2] = value } }
     for (const box of drawn) fill(...box)
-    const texts = said.map(({ x = 10, y = 5, w = 40, ink = 60, under = 0xffffffff }) => { fill(x, y, w, 10, ink); return { doc: !byHand, lines: [[x, y, w, 10]], ...(under === 'none' ? {} : { under: [under] }) } })
+    const texts = said.map(({ x = 10, y = 5, w = 40, ink = 60, under = 0xffffffff, clear = true }) => { fill(x, y, w, 10, ink); return { doc: !byHand, lines: [[x, y, w, 10]], ...(under === 'none' ? {} : { under: [under] }), ...(clear === 'none' ? {} : { clear: [clear] }) } })
     const roots = blocks.map(({ x = 10, y = 30, w = 60, h = 20, shade = 200, dot = null, kind = 'field', floating = false, text = true, drop = 0 }) => {
       fill(x, y, w, h, shade)
       if (text) fill(x + 5, y + 5 + drop, 20, 6, 20)
       if (dot !== null) fill(x + 2, y + 2, 1, 1, dot)
-      if (text) texts.push({ doc: false, lines: [[x + 5, y + 5 + drop, 20, 6]], under: [null] })
+      if (text) texts.push({ doc: false, lines: [[x + 5, y + 5 + drop, 20, 6]], under: [null], clear: [false] })
       return { x, y, w, h, tag: 'div', part: { s: kind, same: `${kind}+` }, ...(floating ? { floating: true } : {}) }
     })
-    for (const [x, y, w] of own) { fill(x, y, w, 8, 120); texts.push({ doc: false, lines: [[x, y, w, 8]], under: [0xffffffff] }) }
+    for (const [x, y, w] of own) { fill(x, y, w, 8, 120); texts.push({ doc: false, lines: [[x, y, w, 8]], under: [0xffffffff], clear: [true] }) }
     const outline = [['page', roots.length + 1, 'page+'], ...roots.map(({ part }) => [part.s, 1, part.same])]
     return { png, measure: { roots: byHand ? [{ x: 0, y: 0, w: W, h: floor, tag: 'div', part: { s: 'page', same: 'page+' } }] : roots, boxes: roots.map(({ x, y, w, h }) => ({ x, y, w, h })), outline, texts, census: { textbox: roots.length }, docText: byHand ? 0 : said.length } }
   }
@@ -306,6 +306,9 @@ function selftestCaptionOnly() {
     ['說明字底下有別的東西(這一版)', old, page({ ...shorter, said: [{ w: 25, ink: 69, under: null }] }), /說明字底下有別的東西/],
     ['說明字底下有別的東西(上一版)', page({ said: [{ under: 0xc8c8c8ff }] }), page(shorter), /說明字底下有別的東西/],
     ['沒量說明字底下', old, page({ ...shorter, said: [{ w: 25, ink: 69, under: 'none' }] }), /沒有量到說明字底下/],
+    ['說明字上面疊了東西(這一版)', old, page({ ...shorter, said: [{ w: 25, ink: 69, clear: false }] }), /說明字上面疊了別的東西/],
+    ['說明字上面疊了東西(上一版)', page({ said: [{ clear: false }] }), page(shorter), /說明字上面疊了別的東西/],
+    ['沒量說明字上面', old, page({ ...shorter, said: [{ w: 25, ink: 69, clear: 'none' }] }), /沒有量到說明字上面/],
     ['圖裡看不到任何範例', page({ blocks: [{ y: 200 }] }), page({ said: [{ w: 25 }], blocks: [{ y: 200 }] }), /看不到任何範例/],
     ['兩張圖一樣', old, page(), /沒有東西變/],
     ['兩張圖大小不同', old, { ...page(shorter), png: new PNG({ width: W, height: H - 1 }) }, /兩張圖大小不同/],
