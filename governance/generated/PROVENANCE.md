@@ -174,7 +174,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | gate-meta-test-inventory-tests | `scripts/tests/test-gate-meta-test-exclusion-inventory.mjs` | `sha256:cf56f04e68ea59ecfc0fb5180388916fce6d3994b910b5e6c90113f938606982` |
 | gate-meta-test-isolation-tests | `scripts/tests/test-run-gate-meta-tests-isolation.mjs` | `sha256:c21725d5f09a416eeedcb047f1160d6bbb97350d14e22af34c0af7a5ff428242` |
 | gate-meta-test-runner | `scripts/tools/run-gate-meta-tests.mjs` | `sha256:bff6faf90aaf44ad197270d40cf0ffcdd9c7f4f9b6505d22b6ec791f8fad23c3` |
-| github-repository-governance | `.github/` | `sha256:447740ccfe70a6c169deaf71dce8ed8df9f7f30f6c183a06eab74f8d58fa14f1` |
+| github-repository-governance | `.github/` | `sha256:9294295d675ed4ff6a9b74a51d8513bc92b81375570205dcb87de3c57df2b409` |
 | governance-audit-coverage-metadata | `generated/governance/audit-coverage-matrix.json` | `sha256:6c9e2b903f486f48dcb894737505dd3f3d397828132f49cac62494b1018bb06b` |
 | governance-authority-setup-cli | `scripts/gates/static/setup-authority-governance.mjs` | `sha256:668866a87ec8e4491c4f8e06fbd3ef6503acbfc0cea4537d6ef48b1463016785` |
 | governance-authority-setup-tests | `infra/governance/test/authority-setup.test.mjs` | `sha256:e50727daf6ea1d3b96aadd501a0cb1159305e2ef901b66d27258b450f6dbe1a4` |
@@ -186,7 +186,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-control-plane-clis | `infra/governance/bin/` | `sha256:35295365e1f891eb7e474e580188662fb0c13929aea685ea2d896c157fa457f1` |
 | governance-control-plane-libraries | `infra/governance/lib/` | `sha256:c2c65e615288ef51e9477e4e0634e3ad1067155aa257effca938ee3541ba4074` |
 | governance-control-plane-schemas | `infra/governance/schemas/` | `sha256:5967b29d84e90d6d307d5e13b995832def24ba0b3eff993aca7411d529f506b2` |
-| governance-control-plane-tests | `infra/governance/test/` | `sha256:980f599fb239a41cd74498daa23875d50a1ae0b542fc0e40cd9aedcbfc510233` |
+| governance-control-plane-tests | `infra/governance/test/` | `sha256:d54be9a5113d5e5e26488538a53bdabfa8410c977572a38a84a09bdc6aedef1c` |
 | governance-fleet-inventory | `infra/governance/inventory/` | `sha256:912ee31a7da82146f12580089906677b4db8a42c689ff86cb97203b8ef7f3c55` |
 | governance-github-desired-state | `infra/governance/desired/` | `sha256:7a55f10672e7a4c3ec3e8fcdaec2a3dfcc8cee0bd182ffed4c6a2888cdaffbd4` |
 | governance-harness-authority-contracts | `infra/governance/providers/harness-authority-contracts.json` | `sha256:0564d678141829b4c3f6f5f5f1c83cb48916dfa64a86b54912e0703bdeb7372b` |
