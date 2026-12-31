@@ -3676,6 +3676,18 @@
         "style": 1,
         "pixels": 0
       }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--column-visibility-panel-states",
+      "change": "0.1.0-beta.170 「欄位顯示」面板搜尋不到欄位時讀屏念一句",
+      "reason": "每一塊面板最後多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;data-table-column-visibility-panel.tsx,d84aa4253):平常是空的,搜尋不到欄位時念「沒有符合的欄位」。這一則放三塊面板,多 3 個元素;後面的元素序號往後移,幾何、class、style 的差異數都是位移造成的,畫面像素 0 差。實量:元素 599 → 602、幾何 321、class 257、style 129、像素 0",
+      "measured": {
+        "elements": "599 → 602",
+        "geo": 321,
+        "class": 257,
+        "style": 129,
+        "pixels": 0
+      }
     }
   ],
   "rewrites": [

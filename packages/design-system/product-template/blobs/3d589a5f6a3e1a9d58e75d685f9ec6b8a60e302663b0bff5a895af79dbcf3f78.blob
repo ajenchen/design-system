@@ -202,7 +202,7 @@ A release may also change protected control-plane paths (`.github/**`, `.npmrc`,
 
 ### Changes your product makes for 0.1.0-beta.170
 
-The upgrade transaction does not edit product files. Make these changes in the upgrade PR. A table without column groups looks and works as before.
+The upgrade transaction does not edit product files. Make these changes in the upgrade PR. A table without column groups needs no other change.
 
 1. **Fix code that reads the `DataTable` column list.** `columns` can now also hold column groups made with `dataTableColumnGroup`, so the type of each item is wider. Only code that takes `columns` from `DataTableProps` and reads each column is affected: declare a list that holds plain columns only as `DataTableColumnDef<Row>[]`.
 2. **Pass the fourth argument on if you call `onColumnReorder` yourself.** The callback now also receives the complete new column order. Callbacks that use only the first three arguments change nothing; a wrapper that calls the callback has to pass `order` along.

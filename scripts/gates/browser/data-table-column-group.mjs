@@ -369,6 +369,7 @@ const CHECKS = {
       const reset = P.getByRole('button', { name: '恢復預設' })
       await row('上季').locator('button').last().click(); await settle(); is(await reset.count(), 0, '全部顯示、順序沒動過,「恢復預設」的顆數')
       is(await sort(row('達成率'), row('實際')), 'customer,owner,target,rate,actual,lastTarget,lastActual,lastRate', '沒鎖的欄在組裡換位')
+      if (await reset.count() === 0) return [...out, '在組裡換過位,卻沒有「恢復預設」']
       await reset.click(); await settle(); is(await P.locator('[data-panel-order]').textContent(), 'customer,owner,target,actual,rate,lastTarget,lastActual,lastRate', '按「恢復預設」')
       return out
     } }

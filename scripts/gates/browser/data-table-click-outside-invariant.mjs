@@ -560,7 +560,7 @@ const MUTANTS = [
     file: DATA_TABLE,
     // 再打開的那一格會當場重畫,列補得回來;看得出來的是列被拆掉重掛過
     expectRed: ['P-first-frame-rows'],
-    apply: (src) => replaceOnce(src, /\n {4}observeElementRect: observeBodyRect,/, ''),
+    apply: (src) => replaceOnce(src, /observeElementRect: observeBodyRect,/, 'observeElementRect,'),
   },
   {
     id: 'shown-one-frame-late',
@@ -3946,7 +3946,7 @@ const SOURCE_MUTANTS = [
   { id: 'hidden-actions-zero', group: 'actions', what: '藏著時把操作欄寬記成 0', file: DATA_TABLE, red: ['Q-actions-keep-x'],
     apply: (src) => replaceOnce(replaceOnce(src, /if \(w === 0 && !tableRef\.current\?\.offsetWidth\) return/, ''), /(setMeasuredRightWidth\(w\)\n {4}\}\n {4})return watchBox\(el, measure\)/, '$1measure()\n    const obs = new ResizeObserver(measure)\n    obs.observe(el)\n    return () => obs.disconnect()') },
   { id: 'hidden-rows-dropped-actions', group: 'actions-far', what: '藏著時一列都不掛,操作欄的表頭縮成空表那麼窄(修前)', file: DATA_TABLE, red: ['Q-actions-keep-width'],
-    apply: (src) => replaceOnce(src, /\n {4}observeElementRect: observeBodyRect,/, '') },
+    apply: (src) => replaceOnce(src, /observeElementRect: observeBodyRect,/, 'observeElementRect,') },
   { id: 'hidden-grow-no-rows', group: 'actions-grow', what: '藏著時才變成虛擬捲動:照當下的 0 高算,一列都不掛(修前)', file: DATA_TABLE, red: ['Q-actions-grow'],
     apply: (src) => replaceOnce(src, /clientHeight \|\| scrollGeomRef\.current\.height/, 'clientHeight || 0') },
   { id: 'hidden-handle-follows', group: 'handle', what: '藏著時把手照跟,跟到左上角(修前)', file: DATA_TABLE, red: ['Q-handle-stays', 'Q-handle-follows'],
