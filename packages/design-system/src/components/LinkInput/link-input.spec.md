@@ -56,7 +56,7 @@ LinkInput 是 **URL 的**輸入與顯示元件。外觀基於 Input，但 value 
   - **滑過有變化的範圍 = 點擊範圍**:滑過整框就出網址底線 + 手形(`../../../ds-canonical/references/hit-area-canonical.md`「一-4 細則:控件的懸停回饋形狀 ≡ 命中區」)。編輯模式外框滑過變深是 Field 家族共用外觀,照留(變色的地方都點得開);DataTable 網址格**能編輯**的滑過出淺框(`../Field/field.spec.md` L4,意思 = 這格可以編輯),**不能編輯**的不出(同 readonly)(2026-11-10 user「表格跟輸入框難道不應該是類似的邏輯嗎？hover連結表格難道不應該出現更深顏色的框嗎？然後同時在非筆的地方都是會開啟最常用的功能（開啟連結）？這樣做有什麼問題？這樣不是跟輸入框一致？」)
   - **做法 = 延伸連結**:連結自己的 `::before` 鋪滿最近的定位祖先(`renderLinkAnchor` 的 `data-link-stretch`;框是 `relative`,表格由 `linkHitAreaFromHost` 交給格),所以中鍵 / Ctrl+點 / 右鍵選單都是真的連結(同 Bootstrap `.stretched-link`:https://github.com/twbs/bootstrap/blob/v5.3.3/scss/helpers/_stretched-link.scss#L1-L15;它用 ::after,我們用 ::before,文字那一層才照順序畫在上面)
   - **能編輯的地方,Pencil = 滑鼠唯一的編輯入口**(畫在延伸區上面);鍵盤照「A11y 預設」段,不變
-  - **沒有合法網址就沒有連結可開**:編輯模式空值 / 不合法 = 直接是輸入框(「Input 狀態」),點框 = 打字;DataTable 可編輯的網址格空值 / 不是網址 = 照其他可編輯格(滑過淺框、點格進編輯);readonly / view 的空值與一般文字沒有反應。同一條 user 原則推得:框裡沒有連結時,最常用的就是填網址【AI 推導】
+  - **沒有合法網址就沒有連結可開**:編輯模式空值 / 不合法 = 直接是輸入框(「Input 狀態」),點框 = 打字;DataTable 可編輯的網址格空值 / 不是網址 = 照其他可編輯格(滑過淺框、點格進編輯);readonly / view 的空值與一般文字沒有反應(放在可以改的 InlineEdit 裡時照它的規則,點了就編輯)。同一條 user 原則推得:框裡沒有連結時,最常用的就是填網址【AI 推導】
 - 在框裡按下後拖動 = 拖連結(瀏覽器原生),不開連結、不進編輯
 
 **世界級對照**(點網址文字開連結;框裡空白處各家做法不同,本 DS 照上方 user 原則給開連結):
@@ -78,7 +78,7 @@ LinkInput 是 **URL 的**輸入與顯示元件。外觀基於 Input，但 value 
 
 - **要跟表格的編輯格像素對齊** → `showDisplayEndIcon=true`,由 Field naked wrapper 包住連結。
 - 表格格(`variant="naked"`)裡的這一支也帶上下各一條 `--field-border-width` 的透明框(`nakedCellViewBorderY`,與 Field 檢視外殼同一份;左右不畫),表格的第一行盒公式才成立 —— 換行的標題兩行時第一行跟同列別格同高;置中的列沒有第一行要對,表格把換行標題的這兩條框拿掉(`../DataTable/data-table.spec.md`「四、行高模式」第一行盒那一段;0.1.0-beta.168 BL-755)。
-- **檢視態的編輯入口(`viewEditAction`,目前只有 DataTable 可編輯的連結格用)**:給了才在右側槽(`ItemSuffix`)畫一顆 Button `iconOnly` `variant="text"` `size="xs"`「編輯連結」(24、無框;以後加複製放同一個槽、多顆 `gap-2`)。欄位編輯態的鉛筆是行內小按鈕 `ItemInlineAction`,表格格(naked × view)才是這顆 —— 由本元件依模式換,表格不另外畫(`../../patterns/element-anatomy/inline-action.spec.md` 實例表「DataTable body cell internal — 檢視態滑過才出現的動作」;user 2026-10-28「Q4用乙'」)。
+- **檢視態的編輯入口(`viewEditAction`,目前只有 DataTable 可編輯的連結格用)**:給了才在右側槽(`ItemSuffix`)畫一顆 Button `iconOnly` `variant="text"` `size="xs"`「編輯連結」(24、無框;以後加複製放同一個槽、多顆 `gap-2`)。欄位編輯態的鉛筆是行內小按鈕 `ItemInlineAction`,表格格(naked × view)與就地編輯的檢視態(下方「就地編輯裡的連結」)是這顆 —— 由本元件依模式換,表格不另外畫(`../../patterns/element-anatomy/inline-action.spec.md` 實例表「DataTable body cell internal — 檢視態滑過才出現的動作」;user 2026-10-28「Q4用乙'」)。
   - **給了 `revealGroup`** = 只在那個群組滑過 / 鍵盤焦點時出現(瞬間、不淡入);沒出現時寬 0、網址用滿整格(`../../patterns/element-anatomy/row-suffix.spec.md`「滑過才出現的列尾後綴:沒出現不佔位」)。在表格格裡(`revealGroup: 'cell'`)出現時**浮在字上、不讓位**,被蓋住的字尾淡出(同檔「格內滑過才出現的鈕」)。
   - 鈕帶 `data-link-edit`、不擋冒泡(擋了,別的浮層「點外面關閉」會失效;宿主的點擊規則認它略過)。按下呼叫 `onClick`,怎麼進編輯由宿主決定;外層帶 `data-link-edit-entry`,宿主找它做編輯結束的焦點歸還。
 
@@ -135,9 +135,13 @@ URL 格式要求：`http://` 或 `https://` 開頭的網址;**沒寫協定、但
 
 ---
 
+## 就地編輯裡的連結
+
+檢視態放在可以改的 InlineEdit 裡、值是網址時,本元件在右側槽畫一顆跟表格連結格同款的鉛筆(Button `iconOnly` `variant="text"` `size="xs"`,滑過或鍵盤停在這一格才出現,圖示位置同欄位的鉛筆),連結鋪滿整格。不用傳任何參數;行為 owner = `../InlineEdit/inline-edit.spec.md`「值是連結」(0.1.0-beta.169,BL-1499)。
+
 ## 極長 URL（邊界）
 
-- **顯示文字 = hostname**:link 狀態預設只顯示 hostname（去 `www.`,如 `https://github.com/org/repo` → `github.com`）,非完整 URL;`label` prop 可覆寫顯示文字。完整 URL 載於 `href`
+- **顯示文字 = hostname**:link 狀態預設只顯示 hostname（去 `www.`,如 `https://github.com/org/repo` → `github.com`）,非完整 URL;`label` prop 可覆寫顯示文字(值不是能開的網址時不套,照原字顯示:不然讀的人看不出存錯了什麼;檢視、唯讀、停用與 DataTable 連結格都一樣,決定與原話見 BL-1499:user 2026-12-30T07:53:17Z「照你建議」;答的題目「表格的連結格、唯讀和停用的欄位，也照改後這樣顯示，可以嗎？」)。完整 URL 載於 `href`
 - **單行 truncate**:link / readonly / view / disabled 狀態超寬時 ellipsis 截斷,不換行;截斷時 hover 顯 tooltip 顯完整文字(僅實際截斷才顯——rule owner `components/Tooltip/tooltip.spec.md`「截斷文字 → 用 tooltip 顯示完整內容。」;都消費 `<TruncatedText>`;觸發點:連結 = 連結自己,停用與唯讀但不是連結的值 = 整個外框(同 NumberInput / DatePicker / Select),檢視但不是連結的值 = 那段字,SSOT `patterns/element-anatomy/truncated-text.spec.md`)
 - **編輯態**:原生 input 水平捲動,無長度上限
 

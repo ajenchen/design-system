@@ -42,7 +42,7 @@
  *   node scripts/gates/browser/datepicker-range-active-underline-invariant.mjs --root=<dir>   改量另一棵原始碼(例:修改前的基準樹)
  *   node scripts/gates/browser/datepicker-range-active-underline-invariant.mjs --shot=<dir>   另存幾張欄位畫面(像素比 2,淺色;前後圖用;不影響判定)
  */
-import { lanesFromArgs, runLanes } from '../../lib/browser-lanes.mjs'
+import { DEFAULT_BROWSER_LANES, lanesFromArgs, runLanes } from '../../lib/browser-lanes.mjs'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { PNG } from 'pngjs'
@@ -70,7 +70,8 @@ const SOURCE_ROOT = resolveSourceRoot()
 
 const DPRS = [1, 2]
 /** 同時開幾個瀏覽器(`--lanes=<n>`) */
-const LANES = lanesFromArgs()
+// 大半在等畫面靜止(兩個突變、四個瀏覽器同時跑時整台 4 核只用 28%,2026-12-30 本機),所以條數照核心數的三倍開、最多 12
+const LANES = lanesFromArgs(process.argv, DEFAULT_BROWSER_LANES * 3)
 /** 線狀的東西(框線、焦點框)比顏色:每個色版差 ≤ 此值(反鋸齒) */
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「線的邊緣會反鋸齒,容差 40 仍遠小於 217(位置是 AI 推導)」
 const LINE_TOLERANCE = 40
@@ -765,20 +766,24 @@ try {
         + `鍵盤外框 ${by('kframe')}、沒有線 ${by('noline')}、截斷 ${by('truncate')};像素比 ${DPRS.join(' / ')}),對照 ${result.checks.length - contract.length} 列綠`)
     }
   } else {
-    const baseline = await runVariant('現行原始碼(selftest 基準,必須全綠)', null)
-    report(baseline)
     const problems = []
-    if (redIds(baseline.checks).length) {
-      console.log(verdictRedLine(redIds(baseline.checks)))
-      problems.push(`現行原始碼本身就紅(${redIds(baseline.checks).join(' / ')}),突變的紅燈無法歸因`)
+    let baseline = null, contract = null
+    const takeBaseline = (result) => {
+      baseline = result
+      report(baseline)
+      if (redIds(baseline.checks).length) {
+        console.log(verdictRedLine(redIds(baseline.checks)))
+        problems.push(`現行原始碼本身就紅(${redIds(baseline.checks).join(' / ')}),突變的紅燈無法歸因`)
+      }
+      contract = baseline.checks.filter((c) => c.kind !== 'control')
+      for (const m of MUTANTS) if (!contract.some(m.redWhen)) problems.push(`突變 ${m.id} 的「該紅」集合是空的 —— 對照組沒有作用`)
     }
-    const contract = baseline.checks.filter((c) => c.kind !== 'control')
-    for (const m of MUTANTS) if (!contract.some(m.redWhen)) problems.push(`突變 ${m.id} 的「該紅」集合是空的 —— 對照組沒有作用`)
     const covered = new Set()
-    // 每個突變自己開兩個瀏覽器(兩種像素比),所以同時跑的突變數 = lanes 的一半
+    // 每一趟自己開兩個瀏覽器(兩種像素比),所以同時跑的趟數 = lanes 的一半。null = 現行原始碼,排第一個:結果照順序交,判突變時它一定已經在
     await runLanes({
-      items: MUTANTS, lanes: Math.max(1, Math.floor(LANES / DPRS.length)), openLane: async () => null, closeLane: async () => {},
+      items: [null, ...MUTANTS], lanes: Math.max(1, Math.floor(LANES / DPRS.length)), openLane: async () => null, closeLane: async () => {},
       run: async (m) => {
+        if (!m) return runVariant('現行原始碼(selftest 基準,必須全綠)', null)
         try {
           return await runVariant(`突變 ${m.id}:${m.what}${m.scope ? `(只跑 ${m.scope.cases.join(' / ')}${m.scope.forced ? ' + 高對比' : ''})` : ''}`,
             m.apply ? () => mutantFor(SOURCE_ROOT, MUTANT_FILE, m.apply) : null, m.scope ?? null, m.applyCss?.(STYLE) ?? STYLE)
@@ -788,6 +793,7 @@ try {
         }
       },
       onResult: (result, m) => {
+        if (!m) return takeBaseline(result)
         report(result)
         const red = redIds(result.checks)
         // 這一趟實際量到的列(帶 scope 的突變只跑幾欄):該紅 = 其中符合 redWhen 的;列 id 必須都是基準那一趟有的

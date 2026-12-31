@@ -242,6 +242,48 @@ function skeletonGeometryInSpec() {
   return m ? [m[0], m[4], m[5], m[1], m[2], m[3]] : null
 }
 
+// ── 整頁自己打包的弄壞對照,各開自己的瀏覽器同時跑 ─────────────────────────────
+// 每一個都是「空白頁 → 塞進打包好的那一頁 → 量」,不靠前一個留下的畫面;大半時間在等版面靜止,排隊跑只是空等。
+// 每條線一個自己的瀏覽器(剪貼簿、視窗大小、焦點都不共用),同一條線一次只跑一個;主線照舊往下量。
+// 收尾一定要過 finishBreaks:有一個沒跑到、或途中丟錯,都算失敗。
+const BREAK_LINES = 3
+const breakQueue = []
+const breakLines = new Set()
+const breaksDone = []
+let breaksQueued = 0
+/** 排一組對照;run(page, 那一列) 收到自己那條線的分頁 */
+function queueBreaks(invariant, rows, run) {
+  for (const row of rows) breakQueue.push({ name: `${invariant} ${row[0]}`, go: (tab) => run(tab, row) })
+  breaksQueued += rows.length
+  startBreakLines()
+}
+function startBreakLines() {
+  while (breakLines.size < Math.min(BREAK_LINES, breakQueue.length)) {
+    const line = runBreakLine().finally(() => breakLines.delete(line))
+    breakLines.add(line)
+  }
+}
+async function runBreakLine() {
+  const own = await launchBrowserOrSkip({ ignoreDefaultArgs: ['--hide-scrollbars'] }, { cleanup: () => server.stop() })
+  try {
+    const tab = await own.newPage({ viewport: { width: 1000, height: 900 } })
+    await installPendingTimerLedger(tab, { currentDocument: true })
+    for (let job; (job = breakQueue.shift());) {
+      let error = null
+      try { await job.go(tab) } catch (thrown) { error = thrown }
+      breaksDone.push(job.name)
+      if (error) record('儀器', `${job.name}:途中丟錯`, false, String(error?.stack ?? error))
+    }
+  } finally {
+    await own.close()
+  }
+}
+async function finishBreaks() {
+  // 一條線正在收尾時才排進來的,那條線不會再拿:這裡補開
+  while (breakLines.size || breakQueue.length) { startBreakLines(); await Promise.all(breakLines) }
+  if (breaksDone.length !== breaksQueued) record('儀器', '排進去的對照每一個都跑到', false, `排 ${breaksQueued} 個、跑 ${breaksDone.length} 個`)
+}
+
 // ── 兩半都用的小工具 ─────────────────────────────────────────────
 async function recordSkeletonBandDom(storyLabel) {
   const src = readFileSync(join(ROOT, 'packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
@@ -6803,6 +6845,7 @@ const edge = root.getBoundingClientRect().bottom
   const FILL_PAGE = `
     import * as React from 'react'; import { createRoot } from 'react-dom/client'
     import { DataTable } from './components/DataTable/data-table'; import { TooltipProvider } from './components/Tooltip/tooltip'; import { ScrollArea } from './components/ScrollArea/scroll-area'
+    // 外框的 class 由量測端傳進來,樣式只編這一頁與元件原始碼裡寫到的,所以要在這裡寫一次(前後要留空白,貼著中文標點掃不到): block hidden md:block absolute inset-0 inset-x-0 bottom-0
     const COLS = [{ accessorKey: 'name', header: '品名', size: 200 }, { accessorKey: 'stock', header: '庫存', size: 120 }]
     const WIDE = [...COLS, ...['倉別', '供應商', '採購單', '到貨日', '備註'].map((header, i) => ({ accessorKey: 'more' + i, header, size: 200 }))]
     const rows = (n) => Array.from({ length: n }, (_, i) => ({ id: String(i), name: '棉質上衣 ' + i, stock: 40 + i }))
@@ -6848,8 +6891,7 @@ const edge = root.getBoundingClientRect().bottom
     ['對照:骨架照樣撐滿', (src) => replaceOnce(src, /!loadingBody \|\| grows/, '!loadingBody'), [HUGGED], true],
   ]
   const fillCss = await compileDsCss({ root: REPO_ROOT, extraSources: [FILL_PAGE] })
-  const viewBefore = page.viewportSize()
-  for (const [who, breakIt, mustFail, panes] of FILL_BREAKS) {
+  queueBreaks('I37', FILL_BREAKS, async (page, [who, breakIt, mustFail, panes]) => {
     const mutate = breakIt ? mutantFor(REPO_ROOT, 'components/DataTable/data-table.tsx', breakIt) : undefined
     const code = await bundleDsHarness({ root: REPO_ROOT, harness: FILL_PAGE, harnessName: 'fill-block-parent.tsx', mutate }); mutate?.assertApplied()
     const tab = page; await tab.setViewportSize({ width: 1000, height: 900 }); await tab.goto('about:blank')
@@ -6896,7 +6938,7 @@ const edge = root.getBoundingClientRect().bottom
       // 高跟著內容的內容區(對話框 height="hug"):4 筆就 4 筆高,載入中的骨架照預設列數、不把它撐滿再縮回來
       const small = [await inPane({ n: 4, k: 'hug', hug: true, pane: 800 }), await inPane({ n: 0, k: 'hugload', hug: true, pane: 800, loading: true })]; got[HUGGED] = [small.every(([, , , , height]) => height > 100 && height < 700), small]
     }
-    if (panes) { judge(); continue }
+    if (panes) { judge(); return }
     const many = await ask({ n: 60, paged: false, fixed: false }); got['列由 4 筆變 60 筆'] = [fits(many, 540), many]
     await tab.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollTop = 120 })
     const back = []; for (const height of [900, 400, 900]) { await tab.setViewportSize({ width: 1000, height }); back.push(await look()) }
@@ -6969,8 +7011,7 @@ const edge = root.getBoundingClientRect().bottom
     for (const limit of [300, 500, 350, 600]) await ask({ n: 60, limit, k: 'limit' })
     const loops = await tab.evaluate(() => window.__loops); got['父層只改上限:頁面收到 0 次 ResizeObserver loop'] = [loops === 0, loops]
     judge()
-  }
-  await page.setViewportSize(viewBefore)
+  })
 }
 
 // ── I68:樹狀表的層級讀屏聽得到(2026-12-27;WCAG 1.3.1)────────────────────────────────
@@ -7000,8 +7041,8 @@ const edge = root.getBoundingClientRect().bottom
     ['對照:層級由 0 起算', (src) => replaceOnce(src, /'aria-level': \(row\.depth \?\? 0\) \+ 1/, "'aria-level': row.depth ?? 0"), [SHEET]],
     ['對照:table、grid 的列也掛層級', (src) => replaceOnce(src, /\.\.\.\(isTreeGrid && \{ 'aria-level'/, "...({ 'aria-level'"), [PLAIN, FOLD, FLAT_SAME]],
   ]
-  const treeCss = await compileDsCss({ root: REPO_ROOT, extraSources: [TREE_PAGE] }), viewBefore = page.viewportSize()
-  for (const [who, breakIt, mustFail] of TREE_BREAKS) {
+  const treeCss = await compileDsCss({ root: REPO_ROOT, extraSources: [TREE_PAGE] })
+  queueBreaks('I68', TREE_BREAKS, async (page, [who, breakIt, mustFail]) => {
     const mutate = breakIt ? mutantFor(REPO_ROOT, 'components/DataTable/data-table.tsx', breakIt) : undefined
     const code = await bundleDsHarness({ root: REPO_ROOT, harness: TREE_PAGE, harnessName: 'tree-levels.tsx', mutate }); mutate?.assertApplied()
     await page.setViewportSize({ width: 1000, height: 700 }); await page.goto('about:blank')
@@ -7043,8 +7084,7 @@ const edge = root.getBoundingClientRect().bottom
     got[FLAT_SAME] = [flatRole === 'table' && flatSheetRole === 'grid' && [flat, flatSheet].every((rows) => Object.keys(rows).length > 20 && Object.values(rows).every((r) => r.levels.every((v) => v === null) && r.open.every((v) => v === null) && !r.says.length)), [flatRole, flatSheetRole, Object.entries(flat).slice(0, 2)]]
     if (!breakIt) for (const [name, [ok, seen]] of Object.entries(got)) rec(name, ok, JSON.stringify(seen))
     else rec(`${who} → 只紅「${mustFail.join('」「')}」`, Object.entries(got).every(([name, [ok]]) => ok !== mustFail.includes(name)), JSON.stringify(Object.fromEntries(Object.entries(got).map(([name, [ok]]) => [name, ok]))))
-  }
-  await page.setViewportSize(viewBefore)
+  })
 }
 
 // ── I69:執行中多出、拿掉一塊(勾選欄、操作欄、釘選欄),或開關列拖曳之後,欄寬照樣跟得上(2026-12-27)──────────────
@@ -7067,8 +7107,8 @@ const edge = root.getBoundingClientRect().bottom
     ['對照:整張表重新掛上,觀察器不重接(修前)', (src) => replaceOnce(src, /(roBorder\.disconnect\(\) \}\n {2}\}, \[measureScrollbarGutters), frame\]/, '$1]'), [MORE, FRAME]], // 第一列也要紅:開列拖曳那一刻就換了節點,縮好之後沒有人重看,橫捲軸還留著
     ['對照:拖欄寬模式也重新分配', (src) => replaceOnce(replaceOnce(src, /enableColumnResize \? 0 : centerBodyWidth/, 'centerBodyWidth'), /if \(enableColumnResize\) return NO_RESOLVED_WIDTHS/, ''), [DRAGGED]],
   ]
-  const widthCss = await compileDsCss({ root: REPO_ROOT, extraSources: [WIDTH_PAGE] }), viewBefore = page.viewportSize()
-  for (const [who, breakIt, mustFail] of WIDTH_BREAKS) {
+  const widthCss = await compileDsCss({ root: REPO_ROOT, extraSources: [WIDTH_PAGE] })
+  queueBreaks('I69', WIDTH_BREAKS, async (page, [who, breakIt, mustFail]) => {
     const mutate = breakIt ? mutantFor(REPO_ROOT, 'components/DataTable/data-table.tsx', breakIt) : undefined
     const code = await bundleDsHarness({ root: REPO_ROOT, harness: WIDTH_PAGE, harnessName: 'column-widths.tsx', mutate }); mutate?.assertApplied()
     await page.setViewportSize({ width: 1200, height: 700 }); await page.goto('about:blank')
@@ -7104,8 +7144,7 @@ const edge = root.getBoundingClientRect().bottom
     if (!(parseInt(mine) > 200 && after.every((w) => w === mine) && mine.endsWith(',220,120'))) seen[DRAGGED].push(`拖完 ${mine},之後 ${after.join(' / ')}`)
     if (!breakIt) for (const [name, off] of Object.entries(seen)) rec(name, off.length === 0, off.slice(0, 4).join(';') || (name === DRAGGED ? `拖完 ${mine}` : ''))
     else rec(`${who} → 只紅「${mustFail.join('」「')}」`, Object.entries(seen).every(([name, off]) => (off.length === 0) !== mustFail.includes(name)), JSON.stringify(Object.fromEntries(Object.entries(seen).map(([name, off]) => [name, off.length]))))
-  }
-  await page.setViewportSize(viewBefore)
+  })
 }
 
 // ── I39:編輯中的列捲走再捲回,編輯框 / 焦點 / 草稿都還在(2026-11-05 審查 D2 立;2026-11-16 A25 拆出「捲走」這一半先上)──────
@@ -9350,6 +9389,7 @@ function i61Measure(scope) {
 
 if (!SHARD || SHARD.k === 0) await firstHalf()
 if (!SHARD || SHARD.k === 1) await secondHalf()
+await finishBreaks()
 if (!passes.length && !failures.length) failures.push(`✗ 儀器 | 這一片一條都沒量到(${process.argv.slice(2).join(' ')})`)
 
 // I14 第一行規則 / I1-4 進編輯第一行(2026-11-28 擴):量在上方「Output」摘要之後,這裡印出,讓通過的每一條都看得到(不只失敗)

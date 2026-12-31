@@ -1482,6 +1482,32 @@
       "commit": "9a60f4c7edbfc2808b7e996b2f445d996bb3eb30",
       "fingerprint": "024934ae2d9d2350",
       "at": "2026-12-24T18:48:05.831Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(calendar month skeleton gate) › Calendar toolbar parts invariant (browser)",
+      "verdict": "keep",
+      "reason": "一起紅 2 次,讀了其中 1 次的日誌(run 52736467821,另一次沒有讀到):這邊紅在 NW12,是產品真的錯 —— 用鍵盤選完檢視、選單收起後,焦點沒回到下拉鈕;對面紅的是自己的對照組過期(借 --radius-full 當對照,樣式檔開始讀它就紅不了),產品沒錯。兩邊跑在不同分片、各由不同的提交修好(a33f66d7d、10157ccf0),下一輪都綠。對面只看樣式變數有沒有產出,不操作工具列;突變確認量不到 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 286
+      },
+      "commit": "d6923f260d5616859887f5890e0c8c26ee030ba4",
+      "fingerprint": "c41ccbe3ed4bbba4",
+      "at": "2026-12-30T14:15:26.500Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(calendar month skeleton gate) › Measurement page theme variables match Storybook (browser)",
+      "verdict": "keep",
+      "reason": "一起紅 2 次,讀了其中 1 次的日誌(run 52736467821,另一次沒有讀到):這邊紅的是自己的對照組過期(借 --radius-full 當對照,樣式檔開始讀它就紅不了),對面紅在 NW12 產品真的錯(鍵盤選完,焦點沒回到下拉鈕)。兩邊跑在不同分片、各由不同的提交修好(10157ccf0、a33f66d7d),下一輪都綠。這邊守量測頁的樣式變數跟真實建置同一份,對面不比 Storybook;突變確認量不到 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 286
+      },
+      "commit": "d6923f260d5616859887f5890e0c8c26ee030ba4",
+      "fingerprint": "179b22a6d2e586ce",
+      "at": "2026-12-30T14:15:26.666Z"
     }
   ]
 }

@@ -47,7 +47,7 @@ export type CardForm = { layout: 'side' | 'stack'; label: boolean; word: boolean
 
 // A transition into a take shot. The story says where one happens and what it is for (a take's transIn: 'zoom' = a
 // change of scene, 'bloom' = the turn, where the music's reveal starts too); the style says how it looks and how long
-// it takes. kind: 'zoom' = the last frame scales up, blurs and fades while the new shot settles in; 'bloom' = the new
+// it takes. kind: 'zoom' = the last frame scales up and blurs while the new shot fades in over it; 'bloom' = the new
 // shot opens from the centre in a soft radial mask. Both are the two the quality floor allows (quality-bar.md,
 // "從上一段轉到字卡，用模糊加淡化，或從中心柔和亮起的遮罩"). dur: seconds.
 export type Transition = { kind: 'zoom' | 'bloom'; dur: number }

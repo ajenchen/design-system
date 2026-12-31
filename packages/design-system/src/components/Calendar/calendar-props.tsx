@@ -219,6 +219,7 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
   viewMonth: string
   viewWeek: string
   viewDay: string
+  viewYear: string
   viewAgenda: string
   /** 檢視切換鈕組(SegmentedControl)的讀屏名稱;窄時換成下拉鈕,選單的名稱也是它 */
   viewSwitch: string
@@ -238,18 +239,21 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
    * W3C APG Toolbar:沒有看得見的標題時「the toolbar element has a label provided by aria-label」(https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)
    */
   toolbar: string
-  /** 週 / 日 / 議程工具列 ‹ › 的讀屏名稱(月檢視照舊用 `prevAriaLabel` / `nextAriaLabel`) */
+  /** 週 / 日 / 年 / 議程工具列 ‹ › 的讀屏名稱(月檢視照舊用 `prevAriaLabel` / `nextAriaLabel`) */
   weekPrev: string
   weekNext: string
   dayPrev: string
   dayNext: string
+  yearPrev: string
+  yearNext: string
   agendaPrev: (days: number) => string
   agendaNext: (days: number) => string
-  /** 週 / 日 / 議程工具列導覽區(`<nav>`)的讀屏名稱,收到檢視名(月檢視照舊用 `navAriaLabel`) */
+  /** 週 / 日 / 年 / 議程工具列導覽區(`<nav>`)的讀屏名稱,收到檢視名(月檢視照舊用 `navAriaLabel`) */
   viewNav: (viewName: string) => string
-  /** 週 / 日格陣、議程清單的名稱,收到工具列標題(週 / 議程 = 年月(跨月 = 月份區間),日 = 年月日;TITLE-MONTH) */
+  /** 週 / 日格陣、年檢視整塊、議程清單的名稱,收到工具列標題(週 / 議程 = 年月(跨月 = 月份區間),日 = 年月日,年 = 只有年;TITLE-MONTH) */
   weekGrid: (title: string) => string
   dayGrid: (title: string) => string
+  year: (title: string) => string
   agenda: (title: string) => string
   /** 時間格一格(半小時)只給讀屏的名稱開頭:完整日期(今天已加 `todayPrefix`)+ 那一格的開始時刻 */
   slot: (fullDate: string, time: string) => string
@@ -260,6 +264,13 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
   goToDay: (fullDate: string) => string
   /** 月檢視週數鈕(有開週檢視時;點了切到那一週的週檢視,calendar.spec.md「Cell 規則」週數欄)的讀屏名稱 */
   goToWeek: (week: number) => string
+  /** 年檢視的月份名稱(有開月檢視時;點了切到那個月的月檢視)的讀屏名稱,收到月檢視標題同一份月份字 */
+  goToMonth: (monthTitle: string) => string
+  /** 議程一列的第二行:跨日事件今天是第幾天、共幾天 */
+  agendaDayOf: (day: number, total: number) => string
+  /** 議程一列的第二行:滿 24 小時的有時段事件,第一天寫開始時間、最後一天寫結束時間(`agendaUntil` 也用在週 / 日檢視過夜事件的隔天那一塊:不到 1 小時,或整段起訖放不下) */
+  agendaFrom: (time: string) => string
+  agendaUntil: (time: string) => string
   /** 議程整段沒有事件時的字【Q11(定)】 */
   agendaEmpty: string
 }
@@ -301,6 +312,7 @@ const DEFAULT_LABELS: CalendarLabels = {
   viewMonth: '月',
   viewWeek: '週',
   viewDay: '日',
+  viewYear: '年',
   viewAgenda: '議程',
   viewSwitch: '檢視',
   // 2026-12-04 加(窄寬:檢視切換換成下拉鈕、「新事件」收進「…」)【字串 AI 推導;「更多操作」同 action-bar.stories.tsx 標題列的「…」】
@@ -313,17 +325,24 @@ const DEFAULT_LABELS: CalendarLabels = {
   weekNext: '下一週',
   dayPrev: '前一天',
   dayNext: '後一天',
+  yearPrev: '上一年',
+  yearNext: '下一年',
   agendaPrev: (days) => `前 ${formatCount(days)} 天`,
   agendaNext: (days) => `後 ${formatCount(days)} 天`,
   viewNav: (viewName) => `行事曆${viewName}導覽`,
   weekGrid: (title) => `週行事曆，${title}`,
   dayGrid: (title) => `日行事曆，${title}`,
+  year: (title) => `年行事曆，${title}`,
   agenda: (title) => `議程，${title}`,
   slot: (fullDate, time) => `${fullDate} ${time}`,
   allDay: '全天',
   allDayCell: (fullDate, eventCount) => `${fullDate}，全天，${formatCount(eventCount)} 個事件`,
   goToDay: (fullDate) => `${fullDate}，切到日檢視`,
   goToWeek: (week) => `第 ${String(week)} 週，切到週檢視`,
+  goToMonth: (monthTitle) => `${monthTitle}，切到月檢視`,
+  agendaDayOf: (day, total) => `第 ${formatCount(day)} 天，共 ${formatCount(total)} 天`,
+  agendaFrom: (time) => `${time} 起`,
+  agendaUntil: (time) => `至 ${time}`,
   agendaEmpty: '沒有事件',
 }
 
@@ -336,6 +355,19 @@ const DEFAULT_LABELS: CalendarLabels = {
  */
 export function useCalendarLabels(overrides: Partial<CalendarLabels> | undefined): CalendarLabels {
   return useI18nLabels('calendar', DEFAULT_LABELS, overrides)
+}
+
+/** 檢視切換的五個名稱,與這一個檢視的導覽區、‹ › 讀屏名稱。月檢視用 Calendar 的個別參數(`month`),其他檢視用 labels(calendar-views.spec.md「API」labels 那條) */
+export function calendarNavNames(labels: CalendarLabels, view: CalendarView, agendaDays: number, month: { nav: string; prev: string; next: string }) {
+  const viewNames = { month: labels.viewMonth, week: labels.viewWeek, day: labels.viewDay, year: labels.viewYear, agenda: labels.viewAgenda }
+  const [prevName, nextName] = {
+    month: [month.prev, month.next],
+    week: [labels.weekPrev, labels.weekNext],
+    day: [labels.dayPrev, labels.dayNext],
+    year: [labels.yearPrev, labels.yearNext],
+    agenda: [labels.agendaPrev(agendaDays), labels.agendaNext(agendaDays)],
+  }[view]
+  return { viewNames, navName: view === 'month' ? month.nav : labels.viewNav(viewNames[view]), prevName, nextName }
 }
 
 interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onSelect'> {
@@ -472,9 +504,9 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
 
   /**
    * 事件的**日期段**寫法 —— 與 DatePicker 同一組設定(`DateFormatOptions` = `formatOptions` + `locale` + 日期段寫法函式 `format`,產品給 DatePicker 的那一份可以原樣傳進來)。
-   * 套用的地方:詳情開始 / 結束兩欄(平常與編輯中的字;編輯中那兩個 `DatePicker` 的語系也是它)、議程裡滿 24 小時的有時段事件的起訖日期時刻
-   * (兩處同一份寫法,calendar.spec.md「事件詳情浮層」開始 / 結束)。不套用:格陣與工具列的標題、星期名、議程左欄的日期(月 + 日 + 星期的標題寫法)、
-   * 讀屏名稱裡的日期 —— 那些跟 `locale` 走。
+   * 套用的地方:詳情開始 / 結束兩欄(平常與編輯中的字;編輯中那兩個 `DatePicker` 的語系也是它)、議程裡滿 24 小時的有時段事件讀屏名稱的起訖日期時刻
+   * (兩處同一份寫法,calendar.spec.md「事件詳情浮層」開始 / 結束;看得見的第二行只寫這一天的時間)。不套用:格陣與工具列的標題、星期名、議程左欄的日期(月 + 日 + 星期的標題寫法)、
+   * 其他讀屏名稱裡的日期 —— 那些跟 `locale` 走。
    * `formatOptions` 只取日期欄位(年 / 月 / 日 / 星期 / 紀元 / `dateStyle`),時間段一律照 `eventTimeFormat`、時區一律是瀏覽器的【AI 推導】;
    * `locale` 管這一段整串字(Intl 一個格式化器排日期與時間,區間的連接字也跟它;例 zh-TW 跨日寫「至」)。
    * `format`(函式)= 日期段整段由它寫(`formatOptions` 的日期欄位不再作用),時間段、日期與時間之間的字、區間連接字仍照 `locale`(DatePicker 同一條)。
@@ -516,9 +548,9 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
 
   // ── 第二段:週 / 日 / 議程(calendar-views.spec.md「API」;命名三重測試在同一節)──
   /**
-   * 開哪幾種檢視,也是工具列切換鈕的順序;預設 `['month']`(週 / 日 / 議程看產品的資料決定開不開,理由見 calendar.tsx DEFAULT_VIEWS)——
+   * 開哪幾種檢視,也是工具列切換鈕的順序;預設 `['month']`(週 / 日 / 年 / 議程看產品的資料決定開不開,理由見 calendar.tsx DEFAULT_VIEWS)——
    * 只開一種時不畫切換鈕(看 `views` 有幾項,不看回呼有沒有傳)【AI 推導】。
-   * 順序必須照時間跨度由小到大(日 → 週 → 月)、議程放最後,停用的項目一樣算;DS 照陣列畫、不自動排序,排錯 → 開發提醒 `calendar/views-order`
+   * 順序必須照時間跨度由小到大(日 → 週 → 月 → 年)、議程放最後,停用的項目一樣算;DS 照陣列畫、不自動排序,排錯 → 開發提醒 `calendar/views-order`
    *(寫錯類,不能認領;BL-435,user 2026-12-11 採乙;規則 calendar-views.spec.md「API」)。
    * 一項可以寫成 `{ view: 'week', disabled: true, disabledReason: '即將推出' }`:照畫在切換裡、不能切過去,給了原因的方向鍵停得到、
    * 滑過與聚焦出原因、讀屏念得到(BL-096,2026-12-01;規則 segmented-control.spec.md「狀態 › disabled」)。停用的項目也算一項 ——

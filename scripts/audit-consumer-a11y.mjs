@@ -95,7 +95,7 @@ import { chromium } from 'playwright'
 import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { resolveA11yStaticFile, startA11yStaticServer } from './lib/a11y-static-server.mjs'
-import { INSTRUMENT_FAIL_MARKER, PENDING_TIMER_HORIZON_MS, SANDBOX_ARGS, SYSTEM_BROWSER_ARGS, StoryRenderInstrumentError, launchAgainIfClosedAtStart, openStory, settleAfterInteraction } from './lib/launch-browser.mjs'
+import { INSTRUMENT_FAIL_MARKER, PENDING_TIMER_HORIZON_MS, SANDBOX_ARGS, SYSTEM_BROWSER_ARGS, StoryRenderInstrumentError, capBrowserClose, launchAgainIfClosedAtStart, openStory, settleAfterInteraction } from './lib/launch-browser.mjs'
 import { PLAYWRIGHT_BROWSER_INSTALL_COMMAND, findSystemChromium, launchProvisionedChromium, playwrightInstallRoot, resolveLaunchPlaywrightRuntime } from './lib/playwright-runtime.mjs'
 import { DECLARED_UNMEASURED_MARKER, readNpmRegistryPolicy } from './lib/npm-registry-mirror.mjs'
 
@@ -306,7 +306,7 @@ export async function checkSystemBrowser({
     server = await startServer({ app: '對照頁', distPath: dir })
     const options = auditBrowserLaunchOptions(systemBrowser.executablePath)
     try {
-      browser = await launchAgainIfClosedAtStart(() => launchProvisionedChromium(browserType, { ...options, args: [...options.args, ...extraArgs] }, launchContext))
+      browser = capBrowserClose(await launchAgainIfClosedAtStart(() => launchProvisionedChromium(browserType, { ...options, args: [...options.args, ...extraArgs] }, launchContext)))
     } catch (error) {
       return { ok: false, detail: `啟動失敗:${String(error?.message ?? error).split('\n')[0]}` }
     }
@@ -1579,7 +1579,7 @@ export async function auditUrlWithAxe({
     // 瀏覽器用 setup:all 裝好、與 package-lock 對版的那一份(`lib/playwright-runtime.mjs`,BL-021):雲端映像的
     // PLAYWRIGHT_BROWSERS_PATH 只有別版時不再整批 INSTRUMENT-FAIL;真的找不到時,錯誤第一行(摘要只印第一行)指名要的 revision 與安裝法。
     // 系統瀏覽器(完整版 Chrome / Edge)不帶 --single-process(auditBrowserLaunchOptions;BL-738)。剛開就自己關掉時再開一次,跟別的瀏覽器檢查一樣
-    browser = await launchAgainIfClosedAtStart(() => launchProvisionedChromium(browserType, auditBrowserLaunchOptions(executablePath), launchContext))
+    browser = capBrowserClose(await launchAgainIfClosedAtStart(() => launchProvisionedChromium(browserType, auditBrowserLaunchOptions(executablePath), launchContext)))
     const context = await browser.newContext([{ auditStates }, ...auditPages].some((item) => item.auditStates.length) ? { serviceWorkers: 'block' } : {})
     const shared = { app, axeBundlePath, settleFrames, healthTimeoutMs, uiGeometry, uiGeometryViewports }
     const entry = await measureAuditPage(context, {

@@ -25,7 +25,7 @@ import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { isPointerStill, markPointerGrab, useCursorMover } from '@/design-system/hooks/use-input-modality'
 import { readOnceAs, treatTouchAsHover } from '@/design-system/lib/touch-hover'
 import { useWindowedRowAttributes } from '@/design-system/lib/windowed-rows'
-import { MenuBody } from './dropdown-menu-rows'
+import { MenuBody, MenuRows } from './dropdown-menu-rows'
 // 停用原因的接法(停得到、按了不做事、側邊 Tooltip、讀屏念原因)住在 dropdown-menu-disabled-reason.tsx(2026-12-08 拆檔,見該檔檔頭)
 import { explainedDisabledClass, useDisabledItem } from './dropdown-menu-disabled-reason'
 import { useOwnElement, type OwnElementProps } from './dropdown-menu-own-element' // asChild
@@ -289,7 +289,8 @@ interface DropdownMenuContentProps
   virtualScroll?: boolean
 }
 
-const DropdownMenuContent = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<
+// 主體只有一份,`virtualScroll` 開了用哪一套畫列由呼叫端給(同 menu-item.tsx 的 createRow)
+const createContent = (VirtualRows?: typeof MenuRows) => outsideWhileOpen(React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Content>,
   DropdownMenuContentProps
 >(({ className, size = 'md', side = OVERLAY_PREFERRED_PLACEMENT.dropdownMenu.side, sideOffset = OVERLAY_SIDE_OFFSET, avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached = OVERLAY_HIDE_WHEN_DETACHED, align = OVERLAY_PREFERRED_PLACEMENT.dropdownMenu.align, minWidth, maxHeight, virtualScroll, children, onKeyDown, onCloseAutoFocus, onEscapeKeyDown, onInteractOutside, style, ...props }, ref) => {
@@ -352,12 +353,17 @@ const DropdownMenuContent = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<
       {...menuKeyboard.escapeProps}
       onInteractOutside={menuKeyboard.onInteractOutside}
     >
-      <FieldMenuAlignContext.Provider value={false}><MenuBody size={size} virtualScroll={virtualScroll}>{children}</MenuBody></FieldMenuAlignContext.Provider>
+      <FieldMenuAlignContext.Provider value={false}><MenuBody size={size} Rows={virtualScroll && VirtualRows}>{children}</MenuBody></FieldMenuAlignContext.Provider>
     </DropdownMenuPrimitive.Content>
   </DropdownMenuPortal>
   )
 }))
+const DropdownMenuContent = /* @__PURE__ */ createContent(MenuRows)
 DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName
+
+/** @internal DS 內部從不開 `virtualScroll` 的選單用:跟 `DropdownMenuContent` 同一個主體,只是不收 `virtualScroll`。 */
+export const PlainDropdownMenuContent = /* @__PURE__ */ createContent() as React.ForwardRefExoticComponent<Omit<DropdownMenuContentProps, 'virtualScroll'> & React.RefAttributes<HTMLDivElement>>
+PlainDropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName
 
 // ── SubContent ──
 const DropdownMenuSubContent = /* @__PURE__ */ named('DropdownMenuSubContent', /* @__PURE__ */ React.forwardRef<
@@ -412,7 +418,7 @@ const DropdownMenuSubContent = /* @__PURE__ */ named('DropdownMenuSubContent', /
       onKeyDown={subKeyboard.onKeyDown}
       {...subKeyboard.escapeProps}
     >
-      <MenuBody size={size} virtualScroll={virtualScroll}>{children}</MenuBody>
+      <MenuBody size={size} Rows={virtualScroll && MenuRows}>{children}</MenuBody>
     </DropdownMenuPrimitive.SubContent>
   )
 }))
@@ -619,7 +625,6 @@ function useChoiceItem(
   return {
     item: {
       ...rowDefaults,
-      onSelect: (e: Event) => e.preventDefault(),
       className: cn(radixItemClass, radixCursorClass(cursorByKeyboard), checkedClass, explained && explainedDisabledClass, className),
       ...item,
       onPointerMoveCapture: radixGrab(props.onPointerMoveCapture),
@@ -636,7 +641,7 @@ function useChoiceItem(
 // 兩種外觀、同一種行為(2026-11-27 H41;判準 SSOT = checkbox.spec.md「與 Switch 的分界」的「選單裡」):
 //   indicator="checkbox"(預設)= 從一組裡挑幾個(顯示哪幾欄、篩選哪幾個狀態)→ 前綴勾選框;
 //   indicator="switch" = 單獨一個即時生效的設定(全寬顯示、隱藏已完成)→ 列尾開關。
-// 兩者都是整列點擊切換、選單不關(onSelect preventDefault)、row = role="menuitemcheckbox" + aria-checked(Radix CheckboxItem:
+// 兩者都是整列點擊切換、選單不關(onSelect preventDefault;單選項沒有這一條,選完就關,判準同上「選單裡」(d))、row = role="menuitemcheckbox" + aria-checked(Radix CheckboxItem:
 // https://github.com/radix-ui/primitives/blob/eb3a2b7091293e27df8f9ba906632d8daa3d81a3/packages/react/menu/src/menu.tsx#L844-L845 );
 // 指示器只是畫面(MenuItem 內 aria-hidden + inert)。對齊 Fluent MenuItemSwitch = MenuItemCheckbox 換外觀(同 role、persistOnClick)——
 // https://github.com/microsoft/fluentui/blob/b9b6302a1b00e739e18c799cd1e74a62cd2a7ea7/packages/react-components/react-menu/library/src/components/MenuItemSwitch/useMenuItemSwitch.tsx#L44
@@ -668,7 +673,7 @@ const DropdownMenuCheckboxItem = /* @__PURE__ */ named('DropdownMenuCheckboxItem
 >(({ checked, checkboxColor, indicator = 'checkbox', ...props }, ref) => {
   const { item, row, explain, cursorByKeyboard } = useChoiceItem(props, ref)
   return explain(
-    <DropdownMenuPrimitive.CheckboxItem checked={checked} {...item} onPointerMove={touchAsHover(props.onPointerMove)} onPointerLeave={touchAsHover(props.onPointerLeave, cursorByKeyboard)}>
+    <DropdownMenuPrimitive.CheckboxItem onSelect={(e) => e.preventDefault()} checked={checked} {...item} onPointerMove={touchAsHover(props.onPointerMove)} onPointerLeave={touchAsHover(props.onPointerLeave, cursorByKeyboard)}>
       <PlainMenuItem
         {...row}
         checkbox={indicator === 'checkbox'}
@@ -723,7 +728,7 @@ const DropdownMenuSeparator = React.forwardRef<
 ))
 DropdownMenuSeparator.displayName = 'DropdownMenuSeparator' // 名字不能改,同 DropdownMenuLabel
 
-// ── RadioItem（單選，排序方式等）──
+// ── RadioItem（單選：選完就關；要留著的(哪兩種:checkbox.spec.md「選單裡」(d))才由使用端明寫 onSelect={(e) => e.preventDefault()}）──
 // Radix handles checked state;checked 底色套在外層 Radix RadioItem 本身(parent-bg
 // pattern,詳下方 2026-05-31 #10 註解),內層 MenuItem 恆 bg-transparent! 讓它透出。
 interface DropdownMenuRadioItemProps

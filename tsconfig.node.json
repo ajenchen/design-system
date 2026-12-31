@@ -14,7 +14,6 @@
     "noEmit": true,
 
     /* Path aliases */
-    "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"],
       "@qijenchen/storybook-config/preset": ["./packages/storybook-config/addons-preset.ts"]

@@ -241,12 +241,12 @@ export const REACT_DEV_ENV = Object.freeze({
   filter: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/](cjs[\\/])?[^\\/]+\.js$/,
   apply: (src) => src.replace(/process\.env\.NODE_ENV/g, '"development"'),
 })
-/** 使用端範本裝的 React 19(root `npm ci` 一起裝,版本照鎖檔);DS 鎖檔是 React 18 時,要量 React 19 才有的行為就從這裡解析。 */
+/** 使用端範本裝的 React 19(root `npm ci` 一起裝,版本照鎖檔);整棵樹是 React 18 時(抽驗格),要量 React 19 才有的行為就從這裡解析。 */
 export const REACT19_TEMPLATE = Object.freeze({ dir: join(REPO_ROOT, 'apps/template'), packages: ['react', 'react-dom'], major: 19 })
 
 /**
  * `resolveFrom` 寫了 `major` 的:從那裡解析到的真的是那個大版號才往下(BL-1472)。套件解析會一路往上找 —— `apps/template` 沒裝自己那一份時,
- * 拿到的是 repo 根的 React 18,打包照樣成功,量的卻不是要量的版本。看版本、不看裝在哪:範圍內最新的樹整棵就是 React 19,裝在根也算。
+ * 拿到的是 repo 根那一份(抽驗的樹就是 React 18),打包照樣成功,量的卻不是要量的版本。看版本、不看裝在哪:範圍內最新的樹整棵就是 React 19,裝在根也算。
  */
 function requireMajor({ dir, packages, major }, harnessName) {
   if (!major) return
@@ -263,7 +263,7 @@ function requireMajor({ dir, packages, major }, harnessName) {
 /**
  * `--react19-strict`(2026-12-22,BL-666):同一支閘改在**使用端開發模式**下跑 —— React 19 開發版 + 每個 createRoot 外面包 `<StrictMode>`。
  * 為什麼:React 19 的 StrictMode 掛載時會「拔掉再掛回 ref、effect 清掉再跑一次」,錨點、量尺寸、焦點歸還這類靠 ref / effect 記東西的元件只在這裡壞
- *(BL-277、BL-665 都是使用端先看到);DS 鎖檔 React 18 的正式模式永遠量不到。Storybook 是正式建置,掛了 StrictMode 也不會重放,所以只能在這條車道量。
+ *(BL-277、BL-665 都是使用端先看到);正式模式(不重放 ref / effect)永遠量不到。Storybook 是正式建置,掛了 StrictMode 也不會重放,所以只能在這條車道量。
  * 怎麼跑:任何用 `bundleDsHarness` + `createRoot` 的瀏覽器閘加這個旗標就換過去,閘自己不用改;哪幾支在 CI 也跑這一趟、哪幾支不跑與理由 = scripts/gates/static/ds-range-latest-root.mjs RANGE_LATEST_LANE 的 `strict` 那一格。
  * 有沒有真的換過去由 mountHarness 在頁面上量(React ≥ 19、探針的 ref 掛了 2 次),不成立 = 儀器失效,不會安靜地量回 React 18。
  * 例外:harness **自己**掛「一般模式 / StrictMode」兩面對照的(overlay-placement 的 T、A 列)不能再包一層 —— 一般模式那一掛也變成 StrictMode,
@@ -289,7 +289,7 @@ export function createRoot(container, options) {
  *   `ownsReactMode` = harness 自己掛一般 / StrictMode 對照(見 REACT19_STRICT 的例外):`--react19-strict` 不再包一層。
  *   harness 的 import 以 DS 原始碼目錄為 resolveDir:寫 `@/design-system/components/...` 或 `./components/...` 都可以。
  *   `resolveFrom`(2026-12-18,BL-665):`resolveFrom.packages` 列的套件(含子路徑,例 `react-dom/client`)不論誰 import,一律從 `dir` 往上解析 ——
- *   整份打包只有一份 React(DS 原始碼、Radix、harness 都拿到同一份)。用途:DS 鎖檔是 React 18,要量「只在 React 19 發生」的行為時,
+ *   整份打包只有一份 React(DS 原始碼、Radix、harness 都拿到同一份)。用途:整棵樹是 React 18 時,要量「只在 React 19 發生」的行為,
  *   改用 `apps/template` 照範本裝的 React 19(overlay-placement-invariant.mjs A 列)。一個都沒解析到 = 儀器失效(沒套上);
  *   寫了 `major` 而解析到的不是那個大版號(那裡沒裝、往上找到別的)= 儀器失效,講清楚缺什麼、怎麼裝。
  * @returns {Promise<string>} 打包好的 IIFE 原始碼

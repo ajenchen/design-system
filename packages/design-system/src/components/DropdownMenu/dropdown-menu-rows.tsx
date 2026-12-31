@@ -52,7 +52,7 @@ const textOf = (row: RowElement) => row.props.textValue ?? (typeof row.props.chi
  * FieldSurfaceSizeBoundary:外面區域(清單住 overlay-chrome-sizing.spec.md「沒寫 size 時由區域給」)給的預設尺寸不往選單裡傳(field-context.ts)。
  * WindowedRowContext 歸零:子選單在 React 樹裡住在上一層的某一列底下,不能沿用那一列的「第幾項」。
  */
-export function MenuBody({ size, virtualScroll, children }: { size: RowSize; virtualScroll?: boolean; children?: React.ReactNode }) {
+export function MenuBody({ size, Rows, children }: { size: RowSize; /** 只畫看得到的列要用的那一套;沒給 = 每一列都畫 */ Rows?: typeof MenuRows | false; children?: React.ReactNode }) {
   const body = React.useRef<HTMLDivElement>(null)
   // 開著時變矮(視窗、手機鍵盤):目前那一項(子選單開著時 = 開它的那一項)變矮前看得到,變矮後也要看得到;自己捲走的不拉回(dropdown-menu.spec.md「浮層規格」)
   useLayoutEffect(() => {
@@ -69,7 +69,7 @@ export function MenuBody({ size, virtualScroll, children }: { size: RowSize; vir
       <RowAvatarScope>
         <WindowedRowContext.Provider value={null}>
           <ScrollArea className="flex-1 min-h-0" viewportTabIndex={null}>
-            <div ref={body} className="py-2"><FieldSurfaceSizeBoundary>{virtualScroll ? <MenuRows>{children}</MenuRows> : children}</FieldSurfaceSizeBoundary></div>
+            <div ref={body} className="py-2"><FieldSurfaceSizeBoundary>{Rows ? <Rows>{children}</Rows> : children}</FieldSurfaceSizeBoundary></div>
           </ScrollArea>
         </WindowedRowContext.Provider>
       </RowAvatarScope>
@@ -80,7 +80,8 @@ export function MenuBody({ size, virtualScroll, children }: { size: RowSize; vir
 /** 停用又沒有說明原因 = 鍵盤到不了(dropdown-menu-disabled-reason.tsx:有原因的停得到) */
 const isSkipped = (row: RowElement) => Boolean(row.props.disabled && !row.props.disabledReason)
 
-function MenuRows({ children }: { children: React.ReactNode }) {
+/** `virtualScroll`:只畫看得到的列 */
+export function MenuRows({ children }: { children?: React.ReactNode }) {
   const parts: Part[] = []
   let total = 0
   for (const child of flattenChildren(children)) {
@@ -142,7 +143,7 @@ function MenuRowRun({ rows, positionOffset, setSize }: { rows: RowElement[]; pos
 
 interface TypeaheadRun {
   rows: () => RowElement[]
-  container: React.RefObject<HTMLElement>
+  container: React.RefObject<HTMLElement | null>
   /** 把第幾列畫出來 */
   draw: (index: number) => void
 }

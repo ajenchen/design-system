@@ -62,11 +62,12 @@
  * (Tab 經過輸入格不改選取;2026-11-04 前「聚焦即選中」會在這一步把選取換成「其他」)。
  * 開不起來 / 量途中找不到元素 → 儀器失效(exit 2),不是產品裁決,也絕不當成通過。
  *
- * Run: `node scripts/gates/browser/agent-decision-card-clear-invariant.mjs [--selftest] [--static-dir <Storybook 建置>]`
+ * Run: `node scripts/gates/browser/agent-decision-card-clear-invariant.mjs [--selftest] [--lanes=<n>] [--static-dir <Storybook 建置>]`
  *      (併在 `npm run test:agent-panel-invariants`;`--static-dir` 預設 ./storybook-static)
  */
 
 import { openStory, StoryRenderInstrumentError, launchBrowserOrSkip, requireFreshStorybookBuild, settleAfterInteraction } from '../../lib/launch-browser.mjs'
+import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -80,6 +81,9 @@ const OPTIONAL_STORY = 'design-system-components-agentpanel-展示--decision-car
 const REQUIRED_STORY = 'design-system-components-agentpanel-展示--decision-card-open'
 const SINGLE_STORY = 'design-system-components-agentpanel-展示--decision-card-single'
 const SELFTEST = process.argv.includes('--selftest')
+/** 三段各自的結果都登記在這裡:途中以「沒量到」停下時,已經有的產品紅從這裡印 */
+const judged = []
+const tracked = () => { const list = []; judged.push(list); return list }
 const CARD = '[class~="group/agent-option"]'
 // 按鈕文字 = agent-panel.tsx DEFAULT_DECISION_LABELS 的 DS 預設(clearSelection / cancel / previous / next / submit);DS 預設換字時兩邊一起改
 const CLEAR = '清除選取'
@@ -106,7 +110,6 @@ requireFreshStorybookBuild(STATIC, [
 
 const server = await startA11yStaticServer({ rootDirectory: STATIC, defaultFile: 'iframe.html' })
 process.once('exit', (code) => { if (code && server.notFound.length) console.error('同源 404:', [...new Set(server.notFound)].join(', ')) })
-const browser = await launchBrowserOrSkip({}, { cleanup: () => server.stop() })
 const storyUrl = (id) => `${server.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`
 
 /** 頁面層找按鈕的共用片段(對照組注入用;量具本身在 readCard 裡另寫,不共用,免得兩邊一起錯)。 */
@@ -277,8 +280,8 @@ const settleTransitions = (page) => page.evaluate(async () => {
   await Promise.race([Promise.all(finite.map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 3000))])
 })
 
-// 全程一個分頁(--single-process 下關掉最後一個分頁會連瀏覽器一起關)
-const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+/** 一個分頁上的整套量測:每條線各用自己的瀏覽器與分頁,一條線全程一個分頁(--single-process 下關掉最後一個分頁會連瀏覽器一起關) */
+function cardRuns(page) {
 
 async function open(id, fault = null) {
   const f = fault ? FAULTS[fault] : null
@@ -355,7 +358,7 @@ const tabUntil = async (until) => {
 const pickRadio = async (s, i) => { const c = s.cards[i]; await page.mouse.click(c.x + 40, c.y + 14); await flushOn(page); await settleTransitions(page) }
 
 async function runOptional(fault) {
-  const results = []
+  const results = tracked()
   const record = (id, label, pass, detail = '') => results.push({ id, label, pass, detail })
   const pre = (id, label, why) => record(id, label, false, `前置不成立:${why}`)
   await open(OPTIONAL_STORY, fault)
@@ -556,7 +559,7 @@ async function runOptional(fault) {
 }
 
 async function runRequired(fault) {
-  const results = []
+  const results = tracked()
   await open(REQUIRED_STORY, fault)
   let s = await readCard(page)
   if (!s || s.step !== '1 / 3') throw new Error(`必答對照 story 第 1 題讀不到(${s?.step})`)
@@ -695,7 +698,7 @@ const replayComposerRegistration = (page) => page.evaluate(() => {
 
 /** × = 取消(2026-11-15 A16):不送答案、Esc 是同一個動作、一次只少一層、焦點回輸入框(含輸入框晚出現)。 */
 async function runCancel(fault) {
-  const results = []
+  const results = tracked()
   const record = (id, label, pass, detail = '') => results.push({ id, label, pass, detail })
 
   // ── O28s:只有一題、預選了建議的卡按 × → 預選的建議不被當成答案送出 ──
@@ -810,9 +813,11 @@ async function runCancel(fault) {
   return results
 }
 
+return { runOptional, runRequired, runCancel }
+}
+
 const runs = SELFTEST ? Object.keys(FAULTS) : [null]
-const report = []
-for (const fault of runs) {
+const runFault = async (fault, { runOptional, runRequired, runCancel }) => {
   try {
     const results = []
     // scope:optional / required / both(前兩支)/ cancel(只跑取消那一組)/ all(三支);沒有對照組 = 三支全跑
@@ -820,17 +825,20 @@ for (const fault of runs) {
     if (['optional', 'both', 'all'].includes(scope)) results.push(...await runOptional(fault))
     if (['required', 'both', 'all'].includes(scope)) results.push(...await runRequired(fault))
     if (['cancel', 'all'].includes(scope)) results.push(...await runCancel(fault))
-    report.push({ fault, results })
+    return { fault, results }
   } catch (error) {
     const msg = error instanceof StoryRenderInstrumentError ? error.message : (error?.message ?? String(error))
     if (!SELFTEST) {
       console.error(`✗ INSTRUMENT-FAIL 決策卡清除選取:量測途中失敗 —— ${msg}`)
-      await browser.close(); await server.stop(); process.exit(2)
+      for (const r of judged.flat().filter((x) => !x.pass)) console.error(`✗ ${r.id} | ${r.label} | ${r.detail}`) // 停下之前判過的產品紅照印,不得讓「沒量到」蓋掉
+      await server.stop(); process.exit(2)
     }
-    report.push({ fault, results: [], error: msg })
+    return { fault, results: [], error: msg }
   }
 }
-await browser.close()
+// 每一種病各自重新開頁,分給幾個瀏覽器同時量(`--lanes=<n>`);結果照 FAULTS 的順序交回來
+const lanes = pageLanes({ launch: () => launchBrowserOrSkip({}, { cleanup: () => server.stop() }), openPage: (browser) => browser.newPage({ viewport: { width: 1280, height: 900 } }) })
+const report = await runLanes({ items: runs, lanes: lanesFromArgs(process.argv), ...lanes, run: (fault, { page }) => runFault(fault, cardRuns(page)) })
 await server.stop()
 
 if (SELFTEST) {

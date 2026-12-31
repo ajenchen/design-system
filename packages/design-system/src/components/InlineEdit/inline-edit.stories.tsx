@@ -2,6 +2,7 @@ import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { userEvent, waitFor, within } from 'storybook/test'
 import { InlineEdit } from './inline-edit'
+import { LinkInput } from '@/design-system/components/LinkInput/link-input'
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
 import { Field, FieldLabel, FieldGroup } from '@/design-system/components/Field/field'
 import { Button } from '@/design-system/components/Button/button'
@@ -73,6 +74,7 @@ const STATUS_OPTIONS: SelectOption[] = [
 function TaskMetadata({ orientation }: { orientation: 'horizontal' | 'vertical' }) {
   const [status, setStatus] = React.useState('in-progress')
   const [owner, setOwner] = React.useState('林怡文')
+  const [report, setReport] = React.useState('https://ci.example.com/runs/checkout-4821')
   const [notes, setNotes] = React.useState('')
   const [desc, setDesc] = React.useState(
     'Safari 上點擊結帳時，e2e 測試會間歇性失敗。\n\n重現：連跑測試 5 次，約 2 次失敗。疑似結帳 webhook 的時序問題。',
@@ -111,6 +113,18 @@ function TaskMetadata({ orientation }: { orientation: 'horizontal' | 'vertical' 
           <InlineEdit value={owner} onCommit={setOwner} label="負責人" />
         </Field>
         <Field orientation={orientation}>
+          <FieldLabel>測試報告</FieldLabel>
+          {/* 值是連結:放 LinkInput 的檢視,點了開連結,滑過出現的鉛筆才是編輯 */}
+          <InlineEdit
+            value={report}
+            onCommit={setReport}
+            label="測試報告"
+            size="sm"
+            placeholder="貼上報告網址…"
+            renderRead={(v) => <LinkInput mode="view" size="sm" value={v} />}
+          />
+        </Field>
+        <Field orientation={orientation}>
           <FieldLabel>測試備註</FieldLabel>
           <InlineEdit multiline value={notes} onCommit={setNotes} label="測試備註" placeholder="新增測試備註…" />
         </Field>
@@ -133,7 +147,7 @@ export const MetadataFields: StoryObj<{ orientation: 'horizontal' | 'vertical' }
       control: { type: 'radio', labels: { horizontal: '左側', vertical: '上方' } },
     },
   },
-  parameters: { docs: { description: { story: '狀態選好就儲存。修改負責人後移到備註，前一欄會先儲存。備註按 Enter 換行，按 Ctrl + Enter 或 ⌘ + Enter 儲存。標籤改到上方時，內容與標籤左緣對齊。' } } },
+  parameters: { docs: { description: { story: '狀態選好就儲存。點測試報告會開啟連結，滑過時出現的鉛筆才是修改。修改負責人後移到備註，前一欄會先儲存。備註按 Enter 換行，按 Ctrl + Enter 或 ⌘ + Enter 儲存。標籤改到上方時，內容與標籤左緣對齊。' } } },
   render: ({ orientation }) => <TaskMetadata orientation={orientation} />,
 }
 

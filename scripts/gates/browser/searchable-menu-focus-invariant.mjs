@@ -1929,7 +1929,7 @@ async function main() {
     printReport(instances, tally, stories.length, family, storyDir, requireDirs, skips)
     const v = judge({ candidates: stories.length, instances, requireDirs, storyDir })
     if (stoppedEarly) v.instrument.push(`儀器失效已達 ${MAX_INSTRUMENT_FAILURES} 筆,停止掃描 —— 建置很可能整體壞了`)
-    if (v.instrument.length) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:沒量到(儀器失效,不是產品裁決)——\n  ${v.instrument.join('\n  ')}`); if (v.failures.length) console.error(`  (同時有 ${v.failures.length} 條產品紅:\n  ${v.failures.join('\n  ')})`); return 1 }
+    if (v.instrument.length) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:沒量到(儀器失效,不是產品裁決)——\n  ${v.instrument.join('\n  ')}`); if (v.failures.length) console.error(`❌ 同時有 ${v.failures.length} 條產品紅:\n  ${v.failures.join('\n  ')}`); return 1 }
     if (v.failures.length) { console.error(`❌ searchable-menu-focus FAIL(${v.failures.length} 條):\n  ${v.failures.join('\n  ')}`); return 1 }
     console.log(`✅ searchable-menu-focus PASS(四型可搜尋選單 + Command 直接使用者 ${requireDirs.join(' / ')}:滑鼠挑選焦點不離開搜尋框、點完打字進得去、aria-activedescendant 指向反白列且關聯得上、欄位內多選清空 / 浮層內保留關鍵字、單選收起回觸發點且指標挑選不畫鍵盤框、Tag × / +N 浮出清單裡的 × 與卡片本身 / 全選不搬焦點、關著按 +N × 焦點不掉 body、Tag 排滿後打的字看得全、比整列長的字停在整列寬並捲動、一鍵清空連關鍵字一起清、鍵盤清空焦點留在欄位、組字中的 Enter 不選、組字中的 Esc 不關、欄位內多選 value=[] 仍有搜尋框)`)
     return 0

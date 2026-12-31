@@ -61,7 +61,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { diffSurfaces, measureSurface, SurfaceInstrumentError, surfaceHas } from '../../lib/public-surface.mjs'
+import { diffSurfaces, measureSurface, reactTypesFor, SurfaceInstrumentError, surfaceHas } from '../../lib/public-surface.mjs'
 import { repoScratchDir } from '../../lib/repo-scratch.mjs'
 import {
   compareVersions, entriesBetween, LEDGER_DETECTED_CHANGES, LEDGER_FIX_OPS, LEDGER_REPO_PATH, LedgerError, ledgerSections, ledgerShapeProblems, parseSpecRef,
@@ -250,19 +250,29 @@ function readJson(abs, label) {
   try { return JSON.parse(readFileSync(abs, 'utf8')) } catch (e) { throw new SurfaceInstrumentError(`${label} 不是合法 JSON:${e.message}`) }
 }
 
+/** tag 鎖檔裡的 @types/react 版號(起點那一側推型別要用它自己的) */
+function reactTypesAt(tag) {
+  const r = git(['show', `${tag}:package-lock.json`])
+  let locked = null
+  try { locked = JSON.parse(r.stdout).packages['node_modules/@types/react'].version } catch {}
+  if (r.status !== 0 || !locked) throw new SurfaceInstrumentError(`起點的 React 型別拿不到:讀不到 ${tag} 鎖檔裡的 @types/react —— 沒比到不是通過`)
+  return reactTypesFor(locked, PS_ROOT)
+}
+
 /** 量一棵樹(tag 或工作樹)。cache 讓同一次執行裡同一個 tag 只量一次。 */
 function makeMeasurer() {
   const cache = new Map()
   const dirs = []
-  const measure = (ref) => {
-    if (cache.has(ref)) return cache.get(ref)
+  const measure = (ref, viaDeclarations = false) => {
+    const key = `${ref}|${viaDeclarations}`
+    if (cache.has(key)) return cache.get(key)
     const treeRoot = ref === null ? PS_ROOT : archiveTree(ref)
     if (ref !== null) dirs.push(treeRoot)
-    const snap = measureSurface(treeRoot, PS_ROOT)
+    const snap = measureSurface(treeRoot, PS_ROOT, { reactTypes: ref === null ? null : reactTypesAt(ref), viaDeclarations })
     const moduleExports = [...snap.subpaths.values()].reduce((n, s) => n + (s.exports ?? 0), 0)
     if (!snap.subpaths.size || !moduleExports) throw new SurfaceInstrumentError(`${ref ?? '工作樹'} 量到 ${snap.subpaths.size} 個子路徑、${moduleExports} 個出口`)
     const out = { snap, pkgDir: join(treeRoot, PS_PKG) }
-    cache.set(ref, out)
+    cache.set(key, out)
     return out
   }
   return { measure, cleanup: () => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })) }
@@ -270,8 +280,9 @@ function makeMeasurer() {
 
 /** 兩個 tag 之間(回填 / 證據):對工作樹帳本 <head 版號> 那一節 */
 export function checkRange({ base, head, ledger, measurer }) {
-  const b = measurer.measure(base)
-  const h = measurer.measure(head)
+  const viaDeclarations = reactTypesAt(base) !== reactTypesAt(head)
+  const b = measurer.measure(base, viaDeclarations)
+  const h = measurer.measure(head, viaDeclarations)
   const diffs = diffSurfaces(b.snap, h.snap)
   const version = head.replace(/^v/, '')
   return { diffs, version, problems: checkSection({ diffs, head: h.snap, ledger, version, pkgDir: h.pkgDir }) }
@@ -294,8 +305,10 @@ export function check({ base = null } = {}) {
   for (const [v] of ledgerSections(ledger)) if (compareVersions(v, version) > 0) problems.push(`releases["${v}"] 比下一版 ${version} 還新 —— 還沒發生的變更不寫`)
   const measurer = makeMeasurer()
   try {
-    const b = measurer.measure(tag)
-    const h = measurer.measure(null)
+    // 起點與現在的 React 型別大版號不同時,兩側都先產出宣告再比(見 lib declarationTree)
+    const viaDeclarations = Boolean(reactTypesAt(tag))
+    const b = measurer.measure(tag, viaDeclarations)
+    const h = measurer.measure(null, viaDeclarations)
     const diffs = diffSurfaces(b.snap, h.snap)
     problems.push(...checkSection({ diffs, head: h.snap, ledger, version, pkgDir: h.pkgDir }))
     problems.push(...reintroducedProblems(ledger, h.snap))
@@ -433,6 +446,24 @@ function selftest() {
       put('index.d.ts', 'export type RowData = unknown | object | any[]\nexport interface ColumnMeta<TData extends RowData, TValue> {}\n')
       const d = diffSurfaces(measureSurface(shadowed, PS_ROOT), measureSurface(mkTree(sorted), PS_ROOT))
       expect(d.length === 0, `前提:舊樹旁另一份依賴不得被讀到(兩邊同一份 node_modules),實得 ${JSON.stringify(d.map((x) => [x.target, x.change, x.detail]))}`)
+    }
+    {
+      // 起點與現在的 React 型別大版號不同(BL-1142)時比的是「兩邊各自發出去的宣告」。三格:收窄 → 紅;發出去的型別相同 → 綠;起點型別拿不到 → 儀器失效。
+      const hookTree = (body) => mkTree({ ...ST_FILES, 'src/hooks/st-ref.ts': `import * as React from 'react'\n${body}\n` })
+      const old = hookTree('export function useStRef<T>(value: T) { return React.useRef(value) }')
+      const reactTypes = reactTypesFor('18.0.0', PS_ROOT) ?? join(PS_ROOT, 'node_modules', '@types', 'react')
+      const base = measureSurface(old, PS_ROOT, { reactTypes: reactTypes.endsWith(join('@types', 'react')) ? null : reactTypes, viaDeclarations: true })
+      const against = (body) => diffSurfaces(base, measureSurface(hookTree(body), PS_ROOT, { viaDeclarations: true })).filter((x) => /useStRef/.test(x.target))
+      const same = against('export function useStRef<T>(value: T): React.MutableRefObject<T> { return React.useRef(value) as React.MutableRefObject<T> }')
+      expect(same.length === 0, `跨版:起點推出 MutableRefObject、現在寫明同一型別 → 0 個差異,實得 ${JSON.stringify(same.map((x) => [x.target, x.detail]))}`)
+      const narrowed = against('export function useStRef<T>(value: T): React.RefObject<T> { return React.useRef(value) as React.RefObject<T> }')
+      expect(narrowed.length > 0 && narrowed.every((x) => x.change === 'narrowed'), `跨版:回傳型別收窄成 RefObject → 應紅,實得 ${JSON.stringify(narrowed.map((x) => [x.target, x.change]))}`)
+      // 放寬照比對規則原本的判法(回傳值多一種可能,讀的人要多處理)—— 改量法不改判法
+      const widened = against('export function useStRef<T>(value: T): React.MutableRefObject<T> | null { return React.useRef(value) as React.MutableRefObject<T> }')
+      expect(widened.length > 0, `跨版:回傳型別放寬成可能是 null → 照規則報,實得 ${JSON.stringify(widened.map((x) => [x.target, x.change]))}`)
+      let missing = null
+      try { reactTypesFor('16.0.0', PS_ROOT); missing = '沒有丟錯' } catch (e) { missing = e instanceof SurfaceInstrumentError ? e.message : `例外:${e.message}` }
+      expect(/起點的 React 型別拿不到/.test(missing), `跨版:沒裝起點那一版型別 → 儀器失效,實得 ${missing}`)
     }
     {
       // 前提由程式驗的那一面(BL-534,沿用 govdocs d9988963 的對照):合成一個 repo(base/repo),它沒有 st-iso-dep,只有它上層

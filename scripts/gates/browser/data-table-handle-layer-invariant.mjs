@@ -59,6 +59,10 @@ if (!s.ok) await bail('把手淡入後版面沒有靜止')
 if (SELFTEST) await pg.evaluate((sel) => document.querySelectorAll(sel).forEach((h) => h.style.setProperty('z-index', '50')), HANDLE)
 
 const out = []; let fail = 0
+// 逐條結果到最後才印;中途以「沒量到」停下的每一條路也要先印已經判過的(產品紅不得被蓋掉)
+let printed = false
+const printOut = () => { if (printed) return; printed = true; if (out.length) console.log(out.join('\n')) }
+process.once('exit', printOut)
 const ck = (t, p, d = '') => { out.push(`${p ? '✓' : '✗'} ${t}${d ? ' | ' + d : ''}`); if (!p) fail++ }
 const probe = () => pg.evaluate((sel) => {
   const h = [...document.querySelectorAll(sel)].find((x) => getComputedStyle(x).opacity === '1')
@@ -100,7 +104,7 @@ const c = await tp.evaluate((sel) => [...document.querySelectorAll(sel)].map((h)
 ck('觸控點列後表格進入 inert 的樹(並存浮層打開)→ 把手收起', hidden, `把手 opacity ${JSON.stringify(c)}`)
 
 await br.close(); await sv.stop()
-console.log(out.join('\n'))
+printOut()
 if (SELFTEST) {
   // 對照組:把手改回 50 → 第二條必紅、第一 / 三條仍綠
   const ok = fail === 1 && out[1]?.startsWith('✗') && out[0]?.startsWith('✓') && out[2]?.startsWith('✓')

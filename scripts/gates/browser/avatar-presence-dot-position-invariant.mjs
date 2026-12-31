@@ -318,19 +318,21 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /presenceDotInsetOnAvatar\(dotAvatarPx, dotSize, shape\)/, 'presenceDotInsetOnAvatar(numSize, dotSize, shape)'),
     redWhen: (id) => id === 'B-fill-96-dot',
   },
-  // 直徑與徽章的大小由同一支 useMeasured 量:各自只弄壞自己那一種量法,才看得出兩格各守各的
+  // 直徑與徽章的大小由同一支 useMeasured 量:各自只弄壞自己那一種量法,才看得出兩格各守各的。
+  // 弄壞 = 藏著也量、切回來又晚一格才重量。只拿掉這一邊的 whenLaidOut 在 React 19 轉不了紅:19 把一般更新(DefaultLane)和 flushSync
+  // 併成同一批沖掉,另一邊沒動的 flushSync 順手把這邊也改正了(18 不併,會紅)。兩邊一起拿掉,19 照樣紅 —— 產品那一行仍然需要
   {
     id: 'hidden-fill-zero',
-    what: '藏著也量 size="fill" 的直徑(修前)',
+    what: '藏著也量 size="fill" 的直徑、重量晚一格',
     file: 'components/Avatar/avatar.tsx',
-    apply: (src) => replaceOnce(src, /new ResizeObserver\(whenLaidOut\(el, measure\)\)/, "new ResizeObserver('avatarSize' in el.dataset ? measure : whenLaidOut(el, measure))"),
+    apply: (src) => replaceOnce(src, /new ResizeObserver\(whenLaidOut\(el, measure\)\)/, "new ResizeObserver('avatarSize' in el.dataset ? () => requestAnimationFrame(measure) : whenLaidOut(el, measure))"),
     redWhen: (id) => id === 'C-reshow-fill',
   },
   {
     id: 'hidden-badge-zero',
-    what: '藏著也量計數徽章的大小(修前)',
+    what: '藏著也量計數徽章的大小、重量晚一格',
     file: 'components/Avatar/avatar.tsx',
-    apply: (src) => replaceOnce(src, /new ResizeObserver\(whenLaidOut\(el, measure\)\)/, "new ResizeObserver(!('avatarSize' in el.dataset) ? measure : whenLaidOut(el, measure))"),
+    apply: (src) => replaceOnce(src, /new ResizeObserver\(whenLaidOut\(el, measure\)\)/, "new ResizeObserver(!('avatarSize' in el.dataset) ? () => requestAnimationFrame(measure) : whenLaidOut(el, measure))"),
     redWhen: (id) => id === 'C-reshow-badge',
   },
   {

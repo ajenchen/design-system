@@ -156,7 +156,7 @@ export function isEscapeTakenElsewhere(event: KeyEventLike): boolean {
 
 /** 焦點所在元素宣告的那一層(就近;`self` 只認元素本身)。 */
 function escapeLayerOf(target: EventTarget | null): Element | null {
-  const layer = target instanceof Element && target.closest<HTMLElement>(`[${ESCAPE_LAYER_ATTR}]`)
+  const layer = target instanceof Element && target.closest<HTMLElement>('[data-escape-layer]') // = ESCAPE_LAYER_ATTR,直接寫字:每一包浮層都帶著這段
   return !layer || (layer.dataset.escapeLayer === 'self' && layer !== target) ? null : layer
 }
 
@@ -170,7 +170,7 @@ function holdEscape(event: KeyboardEvent): void {
 }
 
 /** 這一層關了:正在收,或已經不在畫面上 */
-const hasClosed = (content: Element) => !content.isConnected || content.getAttribute('data-state') === 'closed'
+const hasClosed = (content: Element) => !content.isConnected || content.matches('[data-state="closed"]')
 /** 此刻開著的浮層(與打開它的那顆)。提示不算:它的 `data-state` 是 `delayed-open` / `instant-open`,焦點還回去時自己會冒出來 */
 const openNow = (doc: Document): Element[] => [...doc.querySelectorAll('[data-state="open"]')]
 /** 最近那一下 `Esc` 到的時候開著的。只記有沒有、不拿著節點:下一次按 `Esc` 之前關掉的,連同它的整張表要收得回記憶體 */
@@ -201,7 +201,7 @@ function redispatchIfUnclaimed(native: KeyboardEvent, content: Element): void {
     if (claimedByControl.has(native)) return
     if (hasClosed(content)) return
     escapeAgain(content.ownerDocument, origin, (again) => unclaimedRedispatch.add(again))
-  }, 0)
+  })
 }
 
 /**
@@ -216,7 +216,7 @@ function rejudgeLayers(doc: Document): void {
 /** 重判之後,下一個工作再派一次同一個 `Esc`(`escapeAgain`) */
 function redeliverEscape(doc: Document, mark: (again: KeyboardEvent) => void): void {
   rejudgeLayers(doc)
-  setTimeout(() => escapeAgain(doc, null, mark), 0)
+  setTimeout(() => escapeAgain(doc, null, mark))
 }
 
 /**
@@ -294,7 +294,7 @@ export function withOverlayEscape<E extends KeyboardEvent>(
     if (notEscapeForLayers(event)) return
     const content = getContent()
     if (passEscapeOnIfClosing(event, content)) return
-    if (isOutsideLayer?.(event) && !(event.target instanceof Element && event.target.closest('[data-escape-pass]'))) {
+    if (isOutsideLayer?.(event) && !(event.target as Element | null)?.closest?.('[data-escape-pass]')) {
       markEscapeHandled(event)
       return
     }

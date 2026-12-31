@@ -36,7 +36,7 @@ const OWN_LAYOUT_STYLE = /contents|(?:align|justify)-self:|grid-/
  * 包在產品元件裡、用行內樣式寫排法的子層,React 的 props 看不到:掛上之後看真的 DOM,補上 `data-field-own-layout`(值 `style` = 這裡補的;空的 = React 掛的,不碰)。
  * 之後才多出來的、自己改了行內樣式的,在畫出來之前就重看。不寫成 css 的 `[style*=…]`,理由見 ./field.css「標籤欄」。
  */
-export function useMarkInlineLayout(columns: string | undefined, ref: React.Ref<HTMLDivElement>) {
+export function useMarkInlineLayout(columns: string | undefined, ref: React.Ref<HTMLDivElement>): (node: HTMLDivElement | null) => void {
   const group = React.useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const el = group.current

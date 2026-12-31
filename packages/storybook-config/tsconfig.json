@@ -6,6 +6,8 @@
     "lib": ["ES2022", "DOM"],
     "jsx": "react-jsx",
     "strict": true,
+    // TypeScript 6 起預設改成 true;維持 5.9 的行為(FlowCanvas 匯入本套件的樣式檔,沒有型別宣告)
+    "noUncheckedSideEffectImports": false,
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,

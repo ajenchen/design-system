@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「DS 的 `setup:governance`(`setup:all` 的一段)用釘死版本的 npm 裝依賴、Node 不得低於最低版本,接著裝瀏覽器、跑治理檢查,過程不得改動 git 看得到的檔案。」
+// @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「照擋的是:會進產品的、critical、已同意但到期的、認列過而等級或範圍變了的。」
 // @gate-contract
 //   保證: 這棵樹用認證過的 npm、夠新的 Node、照鎖檔裝好依賴與瀏覽器;安裝過程沒有改到任何進版控的檔
 //   紅: Node 太舊、npm 不在認證清單、packageManager 與鎖檔不一致、安裝改到鎖檔或安裝程式自己 → 指名並紅
@@ -23,6 +24,7 @@ import {
 import {
   resolveExactNpmArtifact,
 } from '../../lib/verified-exact-npm-runtime.mjs'
+import { toolAdvisoryNotice, toolOnlyFinding } from '../../lib/tool-advisories.mjs'
 import {
   assertGitVisibleWorktreeUnchanged,
   captureGitVisibleWorktree,
@@ -31,7 +33,7 @@ import {
 export const AUTHORITY_SETUP_COMMAND = 'node scripts/gates/static/setup-authority-governance.mjs'
 export const AUTHORITY_DEPENDENCY_SETUP_COMMAND = 'node scripts/gates/static/setup-authority-governance.mjs --dependencies-only'
 export const AUTHORITY_MINIMUM_NODE_VERSION = GOVERNANCE_DEPENDENCY_MINIMUM_NODE_VERSION
-// DS 自己這棵樹鎖的 npm(BL-582 起 11.21.3)。`--root=<參考樹>` 裝的是舊 commit,那棵樹鎖的是它當時的 npm(0.1.0-beta.166 以前 = 11.19.0),
+// DS 自己這棵樹鎖的 npm(BL-582 起 11.21.3)。`--root=<參考樹>` 裝的是舊 commit,那棵樹鎖的是它當時的 npm(0.1.0-beta.166 以前 = 11.19.0,BL-591 起不再認證、裝不起來),
 // 只要求是認證清單之一、且 packageManager / 鎖檔根 / npm 本體三處一致 —— 與修補層歷史釘版只給參考樹的道理相同。
 export const AUTHORITY_EXACT_NPM_VERSION = GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -48,6 +50,7 @@ export const DEPENDENCY_PROGRAM_PATHS = Object.freeze([
   'scripts/gates/static/setup-authority-governance.mjs',
   'scripts/lib/governance-dependency-bootstrap.mjs',
   'scripts/lib/npm-registry-mirror.mjs',
+  'scripts/lib/tool-advisories.mjs',
   'scripts/lib/verified-exact-npm-runtime.mjs',
   'scripts/lib/worktree-fingerprint.mjs',
 ])
@@ -210,7 +213,7 @@ export async function runAuthorityDependencySetup({
   // 裝別棵樹(--root):bootstrap 只守那棵樹的安裝輸入,程式檔在它真正所在的 programRoot 守。
   const foreignTree = root !== programRoot
   const programSnapshot = foreignTree ? authoritySnapshot(programRoot, DEPENDENCY_PROGRAM_PATHS) : null
-  return runVerifiedGovernanceDependencyBootstrap({
+  const dependencies = await runVerifiedGovernanceDependencyBootstrap({
     root,
     platform,
     nodeVersion,
@@ -218,6 +221,7 @@ export async function runAuthorityDependencySetup({
     runner,
     vulnerabilityPolicy,
     advisoryNoticeAudience: 'authority',
+    toolOnlyFinding: toolOnlyFinding(JSON.parse(regularBytes(root, 'package-lock.json').toString('utf8'))),
     ...(runtimeFactory ? { runtimeFactory } : {}),
     authorityPaths: foreignTree ? DEPENDENCY_INSTALL_INPUT_PATHS : DEPENDENCY_AUTHORITY_PATHS,
     expectedNpmrcLines: GOVERNANCE_CLOSED_PROJECT_NPM_CONFIG_LINES,
@@ -238,6 +242,8 @@ export async function runAuthorityDependencySetup({
       if (programSnapshot) assertAuthoritySnapshot(programRoot, programSnapshot)
     },
   })
+  for (const line of toolAdvisoryNotice(dependencies.vulnerabilityAudit)) console.error(line)
+  return dependencies
 }
 
 export async function runAuthorityGovernanceSetup(options = {}) {
@@ -326,7 +332,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
         ? verifyAuthorityRuntime()
         : await runAuthorityGovernanceSetup()
     const auditStatus = result.vulnerabilityAudit?.status ?? 'no audit receipt'
-    const reportPolicy = (parsed.vulnerabilityPolicy && parsed.vulnerabilityPolicy !== 'enforce') || auditStatus === 'passed-with-untriaged-runtime-advisories'
+    const reportPolicy = (parsed.vulnerabilityPolicy && parsed.vulnerabilityPolicy !== 'enforce') || /^passed-with-/.test(auditStatus)
     const label = parsed.mode === 'dependencies-only'
       ? `dependency setup${reportPolicy ? `(vulnerability policy:${parsed.vulnerabilityPolicy ?? 'default'};${auditStatus})` : ''}`
       : parsed.mode === 'verify-runtime'

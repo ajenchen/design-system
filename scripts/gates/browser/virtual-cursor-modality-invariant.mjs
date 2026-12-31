@@ -58,7 +58,7 @@
  * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「**滑鼠移到停用項上:清掉反白**(0.1.0-beta.168,BL-134):指標從可選項移到停用項(沒有原因的、帶 `disabledReason` 的都算)→ **沒有任何一項反白**:上一項的滑過底色消失、搜尋框與清單(以及觸發欄位內的搜尋框)的 `aria-activedescendant` 移除,這時 `Enter` 不選任何一項;接著 ↓ / Home 從第一項、↑ / End 從最後一項開始(帶原因的停用項照樣停得到),」
  * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「指標移回可選項就跟到那一項。」
  * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「停用項本身照上一條:滑過不移游標、不畫底色。」
- * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「清掉的反白不補,直到使用者按鍵(指標移回可選項則由 cmdk 自己選那一項)」
+ * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「清掉的反白不補,直到反白真的回來(方向鍵、指標移回可選項,由 cmdk 自己選那一項)」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#邊界案例 「滑鼠從可選項移到停用項(兩種都算)→ 沒有任何一項反白、`Enter` 不選」
  */
 import { existsSync, readFileSync, statSync } from 'node:fs'

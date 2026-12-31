@@ -2,11 +2,11 @@
 # The engine golden as one command, for the design-system repo's CI (verify-browser-film) and for anyone with the repo
 # and Chromium: the engine of a base commit (default: the last one before the engine / story split, BL-216) against
 # this checkout's engine, both on the repo's own node_modules (golden_prepare.sh GOLDEN_DEPS: nothing installed, both
-# sides on the same React / Vite / Tailwind, the font @imports taken out alike), compared by golden_engine.sh: the 30
+# sides on the same React / Vite / Tailwind, the font @imports taken out alike), compared by golden_engine.sh: the 31
 # stills pixel for pixel, the cue list byte for byte, every other story at its own output size. Then its red side: the
 # same comparison against a copy of this engine moved 1 px (one rule added to its styles.css) must call stills changed.
 #
-# 保證: 這個 checkout 的剪輯引擎畫範例故事,跟基準 commit 的引擎逐像素相同(30 張定格)、cue 清單逐位元組相同;其他故事(9:16 範例)
+# 保證: 這個 checkout 的剪輯引擎畫範例故事,跟基準 commit 的引擎逐像素相同(31 張定格,一張在換場轉場中間)、cue 清單逐位元組相同;其他故事(9:16 範例)
 #       照各自的輸出尺寸畫得出來、沒有頁面錯誤
 # 紅: 有定格不同、cue 不同、頁面錯誤、尺寸不對 → exit 1;對照組(引擎整個畫面移 1px)沒被判成定格不同 → exit 1(比對本身失效)
 # 綠: 範例逐像素相同、對照組被抓到 → exit 0
@@ -21,8 +21,11 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ENGINE_DIR="$(cd "$HERE/../../assets/engine" && pwd -P)"
 REPO="$(git -C "$HERE" rev-parse --show-toplevel)"
 # 0.1.0-beta.159 (main before BL-216): the engine whose output the split had to keep (golden.json of test_story_engine
-# was made from the same engine). An intended picture change: list the stills in GOLDEN_ACCEPT (golden_engine.sh).
-BASE="${2:-f7f55380a20c5df2ff939c2812d7b06421bf8b93}"
+# was made from the same engine). An intended picture change since then: make the same change to the base below, so every
+# still is still compared pixel for pixel (one list per change, each edit must match the base exactly once). For a one-off
+# look, GOLDEN_ACCEPT (golden_engine.sh) lists stills that may differ.
+SPLIT_BASE=f7f55380a20c5df2ff939c2812d7b06421bf8b93
+BASE="${2:-$SPLIT_BASE}"
 [ -n "${1:-}" ] || { echo "usage: golden_check.sh <empty scratch dir> [base commit]"; exit 2; }
 mkdir -p "$1"; OUT="$(cd "$1" && pwd -P)"
 [ -z "$(ls -A "$OUT")" ] || { echo "golden_check: $OUT is not empty"; exit 2; }
@@ -32,6 +35,23 @@ ENGINE_REL="${ENGINE_DIR#"$(cd "$REPO" && pwd -P)/"}"
 mkdir -p "$OUT/base-src" "$OUT/moved-src"
 git -C "$REPO" archive "$BASE" -- "$ENGINE_REL" | tar -x -C "$OUT/base-src"
 [ -f "$OUT/base-src/$ENGINE_REL/src/main.tsx" ] || { echo "golden_check: no engine at $BASE:$ENGINE_REL"; exit 1; }
+if [ "$(git -C "$REPO" rev-parse "$BASE")" = "$SPLIT_BASE" ]; then
+  python3 -I - "$OUT/base-src/$ENGINE_REL/src/Film.tsx" <<'PY'
+import sys
+# (what changed, the base's text, the same text after the change)
+INTENDED = [
+    ('end card: the last letter of the wordmark is no longer cut (its tracking is negative)',
+     '${(1 - word) * 100}% -20% 0)', 'calc(${(1 - word) * 100}% - ${word * 0.045}em) -20% 0)'),
+    ('zoom transition: no black shows through while one shot replaces another',
+     'filter: `blur(${(7 * e).toFixed(2)}px)`, opacity: 1 - e }}', 'filter: `blur(${(7 * e).toFixed(2)}px)` }}'),
+]
+path = sys.argv[1]; text = open(path, encoding='utf-8').read()
+for why, old, new in INTENDED:
+    if text.count(old) != 1: sys.exit(f'golden_check: intended change not found once in the base: {why}')
+    text = text.replace(old, new); print('golden_check: base with an intended change:', why)
+open(path, 'w', encoding='utf-8').write(text)
+PY
+fi
 echo "golden_check: base $(git -C "$REPO" rev-parse --short "$BASE") against this checkout ($(git -C "$REPO" rev-parse --short HEAD))"
 
 export GOLDEN_DEPS="$REPO/node_modules"

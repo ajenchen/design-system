@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "designSystemVersion": "0.1.0-beta.168",
+  "designSystemVersion": "0.1.0-beta.169",
   "generatedBy": "scripts/generators/build-product-template-payload.mjs",
   "files": [
     {
@@ -80,7 +80,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/assets/engine/src/Film.tsx",
-      "sha256": "6668cdbece2f48c3530d162a8978da7ec3c8e0a3962e10c976ed1023953a8652",
+      "sha256": "70628bb03dd0cbb98b7639d50dcd100bfbeb8d09866daa0c3bbf51616d04c527",
       "mode": "644"
     },
     {
@@ -110,7 +110,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/assets/engine/src/core/style.ts",
-      "sha256": "fdea2196d755520c379341f8993527c4937f99bf0b018ff80b59f604d7acd544",
+      "sha256": "8320a82090afe277a54eded89957c455057ef9c793ea6ccda5c9450903758ac2",
       "mode": "644"
     },
     {
@@ -195,7 +195,7 @@
     },
     {
       "path": ".agents/skills/product-story-film/references/edit.md",
-      "sha256": "50a1bd0b7f1f1ada54930c8f6a54587b6899d8f1e80baba0a822d21395653575",
+      "sha256": "b5e33859886664a38b6938c74c27e36305c13f5b330289d69920d5821009db2e",
       "mode": "644"
     },
     {
@@ -345,12 +345,12 @@
     },
     {
       "path": ".agents/skills/product-story-film/scripts/tests/golden_check.sh",
-      "sha256": "37ff3748f84e1adc6fc9bfaf4da7dfeafb0e5add147efd95856f42243489f91e",
+      "sha256": "e08b75f4a7e6d3ca3ec8288359a885a0cac918f6b50848f596ef5228d88588e8",
       "mode": "755"
     },
     {
       "path": ".agents/skills/product-story-film/scripts/tests/golden_engine.sh",
-      "sha256": "fbc1934d8a3bf379f0d1dfe02be8f11eda61c25b2c896072dfad5dc6c6427e41",
+      "sha256": "cf45901bb8f2e5cef80a49f17466f5b23bf6c059848b02c00b722ba7eebe3c83",
       "mode": "755"
     },
     {
@@ -530,7 +530,7 @@
     },
     {
       "path": ".agents/skills/propose-options/SKILL.md",
-      "sha256": "32c988446c19798ba76eb3554695ccbe8f20eccc52cca0c776fe45b8f792d5b9",
+      "sha256": "ba86942c9709410120193da20bfbcd8f8c15645cbdfc6093008cf6744919e4d9",
       "mode": "644"
     },
     {
@@ -575,7 +575,7 @@
     },
     {
       "path": ".agents/skills/ui-flow/references/build.md",
-      "sha256": "71f83eefed484389dc04a4c8543061dcf9ff2ca00b7d52903e2650d0d7cbe4ff",
+      "sha256": "022865c5fe10f0e20a976b152ffaaf06e2a7cda62f204bb4056d3dac50a1bfc2",
       "mode": "644"
     },
     {
@@ -590,7 +590,7 @@
     },
     {
       "path": ".agents/skills/visual-audit/SKILL.md",
-      "sha256": "9e18f4a42037403c4bbb6a483e2188d09641cbe188978c517245b5154e529cc6",
+      "sha256": "7586b54cf7654e6d11b75494f5d50ad6e81d1180d16859c978a40c8c72ac5251",
       "mode": "644"
     },
     {
@@ -690,7 +690,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/assets/engine/src/Film.tsx",
-      "sha256": "6668cdbece2f48c3530d162a8978da7ec3c8e0a3962e10c976ed1023953a8652",
+      "sha256": "70628bb03dd0cbb98b7639d50dcd100bfbeb8d09866daa0c3bbf51616d04c527",
       "mode": "644"
     },
     {
@@ -720,7 +720,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/assets/engine/src/core/style.ts",
-      "sha256": "fdea2196d755520c379341f8993527c4937f99bf0b018ff80b59f604d7acd544",
+      "sha256": "8320a82090afe277a54eded89957c455057ef9c793ea6ccda5c9450903758ac2",
       "mode": "644"
     },
     {
@@ -805,7 +805,7 @@
     },
     {
       "path": ".claude/skills/product-story-film/references/edit.md",
-      "sha256": "50a1bd0b7f1f1ada54930c8f6a54587b6899d8f1e80baba0a822d21395653575",
+      "sha256": "b5e33859886664a38b6938c74c27e36305c13f5b330289d69920d5821009db2e",
       "mode": "644"
     },
     {
@@ -955,12 +955,12 @@
     },
     {
       "path": ".claude/skills/product-story-film/scripts/tests/golden_check.sh",
-      "sha256": "37ff3748f84e1adc6fc9bfaf4da7dfeafb0e5add147efd95856f42243489f91e",
+      "sha256": "e08b75f4a7e6d3ca3ec8288359a885a0cac918f6b50848f596ef5228d88588e8",
       "mode": "755"
     },
     {
       "path": ".claude/skills/product-story-film/scripts/tests/golden_engine.sh",
-      "sha256": "fbc1934d8a3bf379f0d1dfe02be8f11eda61c25b2c896072dfad5dc6c6427e41",
+      "sha256": "cf45901bb8f2e5cef80a49f17466f5b23bf6c059848b02c00b722ba7eebe3c83",
       "mode": "755"
     },
     {
@@ -1140,7 +1140,7 @@
     },
     {
       "path": ".claude/skills/propose-options/SKILL.md",
-      "sha256": "a6e325d0ddd8f6858cd9bc42b087acead2a1cabad38c37d40a2543527c58894a",
+      "sha256": "47b21c52d33bf184c86e14442df72679dcfe91a6ac99f44d2d1850e1b582f1b9",
       "mode": "644"
     },
     {
@@ -1185,7 +1185,7 @@
     },
     {
       "path": ".claude/skills/ui-flow/references/build.md",
-      "sha256": "71f83eefed484389dc04a4c8543061dcf9ff2ca00b7d52903e2650d0d7cbe4ff",
+      "sha256": "022865c5fe10f0e20a976b152ffaaf06e2a7cda62f204bb4056d3dac50a1bfc2",
       "mode": "644"
     },
     {
@@ -1200,7 +1200,7 @@
     },
     {
       "path": ".claude/skills/visual-audit/SKILL.md",
-      "sha256": "65530df4b2fde6606e67a0387706cc965ae1d75d118d1a3967850ef044a4b63c",
+      "sha256": "c76c5700e681b9b93c566be5eff6da7dca006228322ddd4cab7ad62bc8f8021b",
       "mode": "644"
     },
     {
@@ -1335,7 +1335,7 @@
     },
     {
       "path": "apps/template/package.json",
-      "sha256": "798ea7c3043d598d1233f6c9d0139a69badfed679ea0145110c5574d5fa30040",
+      "sha256": "67d715f74c7502a56dce94f9e5a31f35b2eeec3b94930fcdf1fc27f2a0ad051d",
       "mode": "644"
     },
     {
@@ -1380,7 +1380,7 @@
     },
     {
       "path": "apps/template/tsconfig.json",
-      "sha256": "fa72bf448b84a9d84985b09ed97f38b4cb3fbba3d6402e70a897b39044bdb55e",
+      "sha256": "837c8c8303046adc8c53d910b1474dec91887f5c2e1c85b7ee9f1b9f0585c104",
       "mode": "644"
     },
     {
@@ -1405,7 +1405,7 @@
     },
     {
       "path": "docs/04-ds-upgrade.md",
-      "sha256": "019a86f5a3428778f24812e9337703d4d8ab99fe583bb69bffe775672a3025a2",
+      "sha256": "8d9c1f297cef2d7762d211879c388d2ba2bbd3b7002ed3f8c42789a26fcd68df",
       "mode": "644"
     },
     {
@@ -1485,7 +1485,7 @@
     },
     {
       "path": "governance/lock.json",
-      "sha256": "7c92c1d21381d3d0166eeb023e1e6ce4547fbf130b5a1a4e079d4342c2d19df9",
+      "sha256": "d314c15163b5581f52cc82af22001c04ce670eb069b567612624b1e0154cfd72",
       "mode": "644"
     },
     {
@@ -1540,12 +1540,12 @@
     },
     {
       "path": "package-lock.json",
-      "sha256": "0d061af7a2397311449a810a89f9898c7895345514d647b21a1c672dd64dc34e",
+      "sha256": "612101969ae66f0a848e49482986d09eb7e26c18fca11cc4fefebdda2161fd40",
       "mode": "644"
     },
     {
       "path": "package.json",
-      "sha256": "1835aa45742d297f71b28f94c7c23eb2e315ce7817a88809b55a33f4bcfebc26",
+      "sha256": "315070c305ca961088885d83867646cfb1ffc1da3b53c7edf9031ee79d57b0fe",
       "mode": "644"
     },
     {
@@ -1560,7 +1560,7 @@
     },
     {
       "path": "scripts/audit-consumer-a11y.mjs",
-      "sha256": "fc88aac37987e7514bd87d907edb193ae0dcbbe199396e33b676db13a836135e",
+      "sha256": "b20b6460f07e17467ad2cb4708ea1e33843ed26a44b3d48411a909e2174623c8",
       "mode": "755"
     },
     {
@@ -1630,22 +1630,22 @@
     },
     {
       "path": "scripts/lib/fake-npm-mirror.mjs",
-      "sha256": "063c9a0358dfdcd4f8f2af58222ad616f7c349cdb8aa92582548aed910fd9cdb",
+      "sha256": "244f0dd6d1692168027a2c757ffc70d44cd3d9581384cb2ef06c74262961e8c7",
       "mode": "644"
     },
     {
       "path": "scripts/lib/governance-dependency-bootstrap.mjs",
-      "sha256": "97ee1e7560773ee9db1bac331acc151f4486c01f3c6b3bc13242085ffd53bab9",
+      "sha256": "51a65294830cd0944a2b982ca685d00599f25b361f99d0b6bfdcbd76ed51bee6",
       "mode": "644"
     },
     {
       "path": "scripts/lib/launch-browser.mjs",
-      "sha256": "66165a0e3689d78f62367d92a236bf9ea100fdda7109ab1fd41b02bf6ead3d52",
+      "sha256": "2fb62697514aa58207d791427cfedd34f90db5ab88ba5e8bfa4fa892582f7955",
       "mode": "644"
     },
     {
       "path": "scripts/lib/npm-registry-mirror.mjs",
-      "sha256": "51aa68cd07bc627cf24ee718d732c03ad544abc71edd7c69a3c556997fa6c63b",
+      "sha256": "5375e4c028567756ca4478512b4d5602afaa127a0c83d52ffac19dd278686813",
       "mode": "644"
     },
     {
@@ -1670,12 +1670,12 @@
     },
     {
       "path": "scripts/lib/registry-install-runner.mjs",
-      "sha256": "9556bd068941ac25165f3797bcd1b41dff1d40bcb6e91eed68e41e01a42639b9",
+      "sha256": "818eb3f84467031df991a600921a40fcf13b32662c53373fbf12e5cb476813ae",
       "mode": "644"
     },
     {
       "path": "scripts/lib/registry-install-verification.mjs",
-      "sha256": "20950951c7d9ce63dfa3b52448190ea1cfb96e91cafdb8de793ef20e4947d144",
+      "sha256": "13c3b676ae087713ac2c7e1c50dba6ffc59d77698220f6553bbead8eeee634fd",
       "mode": "644"
     },
     {
@@ -1710,7 +1710,7 @@
     },
     {
       "path": "scripts/lib/verified-exact-npm-runtime.mjs",
-      "sha256": "3ea3fc8a248e5a24cf2f7fc40e6ae8491246f0eac4b4624b631bd90bd1d5ffca",
+      "sha256": "34497d5f1a44428be3e14cea96e5f34fdafe24fc0f6fa4def1d491d5b181056a",
       "mode": "644"
     },
     {
@@ -1765,7 +1765,7 @@
     },
     {
       "path": "scripts/setup-governance.mjs",
-      "sha256": "0532a14059af8b445156f3215d82c6cd27a6c129a2ab57cc0bda80765fea12be",
+      "sha256": "f2c7583dc0a2f14b1400bb11badc7f1ab3011b1024badc9478f2e30f5c2e5caf",
       "mode": "644"
     },
     {
@@ -1775,7 +1775,7 @@
     },
     {
       "path": "scripts/setup-provider-cli-toolchain.mjs",
-      "sha256": "dda6aea918a1822f53c7a9a6f01c7bf888fb235b7a091831376bb3b1b50f88ec",
+      "sha256": "b83a5073430cb5ee6f186586ab0e016c3e3544a6a87591625dac05be808a2369",
       "mode": "644"
     },
     {
@@ -1785,7 +1785,7 @@
     },
     {
       "path": "scripts/sync-all.mjs",
-      "sha256": "b3d95aa54e5becf4d6440e255df27fb2e95a0d9378da8643fa3f0808de9b60ac",
+      "sha256": "a8a7cf4d77502be4cee8ffc0851024d3028b50ebbb5bdc00bf1e1ebeaa3afe8a",
       "mode": "644"
     },
     {
@@ -1805,7 +1805,7 @@
     },
     {
       "path": "scripts/verify-upgrade-evidence.mjs",
-      "sha256": "04678067fdfed8c42a9339becee92f24c1b9b34bd185b24854b47c47a2a52f16",
+      "sha256": "f4784fc7724fa768f384ba6a2d98c94f7e011d9b384ca896004698642e4a0724",
       "mode": "644"
     },
     {
@@ -1820,7 +1820,7 @@
     },
     {
       "path": "tsconfig.json",
-      "sha256": "60feeebe3573c08234dae8c4b033ab2cace773abb449ab9d89b0252747812a5a",
+      "sha256": "2b8f9a08c095657c670d6e716c75a58865bba0deee06b04db0812abfe84fcd41",
       "mode": "644"
     }
   ]

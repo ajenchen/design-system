@@ -79,10 +79,10 @@ import { fileURLToPath } from 'node:url'
 import { classifyConsentPrompt, isReleaseRequestPhrase, loadConsentPolicy, userVoiceOfPrompt } from '../lib/release-consent-language.mjs'
 import {
   PRODUCT_VISIBLE, buildFiveStepStatus, ciTimeoutHeadroomForReport, classifyVersionBump, collectLiveObservation, defenseHealthForReport,
-  loadReleaseWorkflow, packageVersion, productContentDigest, readCommitCheckRuns, readVersionBump, releaseContentDigest,
-  scheduledMonitorsForReport, versionBumpMessage,
+  loadReleaseWorkflow, packageVersion, productContentDigest, readCommitCheckRuns, readReleaseNotesLengthState, readVersionBump, releaseContentDigest,
+  scheduledMonitorsForReport, versionBumpMessage, withGitHubReadBudget,
 } from './release-orchestrator.mjs'
-import { DEFENSE_MERGE_STOP, defenseMergeStop } from '../lib/defense-health.mjs'
+import { DEFENSE_MERGE_STOP, batchWithPendingRounds, defenseMergeStop, readDefenseHealth } from '../lib/defense-health.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
 import { splitNulPaths } from '../lib/git-nul-paths.mjs'
 import { headExcludes, IN_CHAT_TAIL, narrowHeadExcludes } from '../../packages/design-system/ds-canonical/hooks/lib/request-exclusion.mjs'
@@ -557,14 +557,42 @@ export function defenseStopReadout({ registered, health }) {
   return { registered: true, stop: verdict.stop, findings: verdict.findings.map((item) => ({ key: item.key, detail: item.detail })) }
 }
 
-export function readDefenseStopLive() {
+/** rounds = 推送前預看(batchWithPendingRounds 的 live / upcoming);沒給 = 照現在的讀數判(要同意之前的自我稽核)。 */
+export function readDefenseStopLive({ rounds = null } = {}) {
   const workflow = loadReleaseWorkflow()
   const registered = Boolean(workflow.steps.find((step) => step.id === 'merge')?.stops?.includes(DEFENSE_MERGE_STOP))
   if (!registered) return defenseStopReadout({ registered })
   const repository = workflow.automation.repository
-  const monitors = scheduledMonitorsForReport(repository)
-  const ciHeadroom = ciTimeoutHeadroomForReport(repository)
-  return defenseStopReadout({ registered, health: defenseHealthForReport(repository, monitors, { ciHeadroom, version: packageVersion(workflow) }) })
+  return withGitHubReadBudget('合併前會不會停', () => {
+    const monitors = scheduledMonitorsForReport(repository)
+    const ciHeadroom = ciTimeoutHeadroomForReport(repository)
+    return defenseStopReadout({ registered, health: defenseHealthForReport(repository, monitors, {
+      ciHeadroom, version: packageVersion(workflow),
+      ...(rounds ? { read: (options) => readDefenseHealth({ ...options, githubBatch: batchWithPendingRounds(options.githubBatch, rounds) }) } : {}),
+    }) })
+  })
+}
+
+/**
+ * 開整輪之前就判得出來、合併前一定會停的事,一項一行(BL-1513;推送前由 public-push-check.mjs 問)。純函式:三份讀回都是各自原本那一支,
+ * 這裡只併成清單。發版同意與產品候選收據不在內 —— 要先有這個 head 的預覽與 CI 產物才拿得到。
+ */
+export function roundStops({ versionBump, notesLength, defense }) {
+  const verdict = classifyDefenseStop(defense)
+  return [
+    ...(versionBump?.status === 'ok' ? [] : [`版號:${versionBumpMessage(versionBump ?? {})}`]),
+    ...(notesLength?.state === 'fits' ? [] : [`發版說明:${notesLength?.reason ?? '讀不到長度'}`]),
+    ...(verdict.status === 'ok' ? [] : verdict.reason === 'untracked' ? defense.findings.map((item) => `${item.key.startsWith('defense-health/unmeasured/') ? '讀不到(不是不合格)' : '沒人點名'} ${item.key}:${item.detail}`) : [defenseStopMessage(verdict, defense)]),
+  ]
+}
+
+export function readRoundStopsLive(rounds) {
+  const headSha = git(['rev-parse', 'HEAD^{commit}']).stdout.trim()
+  return roundStops({
+    versionBump: readVersionBumpLive({ headSha }),
+    notesLength: readReleaseNotesLengthState({ version: packageVersion(loadReleaseWorkflow()), headSha }),
+    defense: readDefenseStopLive({ rounds }),
+  })
 }
 
 /** 判定(純函式;收集端與驗證端同一支)。形狀不對 = 讀不到(不當成沒問題)。 */

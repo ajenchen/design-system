@@ -59,7 +59,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { launchProvisionedChromium, PLAYWRIGHT_BROWSER_INSTALL_COMMAND, findSystemChromium, playwrightExecutableRelativePaths, playwrightInstallRoot, resolveLaunchPlaywrightRuntime } from '../lib/playwright-runtime.mjs'
 import { BROWSER_RELAUNCH_LOG_ENV } from '../lib/browser-gate-markers.mjs'
-import { launchAgainIfClosedAtStart } from '../lib/launch-browser.mjs'
+import { capBrowserClose, launchAgainIfClosedAtStart } from '../lib/launch-browser.mjs'
 import { bundleDsHarness, REPO_ROOT } from '../lib/ds-source-harness.mjs'
 import { repoScratchDir } from '../lib/repo-scratch.mjs'
 import { SOURCES as UI_GEOMETRY_SOURCES, buildUiGeometryContract, contractDrift } from '../tools/ui-geometry-contract.mjs'
@@ -1080,7 +1080,7 @@ async function runTextFitBrowserProbe() {
     ['同上,外面還有一排會換行、看得到字的', `<div style="display:flex;flex-wrap:wrap"><p>Filters</p>${shortCard}</div>`, 'text-cut'],
     ['多行的程式碼只留一行高', `<pre style="margin:0;width:160px;height:20px;overflow:hidden">order\n${LONG}</pre>`, 'text-cut'],
   ]
-  const browser = await launchAgainIfClosedAtStart(() => launchProvisionedChromium(chromium, auditBrowserLaunchOptions(null)))
+  const browser = capBrowserClose(await launchAgainIfClosedAtStart(() => launchProvisionedChromium(chromium, auditBrowserLaunchOptions(null))))
   try {
     const page = await browser.newPage({ viewport: { width: 1024, height: 768 } })
     for (const [name, body, expected] of samples) {
@@ -1426,7 +1426,7 @@ function geometryTargetsEntry() {
 // 只有完整自測才開瀏覽器。四個目標在同一個頁面量測，異常亦須移除量具。
 async function checkGeometryTargets() {
   const measure = geometryTargetsEntry()
-  const browser = await launchAgainIfClosedAtStart(() => launchProvisionedChromium(chromium, auditBrowserLaunchOptions()))
+  const browser = capBrowserClose(await launchAgainIfClosedAtStart(() => launchProvisionedChromium(chromium, auditBrowserLaunchOptions())))
   try {
     const page = await browser.newPage({ offline: true })
     const fixture = GEOMETRY_PAGE('48px')
@@ -2492,6 +2492,8 @@ if (process.argv[2] === CHILD_FLAG) {
   await runBrowserLaunchDecisionTable()
   await runDeclaredRestrictedDecisionTable()
   await runUiGeometryDecisionTable()
+  // 明寫結束碼:判定表在本程序裡跑 react-dom/server,React 19 的那一份留著事件迴圈裡的東西,印完不結束(同 field-label-binding-invariant.mjs)。任一格錯是丟例外,走不到這裡
+  process.exit(0)
 } else if (process.argv[2] === '--pages') {
   // 只跑逐頁打開那一段(BL-734;約半分鐘)
   await runAuditPagesBrowserProbe()
@@ -2510,4 +2512,5 @@ if (process.argv[2] === CHILD_FLAG) {
   await runUiGeometryBrowserProbe()
   await runAuditPagesBrowserProbe()
   await runSystemBrowserControlProbe()
+  process.exit(process.exitCode ?? 0) // 理由同 --decision-table 那一支
 }

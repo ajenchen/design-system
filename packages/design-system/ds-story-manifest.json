@@ -7,7 +7,7 @@
       "packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md(元件與範例的母集)",
       "產品端:@qijenchen/design-system/ds-story-manifest.json(範本 README「Before composing a DS component」)"
     ],
-    "generatedAt": "2026-12-29T11:04:14.142Z"
+    "generatedAt": "2026-12-30T19:55:36.173Z"
   },
   "components": {
     "accordion": {
@@ -307,6 +307,8 @@
           "design-system-components-calendar-展示--team-calendar",
           "design-system-components-calendar-展示--team-day-view",
           "design-system-components-calendar-展示--team-agenda-view",
+          "design-system-components-calendar-展示--team-year-view",
+          "design-system-components-calendar-展示--year-hidden-source-probe",
           "design-system-components-calendar-展示--shared-view-only-events",
           "design-system-components-calendar-展示--task-built-in-detail",
           "design-system-components-calendar-展示--launch-week",
@@ -1943,7 +1945,8 @@
           "design-system-internal-uiflow-展示--manage-orders",
           "design-system-internal-uiflow-展示--view-orders",
           "design-system-internal-uiflow-展示--two-tasks",
-          "design-system-internal-uiflow-展示--four-tasks"
+          "design-system-internal-uiflow-展示--four-tasks",
+          "design-system-internal-uiflow-展示--covered-cards"
         ],
         "設計規格": [],
         "設計原則": []
@@ -1953,5 +1956,5 @@
     }
   },
   "totalComponents": 73,
-  "totalStories": 1004
+  "totalStories": 1007
 }

@@ -141,9 +141,40 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/gates/browser/verify-published-deploy.mjs --against=latest-release
 
+  # 只打在不進產品的開發工具上的公告(BL-1514):發版前只提醒,這裡每天把還沒開過的各開一張 issue;開立日是期限的起點,
+  # 滿 28 天還沒處理就紅。期限內有公告時是綠的;讀不到公告、讀不到或開不了 issue 也紅。
+  # 期限放在這裡判,不放進 PR 必過的那一支:那一支就得多要讀 issue 的權限。
+  tool-advisories:
+    name: Development tool advisories(open issues, check deadlines)
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install locked dependencies once
+        run: npm run --silent setup:dependencies
+
+      - name: Open one issue per new advisory and check deadlines
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/gates/static/introduced-tool-advisories.mjs --daily
+
   report-scheduled-failure:
-    name: Open or update the published-consumer issue
-    needs: [verify]
+    name: Open or update the daily check issues
+    needs: [verify, tool-advisories]
     if: failure() && github.event_name == 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -158,11 +189,26 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          VERIFY_RESULT: ${{ needs.verify.result }}
+          TOOLS_RESULT: ${{ needs.tool-advisories.result }}
           OUTCOME: ${{ needs.verify.outputs.outcome }}
           VERSION: ${{ needs.verify.outputs.version }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
+          report() {
+            local title="$1" body="$2" existing
+            existing="$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq "map(select(.title == \"$title\")) | .[0].number // empty")"
+            if [ -n "$existing" ]; then
+              gh issue comment "$existing" --body "$body"
+            else
+              gh issue create --title "$title" --body "$body"
+            fi
+          }
+          if [ "$TOOLS_RESULT" = failure ]; then
+            report "每日檢查:開發工具的安全公告要處理" "$(printf 'run:%s\n\n有公告掛過期限,或讀不到公告、讀不到或開不了 issue(看 run 的紀錄)。沒處理的話待辦與期限不會往前走,連著紅合併會停。' "$RUN_URL")"
+          fi
+          [ "$VERIFY_RESULT" = failure ] || exit 0
           title="每日檢查:npm 上最新發布版建不起全新專案"
           case "${OUTCOME:-}" in
             pass) kind="npmjs.com 上讀得到那一版,但共用安裝驗證(全新專案、那個 repo 自己的 CI 步驟、audit:a11y、對照組)沒過 —— 下游照 README 建專案或之後的 CI 會停在同一步" ;;
@@ -172,9 +218,4 @@ jobs:
             *) kind="沒有寫出結論:檢查在寫結論之前就失敗(看 run 的紀錄)" ;;
           esac
           body="$(printf '版號:%s\n結論:%s\nrun:%s\n\n這是每日排程(.github/workflows/verify-published-consumer.yml)對 npmjs.com 上最新發布的那一版跑的全新專案檢查。發版之間才出現的安全公告會讓這裡變紅。' "${VERSION:-(讀不到)}" "$kind" "$RUN_URL")"
-          existing="$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq "map(select(.title == \"$title\")) | .[0].number // empty")"
-          if [ -n "$existing" ]; then
-            gh issue comment "$existing" --body "$body"
-          else
-            gh issue create --title "$title" --body "$body"
-          fi
+          report "$title" "$body"

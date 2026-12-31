@@ -386,7 +386,7 @@ export const MUTANTS = [
     // F-return-loop 連帶(BL-1368):Alert 原來位置的下一站同樣由這裡找
     // F-hovercard-row-gone 連帶(BL-1475):名片連同人名那一列一起不見,下一個人名同樣由這裡找
     expectRed: ['F-alert-return', 'F-opener-gone', 'F-return-loop', 'F-more-gone', 'F-opener-gone-closing', 'F-hovercard-row-gone'],
-    apply: (src) => replaceOnce(src, /const after = opener\.isConnected \? opener : prev\?\.isConnected \? prev : null/, 'const after = opener.isConnected ? opener : null as Element | null; void prev'),
+    apply: (src) => replaceOnce(src, /const after = opener\.isConnected \? opener : cut\?\.prev\?\.isConnected \? cut\.prev : null/, 'const after = opener.isConnected ? opener : null as Element | null'),
   },
   {
     id: 'opener-gone-lands-in-previous',
@@ -2166,7 +2166,7 @@ export const MUTANTS = [
     what: '打開這一層的那一下也當成關掉它的(選單選一項打開說明,程式再關掉說明:讓給早就收好的選單還,沒有人還)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-menu-opened-side'],
-    apply: (src) => replaceOnce(src, /if \(surface && inputAtOpen\.get\(surface\) === last\) return null\n/, '\n'),
+    apply: (src) => replaceOnce(src, /if \(inputAtOpen\.get\(surface!\) === last\) return null\n/, '\n'),
   },
   {
     id: 'pressed-child-layer-is-outside',
@@ -2297,7 +2297,7 @@ export const MUTANTS = [
     // F-return-loop 連帶(BL-1368):收起動畫播完才還焦點,就來不及在播完之前從 Alert 再打開同一個對話框
     // F-own-id-linked 連帶(BL-1450):收起動畫播到一半又打開時,按鈕的 aria-controls 靠同一支觀察者「收起過、又打開」那一段補對;不認收起 = 也不認又打開,Radix 寫回的那個指不到東西
     expectRed: ['N-esc-tab', 'N-esc-tab-modal', 'N-esc-tab-in-dialog', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-return-loop', 'F-own-id-linked', 'F-mask-middle-press'],
-    apply: (src) => replaceOnce(src, /if \(closed && !handledRef\.current && node\.isConnected\) \{/, 'if (false) {'),
+    apply: (src) => replaceOnce(src, /if \(closed && !handled\.has\(node\) && node\.isConnected\) \{/, 'if (false) {'),
   },
   ...[
     ['wrap-while-fading-off', '裡層淡出期間不替外層繞圈(BL-1464 修前)', /\n {4}doc\.addEventListener\('keydown', wrapWhileFading\)/, ''],
@@ -2739,7 +2739,8 @@ export const MUTANTS = [
     file: 'lib/windowed-rows.tsx',
     // 總高由釘住的最後一列撐出來:尾端不釘 → 清單在最後畫出來的那一列就結束,捲動總高跟著短,連帶紅 V-virtual-scroll;
     // 50 筆變 80 筆那一刻也不夠長、捲不到原來那一筆 → V-virtual-grown
-    expectRed: ['V-virtual-keys', 'V-virtual-scroll', 'V-virtual-grown'],
+    // 子選單按 End 同樣只走到畫出來的最後一列 → V-virtual-submenu
+    expectRed: ['V-virtual-keys', 'V-virtual-scroll', 'V-virtual-grown', 'V-virtual-submenu'],
     apply: (src) => replaceOnce(replaceOnce(src, /\{ add\(i\); add\(count - 1 - i\) \}/, '{}'), /  add\(nextReachable\(count, 0, 1, unreachable\)\)\n  add\(nextReachable\(count, count - 1, -1, unreachable\)\)\n/, ''),
   },
   {
@@ -2800,11 +2801,26 @@ export const MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(scrolledTo\.current > 0 && top >= 0/, 'if (!all && scrolledTo.current > 0 && top >= 0'),
   },
   {
+    id: 'virtual-submenu-rows-as-own',
+    what: 'virtualScroll:子選單的列也當成上層自己的列(上層前面多出幾筆,就把開著子選單的那一列移出 DOM,子選單跟著不見;修前)',
+    file: 'lib/windowed-rows.tsx',
+    expectRed: ['V-virtual-submenu'],
+    apply: (src) => replaceOnce(src, /if \(row && row\.closest\('\[role=menu\]'\) === [^\n]*?\)\)/, 'if (row)'),
+  },
+  {
+    id: 'virtual-boxed-row-missed',
+    what: 'virtualScroll:產品在一列外面包了自己的元素,就不記焦點在它身上(前面多出幾筆就把那一列移出 DOM)',
+    file: 'lib/windowed-rows.tsx',
+    expectRed: ['V-virtual-data', 'V-virtual-place', 'V-virtual-moved'],
+    apply: (src) => replaceOnce(src, /if \(row && row\.closest\('\[role=menu\]'\) === [^\n]*?\)\)/, 'if (row?.parentElement === event.currentTarget)'),
+  },
+  {
     id: 'virtual-focus-by-index',
     what: 'virtualScroll:記焦點在第幾列、不記哪一筆(前面多出幾筆就把焦點那一列移出 DOM;2026-12-25 前)',
     file: 'lib/windowed-rows.tsx',
     // 焦點那一列被移出頁面之後,焦點接到下一項、捲過去,所以量位置的三列也紅
-    expectRed: ['V-virtual-data', 'V-virtual-place', 'V-virtual-moved', 'V-virtual-grown'],
+    // 開著子選單的那一列同樣被移出去,子選單跟著不見
+    expectRed: ['V-virtual-data', 'V-virtual-place', 'V-virtual-moved', 'V-virtual-grown', 'V-virtual-submenu'],
     apply: (src) => replaceOnce(replaceOnce(src, /setFocusedKey\(rowKey\((Number\(row\.dataset\.windowedRow\))\)\)/, 'setFocusedKey($1)'), /activeIndex \?\? indexOfKey\(count, rowKey, focusedKey\)/, 'activeIndex ?? Number(focusedKey ?? -1)'),
   },
   {
@@ -2936,14 +2952,14 @@ export const MUTANTS = [
     what: 'DateGrid 的 ‹ › 寫在 render 裡(每次重畫都卸載重建,焦點掉到 body;2026-12-22 前)',
     file: 'components/DateGrid/date-grid.tsx',
     expectRed: ['F-month-nav'],
-    apply: (src) => replaceOnce(src, /NextMonthButton: NextMonthNavButton,/, 'NextMonthButton: (p) => <NextMonthNavButton {...p} />,'),
+    apply: (src) => replaceOnce(src, /components=\{DATE_GRID_COMPONENTS\}/, 'components={{ ...DATE_GRID_COMPONENTS, NextMonthButton: (p) => <NextMonthNavButton {...p} /> }}'),
   },
   {
     id: 'month-nav-container-inline',
     what: 'DateGrid 單月的 ‹ › 容器寫在 render 裡(容器重建,裡面的按鈕跟著重建;2026-12-22 前)',
     file: 'components/DateGrid/date-grid.tsx',
     expectRed: ['F-month-nav'],
-    apply: (src) => replaceOnce(src, /Nav: MonthNav,/, 'Nav: (p) => <MonthNav {...p} />,'),
+    apply: (src) => replaceOnce(src, /components=\{DATE_GRID_COMPONENTS\}/, 'components={{ ...DATE_GRID_COMPONENTS, Nav: (p) => <MonthNav {...p} /> }}'),
   },
   {
     id: 'select-opens-on-cmdk-root',
@@ -3394,6 +3410,8 @@ export const MUTANTS = [
     file: 'lib/overlay-escape.ts',
     expectRed: ['E-coexist-child-esc'],
     // 2026-12-26 起不必辨認是不是自己開出來的:Esc 交給各層之前先請它們重判,那一層自己收到(BL-1396);弄壞 = 拿掉那一次重判
+    // 只有 React 18 走得到:19 拿掉它一列都不紅。19 的樹照跑、要求剛好紅 redOnReact19(空),哪天又靠得到就變紅;18 配 Radix dismissable-layer 1.2.5 的樹要求紅 expectRed(verify-browser-range-latest 的 react18-locked 那一格驗)
+    redOnReact19: [],
     apply: (src) => replaceOnce(src, /( {4})rejudgeLayers\(doc\)\n( {4}\/\/ 沒有控件認領)/, '$2'),
   },
   {
@@ -3574,21 +3592,35 @@ export const MUTANTS = [
     what: '名片收起時不還焦點(2026-12-28 前,0.1.0-beta.167 也是:對話框裡按過名片的按鈕,名片一收,焦點掉到 body)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-hovercard-focus', 'F-hovercard-row-gone'],
-    apply: (src) => replaceOnce(src, /was\?\.contains\(was\.ownerDocument\.activeElement\) && recordedOpener\(was\)/, 'null'),
+    apply: (src) => replaceOnce(src, /was && recordedOpener\(was\)/, 'null as HTMLElement | null'),
+  },
+  {
+    id: 'hovercard-gone-inside-only',
+    what: '名片連同觸發點一起不見時只看焦點在不在名片裡(BL-1475 第一次修好的樣子:用鍵盤停在人名上,別人刪掉那一列,焦點掉到頁面)',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-hovercard-row-gone'],
+    apply: (src) => replaceOnce(src, /if \(was\.contains\(active\) \|\| opener\.contains\(active\)\)/, 'if (was.contains(active))'),
+  },
+  {
+    id: 'hovercard-gone-by-scroll',
+    what: '虛擬列表把那一列捲走,名片也當成被刪掉:焦點跑到捲到的那一列,別人的名片自己打開',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-hovercard-row-gone'],
+    apply: (src) => replaceOnce(src, / && !was\.matches\('\[data-anchor-hidden\]'\)/, ''),
   },
   {
     id: 'hovercard-reopens-after-esc',
     what: '按 Esc 收起名片、焦點從名片裡還給人名(等畫面更新完才還),名片又自己打開',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-hovercard-focus'],
-    apply: (src) => replaceOnce(src, /(if \(was!\.dataset\.state === 'closed'\)) giveBack\(opener\)/, '$1 queueMicrotask(() => giveBack(opener))'),
+    apply: (src) => replaceOnce(src, /(if \(was\.contains\(active\) && was\.dataset\.state === 'closed'\)) giveBack\(opener\)/, '$1 queueMicrotask(() => giveBack(opener))'),
   },
   {
     id: 'hovercard-focus-past-trigger',
     what: '名片的焦點還到人名外面那一層,不還給人名',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-hovercard-focus'],
-    apply: (src) => replaceOnce(src, /(if \(was!\.dataset\.state === 'closed'\)) giveBack\(opener\)/, '$1 giveBack(opener.parentElement!)'),
+    apply: (src) => replaceOnce(src, /(if \(was\.contains\(active\) && was\.dataset\.state === 'closed'\)) giveBack\(opener\)/, '$1 giveBack(opener.parentElement!)'),
   },
   {
     id: 'hovercard-focus-dead-trigger',
@@ -3620,11 +3652,18 @@ export const MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(event\.currentTarget\.dataset\.state === "closed"\) hideFromRadixOpen\(event\)\n\s*else /, ''),
   },
   {
+    id: 'hovercard-once-only',
+    what: '名片收過一次就再也打不開(收起之後,移開再滑過也不開)',
+    file: 'components/HoverCard/hover-card.tsx',
+    expectRed: ['E-hovercard-stays-closed'],
+    apply: (src) => replaceOnce(src, /if \(!open\) closedAt\.current = performance\.now\(\)/, 'if (open) closedAt.current = -1; else if (closedAt.current === -1) closedAt.current = Infinity'),
+  },
+  {
     id: 'hovercard-row-gone-lost',
     what: '名片連同人名那一列一起不見時不接焦點(修前:掉到頁面最外層)',
     file: 'lib/overlay-focus-return.ts',
     expectRed: ['F-hovercard-row-gone'],
-    apply: (src) => replaceOnce(src, /\n {2}queueMicrotask\(\(\) => \{ if \(!was!\.isConnected\) [^\n]*/, ''),
+    apply: (src) => replaceOnce(src, /\n {2}if \(was\.contains\(active\) \|\| opener\.contains\(active\)\) queueMicrotask\(\(\) => \{\n[^\n]*\n {2}\}\)/, ''),
   },
   {
     id: 'press-without-focus-forgotten',

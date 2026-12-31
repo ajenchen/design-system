@@ -671,6 +671,8 @@ await br.close(); await server.stop()
 const measured = TARGETS.filter((t) => Array.isArray(report[t.key]?.light) && Array.isArray(report[t.key]?.dark)).length
 console.log(`量測涵蓋:${measured}/${TARGETS.length} 則 story 兩個主題都載入並走訪完;焦點站 light ${stations.light} / dark ${stations.dark}`)
 if (noStations.length) console.log(`  渲染成功但畫面上沒有任何可聚焦元素(本閘對它們無裁決,不是通過):${noStations.join('、')}`)
+const BASELINE = 1 // 會被裁或撞到鄰居的站數
+const BASELINE_INSET = 0 // 不需要的內描邊站數(由來見檔尾「反向門檻」)
 const instrumentProblems = selfCheck.problems.length
   ? [...selfCheck.problems.map((p) => `儀器自檢 ${p}`), `全部 ${TARGETS.length} 則 story 未量(自檢沒過就不掃)`]
   : instrumentVerdict({ planned: TARGETS.length, failures, stations })
@@ -678,6 +680,10 @@ if (instrumentProblems.length) {
   console.error(`\n✗ 儀器失效 —— 以下 ${instrumentProblems.length} 項本閘沒有量到該量的東西。這不是產品裁決(元件不一定有問題),`)
   console.error('  但「沒量到」不等於「沒問題」,所以這次不能算通過(上面的清單與合計只涵蓋量到的部分):')
   instrumentProblems.forEach((p) => console.error('  ' + p))
+  // 量到的那幾則已有產品紅(清單見上):自己印一行紅,不得讓「沒量到」蓋掉
+  if (!SELFTEST && !SELFTEST_INSET && (noCarrier.length || clipped > BASELINE || insetUnjustified.length > BASELINE_INSET)) {
+    console.error(`❌ 同時有產品紅:沒有框 ${noCarrier.length} 處、會被裁或撞到 ${clipped} 站(基準線 ${BASELINE})、不需要的內描邊 ${insetUnjustified.length} 站(基準線 ${BASELINE_INSET})`)
+  }
   report404()
   process.exit(1)
 }
@@ -704,12 +710,10 @@ if (noCarrier.length) {
   report404()
   process.exit(1)
 }
-const BASELINE = 1
 if (clipped > BASELINE) { console.error(`\n✗ 有 ${clipped} 站的焦點框會被裁或撞到鄰居(基準線 ${BASELINE})`); report404(); process.exit(1) }
 // 反向門檻:2026-09-10 起 0 —— 行內動作鈕 / DataTable 排序表頭 / Calendar 日期格改回外描邊、Tabs 登記例外之後,
 // DS 內每一處 `focus-ring-inset` 都是真的貼邊(選單項 / 事件方塊 / Tag 移除鈕 / 捲動模式的 tab…)。
 // 有新的一站被指名而且不在 JUSTIFIED_INSET,就是又有人憑印象翻內。
-const BASELINE_INSET = 0
 if (insetUnjustified.length > BASELINE_INSET) {
   console.error(`\n✗ 有 ${insetUnjustified.length} 站宣告內描邊、但四周其實放得下(基準線 ${BASELINE_INSET})——` +
     ' 依 focus-canonical「問題二」預設往外;真的貼邊請附實測數字')

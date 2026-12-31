@@ -12,6 +12,10 @@
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#浮層規格 「目前那一項變矮前看得到,變矮後也看得到;自己把它捲走的不拉回來。」
  * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#浮層規格 「子選單照樣開著,反白的還是開它的那一項。」
  * @implements packages/design-system/src/components/Chip/chip.spec.md#menu — 水平捲動 + show-all navigator dropdown 「選單項跟可見的 chip 一起停用,不能從選單改選取」
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「選完就關，焦點回觸發鈕」
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「用滑鼠、`Enter`、空白鍵選都一樣關」
+ * @implements packages/design-system/src/components/Menu/menu-item.spec.md#浮層關閉行為 「那兩種才明寫留著」
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#Item 類型 「才留著:每一項明寫 `onSelect={(e) => e.preventDefault()}`」
  * @font-independent: 選單項包使用端元素那一段的 Range 只取每一列字的左緣與上緣,跟同一個選單裡的一般項目比相對位置;字都靠左排、同一個字級,換字型兩邊一起動
  * @gate-contract
  *   保證: 選單開著時真按鍵的結果符合待辦總帳 B10 / B11 —— 子選單 Esc 每按一次只少一層、焦點回上一層打開它的那一項;
@@ -29,6 +33,7 @@
  *       RM 的對照組改的是 dropdown-menu-item-removal.ts,變成停用那一組改的是 dropdown-menu-disabled-reason.tsx(REMOVAL_MUTANTS,一次一個根因),每一個都必須剛好紅它負責的那幾列、其他列照樣綠;
  *       PR 的對照組改的是 dropdown-menu-keyboard.ts(PRESS_MUTANTS,一次一個根因),同樣剛好紅它負責的那幾列;
  *       story 開不起來或層數 / 焦點量不到 = INSTRUMENT-FAIL,不算通過也不算對照組抓到
+ *       QR 的對照組改的是 lib/overlay-focus-return.ts(RETURN_MUTANTS,一次一個根因),同樣剛好紅它負責的那幾列;
  *       SH 的對照組改的是 dropdown-menu-rows.tsx(SHRINK_MUTANTS,一次一個根因),同樣剛好紅它負責的那幾列;
  *   綠: 沒弄壞時必須綠;「下一站」的正確答案由瀏覽器在選單關著時實按一次得出(不由本閘自算),每個情境重開 story,
  *       層數與焦點身分以 waitForFunction 逐影格等到再判,判定式是純函式(判定表 scripts/tests/gates/browser/test-dropdown-menu-keyboard-invariant.mjs,含量不到那幾格)
@@ -53,6 +58,7 @@
  *      沒有收合動畫時,← 當下卸載(減少動態時 DS 多留看不見的一格,不會這樣;2026-12-28 BL-1473 前也是當下卸載);dismissable-layer 1.2 的根那一層要等下一個工作的重繪才掛回 Esc 監聽,
  *      空檔裡的 Esc 沒有任何一層收到、選單不關(0.1.0-beta.161 CI 開合動畫閘 R0「關閉之後 8 秒內目標仍開著」第 8 / 11 輪紅)。
  *      修法 lib/overlay-escape.ts rejudgeLayersOnEscape(所有浮層共用;2026-12-26 BL-1396)。
+ *      React 19 起節點離開 DOM 的同一個工作裡就接回監聽,沒有空檔:L 認出這一種,改判「一定有一層接到、主選單照樣關」。這個方向的空檔只有拿 React 18 的建置跑本檔才量得到(CI 的 18 抽驗格沒有這一支);同一道保險在 18 由 escape-and-focus-contract 的 E-coexist-child-esc 守。
  *      dismissable-layer 1.3 起每一層都一直聽、按下時才認誰在最上面,沒有這段空檔:結果要求一樣,量具由「多開一層監聽有沒有變多」認是哪一種(BL-1436)
  *   Q  同上但 Esc 連按三下不等(第二、三下落在前一層的收合動畫中)→ 最後 0 層、焦點在「更多動作」
  *   T  第三層按 Tab → 0 層、焦點 = 關著時在觸發鈕上按 Tab 的落點(「分享」)
@@ -67,6 +73,8 @@
  *      aria-hidden、對它 focus() 拿不到焦點、在字的右邊且離列右緣 ≤ 列的右內距;停用列另要 aria-disabled(判定 judgeSwitchRow)
  *   W2 滑鼠點「全寬顯示」的字 → aria-checked 翻面、選單仍開 1 層、列尾開關跟著翻(judgeRowToggle)
  *   W3 焦點在「全寬顯示」按空白鍵、再按 Enter → 每次都同 W2
+ *   W4 「子選單」的列密度(單選,每一項明寫留著):滑鼠選「精簡」、Enter 選「寬鬆」、空白鍵選「標準」→ 每次都選中、兩層選單都還開著(judgeKeptOpen;對照組選完就關必紅)
+ *   W5 操作列的段落樣式(單選,沒寫 = 預設):滑鼠、Enter、空白鍵各選一次 → 每次都選中、選單關、焦點回觸發鈕(judgePickedClosed;對照組擋掉關閉 = 2026-12-30 前的寫法,必紅)
  *   CH1 Chip 展示「單選:放不下時的選單」:溢出選單每一項是 menuitem、沒有 menuitemcheckbox 與勾選框,剛好一項帶選中底色(量算繪背景色)= 目前那一類
  *       (item-anatomy.spec.md 規則 B;2026-11-27 前單選也畫勾選項 —— 對照組把角色改回 menuitemcheckbox 必紅)
  *   CH2 同一則選「工程筆記」→ 選單關、那一顆 chip 選中(對照組吞掉選單項點擊必紅)
@@ -82,6 +90,8 @@
  *      修前(0.1.0-beta.168 前)除了鎖焦點的選單都掉到頁面、方向鍵從此不動。不用 story:DS 原始碼直接打包進空白頁
  *   PR 選單蓋住指標打開時,打開它的那一下放開(滑鼠、手指、右鍵選單長按)→ 沒選到項目、選單留著(項目自己接 onClick 的也沒跑到,外面只認「點外面」的浮層照樣關);按住拖到某一項再放開 → 選那一項(PRESS_CASES;judgeOpeningPress)。
  *      0.1.0-beta.168 前下拉選單的滑鼠與手指、右鍵選單的長按都會選到指標底下那一項。下拉選單自己給 id(產品可以給),右鍵選單不給。不用 story:DS 原始碼直接打包進空白頁
+ *   QR 選單收起後,淡出中又打開、馬上再收起(RETURN_CASES;judgeQuickReturn)→ 收起那一刻焦點就回觸發鈕,不等淡出播完。這幾步期間扣住
+ *      上一份內容「卸載時還焦點」的計時器(= 主執行緒忙):修前(2026-12-30 CI 紅過一次)它留下的「已經還過」讓第二次收起略過歸還。不用 story
  *   SH 選單開著時視窗變矮(每次一點、一次很多)→ 目前那一項(子選單開著時 = 開它的那一項)還整列看得到;使用者自己捲走的不拉回(SHRINK_CASES;judgeMenuShrink)。
  *      同一段另有 LOAD_CASES:子選單開在左側、滑鼠停在開它的那一項不動,內容變寬變窄 → 還開著、反白的還是那一項(修前載入完就自己關掉);
  *      MOVE_CASES:滑鼠真的離開(也包括變寬後第一下就離開)、用滾輪捲走、真的移到上一層 → 照平常收(不能為了上一條連這些都擋掉)。
@@ -169,6 +179,22 @@ export function judgeRowToggle({ before, after, openAfter, switchStateAfter }) {
   return after !== before && openAfter === 1 && mirrors ? 'pass' : 'fail'
 }
 
+/** 明寫留著的單選,選了一項:那一項選中、`expectedOpen` 層選單都還開著。關掉了(層數變少)= 量到了「選完就關」,判 fail */
+export function judgeKeptOpen({ checked, openAfter, expectedOpen }) {
+  if (unmeasured(openAfter) || unmeasured(expectedOpen)) return 'instrument'
+  if (openAfter !== expectedOpen) return 'fail'
+  if (unmeasured(checked)) return 'instrument'
+  return checked === 'true' ? 'pass' : 'fail'
+}
+
+/** 沒寫留著的單選,選了一項:觸發鈕換成那一項、選單全關、焦點回觸發鈕。還開著 = 舊寫法,判 fail */
+export function judgePickedClosed({ picked, openAfter, focusBack }) {
+  if (unmeasured(openAfter)) return 'instrument'
+  if (openAfter !== 0) return 'fail'
+  if (unmeasured(picked) || unmeasured(focusBack)) return 'instrument'
+  return picked && focusBack ? 'pass' : 'fail'
+}
+
 /**
  * 單選 Chip 的溢出選單(2026-11-27,item-anatomy.spec.md 規則 B:單選 in dropdown = DropdownMenuItem selected、禁方塊勾):
  * 每一項都是 menuitem(沒有 menuitemcheckbox、選單裡沒有勾選框),而且剛好一項帶選中底色、字 = 目前選中的那顆 chip。
@@ -229,6 +255,80 @@ export function judgeItemRemoval({ before, from, frames, down, expected }) {
 export function judgeOpeningPress({ under, picked, openAfter, outsideAfter = 0, expected }) {
   if (under !== true || unmeasured(picked) || unmeasured(openAfter)) return 'instrument'
   return picked === expected.picked && openAfter === expected.openAfter && outsideAfter === (expected.outsideAfter ?? 0) ? 'pass' : 'fail'
+}
+
+/** 淡出中又打開、馬上再收起:`opened` = 收起前那一刻焦點在不在選單裡、`fading` = 收起後它還在淡出(不在 = 沒量到);`at` = 收起那一刻焦點在哪 */
+export function judgeQuickReturn({ opened, fading, at }) {
+  if (opened !== true || fading !== true || unmeasured(at)) return 'instrument'
+  return at === '觸發鈕' ? 'pass' : 'fail'
+}
+
+// ── 淡出中又打開、馬上再收起(QR):DS 原始碼直接打包進空白頁 ──
+const RETURN_HARNESS = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Button } from '@/design-system/components/Button/button'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
+let set
+function Menu() {
+  const [open, setOpen] = React.useState(false); set = setOpen
+  return <DropdownMenu open={open} onOpenChange={setOpen}><DropdownMenuTrigger asChild><Button data-ready data-return>更多動作</Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>分享</DropdownMenuItem><DropdownMenuItem>移動到</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+}
+window.__open = (open) => flushSync(() => set(open))
+createRoot(document.getElementById('root')).render(<TooltipProvider><Menu /></TooltipProvider>)
+`
+const RETURN_AGAIN = '淡出中又打開、馬上再收起 → 收起那一刻焦點就回觸發鈕'
+const RETURN_CASES = [{ name: '打開再收起 → 收起那一刻焦點就回觸發鈕', steps: [false] }, { name: RETURN_AGAIN, steps: [false, true, false] }]
+const RETURN_MUTANTS = [
+  { id: '「已經還過」整個浮層共用一個記號(修前)', red: [RETURN_AGAIN], apply: (src) => replaceOnce(src, /const \[handled\] = React\.useState\(\(\) => new WeakSet<Element>\(\)\)/,
+    'const [handled] = React.useState(() => { let on = false; return { add: (_: Element) => { on = true }, has: (_: Element) => on, delete: (_: Element) => { const was = on; on = false; return was } } })') },
+]
+async function runQuickReturn({ repo, selftest, rec, launchBrowser, settle }) {
+  const browser = await launchBrowser(), page = await browser.newPage({ viewport: { width: 1100, height: 640 } })
+  try {
+    const css = await compileDsCss({ root: repo, extraSources: [RETURN_HARNESS] })
+    for (const mutant of selftest ? RETURN_MUTANTS : [null]) {
+      const mutate = mutant && mutantFor(repo, 'lib/overlay-focus-return.ts', mutant.apply)
+      const code = await bundleDsHarness({ root: repo, harness: RETURN_HARNESS, harnessName: 'dropdown-menu-quick-return-harness.tsx', mutate: mutate ?? undefined })
+      mutate?.assertApplied()
+      for (const c of RETURN_CASES) {
+        const mounted = await mountHarness(page, code, '[data-ready]')
+        await page.addStyleTag({ content: css })
+        await page.locator('[data-return]').focus()
+        await page.keyboard.press('Enter')
+        await page.waitForSelector('[role="menu"][data-state="open"]', { timeout: 3000 }).catch(() => { throw new InstrumentError(`${c.name}:選單打不開`) })
+        await settle(page, { frames: 20 })
+        // 主執行緒忙的時候,計時器會排到按鍵後面:這幾步期間先扣住不等時間的計時器(上一份內容「卸載時還焦點」就是),量完再放。
+        // 每一步之後等三格,收起才有淡出可量
+        const got = await page.evaluate(async (steps) => {
+          const inMenu = () => !!document.activeElement?.closest('[role="menu"][data-state="open"]')
+          const real = window.setTimeout, held = []
+          window.setTimeout = (run, ms, ...args) => (ms ? real(run, ms, ...args) : held.push(() => run(...args)))
+          let opened
+          for (const [i, open] of steps.entries()) {
+            if (i) for (let k = 0; k < 3; k++) await new Promise(requestAnimationFrame)
+            opened = inMenu()
+            window.__open(open)
+            for (let k = 0; k < 5; k++) await null // DS 在 MutationObserver(微任務)裡還焦點
+          }
+          const at = document.activeElement
+          window.setTimeout = real
+          const late = held.length
+          held.forEach((run) => run())
+          return { held: late,  opened, fading: !!document.querySelector('[role="menu"][data-state="closed"]'), at: at?.matches('[data-return]') ? '觸發鈕' : at?.closest('[role="menu"]') ? '淡出中的選單' : '別處' }
+        }, c.steps)
+        if (c.name === RETURN_AGAIN && !got.held) throw new InstrumentError(`${c.name}:沒扣到「卸載時還焦點」的計時器,量不到這一種`)
+        rec(`QR${mutant ? `(${mutant.id})` : ''} ${c.name}`, judgeQuickReturn(got), `收起那一刻焦點在${got.at}(收起前${got.opened ? '在' : '不在'}選單裡、收起後${got.fading ? '還在淡出' : '已經不在'})`, { sabotaged: !!mutant?.red.includes(c.name) })
+        mounted.dispose()
+      }
+    }
+  } catch (error) {
+    if (!(error instanceof InstrumentError)) throw error
+    rec('QR', 'instrument', error.message)
+  }
+  return browser
 }
 
 // ── 打開選單的那一下放開(PR):DS 原始碼直接打包進空白頁;項目寬到左右放不下、多到上下放不下 → 選單蓋住指標 ──
@@ -909,15 +1009,28 @@ async function main() {
     // 有沒有空檔看監聽數,不看版本:多開一層監聽沒變多 = 只有最上層在聽,第二層收起後要等重繪才接回(有空檔);
     // 變多 = 每一層都一直聽、按下時才認誰在最上面(dismissable-layer 1.3 起),那就一定要有一層接到。兩種都要量到自己那一種才算數
     const everyLayerListens = (await keydownListeners()) > oneLayer
+    // 只有最上層在聽時,空檔有多長看 React:18 要等下一個工作才重繪、接回監聽;19 在節點離開 DOM 的同一個工作裡就接回,沒有空檔。
+    // 從頁面上真的在跑的那一份認(19 起元素的記號換成 react.transitional.element),不讀套件版本
+    const reactCatchesUp = await page.evaluate(() => {
+      const marks = [Symbol.for('react.element'), Symbol.for('react.transitional.element')]
+      for (const el of document.querySelectorAll('*')) {
+        const key = Object.keys(el).find((k) => k.startsWith('__reactProps$'))
+        const child = key && [el[key].children].flat().find((c) => marks.includes(c?.$$typeof))
+        if (child) return child.$$typeof === marks[1]
+      }
+      return null
+    })
+    if (reactCatchesUp === null) { rec('L', 'instrument', '前提:頁面上認不出是哪一版 React'); return }
+    const noGap = everyLayerListens || reactCatchesUp
     // 同一段送鍵:送 ←,第二層的節點一離開 DOM(MutationObserver;沒有收合動畫,當下卸載)就送 Esc。
     // 此刻 dismissable-layer 1.2 的根那一層還沒掛回 Esc 監聽(要等下一個工作的重繪);真按鍵落不落在這段空檔看機器快慢
     // (CI 開合動畫閘 R0 第 8 / 11 輪紅、第 7 / 9 輪綠),這一格把它釘住。修法 lib/overlay-escape.ts rejudgeLayersOnEscape
     // 「這一下 Esc 有沒有任何一層 Radix 接到」在 document 的 capture 讀:Radix 各層的監聽都掛在這裡、比這一支早掛就先跑,接到就 preventDefault;
     // DS 的保險每一下都把自己重掛成最後一個,一定排在這一支後面(它留住之後不往下傳,在 <html> 讀就什麼都收不到)。
-    // 有空檔的 Radix:讀到還沒被 preventDefault = 落在空檔裡(本格要量的情形);接到了 = 沒量到空檔,儀器失效,不算通過。沒有空檔的相反:沒人接到才是儀器失效。
+    // 有空檔時:讀到還沒被 preventDefault = 落在空檔裡(本格要量的情形);接到了 = 沒量到空檔,儀器失效,不算通過。沒有空檔的相反:沒人接到才是儀器失效。
     // 對照組 = 修前(DS 沒有那道保險):讀完就停在這裡,DS 的保險與 React 的事件系統都收不到 —— 只拿掉 DS 那一段,Radix 的行為原封不動。
-    // 沒有空檔的 Radix 自己會收好,拿掉 DS 那一段紅不了 → 改在 window 就攔下,一層都收不到
-    const atEsc = await page.evaluate(([withoutGuard, everyLayerListens]) => new Promise((done) => {
+    // 沒有空檔時 Radix 自己會收好,拿掉 DS 那一段紅不了 → 改在 window 就攔下,一層都收不到
+    const atEsc = await page.evaluate(([withoutGuard, noGap]) => new Promise((done) => {
       const from = document.activeElement
       const timer = setTimeout(() => { mo.disconnect(); done(null) }, 3000)
       const mo = new MutationObserver(() => {
@@ -928,7 +1041,7 @@ async function main() {
         const focus = (target?.textContent ?? '').trim()
         let layerTookIt = null
         const probe = (e) => { if (e.key !== 'Escape') return; layerTookIt = e.defaultPrevented; if (withoutGuard) e.stopImmediatePropagation() }
-        const at = withoutGuard && everyLayerListens ? window : document
+        const at = withoutGuard && noGap ? window : document
         at.addEventListener('keydown', probe, true)
         target?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
         at.removeEventListener('keydown', probe, true)
@@ -936,15 +1049,15 @@ async function main() {
       })
       mo.observe(document.body, { childList: true, subtree: true })
       from?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }))
-    }), [SELFTEST, everyLayerListens])
+    }), [SELFTEST, noGap])
     await waitOpen(0)
     await waitActive('更多動作')
     const openAfter = await openCount(); const text = await activeText()
     // 前提:送 Esc 那一刻只剩一層、焦點已回到「移動到」(← 已生效),而且接到這一下的跟這一版 Radix 的聽法對得上 —— 不成立就是沒量到
-    const tookIt = everyLayerListens && !SELFTEST // 對照組在 window 攔下時誰都收不到
+    const tookIt = noGap && !SELFTEST // 對照組在 window 攔下時誰都收不到
     const measured = atEsc?.n === 1 && atEsc.focus === '移動到' && atEsc.layerTookIt === tookIt
     const v = measured ? judgeEscStep({ openBefore: 1, openAfter, activeText: text, expectedText: '更多動作' }) : 'instrument'
-    rec(`L 沒有收合動畫:← 收起第二層、它一離開 DOM 就按 Esc(${everyLayerListens ? '這一版 Radix 每一層都一直聽,沒有空檔' : '落在沒有任何一層接 Esc 的空檔'};1 層 → 應剩 0 層,焦點「更多動作」)`, v,
+    rec(`L 沒有收合動畫:← 收起第二層、它一離開 DOM 就按 Esc(${everyLayerListens ? '這一版 Radix 每一層都一直聽,沒有空檔' : reactCatchesUp ? '這一版 React 當下就把監聽接回主選單,沒有空檔' : '落在沒有任何一層接 Esc 的空檔'};1 層 → 應剩 0 層,焦點「更多動作」)`, v,
       measured ? `剩 ${openAfter} 層,焦點「${text}」` : `送 Esc 時 DOM 裡的選單 ${atEsc?.n ?? '量不到'} 層、焦點「${atEsc?.focus ?? '量不到'}」、有一層接到 ${atEsc?.layerTookIt ?? '量不到'}(要 1 層、「移動到」、${tookIt ? '有' : '沒有'}一層接到)`)
   })
   await page.emulateMedia({ reducedMotion: null })
@@ -1091,6 +1204,57 @@ async function main() {
       await settleAfterInteraction(page, { frames: 6 })
       const after = await ariaCheckedOf('全寬顯示')
       rec(`W3 焦點在「全寬顯示」按 ${key === ' ' ? '空白鍵' : 'Enter'} → 整列切換、選單不關、列尾開關跟著翻面`, judgeRowToggle({ before, after, openAfter: await openCount(), switchStateAfter: await switchState('全寬顯示') }), `aria-checked ${before} → ${after},開著 ${await openCount()} 層`)
+    }
+  })
+
+  const pickBy = async (row, how) => {
+    if (how === '滑鼠') { await row.click(); return }
+    await row.focus()
+    await page.keyboard.press(how)
+  }
+  // W4:明寫留著的單選(列密度)連著換
+  const KEPT_STORY = 'design-system-components-dropdownmenu-展示--sub-menu'
+  const KEPT_TRIGGER = '#storybook-root button:has-text("檢視")'
+  await scenario('W4', KEPT_STORY, KEPT_TRIGGER, async () => {
+    await page.locator(KEPT_TRIGGER).first().click()
+    await waitOpen(1)
+    await page.locator('[role="menuitem"][aria-haspopup="menu"]', { hasText: '列密度' }).focus()
+    await page.keyboard.press('ArrowRight')
+    if (!(await waitOpen(2))) { rec('W4', 'instrument', '前提:打不開「列密度」子選單'); return }
+    await settleAfterInteraction(page, { frames: 6 })
+    // 對照組 = 選完就關:點了單選項之後送一個 Esc
+    if (SELFTEST) await page.evaluate(() => document.addEventListener('click', (e) => {
+      if (e.target instanceof Element && e.target.closest('[role="menuitemradio"]')) setTimeout(() => document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), 0)
+    }, true))
+    for (const [name, how] of [['精簡', '滑鼠'], ['寬鬆', 'Enter'], ['標準', 'Space']]) {
+      const row = page.locator('[role="menuitemradio"]', { hasText: name })
+      if (!(await row.count())) { rec(`W4 列密度用 ${how} 選「${name}」`, SELFTEST ? 'fail' : 'instrument', '前一次選完就關了,沒有這一項可點'); continue }
+      await pickBy(row, how)
+      await settleAfterInteraction(page, { frames: 6 })
+      const checked = await page.evaluate((label) => [...document.querySelectorAll('[role="menuitemradio"]')].find((r) => (r.textContent ?? '').includes(label))?.getAttribute('aria-checked') ?? null, name)
+      const openAfter = await openCount()
+      rec(`W4 列密度用 ${how} 選「${name}」→ 選中、兩層選單都留著`, judgeKeptOpen({ checked, openAfter, expectedOpen: 2 }), `aria-checked ${checked}、開著 ${openAfter} 層`)
+    }
+  })
+
+  // W5:沒寫留著的單選(段落樣式)選完就關
+  const PLAIN_TRIGGER = '#storybook-root button[aria-label$=",段落樣式"]'
+  await scenario('W5', 'design-system-patterns-action-bar--dividers', PLAIN_TRIGGER, async () => {
+    // 對照組 = 2026-12-30 前的寫法:每個單選項都擋掉「選了就關」
+    if (SELFTEST) await page.evaluate(() => document.addEventListener('menu.itemSelect', (e) => { if (e.target instanceof Element && e.target.closest('[role="menuitemradio"]')) e.preventDefault() }, true))
+    for (const [name, how] of [['標題 1', '滑鼠'], ['標題 2', 'Enter'], ['引言', 'Space']]) {
+      const title = `W5 段落樣式用 ${how} 選「${name}」→ 選中、選單關、焦點回觸發鈕`
+      if (!(await openCount())) await page.locator(PLAIN_TRIGGER).first().click()
+      if (!(await waitOpen(1))) { rec(title, 'instrument', '前提:打不開段落樣式選單'); continue }
+      await settleAfterInteraction(page, { frames: 6 })
+      await pickBy(page.locator('[role="menuitemradio"]', { hasText: name }), how)
+      await settleAfterInteraction(page, { frames: 6 })
+      const got = await page.evaluate(({ trigger, label }) => {
+        const button = document.querySelector(trigger)
+        return { picked: button ? button.getAttribute('aria-label').startsWith(label) : null, focusBack: button ? document.activeElement === button : null }
+      }, { trigger: PLAIN_TRIGGER, label: name })
+      const openAfter = await openCount()
+      rec(title, judgePickedClosed({ ...got, openAfter }), `選中 ${got.picked}、開著 ${openAfter} 層、焦點在觸發鈕 ${got.focusBack}`)
     }
   })
 
@@ -1344,6 +1508,7 @@ async function main() {
 
   // PR:打開選單的那一下放開
   await closeBrowserBetweenRounds(await runOpeningPress({ repo: REPO, selftest: SELFTEST, rec, launchBrowser, settle: settleAfterInteraction }))
+  await closeBrowserBetweenRounds(await runQuickReturn({ repo: REPO, selftest: SELFTEST, rec, launchBrowser, settle: settleAfterInteraction }))
   await closeBrowserBetweenRounds(await runMenuShrink({ repo: REPO, selftest: SELFTEST, rec, launchBrowser, settle: settleAfterInteraction }))
 
   // CH3:Chip 整排停用(另開一個瀏覽器,打包原始碼)

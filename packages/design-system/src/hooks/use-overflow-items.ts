@@ -111,7 +111,8 @@ function useScrollEdgesBy<T extends HTMLElement>(judgeOf: typeof overflowJudge, 
     return () => el?.removeAttribute('data-overflow-scroller')
   }, [])
 
-  return { scrollRef, ...state }
+  // 公開型別維持原樣(React 18 型別的 RefObject<T> 本來就是 T | null);React 19 型別的 useRef 多帶 | null,只在這裡與兩處回傳收回
+  return { scrollRef: scrollRef as React.RefObject<T>, ...state }
 }
 
 /**
@@ -295,7 +296,7 @@ export function useOverflowIndices<C extends HTMLElement = HTMLElement>(
   )
 
   return {
-    containerRef,
+    containerRef: containerRef as React.RefObject<C>,
     registerItem,
     overflowIndices,
     hasOverflow,
@@ -400,6 +401,18 @@ export interface OverflowCollapseItemOptions {
    *(https://react-spectrum.adobe.com/react-spectrum/ActionGroup.html);本 DS 的元件名也是 `DropdownMenu`。`Fallback` 同 `iconOnlyFallback`。
    */
   menuFallback?: boolean
+  /**
+   * 下拉鈕**換成別的項目時最寬會多寬**(版面盒,含內距;給 `menuFallback` 用)。按鈕照目前那一項的字自然寬,
+   * 但收不收只能看工具列多寬、不能看此刻選哪一項 —— 不然同一個寬度下換一次檢視,旁邊的按鈕就跟著收起或放回來。
+   * 給了 = 判斷時一律以這個寬留位,比它窄的那一段由列裡撐開的項目(標題)吃掉;不給 = 照此刻畫的寬。
+   * 量的當下呼叫最近一次給的那一個;每次重畫都給新函式也可以。選項會當場增減、換字的,另給 `menuKey`。
+   */
+  menuWidthOf?: (el: HTMLElement) => number
+  /**
+   * 下拉鈕此刻是哪幾項(例:各項的字接成一串),給 `menuFallback` 用。變了 = 選項增減或換字 → 當場重量;
+   * 不給 = 選項不會變。要另外給,是因為選項變了、按鈕上目前那一項的字常常沒變,看尺寸看不出來。
+   */
+  menuKey?: string
 }
 
 export interface OverflowCollapseTriggerOptions {
@@ -885,6 +898,12 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     }
   }, [])
 
+  /** 每一項最近一次給的 `menuWidthOf`:不拿函式換了沒來判斷要不要重量 —— 每次重畫都給新函式的,會重畫、重量個不停 */
+  const menuWidths = React.useRef(new Map<number, (el: HTMLElement) => number>())
+  /** 每一項上次登記時的 `menuKey`:換了 = 選項增減或換字,沒畫出來的那一種樣子(分段)的寬也不準了 */
+  const lastMenuKey = React.useRef(new Map<number, string>())
+  /** 選單開著時選項變了的下拉鈕:重畫另一種樣子會把它拆掉重裝(選單被關掉、焦點掉了),先記著,等選單收完再忘掉那個寬、重量。`menu` = 那份選單的 id */
+  const staleForms = React.useRef(new Map<number, { el: HTMLElement; menu: string | null }>())
   const cached = (key: string, make: () => (el: HTMLElement | null) => void) => {
     let ref = refCache.current.get(key)
     if (!ref) { ref = make(); refCache.current.set(key, ref) }
@@ -897,12 +916,23 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     // 兩個都給時以 menuFallback 為準(見 OverflowCollapseItemOptions)
     const menuFallback = options.menuFallback ?? false
     const iconOnlyFallback = !menuFallback && (options.iconOnlyFallback ?? false)
-    const key = `item\u0000${index}\u0000${priority}\u0000${group}\u0000${iconOnlyFallback}\u0000${menuFallback}`
+    const menuKey = options.menuKey ?? ''
+    const key = `item\u0000${index}\u0000${priority}\u0000${group}\u0000${iconOnlyFallback}\u0000${menuFallback}\u0000${menuKey}`
+    if (options.menuWidthOf) menuWidths.current.set(index, options.menuWidthOf)
+    else menuWidths.current.delete(index)
     return cached(key, () => (el) => {
       version.current++
       const prev = items.current.get(index)
       if (el) {
         if (prev && prev.el !== el) untrack(prev.el)
+        if (menuFallback) {
+          const last = lastMenuKey.current.get(index)
+          lastMenuKey.current.set(index, menuKey)
+          const changed = last !== undefined && last !== menuKey
+          const waiting = staleForms.current.get(index)
+          if (changed && el.getAttribute('aria-expanded') === 'true') staleForms.current.set(index, { el, menu: el.getAttribute('aria-controls') })
+          else if (changed || (waiting && waiting.el !== el)) { staleForms.current.delete(index); formWidths.current.delete(index) }
+        }
         items.current.set(index, { el, key, priority, group, iconOnlyFallback, menuFallback })
         track(el)
         // 換樣子重掛前握著焦點 → 還給新的那一顆(鍵盤使用者縮放視窗時焦點不掉到 body)
@@ -1146,8 +1176,12 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
     const formOf = new Map<number, { full: number; compact: number }>()
     for (const [i, r] of records) {
       if (!r.iconOnlyFallback && !r.menuFallback) continue
-      const now = axis.outer(r.el)
       const form = shownCompact.has(i) ? 'compact' : 'full'
+      const drawn = axis.outer(r.el)
+      // 下拉鈕照目前那一項的字自然寬:以最寬那一項留位,收不收就跟此刻選哪一項無關(`menuWidthOf`);多留的這裡補進總寬
+      const widest = form === 'compact' && r.menuFallback ? menuWidths.current.get(i) : undefined
+      const now = widest ? Math.max(drawn, widest(r.el) + drawn - axis.box(r.el)) : drawn
+      natural += now - drawn
       const look = lookOf(r.el)
       const known = formWidths.current.get(i)
       const next: { full?: FormWidth; compact?: FormWidth } = { ...((known?.[form]?.look ?? look) === look && known), [form]: { width: now, look } }
@@ -1583,11 +1617,26 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       ahead = requestAnimationFrame(whileOpen)
     }
     whileOpen()
+    // 等著的下拉鈕(`staleForms`):選單關了、收起動畫跑完、焦點還回鈕上之後才重畫,焦點就跟著換到新的那一種樣子
+    let closing = 0
+    const remeasureClosed = () => {
+      cancelAnimationFrame(closing)
+      let gone = 0
+      const wait = () => {
+        const ready = [...staleForms.current].filter(([, { el }]) => el.getAttribute('aria-expanded') !== 'true')
+        if (!ready.length) return
+        gone = ready.some(([, { menu }]) => menu && document.getElementById(menu)) ? 0 : gone + 1
+        if (gone < 3) { closing = requestAnimationFrame(wait); return }
+        for (const [i] of ready) { staleForms.current.delete(i); formWidths.current.delete(i) }
+        measure()
+      }
+      wait()
+    }
     const reread = (records: MutationRecord[]) => {
       const { indices, iconOnly } = decisionRef.current
       let changed = false
       for (const { target, oldValue, attributeName } of records) {
-        if (attributeName === 'aria-expanded') { whileOpen(); continue }
+        if (attributeName === 'aria-expanded') { whileOpen(); remeasureClosed(); continue }
         if (indices.some((i) => items.current.get(i)?.el.contains(target))) changed = true
         const i = attributeName === 'aria-label' && oldValue ? iconOnly.find((n) => items.current.get(n)?.el === target) : undefined
         const label = (target as Element).getAttribute?.('aria-label')
@@ -1633,7 +1682,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
       // 整排換成可折行(或換回來):有沒有要讓的跟著變,也要重量
       if (axis.gap(getComputedStyle(container)) !== u.gap || !u.beside !== !besideToolbar(container, axis) || (u.beside && axis.gap(getComputedStyle(u.beside.row)) !== u.beside.gap) || floorsChanged(u.floors, axis) || crossed()) measure()
     })
-    return () => { clearTimeout(settled); outerLook.disconnect(); cancelAnimationFrame(resume); cancelAnimationFrame(recheck); cancelAnimationFrame(ahead); ro.disconnect(); stopFonts?.(); mo.disconnect(); rowMo.disconnect(); rowText.disconnect(); relabeled.disconnect(); contentWatch.current = null; observer.current = null; for (const io of outside) io.disconnect(); stopSpacing() }
+    return () => { clearTimeout(settled); outerLook.disconnect(); cancelAnimationFrame(resume); cancelAnimationFrame(recheck); cancelAnimationFrame(ahead); cancelAnimationFrame(closing); ro.disconnect(); stopFonts?.(); mo.disconnect(); rowMo.disconnect(); rowText.disconnect(); relabeled.disconnect(); contentWatch.current = null; observer.current = null; for (const io of outside) io.disconnect(); stopSpacing() }
   }, [axis, commit, decide, hiddenByProduct, hiddenByProductOnly, registeredElements, roomOf, rowOf, unseen])
 
   const overflowIndicesOf = React.useCallback(
@@ -1642,7 +1691,7 @@ export function useOverflowCollapse<C extends HTMLElement = HTMLElement>({ orien
   )
 
   return {
-    containerRef,
+    containerRef: containerRef as React.RefObject<C>,
     registerItem,
     registerTrigger,
     registerDivider,

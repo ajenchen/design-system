@@ -81,6 +81,12 @@ export const SANDBOX_ARGS = ['--single-process', '--no-sandbox']
 export const SYSTEM_BROWSER_ARGS = Object.freeze(SANDBOX_ARGS.filter((arg) => arg !== '--single-process'))
 
 /**
+ * launchBrowser 帶哪一組參數:GitHub 的 Windows / macOS runner 是完整機器、沒有外層沙箱,不帶 `--single-process`
+ *(它在那兩個平台帶了會不會壞沒有量過;目前沒有任何雲端工作跑在這兩個平台)。Linux 與本機照舊。
+ */
+export const launchArgsFor = (platform = process.platform, env = process.env) => (env.GITHUB_ACTIONS === 'true' && platform !== 'linux' ? SYSTEM_BROWSER_ARGS : SANDBOX_ARGS)
+
+/**
  * 「剛開就自己關掉」:Playwright 等瀏覽器連上時,瀏覽器自己結束了(當掉)。只對這一種再開一次:還沒有頁面、還沒有任何判定,
  * 重開不會把紅變成綠;第二次又掛就照原樣丟出去。找不到執行檔、參數錯、等到逾時都不是這一種,不重開。
  * 錨(2026-12-24):夜間整套最近五輪有三輪各紅在這裡(run 51237944262 browser-4、51338803769 browser-3、51499207979 browser-5 與 browser-6),
@@ -120,16 +126,43 @@ async function askBrowserPid(browser) {
 }
 
 /**
+ * 讓這個瀏覽器的 close() 最多等 capMs:還沒關掉就強制結束它,close() 等它真的結束才回來(下一輪開始時它已經不在,不會搶處理器)。
+ * 為什麼在這裡做:Playwright 自己的上限是 30 秒(原因見 closeBrowsersAtExit),逐支改用 closeBrowserBetweenRounds 會漏 ——
+ * GitHub 上捲軸跟隨那支每一輪空等 30 秒,一步 11 分多半在等。close() 丟的錯照原樣往外丟;問不到行程編號的照舊由 Playwright 在 30 秒後強制關。
+ */
+function capClose(browser, capMs) {
+  const close = browser.close.bind(browser)
+  browser.close = async (...closeArgs) => {
+    const timer = setTimeout(async () => {
+      const pid = await Promise.race([browserPids.get(browser), null]) // 還沒回就當沒有,不等
+      if (pid) try { process.kill(pid, 'SIGKILL') } catch { /* 剛好自己結束了 */ }
+    }, capMs)
+    try { return await close(...closeArgs) } finally { clearTimeout(timer) }
+  }
+}
+
+/**
+ * 給不經 launchBrowser、自己選瀏覽器的程式用(audit-consumer-a11y.mjs、dogfood-prepublish-verify.mjs):開好就接上同一個關閉上限,回同一個瀏覽器。
+ * 它們帶 SANDBOX_ARGS 的 --single-process,一樣會收到關閉卻不結束、每次空等 30 秒。
+ */
+export function capBrowserClose(browser, capMs = BROWSER_CLOSE_CAP_MS) {
+  browserPids.set(browser, askBrowserPid(browser))
+  capClose(browser, capMs)
+  return browser
+}
+
+/**
  * 起 Chromium。開出來的每個 context(newContext / newPage)都接上 static-route-registry.mjs 登記的請求攔截供檔
  *(2026-12-13:本機不准開連接埠時,a11y-static-server.mjs 改登記攔截;沒有任何登記時什麼都不裝,行為不變)。
  * 用 setup 裝好、與 package-lock 對版的那一份瀏覽器(playwright-runtime.mjs launchProvisionedChromium,BL-021:映像的
  * PLAYWRIGHT_BROWSERS_PATH 只有別版時不再撞上;找不到時錯誤第一行指名要的 revision 與安裝法)。
- * 第二個參數只給測試注入(browserType / root / environment);一般呼叫不用給。
+ * browser.close() 有上限(capClose):直接 `await browser.close()` 的檢查也不會每次空等 30 秒。
+ * 第二個參數只給測試注入(browserType / root / environment / closeCapMs);一般呼叫不用給。
  */
-export async function launchBrowser(options = {}, { browserType = chromium, ...launchContext } = {}) {
+export async function launchBrowser(options = {}, { browserType = chromium, closeCapMs = BROWSER_CLOSE_CAP_MS, ...launchContext } = {}) {
   const { args = [], ...rest } = options
-  const browser = await launchAgainIfClosedAtStart(() => launchProvisionedChromium(browserType, { headless: true, ...rest, args: [...SANDBOX_ARGS, ...args] }, launchContext))
-  browserPids.set(browser, askBrowserPid(browser))
+  const browser = await launchAgainIfClosedAtStart(() => launchProvisionedChromium(browserType, { headless: true, ...rest, args: [...launchArgsFor(), ...args] }, launchContext))
+  capBrowserClose(browser, closeCapMs)
   const newContext = browser.newContext.bind(browser)
   browser.newContext = async (...contextArgs) => attachStaticRoutes(await newContext(...contextArgs))
   const newPage = browser.newPage.bind(browser)
@@ -1544,7 +1577,7 @@ export async function untilSettled(target, what = '互動', { frames = 10, capMs
 //
 // 要保證的性質(逐字):**截圖那一格的像素只由「畫面的最終狀態」決定,不由「怎麼走到這個狀態」的時序決定。**
 // 做法(都在靜止判定成立之後、截圖之前):
-//   (1) 每個無限動畫(document.getAnimations() 裡 endTime 無限、正在跑的)暫停在第 0 毫秒 —— 使用者看到的第一格;有限動畫此時已跑完(靜止判定);
+//   (1) 每個無限動畫(document.getAnimations() 裡 endTime 無限、正在跑的)暫停在第 0 毫秒 —— 使用者看到的第一格;跟著捲動位置走的(ScrollTimeline)不碰;有限動畫此時已跑完(靜止判定);
 //       SVG 的 SMIL 動畫(<animate> / <animateTransform> …)不在 getAnimations() 裡,同一件事用每個 <svg> 的 pauseAnimations() + setCurrentTime(0) 做;
 //   (2) 清掉這個分頁的圖片解碼 / 光柵快取(CDP Memory.simulatePressureNotification critical),再等 frames 格靜止 ——
 //       截圖那一格的圖一律從原始位元組、在最終尺寸重新解碼與光柵。圖片就緒那一步也不再呼叫 decode()(它鎖住的原尺寸解碼清不掉)。
@@ -1569,6 +1602,7 @@ export async function prepareStableScreenshot(page, { frames = 3, capMs = 10_000
   const frozenAnimations = await page.evaluate(() => {
     let n = 0
     for (const animation of document.getAnimations()) {
+      if (animation.timeline !== document.timeline) continue // 跟著捲動位置走的:位置由捲動決定、不會自己動;它的時間是百分比,寫 0 毫秒會丟錯
       const end = animation.effect?.getComputedTiming?.().endTime
       if (Number.isFinite(end) || animation.playState !== 'running') continue
       animation.pause()

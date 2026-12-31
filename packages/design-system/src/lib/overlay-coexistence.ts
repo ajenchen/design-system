@@ -311,9 +311,8 @@ function CoexistenceMaskHostSegment({ keep, stageRef, className, shade, attrs }:
   // useOverlayCoexistence 的套用(effect 之後再等一個影格)之前跑完,所以同一次 commit 掛上的兩個並存浮層也認得到。
   useLayoutEffect(() => {
     const stage = stageRef.current, host = outerRef.current
-    if (!stage || !host) return
     // 不必清:兩份都是 WeakMap,讀的地方只認還在頁面上的
-    maskStageOf.set(host, stage)
+    if (stage && host) maskStageOf.set(host, stage)
   })
   // 呼叫端的其他屬性先放、這一段自己的定位後放(不被呼叫端的 style 蓋掉)
   return React.createElement('div', {

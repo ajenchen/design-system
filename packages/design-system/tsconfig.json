@@ -1,7 +1,6 @@
 {
   "extends": "../../tsconfig.app.json",
   "compilerOptions": {
-    "baseUrl": ".",
     "paths": {
       "@/design-system/*": ["./src/*"],
       "@/lib/*": ["./src/lib/*"]

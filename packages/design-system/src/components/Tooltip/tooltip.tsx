@@ -72,9 +72,9 @@ let scrollInDispatch: Event | null = null
 function trackScroll(event: Event) {
   scrollInDispatch = event
   // 監聽器之間會跑 microtask,所以用下一個 task 清(同一次派送的其他監聽器都看得到)
-  window.setTimeout(() => {
+  setTimeout(() => {
     if (scrollInDispatch === event) scrollInDispatch = null
-  }, 0)
+  })
 }
 /** 每個提示都會叫,全頁只登記得到一份:同一個函式、同樣的 capture,瀏覽器不會登記第二次 */
 const installScrollTracker = () => window.addEventListener('scroll', trackScroll, { capture: true, passive: true })

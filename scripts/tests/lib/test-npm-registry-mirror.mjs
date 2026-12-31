@@ -6,11 +6,13 @@
 // 明文 http、封閉網路各一輪(各一個全新專案),每一輪的對照組列在該閘檔頭 @gate-contract。
 
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { createHash, createSign, generateKeyPairSync } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import {
   A11Y_NOT_MEASURED_RULE,
@@ -53,6 +55,7 @@ import { fetchNpmAttestationReadback, verifiedProvenanceStatement } from '../../
 
 const MIRROR = 'https://artifactory.example.com/artifactory/api/npm/npm-remote/'
 const scratch = () => realpathSync(mkdtempSync(join(tmpdir(), 'npm-registry-mirror-test-')))
+const MIRROR_PROGRAM = fileURLToPath(new URL('../../lib/fake-npm-mirror.mjs', import.meta.url))
 const repoWith = (config) => {
   const root = scratch()
   if (config !== undefined) {
@@ -892,6 +895,101 @@ test('fake mirror upstreamVersions: local version wins, other versions of the sa
       await mirror.close()
     }
   }
+})
+
+test('fake mirror advisorySnapshot(BL-1508):上游兩次答得不一樣,沒動過的套件照回第一次那份;版本換了才重問;上游回錯不記', async () => {
+  const { startFakeNpmMirror } = await import('../../lib/fake-npm-mirror.mjs')
+  const questions = []
+  let down = false
+  // 上游每問一次就換一個通報編號
+  const upstreamFetch = async (url, init) => {
+    if (down) return new Response('{}', { status: 503 })
+    const asked = JSON.parse(init.body)
+    questions.push(asked)
+    return new Response(JSON.stringify(Object.fromEntries(Object.keys(asked).filter((name) => name !== 'clean').map((name) => [name, [{ id: questions.length }]]))), { status: 200 })
+  }
+  for (const advisorySnapshot of [true, false]) {
+    questions.length = 0
+    const mirror = await startFakeNpmMirror({ upstream: 'https://upstream.invalid/', upstreamFetch, advisorySnapshot })
+    const ask = async (body, encode = (text) => text, headers = {}) => {
+      const response = await fetch(`${mirror.registry}-/npm/v1/security/advisories/bulk`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: encode(JSON.stringify(body)) })
+      return response.ok ? response.json() : response.status
+    }
+    try {
+      const before = await ask({ left: ['1.0.0', '2.0.0'], clean: ['1.0.0'], moved: ['1.0.0'] })
+      if (!advisorySnapshot) {
+        assert.notDeepEqual(await ask({ left: ['1.0.0', '2.0.0'], clean: ['1.0.0'], moved: ['1.0.0'] }), before, '預設照舊每次轉送')
+        continue
+      }
+      down = true
+      assert.equal(await ask({ left: ['1.0.0', '2.0.0'], moved: ['2.0.0'] }), 503, '要問新的而上游回錯:照原樣轉回')
+      down = false
+      const after = await ask({ left: ['2.0.0', '1.0.0'], clean: ['1.0.0'], moved: ['2.0.0'] }, gzipSync, { 'content-encoding': 'gzip' })
+      assert.deepEqual(before, { left: [{ id: 1 }], moved: [{ id: 1 }] })
+      assert.deepEqual(after, { left: [{ id: 1 }], moved: [{ id: 2 }] })
+      assert.deepEqual(questions[1], { moved: ['2.0.0'] }, '只問沒問過的')
+    } finally {
+      await mirror.close()
+    }
+  }
+})
+
+// 設定檔入口以前逐個抄鍵:rewriteTarballs 沒抄到,寫了不生效也不報錯,照它量的升級結果因此相反。
+test('fake mirror 設定檔:寫的鍵都生效;不認得的鍵、型別不對的開關、傳不過去的函式都停下', async () => {
+  const { spawnFakeNpmMirror, startFakeNpmMirror } = await import('../../lib/fake-npm-mirror.mjs')
+  const { createServer } = await import('node:http')
+  const tarball = (origin) => `${origin}left/-/left-1.0.0.tgz`
+  let upstream
+  const server = createServer((request, response) => {
+    response.setHeader('content-type', 'application/json')
+    response.end(JSON.stringify({ name: 'left', versions: { '1.0.0': { name: 'left', version: '1.0.0', dist: { tarball: tarball(upstream) } } } }))
+  })
+  await new Promise((done) => { server.listen(0, '127.0.0.1', done) })
+  upstream = `http://127.0.0.1:${server.address().port}/`
+  try {
+    for (const [option, rewritten] of [[{}, true], [{ rewriteTarballs: true }, true], [{ rewriteTarballs: false }, false]]) {
+      const mirror = await spawnFakeNpmMirror({ upstream, ...option }, { workDir: scratch() })
+      try {
+        const body = await (await fetch(`${mirror.registry}left`)).json()
+        assert.equal(body.versions['1.0.0'].dist.tarball, tarball(rewritten ? mirror.registry : upstream), JSON.stringify(option))
+      } finally {
+        await mirror.stop()
+      }
+    }
+  } finally {
+    server.closeAllConnections()
+    await new Promise((done) => { server.close(done) })
+  }
+
+  const runConfig = (config) => {
+    const dir = scratch()
+    const path = join(dir, 'config.json')
+    writeFileSync(path, JSON.stringify({ upstream: null, readyFile: join(dir, 'ready.json'), ...config }))
+    // 沒停下的話會一直開著,時限到由 spawnSync 收掉,結束碼就不是 1
+    return spawnSync(process.execPath, ['--', MIRROR_PROGRAM, '--config', path], { encoding: 'utf8', timeout: 5_000 })
+  }
+  for (const [config, needle] of [
+    [{ rewriteTarball: false }, /不認得這些鍵:rewriteTarball/],
+    [{ endpoints: { advisory: false } }, /endpoints 不認得這些鍵:advisory/],
+    [{ tls: { key: 'x' } }, /tls 不認得這些鍵:key/],
+    [{ localPackages: [] }, /設定檔不認得這些鍵:localPackages/],
+    [{ rewriteTarballs: 'false' }, /rewriteTarballs 只收 true \/ false/],
+    [{ endpoints: { keys: 0 } }, /endpoints\.keys 只收 true \/ false/],
+  ]) {
+    const result = runConfig(config)
+    assert.equal(result.status, 1, JSON.stringify(config))
+    assert.match(result.stderr, needle)
+  }
+  assert.equal(spawnSync(process.execPath, ['--', MIRROR_PROGRAM, '--config', 'x.json', '--keep'], { encoding: 'utf8', timeout: 5_000 }).status, 2, '命令列多出來的參數')
+  // 沒停下就先把開起來的鏡像收掉再判紅,不然測試會一直等它
+  const stops = async (starting, needle) => {
+    const mirror = await starting.catch((error) => { assert.match(error.message, needle) })
+    if (!mirror) return
+    await (mirror.stop ?? mirror.close)()
+    assert.fail(`沒有停下:${needle}`)
+  }
+  await stops(startFakeNpmMirror({ upstream: null, rewriteTarball: false }), /不認得這些鍵:rewriteTarball/)
+  await stops(spawnFakeNpmMirror({ upstream: null, upstreamFetch: () => {} }, { workDir: scratch() }), /子行程收不到函式:upstreamFetch/)
 })
 
 // 0.1.0-beta.164(BL-514):鏡像在子行程(spawnFakeNpmMirror)時,每筆請求的紀錄要在回應送出前寫進紀錄檔 —— 共用安裝驗證的對照組

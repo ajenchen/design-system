@@ -120,8 +120,8 @@ test('live governance model encodes exact trust anchors, solo review settings, t
   assert.match(publishNpm, /id-token: write/)
   assert.doesNotMatch(publishNpm, /create-github-app-token|GOVERNANCE_WRITER_APP|permission-contents|permission-pull-requests/)
   const authorityChecks = desired.profiles['design-system-authority'].requiredChecks
-  // BL-340 選項 B(user 2026-12-09 授權):第二個必過檢查 Full suite —— 同一支 ci.yml,只有全套那一輪才會出現這個名字而且綠
-  assert.deepEqual(authorityChecks.map(check => check.context), ['Verify(tsc + tests + compile + build)', 'Full suite(合併前 exact head 全套)'])
+  // 使用者 2026-12-30 定:必過檢查只有 Verify,不加 Full suite(BL-340)
+  assert.deepEqual(authorityChecks.map(check => check.context), ['Verify(tsc + tests + compile + build)'])
   for (const check of authorityChecks) {
     assert.deepEqual(check.requiredEvents, ['pull_request'])
     assert.deepEqual(check.releaseRequiredEvents, ['push'])

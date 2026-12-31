@@ -853,6 +853,7 @@ export type {
 //   - components/DatePicker:SingleDatePicker
 //   - components/Dialog:PlainDialogContent
 //   - components/DropdownMenu:DROPDOWN_MENU_MIN_WIDTH_PX
+//   - components/DropdownMenu:PlainDropdownMenuContent
 //   - components/DropdownMenu:PlainDropdownMenuItem
 //   - components/DropdownMenu:floatingLayerClass
 //   - components/Field:FieldVariantInternal

@@ -474,6 +474,26 @@ export function FieldSurfaceEditableProvider({
 }
 
 /**
+ * 就地編輯的「進編輯」(InlineEdit 可編輯的檢視態給 `renderRead` 裡的控件;BL-1499)。值本身有點擊動作的控件(LinkInput 的連結)
+ * 蓋住了 InlineEdit 整格的編輯鈕,要自己畫編輯入口,就從這裡拿。`null` = 不在可編輯的檢視態裡(表單、表格格、`editable={false}`)。
+ */
+const FieldSurfaceEditEntryContext = /* @__PURE__ */ React.createContext<(() => void) | null>(null)
+
+export function FieldSurfaceEditEntryProvider({
+  onEdit,
+  children,
+}: {
+  onEdit: (() => void) | null
+  children: React.ReactNode
+}): React.ReactElement {
+  return React.createElement(FieldSurfaceEditEntryContext.Provider, { value: onEdit }, children)
+}
+
+export function useFieldSurfaceEditEntry(): (() => void) | null {
+  return React.useContext(FieldSurfaceEditEntryContext)
+}
+
+/**
  * 空值顯示分流(2026-07-08 user 拍板,verbatim「...都用"-"...我從頭到尾哪裡有說要用全形的」):
  *
  * | 情境                                           | 空值顯示 |
@@ -518,7 +538,7 @@ export function fieldEmptyColorClass(resolvedMode: FieldMode): string {
  * 唯讀的欄位沒有值時裡面沒有停點。焦點還停在裡面、值就被清空時,停點留到焦點離開為止,不然焦點掉到 body、鍵盤要從頁首再來
  * (field-controls.spec.md「Focus 行為」)。`ref` = 原本的停點,或裝著它的外框;值清空後指到畫「-」的那個外框,由它接著;回傳的屬性掛在那個外框上。
  */
-export function useHeldStop(ref: React.RefObject<HTMLElement>, canStay: boolean, canHold: boolean, label?: string, labelledBy?: string) {
+export function useHeldStop(ref: React.RefObject<HTMLElement | null>, canStay: boolean, canHold: boolean, label?: string, labelledBy?: string) {
   const [held, setHeld] = React.useState(false)
   // 要在舊的停點還在畫面上時看,所以在 render 裡讀;畫完再看它已經不在了
   // 停用、檢視沒有停點 → 放掉
@@ -539,7 +559,7 @@ export function useHeldStop(ref: React.RefObject<HTMLElement>, canStay: boolean,
  * `own` = 這個欄位自己的外框,唯讀與編輯掛同一個 ref(編輯的外框掛不上時,`to` 給編輯的停點)。只認自己的:旁邊的東西同一次更新裡增減、
  * 欄位整個拿掉,都不會交到別人身上。不靠 id:使用端沒給 id 的控件不自動給(DOM 不變)。
  */
-export function useStopFollows(mode: FieldMode, own: React.RefObject<HTMLElement>, to = own) {
+export function useStopFollows(mode: FieldMode, own: React.RefObject<HTMLElement | null>, to = own) {
   // 要在舊的還在畫面上時看,所以在 render 裡讀
   const inside = own.current?.dataset.fieldMode === 'readonly' && own.current.contains(document.activeElement)
   useLayoutEffect(() => {

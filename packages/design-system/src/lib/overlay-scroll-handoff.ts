@@ -130,7 +130,7 @@ function watchEdge(doc: Document, current: Watch): void {
     if (current.leaveEdge !== leave) return
     doc.addEventListener('wheel', onWheel, { capture: true, passive: false })
     doc.addEventListener('pointermove', leave, { capture: true, passive: true })
-  }, 0)
+  })
 }
 
 /** 這次手勢從現在起歸這個捲動區:之後的每一下(指標落到哪裡都算)由 `onHeld` 接著捲,停手就放掉 */
@@ -322,10 +322,10 @@ export function attachOverlayScrollHandoff(root: HTMLElement, anchor: () => Elem
   // 滾的時候也重判:指標沒動、清單自己變短時,最多少第一下
   for (const type of ['pointerover', 'wheel']) box.addEventListener(type, judge, { passive: true })
 
-  let touch: { x: number; y: number; scroller?: Element; axis?: Axis } | null = null
+  let touch: { x: number; y: number; scroller?: Element; axis?: Axis } | null | false = null
   box.addEventListener('touchstart', (event) => {
-    const point = event.touches.length === 1 ? event.touches[0] : null
-    touch = point ? { x: point.clientX, y: point.clientY } : null
+    const point = event.touches.length === 1 && event.touches[0]
+    touch = point && { x: point.clientX, y: point.clientY }
   }, { passive: true })
   box.addEventListener('touchmove', (event) => {
     const point = event.touches[0]

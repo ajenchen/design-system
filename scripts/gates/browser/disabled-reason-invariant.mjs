@@ -428,6 +428,7 @@ w.__on = () => (document.activeElement === document.body ? '頁面' : document.a
 /** 這一項現在的樣子:本身與裡面每一層的顏色、框、游標、透明度 */
 w.__look = () => [w.__item(), ...w.__item().querySelectorAll('*'), ...(w.__item().labels ?? [])].filter((el: any) => !el.hidden).map((el: Element) => { const s = getComputedStyle(el); return [s.color, s.backgroundColor, s.borderTopColor, s.cursor, s.opacity, s.pointerEvents, s.stroke].join() }).join('\\n')
 root.render(<p data-harness-ready="">ready</p>)
+// 弄壞 held-look-cursor 換上的 class;樣式從沒弄壞的原始碼編,這裡不寫就沒有那條規則(前後要留空白,貼著中文標點掃不到): aria-disabled:pointer-events-none
 `
 const HELD_LOOKS = ['radio', 'segment', 'chips', 'assist', 'sidebar', 'accordion', 'inline']
 /** 停在「團隊版」上,它被停用:→ 焦點在哪、按了有沒有反應、方向鍵到哪、離開後是不是換回原生停用 */

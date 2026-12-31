@@ -103,7 +103,7 @@ export interface InputProps
  * 唯讀、停用的值放不下時滑過看全文:字在原生輸入框裡,量的是輸入框自己;觸發點是外框,滑到內距、圖示上也出。
  * `text` = null:現在不出(編輯中、沒有值、密碼)。`hint` = 停用時畫的是提示字(`showPlaceholderWhenDisabled`):輸入框的 `scrollWidth` 不算提示字,另外排一份看不見的字比寬
  */
-const LockedValueTip = ({ hint, text, input, frame, handlers }: { hint: boolean; text: string | null; input: React.RefObject<HTMLElement>; frame: React.RefObject<HTMLElement>; handlers: React.MutableRefObject<TipHandlers> }) => {
+const LockedValueTip = ({ hint, text, input, frame, handlers }: { hint: boolean; text: string | null; input: React.RefObject<HTMLElement | null>; frame: React.RefObject<HTMLElement | null>; handlers: React.MutableRefObject<TipHandlers> }) => {
   const hintRef = React.useRef<HTMLElement>(null)
   const { ref, isTruncated } = useTruncated<HTMLElement>({ measure: (el) => !!text && (hintRef.current ?? el).scrollWidth > el.clientWidth, deps: [text] })
   useLayoutEffect(() => { ref.current = input.current }) // `useTruncated` 在這之後才讀

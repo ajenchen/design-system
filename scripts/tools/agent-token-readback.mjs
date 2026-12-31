@@ -43,7 +43,12 @@
 // 1208 次擋下認得出 1178 次)。擋下後那一步(preToolOutcomeFor,與結束前檢查擋下帳同一套「下一輪做了什麼」判法):同工具同對象 = retried、
 // 換工具做同一件事 = switched、做別的 = acted、只有文字 = rewordOnly、沒回覆 = noReply;花費 = 擋下後到第一個工具呼叫為止的回覆。
 // 記進帳本 packages[].preToolStops 與 coordinator.preToolStops = { <hook 名>: { blocks, retried, switched, acted, rewordOnly, noReply, fresh } }
-//(preToolStopsProblems 驗;舊筆沒有 = 量不到)。讀者 = scripts/lib/defense-health.mjs preToolStopReading(去重後每支擋下後做了什麼,名單交 /knowledge-prune D2;該不該擋帳本分不出)。
+//(preToolStopsProblems 驗;舊筆沒有 = 量不到)。讀者 = scripts/lib/defense-health.mjs preToolStopReading(去重後每支擋下後做了什麼、該不該擋,名單交 /knowledge-prune D2)。
+// 該不該擋(BL-894;judgePreToolBlock):只看交付物與工具紀錄,不看回覆字句。每支另記 warranted(之後成功送出的同一件事,檔案內容改了)、
+// unwarranted(中間沒做別的,原樣再送就進去:含只加豁免記號 —— 誤擋或繞過分不出);blocks 減這兩個 = 量不到。
+// 沒啟動幾次(preToolNotRun;每包與協調者各一格):這份紀錄裡有登記會擋的寫入前 hook 對得上、卻沒有跑到的工具呼叫 ——
+// 工作階段沒載入本 repo 的 hook = 全部;有載入 = Claude Code 記了 PreToolUse hook_non_blocking_error(任何一支寫入前 hook 自己跑壞,含只提醒的)的工具呼叫數,是下限
+//(hook 靜靜退出 0 不留紀錄)。載入與否判不出 = null(量不到)。
 // M37:要保證的是「擋下後交付物真的變好」,retried 只知道「改了輸入再試」、改的是實質還是說法量不到 —— 是下限,不是誤擋率本身。
 // BL-595:M13(該不該問)擋下後記「補了東西」要看交付物 —— 回覆寫出的出處檔在擋下後真的被讀 / 搜 / 改過(checkedCitedFiles),只補一行出處 = 只改說法。
 // 每包的 BL 編號 = 派工 prompt 裡 `backlog.mjs --brief BL-… ` 列的編號(派工單的規格基準,BRIEF-COMMON);沒有那一行才取 prompt 開頭的 BL 編號;
@@ -173,7 +178,7 @@ import { createReadStream, existsSync, readdirSync, readFileSync, realpathSync, 
 import { basename, dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
-import { MERGE_PACKAGE_TRAILER, formatPromiseNotice, promiseReadings, REPO_HOOK_ENTRY, idWindow, spansApart, spansOf, currentSessionFile, sessionStartFolder, startLoadsHooks, packageTrailersOf, branchIntegrations, ciCostDelta, ciCostSnapshot, compactCiCost, jobListProblem, localVsCiSteps, mergePointCovers, readCiCost, readCiDocsAtSha, readJobPages, readRunJobCost } from '../lib/defense-health.mjs'
+import { MERGE_PACKAGE_TRAILER, formatPromiseNotice, promiseReadings, REPO_HOOK_ENTRY, idWindow, spansApart, spansOf, currentSessionFile, sessionStartFolder, startLoadsHooks, packageTrailersOf, branchIntegrations, hookLoadState, ciCostDelta, ciCostSnapshot, compactCiCost, jobListProblem, localVsCiSteps, mergePointCovers, readCiCost, readCiDocsAtSha, readJobPages, readRunJobCost } from '../lib/defense-health.mjs'
 import { ciJobKeys } from '../lib/defense-overlap.mjs'
 import { localSamples, localSecondsProblems, measuredReceiptStep, placementMedian, readReceiptTiming, receiptSeconds } from '../lib/check-placement.mjs'
 import { registeredHookNames } from '../lib/hook-fire-observability.mjs'
@@ -431,6 +436,46 @@ export function bashWritesFiles(command) {
   return [...text.matchAll(/(?:(?<![=<>-])>>?|\btee\s+(?:-a\s+)?)\s*["']?((?:[\w~-]|\.{0,2}\/|\.(?=\w))[\w./~-]*)/g)]
     .some(([, target]) => /[./]/.test(target) && !/^\/(?:tmp|dev)\//.test(target))
 }
+/** 改檔工具送的是「舊\0新」成對字串時只取新內容(judgePreToolBlock 比的是要寫進去的東西)。 */
+const writtenOf = (work) => (typeof work === 'string' && work.includes('\u0000') ? work.split('\u0000').filter((_, i) => i % 2 === 1).join('\u0000') : work)
+/**
+ * 這一次擋下該不該擋(BL-894;純函式)。block = { tool, target, work };later = 擋下後到下一則 user 訊息(含 AI 忙時送來的)為止的工具呼叫
+ * [{ name, target, work, ok }](ok:true = 結果不是錯誤、false = 又被擋或失敗、undefined = 讀不到結果)。
+ * 找第一個成功送出的同一件事(檔案工具 = 寫同一個檔;Bash = 指令詞重疊 ≥ 0.5):
+ * 內容沒變(workChanged false)且中間沒有別的工具呼叫 → 'unwarranted';檔案內容改了(仍是同一段,詞重疊 ≥ 0.5)→ 'warranted';
+ * 其餘 null(量不到):沒再送成、中間先做了別的(可能正是 hook 要的前置動作)、Bash 換了寫法(分不出是照改還是繞開誤擋)、讀不到內容。
+ * M37:要保證的是「擋下後交付物真的需要改」,拿來判的是「送進去的內容有沒有變」—— 改了無關緊要的地方也算 warranted(上限)。
+ */
+export function judgePreToolBlock(block, later) {
+  const file = WRITE_TOOLS.has(block.tool)
+  if (!file && block.tool !== 'Bash') return null
+  const calls = later || []
+  const at = calls.findIndex((call) => call.ok === true && (file
+    ? WRITE_TOOLS.has(call.name) && block.target && call.target === block.target
+    : call.name === 'Bash' && commandSimilarity(block.target, call.target) >= 0.5))
+  if (at < 0) return null
+  const before = writtenOf(block.work)
+  const after = writtenOf(calls[at].work)
+  const changed = workChanged(before, after, { tool: block.tool, path: file ? block.target : null })
+  if (changed === false) return calls.slice(0, at).every((call) => call.name === block.tool && call.ok === false) ? 'unwarranted' : null
+  return changed === true && file && commandSimilarity(before, after) >= 0.5 ? 'warranted' : null
+}
+export const PRETOOL_JUDGE_FIELDS = ['warranted', 'unwarranted']
+/** 登記在 PreToolUse、會擋的那幾支對得到哪些工具(registrations.json 的 matcher;讀不到 = null)。 */
+export function blockingPreToolMatchers(root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')) {
+  try {
+    const registrations = JSON.parse(readFileSync(join(root, 'packages/design-system/ds-canonical/hooks/registrations.json'), 'utf8'))
+    return registrations.hooks.PreToolUse.filter((group) => group.hooks.some((hook) => String(hook.outputMode).includes('block'))).map((group) => new RegExp(`^(?:${group.matcher && group.matcher !== '*' ? group.matcher : '.*'})$`))
+  } catch { return null }
+}
+/** 一份紀錄的沒啟動次數(純函式)。state = hookLoadState;parts = contextParts(guarded = 對得到會擋 hook 的呼叫數、hookFailed = 跑壞的次數)。 */
+export function preToolNotRunOf(state, parts) {
+  if (state === 'absent') return Number.isInteger(parts?.guarded) ? parts.guarded : null
+  if (state === 'loaded') return Number.isInteger(parts?.hookFailed) ? parts.hookFailed : null
+  return null
+}
+/** 兩個沒啟動次數相加(純函式):任何一個量不到 = 整格量不到。 */
+export const addNotRun = (a, b) => (a === null || b === null || a === undefined || b === undefined ? null : a + b)
 /** 兩則指令的詞重疊(Jaccard;空白切開;純函式)。讀不到 = 0。 */
 export function commandSimilarity(a, b) {
   const words = (text) => new Set(String(text ?? '').split(/\s+/).filter(Boolean))
@@ -449,6 +494,8 @@ export function summarizePreToolStops(events) {
     row.blocks += 1
     row[event.outcome] += 1
     row.fresh += event.fresh
+    // 該不該擋(BL-894):事件沒有判過(舊呼叫端)就不寫這兩欄
+    if (event.judged !== undefined) for (const field of PRETOOL_JUDGE_FIELDS) row[field] = (row[field] ?? 0) + (event.judged === field ? 1 : 0)
     // 再送的那幾次分「照改 / 只換寫法 / 讀不到內容」(G-21);舊紀錄沒有這三欄 = 量不到
     if (event.outcome === 'retried' && event.changed !== undefined) { row.fixed ??= 0; row.reworded ??= 0; row[event.changed === false ? 'reworded' : event.changed ? 'fixed' : 'unread'] = (row[event.changed === false ? 'reworded' : event.changed ? 'fixed' : 'unread'] ?? 0) + 1 }
   }
@@ -460,7 +507,7 @@ export function mergePreToolStops(...tables) {
   for (const table of tables) for (const [id, row] of Object.entries(table || {})) {
     const into = out[id] ?? (out[id] = { blocks: 0, retried: 0, switched: 0, acted: 0, rewordOnly: 0, noReply: 0, fresh: 0 })
     for (const field of ['blocks', ...PRETOOL_OUTCOMES, 'fresh']) into[field] += Number.isFinite(row?.[field]) ? row[field] : 0
-    for (const field of PRETOOL_RETRY_FIELDS) if (Number.isFinite(row?.[field])) into[field] = (into[field] ?? 0) + row[field]
+    for (const field of [...PRETOOL_RETRY_FIELDS, ...PRETOOL_JUDGE_FIELDS]) if (Number.isFinite(row?.[field])) into[field] = (into[field] ?? 0) + row[field]
   }
   return out
 }
@@ -510,7 +557,9 @@ export function parseTranscriptLine(line) {
       const match = PRETOOL_BLOCK_RE.exec(body)
       return match ? { toolUseId: typeof block.tool_use_id === 'string' ? block.tool_use_id : null, tool: match[1], body: body.slice(match[0].length) } : null
     }).filter(Boolean) : []
-    if (preToolBlocks.length) return { kind: 'pretool-block', at, uuid: typeof record.uuid === 'string' ? record.uuid : `${at}|${preToolBlocks.map((block) => block.toolUseId).join(',')}`, blocks: preToolBlocks }
+    const results = Array.isArray(content) ? content.filter((block) => block?.type === 'tool_result' && typeof block.tool_use_id === 'string').map((block) => ({ toolUseId: block.tool_use_id, ok: !block.is_error })) : []
+    if (preToolBlocks.length) return { kind: 'pretool-block', results, at, uuid: typeof record.uuid === 'string' ? record.uuid : `${at}|${preToolBlocks.map((block) => block.toolUseId).join(',')}`, blocks: preToolBlocks }
+    if (results.length) return { kind: 'tool-result', at, results }
     const text = typeof content === 'string' ? content
       : Array.isArray(content) && content.every((block) => block?.type === 'text') ? content.map((block) => block.text).join('\n') : null
     // Stop hook 擋下的輸出(isMeta 的 user 訊息):標籤在裡面;一則 = 一次擋下
@@ -523,6 +572,9 @@ export function parseTranscriptLine(line) {
     // 沒有來源欄位的(子代理派工單、舊紀錄)照舊算:派工預算與包名就讀第一則。
     if (text !== null && promptRecordOrigin(record).origin !== 'not-user') return { kind: 'prompt', at, text }
   }
+  // AI 忙時 user 送來的訊息(queued_command;認法與 hooks/lib/_turn_boundary.sh 讀同一張來源表 = promptRecordOrigin)。
+  // 只收「該不該擋」的觀察窗(BL-894),不切回合:其他帳的窗不動
+  if (at && record.type === 'attachment' && record.attachment?.type === 'queued_command' && promptRecordOrigin(record).origin === 'user') return { kind: 'queued-human', at }
   // context 成本(BL-500):開場固定載入的指示檔與技能清單、hook 注入的文字、hook 每次跑的毫秒數。其餘 attachment 照舊只算時間
   const attachment = at && record.attachment && typeof record.attachment === 'object' ? record.attachment : null
   if (attachment) {
@@ -532,11 +584,13 @@ export function parseTranscriptLine(line) {
     }
     if (attachment.type === 'skill_listing' && typeof attachment.content === 'string') return { kind: 'fixed-load', part: 'skills', at, uuid, ...countChars(attachment.content) }
     if (typeof attachment.hookEvent === 'string') {
+      // hook 自己跑壞(沒擋也沒放行的判斷;BL-894「沒啟動」):耗時照進延遲讀數,另帶 failed
+      const failed = attachment.type === 'hook_non_blocking_error' && attachment.hookEvent === 'PreToolUse'
       const injectedText = attachment.type === 'hook_additional_context' ? (Array.isArray(attachment.content) ? attachment.content.join('\n') : String(attachment.content ?? ''))
         : attachment.type === 'hook_blocking_error' ? String(attachment.blockingError?.blockingError ?? attachment.blockingError ?? '') : null
       const ms = Number.isFinite(attachment.durationMs) ? attachment.durationMs : null
-      if (injectedText !== null || ms !== null) {
-        return { kind: 'hook', at, uuid, event: attachment.hookEvent, name: typeof attachment.hookName === 'string' ? attachment.hookName : attachment.hookEvent, call: typeof attachment.toolUseID === 'string' ? attachment.toolUseID : uuid, ms, injected: injectedText === null ? null : injectedText.length }
+      if (injectedText !== null || ms !== null || failed) {
+        return { ...(failed ? { failed } : {}), kind: 'hook', at, uuid, event: attachment.hookEvent, name: typeof attachment.hookName === 'string' ? attachment.hookName : attachment.hookEvent, call: typeof attachment.toolUseID === 'string' ? attachment.toolUseID : uuid, ms, injected: injectedText === null ? null : injectedText.length }
       }
     }
   }
@@ -694,7 +748,7 @@ export function draftUsageOf(ledger, version, budgets = draftBudgetsOf(ledger, v
     else if (usage.unmeasured) reasons[pkg] = usage.unmeasured
     else {
       const budget = budgets.get(pkg) ?? null
-      groups.push({ name: pkg, agents: usage.agents.map((id) => (idWindow(id).own ? id : windowedId(id, { until: at }))), tokens: usage.tokens, wallMinutes: usage.wallMinutes, roles: usage.roles, perRole: usage.perRole, split: usage.split, backlog: [], models: [], stops: usage.stops, preToolStops: usage.preToolStops, errors: [], budget, judgement: judgeBudget({ budget, tokens: usage.tokens, wallMinutes: usage.wallMinutes }) })
+      groups.push({ name: pkg, agents: usage.agents.map((id) => (idWindow(id).own ? id : windowedId(id, { until: at }))), tokens: usage.tokens, wallMinutes: usage.wallMinutes, roles: usage.roles, perRole: usage.perRole, split: usage.split, backlog: [], models: [], stops: usage.stops, preToolStops: usage.preToolStops, preToolNotRun: usage.preToolNotRun ?? null, errors: [], budget, judgement: judgeBudget({ budget, tokens: usage.tokens, wallMinutes: usage.wallMinutes }) })
     }
   }
   return { groups, reasons }
@@ -707,9 +761,9 @@ export const windowedId = (id, { since = null, until = null } = {}) => (since ||
 const bareId = (id) => idWindow(id).base
 /** 這台的對話紀錄(主 session + 子代理)→ 草稿 usage(純函式)。主 session 算實作;子代理照 roleOf 分實作 / 核對。模型名稱不寫(公開內容不寫),核對者只記是不是另一支代理。 */
 export function usageForDraft({ session, main, mainCategory, agents, window = {} }) {
-  const all = groupByPackage([{ id: session, package: 'draft', role: 'implement', tokens: main.tokens, category: mainCategory, models: [], stops: main.stops, preToolStops: main.preToolStops, firstAt: main.firstAt, lastAt: main.lastAt, backlog: [] }, ...agents.map((agent) => ({ ...agent, models: [], package: 'draft', role: agent.role ?? 'implement' }))])[0]
+  const all = groupByPackage([{ id: session, package: 'draft', role: 'implement', tokens: main.tokens, category: mainCategory, models: [], stops: main.stops, preToolStops: main.preToolStops, preToolNotRun: main.preToolNotRun, firstAt: main.firstAt, lastAt: main.lastAt, backlog: [] }, ...agents.map((agent) => ({ ...agent, models: [], package: 'draft', role: agent.role ?? 'implement' }))])[0]
   const plain = ({ fresh, total }) => ({ fresh, total })
-  return { agents: all.agents.map((id) => windowedId(id, window)), tokens: all.tokens, wallMinutes: all.wallMinutes, roles: all.roles, perRole: { implement: plain(all.perRole.implement), review: plain(all.perRole.review) }, split: all.split, stops: all.stops ?? {}, preToolStops: all.preToolStops ?? {} }
+  return { agents: all.agents.map((id) => windowedId(id, window)), tokens: all.tokens, wallMinutes: all.wallMinutes, roles: all.roles, perRole: { implement: plain(all.perRole.implement), review: plain(all.perRole.review) }, split: all.split, stops: all.stops ?? {}, preToolStops: all.preToolStops ?? {}, preToolNotRun: all.preToolNotRun ?? null }
 }
 
 /** 核對報告裡記花費的那一行(整行恰好是這個註解;讀的人看不到)。寫的人 = withReviewUsageLine,讀的人 = reviewUsageOf。 */
@@ -931,6 +985,12 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
   const preToolStops = []
   const preToolKeys = new Set()
   let openPreTool = []
+  // 該不該擋(BL-894):擋下後到下一則 user 訊息為止的工具呼叫與結果
+  let judging = []
+  const callResults = new Map()
+  const guardedCalls = new Set()
+  const failedHookCalls = new Set()
+  const matchers = blockingPreToolMatchers()
   const callTargets = new Map()
   const callWorks = new Map()
   // BL-539:本回合送到 user 面前的文字(自上一則 user 訊息起;擋下帳有撤回規則、範圍是整回合的那一支(M12)擋下後,從那一次擋下之後重算 ——
@@ -959,6 +1019,8 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
       if (entry.kind === 'prompt' && prompt === null) prompt = entry.text
       if (entry.at && !inWindow(entry.at)) { if (entry.kind === 'usage') { outside += 1; if (sinceMs !== null && Date.parse(entry.at) < sinceMs) beforeSince += 1 } }
       if (!entry.at || !inWindow(entry.at)) return
+      for (const result of entry.results || []) callResults.set(result.toolUseId, result.ok)
+      if (entry.kind === 'queued-human') judging = []
       if (entry.kind === 'pretool-block') {
         // fork 抄來的父代理歷史裡的擋下:別份紀錄已記過,跳過
         if (claimed?.has(`pretool:${entry.uuid}`) && !preToolKeys.has(entry.uuid)) return
@@ -966,8 +1028,10 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
         preToolKeys.add(entry.uuid)
         for (const block of entry.blocks) {
           const event = { at: entry.at, tool: block.tool, target: callTargets.get(block.toolUseId) ?? null, work: callWorks.get(block.toolUseId) ?? null, body: block.body, next: null, text: false, replies: new Set() }
+          event.later = []
           preToolStops.push(event)
           openPreTool.push(event)
+          judging.push(event)
         }
         return
       }
@@ -987,7 +1051,7 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
         else replyStale = true
         return
       }
-      if (entry.kind === 'prompt') { openStop = null; openPreTool = []; turnSay = emptySay(); userTurnSay = emptySay(); replySay = emptySay(); replyStale = false; lastPrompt = entry.text }
+      if (entry.kind === 'prompt') { openStop = null; openPreTool = []; judging = []; turnSay = emptySay(); userTurnSay = emptySay(); replySay = emptySay(); replyStale = false; lastPrompt = entry.text }
       if (firstAt === null || entry.at < firstAt) firstAt = entry.at
       if (lastAt === null || entry.at > lastAt) lastAt = entry.at
       if (entry.kind === 'stop-run' && entry.repoHook) stopRuns += 1
@@ -999,6 +1063,7 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
         const key = entry.uuid ?? `${entry.at}|${entry.call}|${entry.ms}|${entry.injected}`
         if (hookUuids.has(key) || (entry.uuid && claimed?.has(`hook:${entry.uuid}`))) return
         hookUuids.add(key)
+        if (entry.failed) failedHookCalls.add(entry.call)
         hooks.push({ event: entry.event, name: entry.name, call: entry.call, ms: entry.ms, injected: entry.injected })
       }
       if (entry.kind === 'usage') {
@@ -1014,7 +1079,12 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
           // BL-595:擋下後讀 / 搜 / 改了哪些對象(判「補了東西」要看交付物,不只看回覆文字)
           for (const call of entry.calls || []) openStop.reads.push({ name: call.name, target: call.target })
         }
-        for (const call of entry.calls || []) if (call.id) { callTargets.set(call.id, call.target); callWorks.set(call.id, call.work ?? null) }
+        for (const call of entry.calls || []) if (call.id) {
+          const seen = callTargets.has(call.id)
+          callTargets.set(call.id, call.target); callWorks.set(call.id, call.work ?? null)
+          if (matchers?.some((matcher) => matcher.test(call.name))) guardedCalls.add(call.id)
+          if (!seen) for (const event of judging) event.later.push({ id: call.id, name: call.name, target: call.target, work: call.work ?? null })
+        }
         if (openPreTool.length) {
           for (const event of openPreTool) {
             event.replies.add(entry.id)
@@ -1069,8 +1139,9 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
         outcome: preToolOutcomeFor({ tool: event.tool, target: event.target }, event.next, event.text),
         changed: event.next ? workChanged(event.work, event.next.work, { tool: event.tool, path: event.tool === 'Bash' ? null : event.target }) : null,
         fresh: [...event.replies].reduce((sum, id) => { const usage = byId.get(id)?.usage; return usage ? sum + usage.input + usage.output + usage.cacheWrite : sum }, 0),
+        judged: judgePreToolBlock(event, event.later.map((call) => ({ ...call, ok: callResults.get(call.id) }))),
       }))
-      return { replies: byId.size, inherited, outside, beforeSince, tokens, models: [...models].sort(), firstAt: from, lastAt: to, wallMinutes, prompt, touched: [...touched].sort(), bashWrote, skillRuns: skillRuns.map(({ closed, ...run }) => finishTokens(run)), stops: summarizeStops(stopEvents), preToolStops: summarizePreToolStops(preToolEvents), contextParts: { contexts, fixedLoad: { ...fixedLoad }, hooks, toolCalls: toolCalls.size, stopRuns } }
+      return { replies: byId.size, inherited, outside, beforeSince, tokens, models: [...models].sort(), firstAt: from, lastAt: to, wallMinutes, prompt, touched: [...touched].sort(), bashWrote, skillRuns: skillRuns.map(({ closed, ...run }) => finishTokens(run)), stops: summarizeStops(stopEvents), preToolStops: summarizePreToolStops(preToolEvents), contextParts: { contexts, fixedLoad: { ...fixedLoad }, hooks, toolCalls: toolCalls.size, stopRuns, guarded: matchers ? guardedCalls.size : null, hookFailed: failedHookCalls.size } }
     },
   }
 }
@@ -1211,6 +1282,7 @@ export function groupByPackage(agents, { budgets = new Map() } = {}) {
     group.models = [...new Set([...group.models, ...(agent.models || [])])].sort()
     group.stops = mergeStops(group.stops, agent.stops)
     group.preToolStops = mergePreToolStops(group.preToolStops, agent.preToolStops)
+    group.preToolNotRun = group.agents.length === 1 ? agent.preToolNotRun ?? null : addNotRun(group.preToolNotRun, agent.preToolNotRun)
     group.roles[agent.role === 'review' ? 'review' : 'implement'] += 1
     group.perRole ??= { implement: { fresh: 0, total: 0, models: [] }, review: { fresh: 0, total: 0, models: [] } }
     group.split ??= { product: 0, tool: 0, readOnly: 0 }
@@ -1455,10 +1527,12 @@ export function validateLedger(ledger) {
       if (pkg?.reviewUnmeasured !== undefined && !(isReason(pkg.reviewUnmeasured) && !(pkg.roles?.review > 0) && !Number.isFinite(pkg.perRole?.review?.fresh))) errors.push(`${at}.reviewUnmeasured 要是理由(至少 6 個字),而且核對的花費真的沒讀到(不記 0)`)
       errors.push(...stopsProblems(pkg?.stops, `${at}.stops`))
       errors.push(...preToolStopsProblems(pkg?.preToolStops, `${at}.preToolStops`))
+      errors.push(...notRunProblems(pkg?.preToolNotRun, `${at}.preToolNotRun`))
     }
     errors.push(...transcriptUnmeasuredProblems(merge, where))
     errors.push(...stopsProblems(merge?.coordinator?.stops, `${where}.coordinator.stops`))
     errors.push(...preToolStopsProblems(merge?.coordinator?.preToolStops, `${where}.coordinator.preToolStops`))
+    errors.push(...notRunProblems(merge?.coordinator?.preToolNotRun, `${where}.coordinator.preToolNotRun`))
     // BL-706:工作階段識別只記 session id(檔名去掉 .jsonl),不記路徑;舊紀錄沒有 / null = 讀者記量不到(--fill-sessions 從對話紀錄補)
     if (merge?.coordinator?.session !== undefined && merge.coordinator.session !== null && !SESSION_ID_RE.test(String(merge.coordinator.session))) errors.push(`${where}.coordinator.session 要是主 session 的 id(檔名去掉 .jsonl;不記路徑)或 null(量不到)`)
     errors.push(...contextCostProblems(merge?.contextCost, `${where}.contextCost`))
@@ -1711,10 +1785,17 @@ export function preToolStopsProblems(stops, where) {
     if (!/^[A-Za-z0-9][\w.-]*$/.test(id)) errors.push(`${where} 的 hook 名「${id}」不是登記名的寫法`)
     for (const field of ['blocks', ...PRETOOL_OUTCOMES, 'fresh']) if (!(Number.isInteger(row?.[field]) && row[field] >= 0)) errors.push(`${where}.${id}.${field} 要是 ≥ 0 的整數`)
     if (Number.isInteger(row?.blocks) && PRETOOL_OUTCOMES.reduce((sum, field) => sum + (row[field] ?? 0), 0) !== row.blocks) errors.push(`${where}.${id}:五種結果相加要等於 blocks`)
+    const judged = PRETOOL_JUDGE_FIELDS.filter((field) => row?.[field] !== undefined)
+    if (judged.length && !(judged.length === 2 && judged.every((field) => Number.isInteger(row[field]) && row[field] >= 0) && row.warranted + row.unwarranted <= row.blocks)) errors.push(`${where}.${id}:warranted、unwarranted 要一起寫、≥ 0 的整數、相加不超過 blocks(其餘 = 量不到)`)
     const split = PRETOOL_RETRY_FIELDS.filter((field) => row?.[field] !== undefined)
     if (split.length && !(split.every((field) => Number.isInteger(row[field]) && row[field] >= 0) && split.reduce((sum, field) => sum + row[field], 0) === row.retried)) errors.push(`${where}.${id}:照改 + 只換寫法 + 讀不到(${PRETOOL_RETRY_FIELDS.join(' / ')})要等於 retried`)
   }
   return errors
+}
+
+/** 沒啟動次數的形狀(undefined = 舊紀錄沒有這一欄、null = 量不到)。 */
+function notRunProblems(value, where) {
+  return value === undefined || value === null || (Number.isInteger(value) && value >= 0) ? [] : [`${where} 要是 ≥ 0 的整數或 null(量不到)`]
 }
 
 /** 擋下帳的形狀(undefined = 舊紀錄沒有這一欄,量不到;有就要每支一列、每個讀數是 ≥ 0 的整數)。 */
@@ -1826,7 +1907,7 @@ export function buildMergeEntry({ id, at, version, head = null, covers = [], cov
       models: group?.models ?? [],
       stops: group?.stops ?? {},
       // 寫入前 hook 擋下帳(BL-501);找不到對話紀錄的包 = 不寫這一欄(量不到,不當成 0 次)
-      ...(group && group.preToolStops !== null ? { preToolStops: group.preToolStops ?? {} } : {}),
+      ...(group && group.preToolStops !== null ? { preToolStops: group.preToolStops ?? {}, preToolNotRun: group.preToolNotRun ?? null } : {}),
       budget: group?.budget ?? budgets.get(name) ?? null,
       over: group?.judgement.over ?? [],
       unmeasured: group ? [...group.judgement.unmeasured, ...(group.errors.length ? ['tokens-read'] : [])] : ['transcript'],
@@ -2414,6 +2495,9 @@ async function usageForCli(args) {
       if (agent.id) parents.set(agent.id, { package: agent.package, role: agent.role, backlog: agent.backlog })
       if (!agent.outsideWindow && !agent.error) agents.push(agent)
     }
+    const hookState = hookLoadState({ start: startLoadsHooks(sessionStartFolder(sessionFile)), stopRuns: main.contextParts.stopRuns })
+    main.preToolNotRun = preToolNotRunOf(hookState, main.contextParts)
+    for (const agent of agents) agent.preToolNotRun = preToolNotRunOf(hookState, agent.contextParts)
     // 用指令改檔的讀不到檔名 → 從草稿 changedRange 的 git 差異拿;子代理只有在整段沒動到產品看得見的檔時才認得出(工具類)
     const range = isReport ? null : JSON.parse(text).changedRange
     const diff = range ? spawnSync('git', ['diff', '--name-only', range.base, range.head], { encoding: 'utf8' }) : null
@@ -2471,6 +2555,10 @@ async function main() {
     if (agent.id) parents.set(agent.id, { package: agent.package, role: agent.role, backlog: agent.backlog })
     if (!agent.outsideWindow) agents.push(agent)
   }
+  // 沒啟動幾次(BL-894):載入與否看主 session,子代理跟它同一個工作階段;沒給 --session = 量不到
+  const hookState = args.session && coordinator ? hookLoadState({ start: startLoadsHooks(sessionStartFolder(resolve(args.session))), stopRuns: coordinator.contextParts.stopRuns }) : 'unknown'
+  if (coordinator) coordinator.preToolNotRun = preToolNotRunOf(hookState, coordinator.contextParts)
+  for (const agent of agents) agent.preToolNotRun = preToolNotRunOf(hookState, agent.contextParts)
   // 協調者指定:--assign=<id 前綴>:<包名|coordinator>
   const assignments = String(args.assign || '').split(',').map((pair) => pair.trim()).filter(Boolean).map((pair) => { const [prefix, name] = pair.split(':'); return { prefix: prefix.replace(/^agent-/, ''), name } })
   const coordinatorAgents = []
@@ -2488,7 +2576,7 @@ async function main() {
   const executions = skillExecutions(runs, skillEstimates())
   // context 成本(BL-500):時間窗內這個 session 的全部紀錄(主 session + 每支子代理,含派給協調者的)一起算;--transcript 給的檔都算子代理
   const contextCost = args['no-transcript'] !== undefined ? null : summarizeContextCost([...(coordinator ? [{ contextParts: coordinator.contextParts, isSubagent: false, start: startLoadsHooks(sessionStartFolder(resolve(args.session))) }] : []), ...agents.filter((agent) => !agent.error).map((agent) => ({ contextParts: agent.contextParts, isSubagent: true }))])
-  const coordinatorRow = () => (coordinator ? { tokens: coordinator.tokens, since: wholeSince(window.since, [coordinator, ...agents]), until: window.until, session: sessionIdOf(args.session), models: coordinator.models, stops: coordinator.stops, preToolStops: coordinator.preToolStops } : null)
+  const coordinatorRow = () => (coordinator ? { tokens: coordinator.tokens, since: wholeSince(window.since, [coordinator, ...agents]), until: window.until, session: sessionIdOf(args.session), models: coordinator.models, stops: coordinator.stops, preToolStops: coordinator.preToolStops, preToolNotRun: coordinator.preToolNotRun ?? null } : null)
   const skillRows = executions.map((item) => ({ skill: item.skill, at: item.firstAt, fresh: item.fresh, total: item.total, seconds: item.seconds }))
   if (args.record || args.fill) {
     // 時間窗內認不出包的代理:不指定就不寫(那段花費會從紀錄裡消失;讀不到 ≠ 0)

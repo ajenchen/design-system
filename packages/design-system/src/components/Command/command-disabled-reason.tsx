@@ -56,7 +56,7 @@ export function letNavigationReachExplainedDisabled(event: React.KeyboardEvent<H
 export function useExplainedDisabledOption(explained: boolean, reason: string | undefined, forwardedRef: React.ForwardedRef<HTMLDivElement>) {
   const reasonId = React.useId()
   const itemRef = React.useRef<HTMLDivElement | null>(null)
-  const setItemRef = useComposedRefs<HTMLDivElement>(itemRef, forwardedRef)
+  const setItemRef: (node: HTMLDivElement | null) => void = useComposedRefs<HTMLDivElement>(itemRef, forwardedRef)
   const activeValue = useCommandState((state) => (explained ? state.value : ''))
   const [keyboardActive, setKeyboardActive] = React.useState(false)
   const [hoverOpen, setHoverOpen] = React.useState(false)
@@ -69,7 +69,7 @@ export function useExplainedDisabledOption(explained: boolean, reason: string | 
     itemProps: explained ? { 'data-disabled-reason': '', 'aria-describedby': reasonId } : null,
     /** 停用選項收得到指標(Tooltip 要滑過)、禁止符號游標、反白不上底色(鍵盤框照畫) */
     itemClassName: explained ? 'data-[disabled=true]:pointer-events-auto data-[disabled=true]:cursor-not-allowed data-[disabled=true]:data-[selected=true]:bg-transparent' : undefined,
-    wrapVisual: (visual: React.ReactNode) => !explained ? visual : (
+    wrapVisual: (visual: React.ReactNode): React.ReactNode => !explained ? visual : (
       <Tooltip open={keyboardActive || hoverOpen} onOpenChange={(next) => { setHoverOpen(next); if (!next) setKeyboardActive(false) }}>
         {/* 觸發點是內層 role=presentation 的列,不另掛 aria-describedby(讀屏的描述固定在外層選項上) */}
         <TooltipTrigger asChild aria-describedby={undefined}>{visual}</TooltipTrigger>
@@ -77,7 +77,7 @@ export function useExplainedDisabledOption(explained: boolean, reason: string | 
       </Tooltip>
     ),
     /** 讀屏固定念的原因放在選項外面(cmdk 沒給 value 時拿選項的字當搜尋值,放裡面會被搜到) */
-    wrapRow: (row: React.ReactNode) => !explained ? row : (
+    wrapRow: (row: React.ReactNode): React.ReactNode => !explained ? row : (
       <>
         {row}
         <span id={reasonId} hidden>{reason}</span>

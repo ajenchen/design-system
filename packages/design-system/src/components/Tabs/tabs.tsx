@@ -492,7 +492,7 @@ const ScrollTabsList = React.forwardRef<
     //   把 trigger `after:bottom-[-1px]` 2px underline 的下半部 1px 收進 list border-box,
     //   再加 `overflow-y-hidden` 明示阻 browser y auto-promote(CSS overflow-3 spec:
     //   overflow-x:auto + overflow-y:visible 必 compute auto)。
-    //   不加 `pb-px`(list border 已接 -1px 部分,加 pb 多 1px 多餘空白)。
+    //   不加 「pb-px」(list border 已接 -1px 部分,加 pb 多 1px 多餘空白)。
     // 2026-11-17 灰線本身改由 outer 的 TabsOverflowBaseline 畫(遮罩外,右箭頭底下也連著);TabsList border 只留透明的 1px 列。
     //   原本灰線就是 TabsList border,在帶 mask 的捲動容器裡,右側 箭頭 32 + 淡出 16px 連線一起淡掉(箭頭底下沒有線)。
     //   同步 horizontal-overflow.spec.md「典型 scroll 模式組裝」「典型 menu 模式組裝」與 tabs.spec.md「TabsList 容器寬度」。
@@ -579,7 +579,7 @@ const MenuTabsList = React.forwardRef<
     //   list 套 TABS_LIST_BASE(border-b = 和選中底線疊合的 1px 列),inner scroll 加 overflow-y-hidden。
     // 2026-11-17 灰線改由 outer 的 TabsOverflowBaseline 一處畫完(遮罩外、橫跨捲動區與 ⌄ 底下),outer 加 relative 給它定位:
     //   原本是 TabsList border(在帶 mask 的捲動容器裡,右端 16px 跟著淡掉)+ ⌄ 容器自帶 border-b 兩段接起來,
-    //   淡出那段斷一格。⌄ 容器不再畫線,改 pb-px 讓出最底那 1px 列(同 TabsList 的透明 border 列)——
+    //   淡出那段斷一格。⌄ 容器不再畫線,改「pb-px」讓出最底那 1px 列(同 TabsList 的透明 border 列)——
     //   ⌄ 照舊在「扣掉線那一列」的高度裡置中,與分頁文字同一條中線(拿掉後不補,⌄ 會往下偏 0.5px)。
     // 2026-11-29 這一列也是吃容器內距的那一層(TABS_INSET_ATTR):⌄ 右緣離頁首邊一份 loose。
     // 2026-12-17(BL-632)捲動區撐到邊:左邊推回頁首邊(TABS_MENU_SCROLLER_ROOM_CLASS)、右邊貼 ⌄ / 尾端插槽,兩份 loose 都放進捲動內容

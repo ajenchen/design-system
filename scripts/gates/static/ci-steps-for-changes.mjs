@@ -11,10 +11,10 @@
  * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「負載超過核心數 2 倍時的逾時記成沒量到」 value:HIGH_LOAD_FACTOR
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「草稿 PR 依改動選 job」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「本機跑合回新產生的變動(衝突解法、兩包都改到的檔)與輸入是全庫」
- * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工;推送前跑一次 `--merge-point --cheap-static --run`,它照「本機檢查」挑划算的先跑,印「這次不用先在本機跑」就直接推送」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「的靜態檢查在 CI 對應的那幾步(`ci-steps-for-changes.mjs --merge-point`,本機或 GitHub 照實測分工;推送前跑一次 `--merge-point --cheap-static --run`,它挑划算的與首輪紅過的先跑,印「這次不用先在本機跑」就直接推送」
  * @gate-contract
  *   保證: --fan-in(必過檢查 Verify 的判定):綠 ⇔ ci-scope 成功、輸出讀得懂,而且每個上游 job 要嘛 success、要嘛正好是 ci-scope 點名
- *         「依改動略過」而且結果真的是 skipped(逐個印理由);--full-suite(必過檢查 Full suite 的判定,BL-340 選項 B):mode = full 那一輪
+ *         「依改動略過」而且結果真的是 skipped(逐個印理由);--full-suite(Full suite 那一格的判定,BL-340):mode = full 那一輪
  *         綠 ⇔ ci-scope success、skip 是空物件、verify 與其餘每個上游都 success(一個 skipped 都不准);mode = selective 那一輪名字不是必過的,
  *         不判(exit 0);mode = pre-merge(正式 PR,相對 main 依改動)那一輪:skip 點名的要 skipped、其餘每個上游 success,而且略過的每個 job
  *         在比較基準 main commit(ci-scope 的 verified-base)那一輪 push CI 都 success(GITHUB_TOKEN 讀;讀不到 / 還在跑到期 / 不是綠 → 紅);
@@ -35,7 +35,7 @@
  *             本機 `--scope --files=a,b` 印同一份判定(兩面對照用)。
  *   --fan-in  ci.yml 的必過 fan-in(Verify)呼叫:每個上游要嘛 success、要嘛是 ci-scope 點名略過而且真的是 skipped(fanInVerdict),
  *             略過的逐個印「依改動略過」與理由;ci-scope 沒成功 / 輸出讀不懂 = 紅(不知道該跑哪些就不放行)。
- *   --full-suite ci.yml 的 full-suite job 呼叫(必過檢查「Full suite(合併前 exact head 全套)」;名字依 mode 分流,見 scripts/lib/ci-full-suite.mjs):
+ *   --full-suite ci.yml 的 full-suite job 呼叫(「Full suite(合併前 exact head 全套)」;名字依 mode 分流,見 scripts/lib/ci-full-suite.mjs):
  *             全套那一輪每個上游都要 success;合併前那一輪(pre-merge)略過的每個 job 要在比較基準 main 那一輪 push CI success
  *             (這個 job 用 GITHUB_TOKEN 讀,readBaseCiEvidence + baseEvidenceVerdict;fullSuiteVerdict);草稿依改動那一輪名字不是必過的,印說明、不判。
  *   合併前 exact head 一定要過合併前全套(不是約定;怎樣算過只住 scripts/lib/ci-full-suite.mjs,release:auto 用它的 classifyFullSuite —— pr-checks 完成條件
@@ -108,6 +108,8 @@ import { createRequire } from 'node:module'
 import { cpus, loadavg, tmpdir } from 'node:os'
 import { dirname, join, normalize, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { mergedChanges, selectionForRound } from '../../lib/ci-round-reuse.mjs'
+import { readReuseEvidence, readReusePlan } from '../../lib/ci-round-reuse-github.mjs'
 import { baseEvidenceVerdict, expectedCiJobNames, readBaseCiEvidence, skippableJobs } from '../../lib/ci-full-suite.mjs'
 import { CONTROL_SCOPE_ENV, controlScope, wideScope } from '../../lib/ci-control-scope.mjs'
 import { changedMutants, changedRows } from '../../lib/mutant-list-changes.mjs'
@@ -116,8 +118,9 @@ import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition } from '../../lib
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { parseStatusPathsZ, splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-output-cap.mjs'
-import { classifyStep, GITHUB, LOCAL, measurementsOf, mergePointBudget, mergePointPart, mergePointSelection, NO_CI_REASON, PLACEMENT_BLIND, PLACEMENT_LEDGER, localFirstSelection, saveReceiptTiming, stepKey } from '../../lib/check-placement.mjs'
+import { firstRedLines, classifyStep, GITHUB, LOCAL, measurementsOf, mergePointBudget, mergePointPart, mergePointSelection, NO_CI_REASON, PLACEMENT_BLIND, PLACEMENT_LEDGER, localFirstSelection, saveReceiptTiming, stepKey } from '../../lib/check-placement.mjs'
 import { formatSummary, isFailureLine, plainLine, TRUST_SETTINGS_NOISE } from '../../lib/output-summary.mjs'
+import { productRedLines } from '../../lib/product-red-lines.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -916,6 +919,81 @@ export const footprintHit = (file, fp) => {
  */
 export const FOREIGN_TREE_PROGRAM = /^node "\$GITHUB_WORKSPACE\/scripts\/gates\/static\/setup-authority-governance\.mjs" --dependencies-only --root=tmp\/[\w.-]+(?: --vulnerability-policy=[\w-]+)?$/
 
+/**
+ * 閉包看不到、實際會讀的檔(BL-1506;實際跑瀏覽器檢查、逐檔記下它開了什麼,跟這份對照比出來的)。closure = footprint 的 import 閉包。兩種:
+ *   1. 程式開了另一支程式:`spawnSync(process.execPath, ['scripts/….mjs'` 逐字寫的、runGateSelftestMeta('scripts/tools/….mjs') 點名的 —— 那一支 import 的檔也要算;
+ *   2. 用相對自己的位置讀檔:`new URL('../../x', import.meta.url)`、`resolve(dirname(fileURLToPath(import.meta.url)), '../../x')` —— 不是從 repo 根寫起,PATH_LITERAL 認不得。
+ * 只收指名到檔的,不收整個資料夾:資料夾照收會讓只改說明文件也選到它(產品原始碼那些資料夾已由 PRODUCT_INPUTS 選到每個瀏覽器 job)。
+ * 組出來的路徑(變數、樣板字串)照樣看不到:量測檔寫明,不當成沒有。
+ */
+const LAUNCHED = /\b(?:spawn|spawnSync|execFile|execFileSync|fork)\(\s*process\.execPath\s*,\s*\[\s*(?:['"]--['"]\s*,\s*)?['"](scripts\/[\w./-]+\.mjs)['"]/g
+const RELATIVE_FILE = /(?:new URL\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*,\s*import\.meta\.url|dirname\(fileURLToPath\(import\.meta\.url\)\)\s*,\s*['"](\.{1,2}\/[^'"]+)['"])/g
+const hiddenCache = new Map()
+export function hiddenReads(closure) {
+  const key = [...closure].sort().join('\n')
+  if (hiddenCache.has(key)) return hiddenCache.get(key)
+  const known = new Set(closure)
+  const more = new Set()
+  const paths = new Set()
+  const queue = [...closure]
+  while (queue.length) {
+    const file = queue.pop()
+    if (!/^scripts\/.*\.(?:mjs|cjs|js)$/.test(file) || !existsSync(join(ROOT, file))) continue
+    const text = stripCodeCommentLines(readFileSync(join(ROOT, file), 'utf8'))
+    const programs = [...text.matchAll(LAUNCHED)].map((m) => m[1])
+    if (/^scripts\/tests\/tools\//.test(file)) programs.push(...gateMetaSelftestTargets(text).filter((target) => /^scripts\/(?:tools|gates)\//.test(target)))
+    for (const program of programs) for (const f of importClosure(program)) if (!known.has(f) && !more.has(f)) { more.add(f); queue.push(f) }
+    for (const m of text.matchAll(RELATIVE_FILE)) {
+      const target = relative(ROOT, resolve(dirname(join(ROOT, file)), m[1] ?? m[2]))
+      if (trackedSet.has(target)) paths.add(target)
+    }
+  }
+  // 被開起來的那幾支自己寫到的檔(指名到檔的才收)
+  if (more.size) for (const path of footprint(more).paths) if (trackedSet.has(path)) paths.add(path)
+  const out = { closure: [...more], paths: [...paths] }
+  hiddenCache.set(key, out)
+  return out
+}
+
+/**
+ * 還有人點名、現在卻不在的檔(刪掉或改名;BL-1506):import / 開起來的程式 / 相對自己位置讀的檔 / 被開起來的程式寫到的檔。
+ * 閉包只收存在的檔,檔一刪,讀它的那條線就跟著消失 —— 刪掉共用程式反而比改它選到更少的 job。這裡把斷掉的那一端留著:
+ * 點名它的檔若也改了,那個檔自己在改動清單裡;沒改,就還點名著它 —— 兩種都選得到,不必另外讀舊的那棵樹。
+ */
+const LOCAL_IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|\bimport\s+)['"](\.{1,2}\/[^'"]+)['"]/g
+const goneCache = new Map()
+export function goneReads(files, { launched = [] } = {}) {
+  const key = `${[...files].sort().join('\n')}\u0000${[...launched].sort().join('\n')}`
+  if (goneCache.has(key)) return goneCache.get(key)
+  const gone = new Set()
+  const missing = (path) => { if (path && !path.startsWith('..') && !existsSync(join(ROOT, path))) gone.add(path) }
+  const named = new Set(launched)
+  for (const file of files) {
+    if (!existsSync(join(ROOT, file))) { missing(file); continue }
+    if (!/\.(?:mjs|cjs|js)$/.test(file) || !statSync(join(ROOT, file)).isFile()) continue
+    const text = stripCodeCommentLines(readFileSync(join(ROOT, file), 'utf8'))
+    const at = (target) => relative(ROOT, resolve(dirname(join(ROOT, file)), target.replace(/[?#].*$/, '')))
+    for (const m of text.matchAll(LOCAL_IMPORT)) {
+      const target = at(m[1])
+      if (existsSync(join(ROOT, resolveExtensionless(target)))) continue
+      // 不寫副檔名的 require:補得到的那幾種都算
+      for (const path of /\.[A-Za-z0-9]+$/.test(target.split('/').pop()) ? [target] : ['.js', '.cjs', '.mjs', '.json', '/index.js'].map((tail) => target + tail)) missing(path)
+    }
+    for (const m of text.matchAll(LAUNCHED)) missing(m[1])
+    for (const m of text.matchAll(RELATIVE_FILE)) missing(at(m[1] ?? m[2]))
+    if (/^scripts\/tests\/tools\//.test(file)) for (const target of gateMetaSelftestTargets(text)) missing(target)
+    if (named.has(file)) for (const m of scannableSource(text).matchAll(PATH_LITERAL)) if (/\.[A-Za-z0-9]+$/.test(m[1])) missing(m[1])
+  }
+  goneCache.set(key, gone)
+  return gone
+}
+/** import 閉包 + 閉包裡還點名著、已經不在的檔 */
+const closureWithGone = (files) => {
+  const closure = new Set()
+  for (const f of files) importClosure(f, closure)
+  return new Set([...closure, ...goneReads(new Set([...files, ...closure]))])
+}
+
 const readsCache = new Map()
 export function readsOfLine(line, functions = new Set()) {
   const key = `${[...functions].sort().join(',')}\u0000${line}`
@@ -943,11 +1021,13 @@ export function readsOfLine(line, functions = new Set()) {
   }
   const aliases = [...new Set([...facts.aliases, ...legacy.aliases])]
   const base = footprint(new Set(files))
+  const hidden = hiddenReads(base.closure)
+  const gone = goneReads(new Set([...files, ...base.closure, ...hidden.closure]), { launched: hidden.closure })
   const foreign = FOREIGN_TREE_PROGRAM.test(String(line).trim())
   const out = {
     files,
     aliases,
-    fp: { closure: base.closure, paths: [...new Set([...(foreign ? [] : base.paths), ...facts.paths])], globs: foreign ? [] : base.globs },
+    fp: { closure: [...new Set([...base.closure, ...hidden.closure])], paths: [...new Set([...(foreign ? [] : base.paths), ...facts.paths, ...hidden.paths, ...gone])], globs: foreign ? [] : base.globs },
     whole: wholeRepoScripts(files),
     enumerates: enumeratingScripts(files),
     unknown: facts.unknown,
@@ -1044,7 +1124,7 @@ export function plan(files, steps, self = { changedLines: new Set(), changedJobs
 // 做法:ci.yml 的 ci-scope job 先跑 `--scope`,瀏覽器 job 各自 `needs: ci-scope` + `if: <scopeCondition(自己)>`;治理類 job(非瀏覽器)照舊每次都跑。
 // 必過的 Verify(fan-in)跑 `--fan-in`:略過的 job 要嘛在 ci-scope 的略過清單而且真的是 skipped(印「依改動略過:理由」),要嘛就得 success。
 // 全套的保證不靠約定:push / 手動 一律全套;非草稿 PR 相對 main 依改動(CI 設定改了 / 分類不到 → 全套;ciScopeInputs),略過的 job 要在
-// 比較基準 main 那一輪 success —— 必過的 full-suite job 自己讀一次(fullSuiteVerdict),release:auto 合併前自己重算選法再讀一次
+// 比較基準 main 那一輪 success —— Full suite 那一格自己讀一次(fullSuiteVerdict),release:auto 合併前自己重算選法再讀一次
 //(scripts/lib/ci-full-suite.mjs classifyFullSuite),沒有就把 PR 轉正式觸發合併前那一輪並等。
 // job 名字常數與 scopeCondition 住 scripts/lib/ci-job-names.mjs(葉節點、載入不讀檔:發版腳本經 ci-full-suite 用到),這裡 re-export
 export { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition } from '../../lib/ci-job-names.mjs'
@@ -1105,8 +1185,7 @@ export function selectJobs({ files, doc, self = {}, full = [], draft = false }) 
     const add = (why) => { if (reasons[key]) reasons[key].add(why) }
     const hitOf = draft && job?.env?.GOVERNANCE_BROWSER_REQUIRED === '1' ? browserFootprintHit : (f, fp) => { const why = footprintHit(f, fp); return { why, known: Boolean(why) } }
     const shell = job?.defaults?.run?.shell ?? doc?.defaults?.run?.shell ?? null
-    const shellClosure = new Set()
-    for (const f of shell ? scriptsOfCommand(String(shell).replace('{0}', '')).files : []) importClosure(f, shellClosure)
+    const shellClosure = closureWithGone(shell ? scriptsOfCommand(String(shell).replace('{0}', '')).files : [])
     for (const f of files) if (shellClosure.has(f)) { classified.add(f); add(`每一步都經過的 shell 包裝改了(${f})`) }
     if (self.workflowJobs?.has(key)) add('ci.yml 裡這個 job 的定義改了')
     for (const up of buildUpstreams(doc, job)) {
@@ -1121,8 +1200,7 @@ export function selectJobs({ files, doc, self = {}, full = [], draft = false }) 
             if (files.length && r.unknown.length) add(`它等的 job ${up} 有一行對不出它讀什麼(${r.unknown[0]})—— 保守選`)
             continue
           }
-          const closure = new Set()
-          for (const f of scriptsOfCommand(line).files) importClosure(f, closure)
+          const closure = closureWithGone(scriptsOfCommand(line).files)
           for (const f of files) if (closure.has(f)) { classified.add(f); add(`它等的 job ${up} 的準備步驟的程式改了(${f})`) }
         }
       }
@@ -1132,8 +1210,7 @@ export function selectJobs({ files, doc, self = {}, full = [], draft = false }) 
       const functions = shellFunctions(step.run)
       for (const line of commandLines(step.run)) {
         if (PREP.some((re) => re.test(line))) {
-          const closure = new Set()
-          for (const f of scriptsOfCommand(line).files) importClosure(f, closure)
+          const closure = closureWithGone(scriptsOfCommand(line).files)
           for (const f of files) if (closure.has(f)) { classified.add(f); add(`準備步驟的程式改了(${f})`) }
           continue
         }
@@ -1398,20 +1475,22 @@ export function fanInVerdict(needs) {
 }
 
 /**
- * 必過「全套」check 的判定(ci.yml full-suite job 跑 `--full-suite`,needs = verify 的全部上游 + verify,`${{ toJSON(needs) }}`)。
+ * Full suite 那一格的判定(ci.yml full-suite job 跑 `--full-suite`,needs = verify 的全部上游 + verify,`${{ toJSON(needs) }}`)。
  * 回 { mode, ok, problems, lines }。這個 job 的名字由 ci-scope 的 mode 決定(scripts/lib/ci-full-suite.mjs fullSuiteNameExpression):
- *   mode = selective(草稿 PR 依改動那一輪)→ 名字是「依改動那一輪,不是全套」,不是必過的 context;這裡 ok = true(exit 0)只印說明 ——
+ *   mode = selective(草稿 PR 依改動那一輪)→ 名字是「依改動那一輪,不是全套」,release:auto 不拿它當全套;這裡 ok = true(exit 0)只印說明 ——
  *     不能紅:紅了 run 結論變 failure、每個草稿都留紅 X,release:auto 的 rollup 也會看到紅而停。
  *   mode = pre-merge(正式 PR 相對 main 依改動那一輪,BL-578 附加;規格核對必修 1)→ 綠 ⇔ 點名略過的正好 skipped、其餘(含 verify)success,
  *     **而且**略過的每個 job 在比較基準那個 main commit(ci-scope 輸出的 verified-base = 合併 commit 的 HEAD^1,選法真的拿來比的那一個)上
  *     push 那一輪都 completed / success(baseEvidenceVerdict;與 release:auto 同一支)。略過的 job 在 GitHub 上叫什麼由 ci-scope 輸出
  *    (skip-names,expectedCiJobNames + skippableJobs 從同一份 ci.yml 展開;這個 job 不裝依賴、不 parse yaml)。
+ *     例外(BL-1506,user 2026-12-30 同意):ci-scope 的 reuse 點名「沿用同一個 PR 更早一輪」的 job,證據是那一輪,不是 main ——
+ *     evidence = readReuseEvidence 讀回的結果({ ok, problems });沒給 / 還在跑 / 不是綠 → 紅。
  *     base = readBaseCiEvidence 讀到的那一輪(CLI 用 workflow 的 GITHUB_TOKEN 讀);沒給 / 讀不到 / 還在跑 / 不是綠 / 讀的不是那個 commit → 紅(fail closed)。
- *   其餘(full,或 ci-scope 紅 / 輸出讀不懂 = mode 空字串,名字落到必過那一個)→ 綠 ⇔ ci-scope success、mode = full、
+ *   其餘(full,或 ci-scope 紅 / 輸出讀不懂 = mode 空字串,名字落到全套那一個)→ 綠 ⇔ ci-scope success、mode = full、
  *     點名略過的清單是空物件、verify success,而且 needs 裡其餘每一個上游都是 success(一個 skipped 都不准 —— 直接量「全套真的跑了而且綠」,
  *     不只信 verify 的結論)。
  */
-export function fullSuiteVerdict(needs, { base = null } = {}) {
+export function fullSuiteVerdict(needs, { base = null, evidence = null } = {}) {
   const problems = []
   const lines = []
   if (!needs || typeof needs !== 'object' || Array.isArray(needs)) return { mode: null, ok: false, problems: ['讀不到 needs(不是 JSON 物件)'], lines }
@@ -1440,9 +1519,17 @@ export function fullSuiteVerdict(needs, { base = null } = {}) {
       lines.push(`${job}=${result}`)
       if (result !== 'success') problems.push(`${job} 的結果是 ${result}(相對 main 的改動要它跑,要 success)`)
     }
-    const evidence = premergeBaseProblems(scope?.outputs ?? {}, Object.keys(skipMap), base)
-    problems.push(...evidence.problems)
-    lines.push(...evidence.lines)
+    const reuse = reuseOf(scope?.outputs)
+    if (!reuse) problems.push(`${SCOPE_JOB} 的 reuse 讀不懂(要是 JSON 物件)`)
+    const reused = Object.keys(reuse ?? {})
+    for (const k of reused) if (!Object.hasOwn(skipMap, k)) problems.push(`沿用清單點名 ${k},但它不在略過的清單`)
+    if (reused.length) {
+      if (evidence?.ok === true) lines.push(`沿用更早一輪的 ${reused.length} 個 job(run ${[...new Set(reused.map((k) => reuse[k]?.runId))].join('、')})逐格都 success = 等價證據`)
+      else problems.push(...(evidence?.problems?.length ? evidence.problems : [evidence?.status === 'running' ? REUSE_STILL_RUNNING : '沒有讀回沿用的那一輪']).map((p) => `沿用:${p}`))
+    }
+    const fromMain = premergeBaseProblems(scope?.outputs ?? {}, Object.keys(skipMap).filter((k) => !reused.includes(k)), base)
+    problems.push(...fromMain.problems)
+    lines.push(...fromMain.lines)
     return { mode, ok: problems.length === 0, problems, lines }
   }
   if (!scope) problems.push(`needs 裡沒有 ${SCOPE_JOB}(不知道這一輪是不是全套)`)
@@ -1458,6 +1545,15 @@ export function fullSuiteVerdict(needs, { base = null } = {}) {
     if (result !== 'success') problems.push(`${job} 的結果是 ${result}(全套每一個都要 success${result === 'skipped' ? ';skipped = 這一輪沒跑它,不是全套' : ''})`)
   }
   return { mode, ok: problems.length === 0, problems, lines }
+}
+
+export const REUSE_STILL_RUNNING = '沿用的那一輪還沒跑完 —— 它跑完後 ci-round-companion.yml 會重跑這一格,不用重推'
+/** ci-scope 輸出的沿用清單;沒有這個輸出 = 沒有沿用({}),讀不懂 = null */
+export function reuseOf(outputs) {
+  try {
+    const value = JSON.parse(outputs?.reuse || '{}')
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : null
+  } catch { return null }
 }
 
 /**
@@ -1490,12 +1586,12 @@ export function premergeBaseProblems(outputs, skipKeys, base) {
  * 為什麼要等:合併 commit 的 HEAD^1 = main 最新,main 剛前進時它那一輪(約 36 分)可能還沒跑完 —— 那是「還沒有裁決」,不等就會指控一個不存在的問題
  *(meta-patterns M32 第四問);等到期仍在跑照 running 回,baseEvidenceVerdict 判紅(不當綠)。now / sleep / log 給測試注入。
  */
-export function settleBaseEvidence(read, { waitMs, pollMs = 30_000, now = Date.now, sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms), log = console.log } = {}) {
+export function settleBaseEvidence(read, { waitMs, what = '比較基準 main', pollMs = 30_000, now = Date.now, sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms), log = console.log } = {}) {
   const deadline = now() + waitMs
   for (;;) {
     const base = read()
     if (base?.status !== 'running' || now() + pollMs > deadline) return base
-    log(`比較基準 main ${String(base.sha).slice(0, 12)} 那一輪 CI(run ${base.runId})還在跑,${Math.round(pollMs / 1000)} 秒後重讀`)
+    log(`${what} ${String(base.sha).slice(0, 12)} 那一輪 CI(run ${base.runId})還在跑,${Math.round(pollMs / 1000)} 秒後重讀`)
     sleep(pollMs)
   }
 }
@@ -1525,7 +1621,7 @@ function ciGitHubTransport(method, path) {
  * --full-suite:合併前那一輪有略過的 job → 讀比較基準 main commit 上 push 的 ci.yml 那一輪(readBaseCiEvidence,與 release:auto 同一支;
  * 規格核對必修 1)。其餘 → null(不需要;fullSuiteVerdict 在 pre-merge 有略過時拿到 null 判紅)。
  */
-function readPremergeBase(needs) {
+function readPremergeBase(needs, { waitMs = FULL_SUITE_BASE_WAIT_MS } = {}) {
   const scope = needs?.[SCOPE_JOB]
   if (scope?.result !== 'success' || scope?.outputs?.mode !== 'pre-merge') return null
   let skip = null
@@ -1533,7 +1629,44 @@ function readPremergeBase(needs) {
   if (!skip || typeof skip !== 'object' || Array.isArray(skip) || !Object.keys(skip).length) return null
   const sha = `${scope.outputs['verified-base'] ?? ''}`
   if (!process.env.GITHUB_TOKEN) return { status: 'unreadable', sha, runId: null, jobs: null, detail: '這個 job 沒有 GITHUB_TOKEN(ci.yml full-suite 那一步的 env)' }
-  return settleBaseEvidence(() => readBaseCiEvidence(process.env.GITHUB_REPOSITORY ?? '', sha, CI_WORKFLOW, { transport: ciGitHubTransport }), { waitMs: FULL_SUITE_BASE_WAIT_MS })
+  return settleBaseEvidence(() => readBaseCiEvidence(process.env.GITHUB_REPOSITORY ?? '', sha, CI_WORKFLOW, { transport: ciGitHubTransport }), { waitMs })
+}
+
+/** --full-suite:沿用更早一輪的 job → 讀回那一輪(還在跑就每 30 秒重讀,最多等 waitMs)。沒有沿用 → null */
+function readReused(needs, { waitMs = FULL_SUITE_BASE_WAIT_MS } = {}) {
+  const outputs = needs?.[SCOPE_JOB]?.outputs
+  const reuse = reuseOf(outputs)
+  if (needs?.[SCOPE_JOB]?.result !== 'success' || outputs?.mode !== 'pre-merge' || !reuse || !Object.keys(reuse).length) return null
+  if (!process.env.GITHUB_TOKEN) return { ok: false, status: 'red', problems: ['這個 job 沒有 GITHUB_TOKEN'] }
+  let names = null
+  try { names = JSON.parse(outputs['skip-names'] ?? 'null') } catch { names = null }
+  const read = () => {
+    const verdict = readReuseEvidence({ repository: process.env.GITHUB_REPOSITORY ?? '', runId: process.env.GITHUB_RUN_ID ?? '', reuse, names, transport: ciGitHubTransport })
+    return { ...verdict, sha: outputs['verified-head'], runId: [...new Set(Object.values(reuse).map((x) => x?.runId))].join('、') }
+  }
+  return settleBaseEvidence(read, { waitMs, what: '沿用的更早一輪' })
+}
+
+/** ci-scope:這一輪要跑的 job 裡,哪些可以沿用同一個 PR 更早一輪的綠(BL-1506)。讀不到、出錯 → 沒有沿用,照跑 */
+function planReuse({ sel, doc, yaml, names }) {
+  const none = (why) => ({ sel, reuse: {}, lines: [`沿用更早一輪:沒有(${why})`] })
+  try {
+    if (!process.env.GITHUB_TOKEN) return none('這個 job 沒有 GITHUB_TOKEN')
+    const readFile = (ref, path) => readAt(ref, path)
+    const compare = (old, base) => {
+      const compared = mergedChanges({ base, from: old, to: git('rev-parse', 'HEAD^2').trim(), gitRun: git })
+      return compared && { compared, selection: selectionForRound({ selector: { selectForGroups, scopeSelf }, doc, yaml, compared, readFile, snapshotRegenerated: () => snapshotRegeneratedInWorktree({}) }) }
+    }
+    const { plan } = readReusePlan({ repository: process.env.GITHUB_REPOSITORY ?? '', workflowFile: CI_WORKFLOW.split('/').pop(), runId: process.env.GITHUB_RUN_ID ?? '', names: Object.fromEntries(sel.run.map((k) => [k, names[k]])), transport: ciGitHubTransport, compare })
+    const jobs = Object.keys(plan.reuse)
+    if (!jobs.length) return none(plan.why)
+    const why = (job) => `沿用同一個 PR 更早一輪(run ${plan.reuse[job].runId},head ${plan.reuse[job].head.slice(0, 12)}):跟它只差帳或說明`
+    return {
+      reuse: plan.reuse,
+      sel: { ...sel, mode: 'pre-merge', run: sel.run.filter((k) => !jobs.includes(k)), skip: { ...sel.skip, ...Object.fromEntries(jobs.map((k) => [k, why(k)])) }, reasons: Object.fromEntries(Object.entries(sel.reasons).filter(([k]) => !jobs.includes(k))) },
+      lines: [`沿用更早一輪:${jobs.length} 個 job(run ${[...new Set(jobs.map((k) => plan.reuse[k].runId))].join('、')});${plan.pending ? '有的還在跑,放行前等它的結果' : '都已經是綠的'}`, ...Object.entries(plan.run).map(([k, w]) => `  不能沿用 ${k}:${w}`)],
+    }
+  } catch (error) { return none(`出錯:${String(error?.message ?? error).split('\n')[0]}`) }
 }
 
 /** CI 原文指令 → 本機跑法:matrix 變數那一段拿掉(本機不分片,一次跑完同一份判定) */
@@ -1676,12 +1809,12 @@ export function ciOnlyEnvRefs(line, s) {
  * 純函式:這一步哪幾行合回點收(MERGE_POINT_KINDS、非瀏覽器、不是只在 CI 的行、不引用本機沒有值的 CI 環境變數(ciOnlyEnvRefs)、
  * 拆得成一行一個單位、runnerUnits 不會整步 SKIP)
  */
-export function mergePointLinesOf(s, commands, { closureOf = null, readText = null } = {}) {
+export function mergePointLinesOf(s, commands, { closureOf = null, readText = null, firstRed = new Map() } = {}) {
   if (s.browser || s.commands.some(isHookSuiteLine) || s.commands.some(SHELL_LINE) || tmpPathsOf(s.commands).size > 0) return []
   // runnerUnits 整步 SKIP 的兩種(env 是只在 CI 有的值 —— 例 fan-in 的 CI_NEEDS: ${{ toJSON(needs) }};讀 uses: 簽出的資料夾):本機跑不了,不收
   if (ciOnlyEnvEntries(s).length) return []
   if ((s.checkoutDirs ?? []).length) return []
-  return commands.filter((line) => !CI_ONLY.test(line) && !ciOnlyEnvRefs(line, s).length && MERGE_POINT_KINDS.includes(lineCrossKind(line, s, { closureOf, readText })?.kind))
+  return commands.filter((line) => !CI_ONLY.test(line) && !ciOnlyEnvRefs(line, s).length && (firstRed.has(line.trim()) || MERGE_POINT_KINDS.includes(lineCrossKind(line, s, { closureOf, readText })?.kind)))
 }
 /** 合回點收的每一行的步驟鍵(check-placement mergePointSelection / 帳本 ciCost.local.seconds 的鍵) */
 export const mergePointLineKey = (s, line) => stepKey(s.job, s.step, mergePointPart(line))
@@ -1695,19 +1828,21 @@ export function localFirstLines(picked, steps, opts = {}) {
   const total = new Map(steps.map((s) => [stepKey(s.job, s.step), s.commands.length]))
   return (picked ?? []).flatMap((s) => (s.mergePointLines ?? mergePointLinesOf(s, s.commands, opts)).map((line, _, lines) => {
     const step = stepKey(s.job, s.step)
-    return { key: mergePointLineKey(s, line), step, whole: total.get(step) === lines.length, prep: stepPrep(s, { ...opts, commands: [line] }).filter((l) => AUTO_PREP.includes(l)) }
+    return { key: mergePointLineKey(s, line), step, command: line, whole: total.get(step) === lines.length, prep: stepPrep(s, { ...opts, commands: [line] }).filter((l) => AUTO_PREP.includes(l)) }
   }))
 }
 /** 純函式:localFirstLines 的行 + 帳本 → 值得先在本機跑哪幾行;省下的只認整步都能先跑的步驟(mergePointBudget saved) */
-export const localFirstOf = (lines, measurements, merges) => localFirstSelection(lines, measurements, mergePointBudget(merges, new Set(lines.filter((l) => l.whole).map((l) => l.step)), { saved: true }))
-export function mergePointPlan(planned, steps, { closureOf = null, readText = null } = {}) {
+export const localFirstOf = (lines, measurements, merges, firstRed) => localFirstSelection(lines, measurements, mergePointBudget(merges, new Set(lines.filter((l) => l.whole).map((l) => l.step)), { saved: true }), firstRed)
+/** 首紅紀錄:推前要先跑哪幾行由它決定(check-placement firstRedLines) */
+export const FIRST_RED_DATA = 'scripts/data/first-red-lines.json'
+export function mergePointPlan(planned, steps, { closureOf = null, readText = null, firstRed = new Map() } = {}) {
   const prior = new Map((planned?.picked ?? []).map((p) => [`${p.job}\u0000${p.step}`, p]))
   const picked = []
   let added = 0
   for (const s of steps) {
     const before = prior.get(`${s.job}\u0000${s.step}`) ?? null
     const had = new Set(before?.commands ?? [])
-    const collected = mergePointLinesOf(s, s.commands, { closureOf, readText })
+    const collected = mergePointLinesOf(s, s.commands, { closureOf, readText, firstRed })
     const extra = collected.filter((line) => !had.has(line))
     if (!collected.length) { if (before) picked.push(before); continue }
     added += extra.length
@@ -1987,16 +2122,41 @@ export function stepReads(commands, outputs, { closureOf, readText, scripts = pk
   }
   return false
 }
+/** 純函式:這一行展開 npm 別名後的指令文字(別名只改參數也算改)+ 直接執行的腳本路徑與內容(不含它們 import 的)的指紋 */
+export function lineFingerprint(line, { readText, scripts = pkgScripts }) {
+  const hash = createHash('sha256')
+  const expand = (text, depth) => { hash.update(`${text}\0`); if (depth > 6) return; for (const m of text.matchAll(/\bnpm(?:\s+--?[\w-]+)*\s+run\s+(?:--silent\s+)?([\w:.-]+)/g)) if (typeof scripts[m[1]] === 'string') expand(scripts[m[1]], depth + 1) }
+  expand(line, 0)
+  for (const f of directScriptsOf([line], scripts).sort()) hash.update(`${f}\0${readText(f) ?? ''}\0`)
+  return hash.digest('hex').slice(0, 12)
+}
+/** 純函式:「不讀 Storybook」是對某一版腳本實測的 —— 指紋對不上就拿掉那一格(照舊建),stale 回給呼叫端印出來 */
+export function checkedFirstRed(firstRed, opts) {
+  const stale = []
+  const map = new Map([...firstRed].map(([line, row]) => {
+    if (!row.noStorybook) return [line, row]
+    const now = lineFingerprint(line, opts)
+    if (now === row.scriptHash) return [line, row]
+    stale.push({ line, now })
+    return [line, { ...row, noStorybook: false }]
+  }))
+  return { map, stale }
+}
 /**
  * 純函式:一步(或它的幾行)本機要先做好的準備 = 整步都是準備的(prepFixed,每一行都要)+ 夾在檢查步驟裡、這幾行讀得到它產出的。
  * 沒有 closureOf / readText(判不了)、沒有 prepFixed / prepEmbedded(舊形狀)、或準備行沒登記產出 → 照舊列(寧多勿少);順序照 s.prep。
+ * firstRed:這幾行全部實測過不讀 Storybook(noStorybook)→ 原始碼只是寫到路徑,不建(BL-1021)。
  */
-export function stepPrep(s, { closureOf = null, readText = null, commands = s.commands } = {}) {
+export function stepPrep(s, { closureOf = null, readText = null, commands = s.commands, firstRed = new Map() } = {}) {
   if (!Array.isArray(s.prepFixed) || !Array.isArray(s.prepEmbedded)) return s.prep ?? []
   const keep = new Set(s.prepFixed)
+  // 實測過不讀 Storybook 的行不拿去問「要不要建」;其餘行照原始碼判
+  const unproven = commands.filter((c) => !firstRed.get(c.trim())?.noStorybook)
   for (const line of s.prepEmbedded) {
     const outputs = PREP_OUTPUTS[line]
-    if (!outputs || !closureOf || !readText || stepReads(commands, outputs, { closureOf, readText })) keep.add(line)
+    const asked = line === 'npm run build-storybook' ? unproven : commands
+    if (!asked.length) continue
+    if (!outputs || !closureOf || !readText || stepReads(asked, outputs, { closureOf, readText })) keep.add(line)
   }
   return (s.prep ?? []).filter((l) => keep.has(l))
 }
@@ -2009,7 +2169,7 @@ export const CHEAP_ONLY_WHY = '--cheap-static 只先跑划算的全庫靜態:這
  *  同一個 job 裡,前一步因只在 CI 而沒跑、它寫到的 tmp/<名> 後一步也讀 → 後一步一起 skip(0.1.0-beta.162 ci2 收據實測:
  *  「Build the reference (main) Storybook」只在 CI,沒跑;接著的比例閘讀 tmp/ref-storybook,本機照跑必紅在「沒有 iframe.html」——
  *  那是缺前置,不是判定;記成 SKIP 列在最後,沒驗 ≠ 過)。 */
-export function runnerUnits(picked, { envFacts = null, closureOf = null, readText = null, hookSelection = null, packageOnly = false, mergePoint = false, measurements = null, mergePointPlacement = null, cheapPlacement = null, cheapOnly = false } = {}) {
+export function runnerUnits(picked, { envFacts = null, closureOf = null, readText = null, hookSelection = null, packageOnly = false, mergePoint = false, measurements = null, mergePointPlacement = null, cheapPlacement = null, cheapOnly = false, firstRed = new Map() } = {}) {
   // 分工(check-placement):--package(包的工作副本)與 --merge-point(整合分支的合回點)都照實測判本機 / GitHub;
   // 兩者只差在 mergePointPlan 收的那幾行(mergePointLines)—— --package 判跨包交 CI,合回點裁決已定、一行一個單位照其餘判序。
   // 其餘(整步重跑、hook 全套、對不出讀什麼、讀 Storybook 建置的行)兩種模式一樣照 --package 交 CI
@@ -2069,7 +2229,7 @@ export function runnerUnits(picked, { envFacts = null, closureOf = null, readTex
     if (mergePoint && s.mergePointLines?.length) {
       const selection = mergePointPlacement ?? mergePointSelection(s.mergePointLines.map((line) => ({ key: mergePointLineKey(s, line) })), measurements, null)
       const collected = new Set(s.mergePointLines)
-      const piece = (commands, extra) => ({ ...unit, ...extra, prep: stepPrep(s, { closureOf, readText, commands }), script: `${commands.map(localCommand).join('\n')}\n` })
+      const piece = (commands, extra) => ({ ...unit, ...extra, prep: stepPrep(s, { closureOf, readText, commands, firstRed }), mustMeasure: commands.some((c) => firstRed.has(c.trim())), script: `${commands.map(localCommand).join('\n')}\n` })
       const decide = (p, verdict) => (verdict.place === LOCAL ? p : { ...p, skip: toCi(verdict.why) })
       const rest = s.commands.filter((line) => !collected.has(line))
       const stepCross = s.wholeReasons?.length ? `整步要跑:${s.wholeReasons[0]}` : null
@@ -2169,12 +2329,13 @@ export const AUTO_PREP = Object.freeze(['npm run build:lib', 'npm run build-stor
  */
 export const INSTRUMENT_SIGNATURE = /INSTRUMENT-FAIL|MISSING-BUILD|先跑 `?npm run (?:build:lib|build-storybook)|getaddrinfo (?:ENOTFOUND|EAI_AGAIN)|CONNECT tunnel failed|npm error code E(?:NOTFOUND|AI_AGAIN|CONNREFUSED|CONNRESET)|browserType\.launch|Executable doesn't exist at|Failed to launch the browser process|\.npm\/_cacache|mktemp -d is unusable/
 export const INSTRUMENT_TAIL = 30
-/** 純函式:一步失敗是不是儀器量不到(回理由;不是 = null)。highLoad = 跑的期間負載超過核心數 HIGH_LOAD_FACTOR 倍 */
+/** 純函式:一步失敗是不是儀器量不到(回理由;不是 = null)。同一份日誌裡還有別的紅行 = 有裁決,照紅(scripts/lib/product-red-lines.mjs)。highLoad = 跑的期間負載超過核心數 HIGH_LOAD_FACTOR 倍 */
 export function instrumentFailure(exit, log, { highLoad = false } = {}) {
-  if (highLoad && timedOut(exit, log)) return HIGH_LOAD_TIMEOUT_LABEL
+  const verdicts = (notMeasured) => productRedLines(log, { notMeasured }).length > 0
+  if (highLoad && timedOut(exit, log) && !verdicts(TIMEOUT_SIGNATURE)) return HIGH_LOAD_TIMEOUT_LABEL
   const tail = String(log).split('\n').filter((line) => !/^\s*(?:✓|ok \d)/.test(line)).slice(-INSTRUMENT_TAIL)
   const hit = tail.find((line) => INSTRUMENT_SIGNATURE.test(line))
-  return hit ? `儀器量不到:${hit.trim().slice(0, 160)}` : null
+  return hit && !verdicts(INSTRUMENT_SIGNATURE) ? `儀器量不到:${hit.trim().slice(0, 160)}` : null
 }
 /**
  * 號主還活著嗎(0.1.0-beta.168 wp21;work-process.md「本機檢查」重檢查排隊):`kill -0 <pid>` 成功 = 活著;EPERM(行程在、只是不准送訊號 ——
@@ -2481,6 +2642,8 @@ export const CHEAP_NONE_RAN = '沒量到 —— --cheap-static 一條都沒在�
 export const NOT_WORTH = '這次不用先在本機跑,交 CI 驗'
 /** 印給人看的一句:哪幾行先在本機跑、為什麼 */
 const localFirstText = ({ state, why, placement }) => { const local = [...placement.values()].filter((v) => v.place === LOCAL).length; return `${state === 'none' ? `${NOT_WORTH}。` : ''}${why};本機 ${local} 行、交 CI ${placement.size - local} 行(scripts/lib/check-placement.mjs localFirstSelection)` }
+// 一個指令抓標籤也更新 origin/main:淺 clone 與單分支 clone 跑 `git fetch origin main` 不會更新 origin/main
+const FETCH_HINT = 'git fetch --tags origin main:refs/remotes/origin/main(淺 clone 加 --unshallow)'
 export function runSummary(results, { ciReadable = false, cheapOnly = false, notWorth = null } = {}) {
   const count = (s) => results.filter((r) => r.status === s).length
   const lines = [`DONE fails=${count('FAIL')} ok=${count('OK')} skipped=${count('SKIP')} 沒量到=${count('UNMEASURED')}${count('BASE_RED') ? ` 基底已紅=${count('BASE_RED')}` : ''}(共 ${results.length} 步)`]
@@ -2494,7 +2657,10 @@ export function runSummary(results, { ciReadable = false, cheapOnly = false, not
   if (skipAll) lines.push(`  ${NOT_WORTH}:${notWorth}`)
   const noneRan = nothingRan && !skipAll
   if (noneRan) lines.push(`  ${CHEAP_NONE_RAN}`)
-  const exitCode = count('FAIL') || results.changedMidRun ? 1 : noneRan || (count('UNMEASURED') && !ciReadable) ? 2 : 0
+  // 首輪紅過的行沒量到 = 這趟要防的事沒防到:有 CI 也不給綠(BL-1021)
+  const missed = results.filter((r) => r.status === 'UNMEASURED' && r.mustMeasure).length
+  if (missed) lines.push(`  首輪紅過的行有 ${missed} 支沒量到,這趟不算過。缺版本標籤或主線時:${FETCH_HINT},再重跑`)
+  const exitCode = count('FAIL') || results.changedMidRun ? 1 : noneRan || missed || (count('UNMEASURED') && !ciReadable) ? 2 : 0
   return { lines, exitCode }
 }
 
@@ -2558,7 +2724,7 @@ cli: if (isDirectRun(import.meta.url)) {
     try { needs = JSON.parse(process.env.CI_NEEDS ?? '') } catch { needs = null }
     const v = fanInVerdict(needs)
     for (const line of v.lines) console.log(line)
-    for (const job of v.skipped) console.log(`::notice title=依改動略過::${job} 這次依改動略過(理由見上;合併前 exact head 仍要過合併前全套 —— 判定 scripts/lib/ci-full-suite.mjs,必過的 Full suite 與 release:auto 把關)`)
+    for (const job of v.skipped) console.log(`::notice title=依改動略過::${job} 這次依改動略過(理由見上;合併前 exact head 仍要過合併前全套 —— 判定 scripts/lib/ci-full-suite.mjs,Full suite 那一格與 release:auto 都照它判)`)
     for (const p of v.problems) console.log(`::error title=Verify fan-in::${p}`)
     const summary = process.env.GITHUB_STEP_SUMMARY
     if (summary) writeFileSync(summary, `### Verify fan-in\n\n${v.ok ? '通過' : '不通過'}:${v.lines.length} 個上游,依改動略過 ${v.skipped.length} 個\n\n${[...v.problems.map((p) => `- ✗ ${p}`), ...v.lines.filter((l) => l.includes('依改動略過')).map((l) => `- ${l}`)].join('\n')}\n`, { flag: 'a' })
@@ -2575,16 +2741,19 @@ cli: if (isDirectRun(import.meta.url)) {
     process.exit(v.ok ? 0 : 1)
   }
   if (FULL_SUITE) {
-    // 必過的「全套」check(ci.yml full-suite job):不讀 yaml、不裝依賴。名字由 ci-scope 的 mode 決定,這裡只判結果
+    // Full suite 那一格(ci.yml full-suite job):不讀 yaml、不裝依賴。名字由 ci-scope 的 mode 決定,這裡只判結果
     let needs = null
     try { needs = JSON.parse(process.env.CI_NEEDS ?? '') } catch { needs = null }
-    const v = fullSuiteVerdict(needs, { base: readPremergeBase(needs) })
+    // 兩邊共用同一個等待上限:先等 main,剩下的時間才等沿用的那一輪,加起來不超過這個 job 的時限
+    const began = Date.now()
+    const base = readPremergeBase(needs)
+    const v = fullSuiteVerdict(needs, { base, evidence: readReused(needs, { waitMs: Math.max(0, FULL_SUITE_BASE_WAIT_MS - (Date.now() - began)) }) })
     for (const line of v.lines) console.log(line)
     if (v.mode === 'selective') console.log('::notice title=依改動那一輪,不是全套::這個 job 的名字不是必過檢查;合併前 exact head 仍要過合併前全套(判定 scripts/lib/ci-full-suite.mjs;release:auto 把 PR 轉正式觸發合併前那一輪)')
     for (const p of v.problems) console.log(`::error title=Full suite::${p}`)
     const summary = process.env.GITHUB_STEP_SUMMARY
     const upstream = Object.keys(needs ?? {}).filter((job) => job !== SCOPE_JOB).length
-    const okText = v.mode === 'pre-merge' ? `合併前那一輪綠(相對 main 依改動):${upstream} 個上游,要跑的都 success、略過的都是點名的,而且在比較基準 main 那一輪都 success` : `全套綠:${upstream} 個上游都 success`
+    const okText = v.mode === 'pre-merge' ? `合併前那一輪綠(相對 main 依改動):${upstream} 個上游,要跑的都 success、略過的都是點名的,而且在比較基準 main 那一輪(或沿用的更早一輪)都 success` : `全套綠:${upstream} 個上游都 success`
     if (summary) writeFileSync(summary, `### Full suite\n\n${v.mode === 'selective' ? '依改動那一輪,不是全套(這個名字不是必過檢查)' : v.ok ? okText : `不通過:${v.problems.length} 個問題`}\n\n${v.problems.map((p) => `- ✗ ${p}`).join('\n')}\n`, { flag: 'a' })
     console.log(v.mode === 'selective' ? '✓ Full suite:依改動那一輪,不判(名字不是必過檢查)' : v.ok ? `✓ Full suite:${okText}` : `✗ Full suite:${v.problems.length} 個問題`)
     process.exit(v.ok ? 0 : 1)
@@ -2605,23 +2774,38 @@ cli: if (isDirectRun(import.meta.url)) {
     // 「現在這一版」:CI 是簽出的合併 commit(工作樹);本機帶 --head 時讀那個 commit,不讀工作樹
     const nowRef = args.includes('--ci') ? null : (argValue('--head') ?? null)
     let sel = selectForGroups({ groups: input.groups, doc, full: input.full, premerge: input.premerge === true, readFile: (ref, path) => readAt(ref ?? nowRef, path), snapshotRegenerated: () => snapshotRegeneratedInWorktree({ nowRef }), selfOf: (oldRefs, files) => scopeSelf(files, oldRefs, { doc, yaml, read: (ref, path) => readAt(ref ?? nowRef, path) }) })
+    // 合併前那一輪:跟同一個 PR 更早一輪只差帳或說明的 job 沿用它的綠(BL-1506);選法照 main 比的結果不變,只從「要跑」裡再拿掉
+    let reuse = {}
+    let reuseLines = []
+    if (args.includes('--ci') && input.premerge && sel.run.length) {
+      const every = expectedCiJobNames(doc)
+      const named = skippableJobs(every, sel.run)
+      const planned = named ? planReuse({ sel, doc, yaml, names: Object.fromEntries(Object.entries(named.byKey).map(([k, e]) => [k, e.names])) }) : { sel, reuse: {}, lines: ['沿用更早一輪:沒有(展不出 job 在 GitHub 上的名字)'] }
+      sel = planned.sel
+      reuse = planned.reuse
+      reuseLines = planned.lines
+    }
     // 合併前那一輪略過的 job 在 GitHub 上叫什麼(full-suite job 拿去對 main 那一輪;它不裝依賴、不 parse yaml):展不開 → 全套(不略過就不需要證據)
     let skipNames = {}
     if (sel.mode === 'pre-merge') {
       const skippable = skippableJobs(expectedCiJobNames(doc), Object.keys(sel.skip))
       if (skippable) skipNames = Object.fromEntries(Object.entries(skippable.byKey).map(([key, entry]) => [key, entry.names]))
-      else sel = selectForGroups({ groups: [], doc, full: ['展不出依改動略過的 job 在 GitHub 上的名字(合併前要拿 main 那一輪的同名 job 當等價證據)'] })
+      else {
+        reuse = {}
+        sel = selectForGroups({ groups: [], doc, full: ['展不出依改動略過的 job 在 GitHub 上的名字(合併前要拿 main 那一輪的同名 job 當等價證據)'] })
+      }
     }
     // 草稿依改動那一輪:改動碰不到的對照組不跑(ci-control-scope.mjs)。只要略過一支,這一輪就不是全套 —— mode 一定是 selective,名字不會是必過檢查
     const scopeInput = { run: sel.run, files: sel.files.filter((f) => !sel.versionOnly.includes(f) && !sel.regenerated.includes(f)), doc, scripts: pkgScripts, closureOf: (gate) => importClosure(gate), readText: (file) => readFileSync(join(ROOT, file), 'utf8'), targetsOf: (gate) => controlTargets(readFileSync(join(ROOT, gate), 'utf8'), { root: ROOT }), changedOf: (list) => changedSince(input.groups, list, changedMutants), rowsOf: (gate) => changedSince(input.groups, gate, changedRows), pageOf: (gate, code) => pageSources(code, { gate: maskComments(readFileSync(join(ROOT, gate), 'utf8')), root: ROOT }) }
     const controls = input.premerge ? wideScope(scopeInput) : sel.fullReasons.length ? {} : controlScope({ mode: 'selective', ...scopeInput })
     if (Object.keys(controls).length && !input.premerge) sel = { ...sel, mode: 'selective' }
     const report = scopeReport(sel, input.groups.map((g) => `${g.jobs ? `${g.jobs.length} 個 job ` : '其餘 '}跟${g.basis}比(改到 ${g.files.length} 個檔)`).join(';') || null)
+    report.push(...reuseLines)
     if (input.premerge) for (const [gate, wide] of Object.entries(controls)) report.push(wide === 'wide:all' ? `${gate} 跟 main 不同:每個突變都量全部的列` : `${gate} 跟 main 不同:${wide.slice('wide:'.length).split('|')[0].split(',').filter(Boolean).length} 個突變連鄰居該紅的列一起量、${(wide.split('|')[1] ?? '').split(',').filter(Boolean).length} 列讓鄰居突變也量`)
     else if (Object.keys(controls).length) report.push(`對照組這一輪不跑 ${Object.values(controls).filter((v) => !v.startsWith('changed:')).length} 支(改動碰不到;合併前與夜間照跑),其中 ${Object.values(controls).filter((v) => v === 'judge').length} 支改跑正式判定;另有 ${Object.values(controls).filter((v) => v.startsWith('changed:')).length} 支只跑定義有變的突變`)
     const output = process.env.GITHUB_OUTPUT
     if (args.includes('--ci') && output) {
-      writeFileSync(output, [`mode=${sel.mode}`, `run=${JSON.stringify(sel.run)}`, `skip=${JSON.stringify(sel.skip)}`, `verified-head=${input.verified?.head ?? ''}`, `verified-base=${input.verified?.base ?? ''}`, `prior=${JSON.stringify(input.prior)}`, `skip-names=${JSON.stringify(skipNames)}`, `controls=${JSON.stringify(controls)}`].join('\n') + '\n', { flag: 'a' })
+      writeFileSync(output, [`mode=${sel.mode}`, `run=${JSON.stringify(sel.run)}`, `skip=${JSON.stringify(sel.skip)}`, `verified-head=${input.verified?.head ?? ''}`, `verified-base=${input.verified?.base ?? ''}`, `prior=${JSON.stringify(input.prior)}`, `skip-names=${JSON.stringify(skipNames)}`, `reuse=${JSON.stringify(reuse)}`, `controls=${JSON.stringify(controls)}`].join('\n') + '\n', { flag: 'a' })
       const summary = process.env.GITHUB_STEP_SUMMARY
       if (summary) writeFileSync(summary, `### CI scope\n\n${report.map((l) => `- ${l.trim()}`).join('\n')}\n`, { flag: 'a' })
     }
@@ -2634,7 +2818,18 @@ cli: if (isDirectRun(import.meta.url)) {
   // 回放(--head):用那個 commit 的 ci.yml 與 package.json 別名;腳本內容(import 閉包 / 路徑字面)讀工作樹 —— 近似,量測檔寫明
   const doc = yaml.parse(readAt(head, CI_WORKFLOW))
   if (head) pkgScripts = JSON.parse(readAt(head, 'package.json')).scripts ?? {}
-  const files = changedFiles({ base: argValue('--base'), head, files: argValue('--files') })
+  const askedBase = argValue('--base')
+  // 沒帶 --base 時底下拿 origin/main 算 merge-base;找不到一樣先講怎麼補,不丟堆疊
+  const neededRef = argValue('--files') ? null : (askedBase ?? 'origin/main')
+  if (neededRef && spawnSync('git', ['rev-parse', '--verify', '--quiet', `${neededRef}^{commit}`], { cwd: ROOT }).status !== 0) {
+    console.error(`✗ ci-steps-for-changes:找不到比對基準 ${neededRef}。先 ${FETCH_HINT},再重跑`)
+    process.exit(2)
+  }
+  if (CHEAP_STATIC) {
+    const main = spawnSync('git', ['log', '-1', '--format=%h %cI', 'origin/main'], { cwd: ROOT, encoding: 'utf8' })
+    console.log(main.status === 0 ? `比對用的主線 origin/main = ${main.stdout.trim()}(過期會假紅假綠;更新:${FETCH_HINT})` : `找不到主線 origin/main:${FETCH_HINT}`)
+  }
+  const files = changedFiles({ base: askedBase, head, files: argValue('--files') })
   const from = argValue('--files') ? null : (argValue('--base') ?? git('merge-base', head ?? 'HEAD', 'origin/main').trim())
   const self = from ? selfChanges(files, { from, to: head, yaml }) : { changedLines: new Set(), changedJobs: new Set(), changedAliases: new Set(), pkgGlobal: files.includes('package.json') }
   const textCache = new Map()
@@ -2642,7 +2837,9 @@ cli: if (isDirectRun(import.meta.url)) {
   const allSteps = ciSteps(doc)
   const planned = plan(files, allSteps, self, { inHookClosure: hookClosureOf(files, readText) })
   // 合回點(--merge-point):改到的檔對應的檢查 + 每一行輸入是全庫的(mergePointPlan;判法 = lineCross)
-  const result = MERGE_POINT ? mergePointPlan(planned, allSteps, { readText, closureOf: (f) => footprint([f]).closure }) : planned
+  const { map: firstRed, stale } = checkedFirstRed(firstRedLines(JSON.parse(readText(FIRST_RED_DATA) ?? 'null')), { readText })
+  if (CHEAP_STATIC) for (const { line, now } of stale) console.log(`首紅紀錄:「${line}」的腳本改過(指紋現值 ${now}),Storybook 照舊建;重新實測後更新 ${FIRST_RED_DATA}`)
+  const result = MERGE_POINT ? mergePointPlan(planned, allSteps, { readText, closureOf: (f) => footprint([f]).closure, firstRed: CHEAP_STATIC ? firstRed : new Map() }) : planned
   if (RUN) {
     // --job 寫錯 = 0 步 = 什麼都沒驗卻像通過:不在 ci.yml 的 job 名一律報錯
     const jobs = argValue('--job')?.split(',').map((j) => j.trim()).filter(Boolean) ?? null
@@ -2666,11 +2863,11 @@ cli: if (isDirectRun(import.meta.url)) {
     const cheapOnly = CHEAP_STATIC && measurements.ciReadable
     const runPicked = result.picked.filter((s) => !jobs || jobs.includes(s.job))
     // 全庫靜態檢查值得先在本機跑哪幾支(check-placement localFirstSelection):--cheap-static(推送前)與 --package(包收據)同一套算法
-    const localFirst = cheapOnly || (PACKAGE_ONLY && !MERGE_POINT) ? localFirstOf(localFirstLines(MERGE_POINT ? result.picked : runPicked, allSteps, { closureOf: closureOfFile, readText }), measurements, ledgerMerges) : null
+    const localFirst = cheapOnly || (PACKAGE_ONLY && !MERGE_POINT) ? localFirstOf(localFirstLines(MERGE_POINT ? result.picked : runPicked, allSteps, { closureOf: closureOfFile, readText }), measurements, ledgerMerges, cheapOnly ? firstRed : undefined) : null
     const collectedKeys = result.picked.flatMap((s) => (s.mergePointLines ?? []).map((line) => ({ key: mergePointLineKey(s, line) })))
     const mergePointPlacement = !MERGE_POINT ? null : cheapOnly ? localFirst.placement : mergePointSelection(collectedKeys, measurements, budget, { measure: args.includes('--measure-lines') })
     const cheapPlacement = MERGE_POINT ? null : localFirst?.placement ?? null
-    const units = runnerUnits(runPicked, { envFacts, readText, closureOf: closureOfFile, hookSelection, packageOnly: PACKAGE_ONLY, mergePoint: MERGE_POINT, measurements, mergePointPlacement, cheapPlacement, cheapOnly })
+    const units = runnerUnits(runPicked, { envFacts, readText, closureOf: closureOfFile, hookSelection, packageOnly: PACKAGE_ONLY, mergePoint: MERGE_POINT, measurements, mergePointPlacement, cheapPlacement, cheapOnly, firstRed: cheapOnly ? firstRed : new Map() })
     for (const u of units.filter((x) => x.hookSuites)) {
       const h = u.hookSuites
       console.log(`hook 測試(BL-527,work-process.md「本機檢查」):${h.mode === 'subset' ? `本機只跑 ${h.ran.length} / ${h.total} 支 —— ${h.ran.map((r) => `${r.suite}(引用 ${r.because.slice(0, 2).join(', ')}${r.because.length > 2 ? ` 等 ${r.because.length} 個` : ''})`).join('、')}` : h.mode === 'full' ? `全套 ${h.total} 支 —— ${h.reason}` : `0 支 —— ${h.reason}`}`)

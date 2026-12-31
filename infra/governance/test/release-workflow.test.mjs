@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { RELEASE_SOURCE_PREFIX } from '../../../scripts/tools/release-source-coverage.mjs'
 import { createHash } from 'node:crypto'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
@@ -11,6 +11,8 @@ import { inspect } from 'node:util'
 import Ajv2020 from 'ajv/dist/2020.js'
 import yaml from 'yaml'
 import {
+  flushReportHealth,
+  reportHealthWaits,
   authorizeDeepAuditPublish,
   buildFiveStepStatus,
   SESSION_FOLDER_PLATFORM_LOCKED,
@@ -39,6 +41,7 @@ import {
   cronAddedOnDefaultBranch,
   curlGitHub,
   curlGitHubParallel,
+  withGitHubReadBudget,
   gitHubRetryDelayMs,
   describeAge,
   formatScheduledMonitorLines,
@@ -1160,7 +1163,7 @@ test('BL-487:派送前記下同 workflow、同 sha 最新那一輪,只認比它�
   assert.match(publishBlock, /waitForRun\(observation\.repository, publishPlan\.watchWorkflowFile, publishPlan\.watchSha, baselineRunId\)/)
 })
 
-test('BL-486:release-source/ 是自動化分支 —— 登記在機器正本、ruleset 與 release.yml 對得上、不推不開 PR、分支清理排除', () => {
+test('BL-486:release-source/ 是自動化分支 —— 登記在機器正本、與 release.yml 對得上、不推不開 PR、分支清理排除', () => {
   const entry = automationBranchNamespace(workflow, `${RELEASE_SOURCE_PREFIX}v1.2.3`)
   assert.ok(entry, 'release-workflow.json 要登記 release-source/')
   assert.equal(entry.chatWorkingBranch, false)
@@ -1169,13 +1172,9 @@ test('BL-486:release-source/ 是自動化分支 —— 登記在機器正本、r
   assert.match(entry.reason, /1 chat = 1 working branch \+ 1 PR/, '說明要寫明它不算進 1 chat = 1 branch')
   assert.equal(automationBranchNamespace(workflow, 'pkg/b163-eng1'), null)
   assert.equal(automationBranchNamespace(workflow, 'feature/release-source/x'), null, '只認開頭')
-  // 機器正本 ↔ desired ruleset ↔ release.yml 三處對得上
+  // 使用者 2026-12-30 定:GitHub 上不加保護規則;desired 裡不准有套在這個命名空間的
   const desired = JSON.parse(readFileSync(resolve(ROOT, 'infra/governance/desired/github.json'), 'utf8'))
-  const ruleset = desired.profiles['design-system-authority'].rulesets.find(item => item.name === entry.ruleset)
-  assert.ok(ruleset, `desired/github.json 要有 ${entry.ruleset}`)
-  assert.equal(ruleset.target, 'branch')
-  assert.deepEqual(ruleset.conditions.ref_name.include, [`refs/heads/${entry.prefix}*`])
-  assert.deepEqual(ruleset.rules.map(rule => rule.type).sort(), ['deletion', 'non_fast_forward', 'update'], '禁刪、禁強推、禁一般前進;不擋新建(BL-533 B#2)')
+  assert.ok(!desired.profiles['design-system-authority'].rulesets.some(item => item.conditions.ref_name.include.some(ref => ref.startsWith(`refs/heads/${entry.prefix}`))), 'desired 不准有 release-source 的規則集')
   const release = readFileSync(resolve(ROOT, entry.createdBy), 'utf8')
   assert.match(release, new RegExp(`ref="heads/${entry.prefix.replace('/', '\\/')}\\$RELEASE_TAG"`), 'release.yml 建的分支名要在登記的命名空間裡')
   // 驗證層:沒登記 → validateReleaseWorkflow 擋
@@ -2608,6 +2607,31 @@ test('curlGitHubParallel:回傳與 paths 同序(完成順序與送出順序不�
       assert.deepEqual(single(method, '/no-tls', base.replace('http:', 'https:')), [0, [3000, 3000]], `${method} TLS 交握沒完成:還沒送出去,重試兩次`)
     }
 
+    // 有時限的讀(withGitHubReadBudget):先印一行;時間到 → 讀到的照回,沒讀到的回 timedOut(不是 ok),不再等、不再重打;時限外照舊
+    const noted = []
+    const began = Date.now()
+    const timed = withGitHubReadBudget('測試', () => [
+      ...curlGitHubParallel([`${base}/in-time`, `${base}/slow/8000/late`], { token: 'x' }),
+      curlGitHub('GET', `${base}/after`, { token: 'x' }), curlGitHubParallel([`${base}/after-too`], { token: 'x' })[0],
+    ], { ms: 1500, store: { get: () => null, set() {}, prune() {} }, print: line => noted.push(line) })
+    assert.ok(Date.now() - began < 5000, `時限 1.5 秒,用了 ${Date.now() - began} 毫秒`)
+    assert.deepEqual(timed.map(response => [response.ok, response.timedOut === true]), [[true, false], [false, true], [false, true], [false, true]])
+    assert.match(noted[0], /^⏳ 測試:讀 GitHub/)
+    assert.match(noted.at(-1), /還有 3 個請求沒讀到/)
+    // 只收到半份內容(curl 照樣印 200)→ 讀不到,單發與平行都一樣
+    const half = withGitHubReadBudget('測試', () => [curlGitHub('GET', `${base}/trickle/one`, { token: 'x' })], { ms: 1200, store: { get: () => null, set() {}, prune() {} }, print: () => {} })
+    const halves = withGitHubReadBudget('測試', () => curlGitHubParallel([`${base}/whole`, `${base}/trickle/a`], { token: 'x' }), { ms: 1200, store: { get: () => null, set() {}, prune() {} }, print: () => {} })
+    assert.deepEqual([...half, ...halves].map(response => [response.ok, response.timedOut === true]), [[false, true], [true, false], [false, true]])
+    // 沒有時限也一樣:每次都傳到一半就斷 → 再讀兩次仍斷,回讀不到
+    const cutWaits = []
+    const cut = curlGitHub('GET', `${base}/cut/one`, { token: 'x', wait: ms => { cutWaits.push(ms) } })
+    assert.deepEqual([cut.ok, cut.code, cutWaits], [false, 0, [3000, 3000]])
+    assert.equal(curlGitHubParallel([`${base}/whole`, `${base}/cut/two`], { token: 'x', retry: path => curlGitHub('GET', path, { token: 'x', wait: () => {} }) })[1].ok, false)
+    assert.equal(curlGitHub('GET', `${base}/outside`, { token: 'x' }).ok, true, '那一段結束就沒有時限了')
+    waits = []
+    curlGitHubParallel([`${base}/status/502/jobs`], { token: 'x', wait: ms => { waits.push(ms) }, serverErrorRetries: 0 })
+    assert.deepEqual(waits, [], 'job 清單的 5xx 不重讀同一個網址(換小一點的頁由 settledReads 做)')
+
     // 整批都在連線層失敗(斷網 / 代理拒絕):只探第一個一次,探不通就整批照實回 0 —— 不逐一重打(每個約 6 秒,N 個就是一分多鐘)
     retried.length = 0
     const dead = curlGitHubParallel([`${base}/drop/a`, `${base}/drop/b`, `${base}/drop/c`], { token: 'x', retry: path => { retried.push(path); return { code: 0, ok: false, text: '' } } })
@@ -3821,6 +3845,11 @@ test('BL-474 同族:shim 的 pr checks 跟真 gh 一樣,同名只看最新一輪
   assert.deepEqual(buckets(read(superseded)), ['pass'], '同一個 workflow / 事件的同名列只看最新那一輪')
   const watch = fakeGitHubRest(routes(superseded)).read(['pr', 'checks', '194', '--repo', 'o/r', '--required', '--watch', '--interval', '10'])
   assert.equal(watch.ok, true, '--watch 也不得因被取代的那一輪丟紅')
+  // ci.yml 設了 run-name(BL-1506)→ GitHub 的 name 每一輪不同,同一支 workflow 靠 workflow_id 認;沒有 id 時靠 path
+  const named = (more) => ({ total_count: 2, workflow_runs: [{ name: `PR #194 草稿 ${'a'.repeat(40)}`, event: 'pull_request', check_suite_id: 1, ...more }, { name: `PR #194 合併前 ${'b'.repeat(40)}`, event: 'pull_request', check_suite_id: 2, ...more }] })
+  assert.deepEqual(buckets(read(superseded, named({ workflow_id: 5 }))), ['pass'], 'run 名稱不同、同一支 workflow:照樣只看最新那一輪')
+  assert.deepEqual(buckets(read(superseded, named({ path: '.github/workflows/ci.yml' }))), ['pass'])
+  assert.deepEqual(buckets(read(superseded, named({}))), ['fail', 'pass'], '對照組:只剩名字可認 → 去不掉,兩列都留')
   // 去重是「看最新」,不是「挑綠的」:新的那一輪紅 → 照樣紅
   assert.deepEqual(buckets(read([checkRun('success', 1, '2026-12-13T06:40:00Z'), checkRun('failure', 2, '2026-12-13T06:44:00Z')])), ['fail'])
   // 不同 workflow 的同名 job 不合併(真 gh 的鍵含 workflow 名):較舊的那個紅照樣看得到
@@ -3837,7 +3866,7 @@ test('BL-474 同族:shim 的 pr checks 跟真 gh 一樣,同名只看最新一輪
   const viaJobs = fakeGitHubRest([
     ...routes([]).filter(([pattern]) => !/check-runs|head_sha/.test(pattern.source)),
     [/\/check-runs/, 403],
-    [/\/actions\/runs\?head_sha=/, { workflow_runs: [{ id: 1, name: 'CI', event: 'pull_request' }, { id: 2, name: 'CI', event: 'pull_request' }] }],
+    [/\/actions\/runs\?head_sha=/, { workflow_runs: [{ id: 1, name: 'PR #194 草稿', workflow_id: 5, event: 'pull_request' }, { id: 2, name: 'PR #194 合併前', workflow_id: 5, event: 'pull_request' }] }],
     [/\/actions\/runs\/1\/jobs/, { jobs: [{ name: verify, status: 'completed', conclusion: 'failure', started_at: '2026-12-13T06:40:00Z' }] }],
     [/\/actions\/runs\/2\/jobs/, { jobs: [{ name: verify, status: 'completed', conclusion: 'success', started_at: '2026-12-13T06:44:00Z' }] }],
   ]).read(args)
@@ -3903,7 +3932,7 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   assert.equal(judge([ciRun(1), ciRun(2, { status: 'in_progress', conclusion: null })], { 1: selective }).status, 'running')
   assert.equal(judge([ciRun(1), ciRun(2, { status: 'in_progress', conclusion: null })], { 1: full }).status, 'green', '已有全套綠就不等新的')
   const gatingRed = [job('S', { conclusion: 'failure' }), job('B (a)'), job('V', { conclusion: 'failure' })]
-  assert.equal(judge([ciRun(1), ciRun(2, { conclusion: 'failure' })], { 1: selective, 2: gatingRed }).status, 'red', '最新完成的 run 裡必過那一組有紅 = 紅')
+  assert.equal(judge([ciRun(1), ciRun(2, { conclusion: 'failure' })], { 1: selective, 2: gatingRed }).status, 'red', '最新完成的 run 裡放行要看的那一組有紅 = 紅')
   assert.equal(judge([ciRun(1), ciRun(2, { conclusion: 'failure' })], { 1: selective }).status, 'unreadable', '最新完成的 run 沒讀 jobs = 判不了(不猜紅、也不猜綠)')
   // B6 第 3 點:「依改動 run 較新、全套 run 較舊而且紅」→ 不得綠
   assert.equal(judge([ciRun(1, { conclusion: 'failure' }), ciRun(2)], { 1: gatingRed, 2: selective }).status, 'missing', '較舊的全套紅、較新的依改動綠 → 不是綠(要再觸發全套)')
@@ -3915,7 +3944,7 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   assert.equal(classifyFullSuite({ headSha: head, runs: [], expectedNames: null, ciWorkflowFile: 'ci.yml' }).status, 'unreadable')
   assert.equal(runIsFullSuiteGreen({ run: ciRun(1), jobs: full, headSha: head, expectedNames: names }).full, true)
 
-  // (2之二) R1(規格核對 2026-12-09):「全套」= 每個 job 都在、都跑了;「綠」= 必過那一組(verify、full-suite 與它們 needs 的閉包)全 success。
+  // (2之二) R1(規格核對 2026-12-09):「全套」= 每個 job 都在、都跑了;「綠」= 放行要看的那一組(verify、full-suite 與它們 needs 的閉包)全 success。
   // 提示性的 verify-authority-candidate 刻意不進 fan-in(ci.yml 該 job 檔頭),它紅不擋。真實形狀 = 0.1.0-beta.161 實際合併的 head c7c5bf05
   //(run 47834495417:Verify 與上游全 success、只有 authority candidate failure、run 結論 failure)。
   const r1Doc = { jobs: {
@@ -3926,27 +3955,27 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
     'verify-authority-candidate': { name: 'A' },
   } }
   const r1 = expectedCiJobNames(r1Doc)
-  assert.deepEqual(r1.names, ['S', 'B (a)', 'V', FULL_SUITE_CHECK_NAME, 'A'], '名字運算式逐字等於 fullSuiteNameExpression() → 展開成必過名字')
-  assert.deepEqual([...r1.gating].sort(), ['B (a)', FULL_SUITE_CHECK_NAME, 'S', 'V'].sort(), '必過那一組 = verify / full-suite 與 needs 的閉包;A 不在裡面')
+  assert.deepEqual(r1.names, ['S', 'B (a)', 'V', FULL_SUITE_CHECK_NAME, 'A'], '名字運算式逐字等於 fullSuiteNameExpression() → 展開成全套那個名字')
+  assert.deepEqual([...r1.gating].sort(), ['B (a)', FULL_SUITE_CHECK_NAME, 'S', 'V'].sort(), '放行要看的那一組 = verify / full-suite 與 needs 的閉包;A 不在裡面')
   const r1Judge = (runs, jobsByRun, gatingNames = r1.gating) => classifyFullSuite({ headSha: head, runs, jobsByRun, expectedNames: r1.names, gatingNames, ciWorkflowFile: 'ci.yml' })
   const r1Real = [job('S'), job('B (a)'), job('V'), job(FULL_SUITE_CHECK_NAME), job('A', { conclusion: 'failure' })]
   const r1Green = r1Judge([ciRun(1, { conclusion: 'failure' })], { 1: r1Real })
   assert.equal(r1Green.status, 'green', `R1 真實形狀(只有提示性 job 紅、run 結論 failure)→ 綠:${r1Green.detail}`)
-  assert.match(r1Green.detail, /必過那一組以外的 1 個 job 跑了沒綠\(A=failure\),不擋/)
+  assert.match(r1Green.detail, /放行要看的那一組以外的 1 個 job 跑了沒綠\(A=failure\),不擋/)
   assert.equal(r1Judge([ciRun(1)], { 1: [job('S'), job('B (a)'), job('V'), job(FULL_SUITE_CHECK_NAME), job('A', { conclusion: 'skipped' })] }).status, 'missing', 'R1:authority candidate skipped = 沒跑 = 不是全套')
   assert.equal(r1Judge([ciRun(1)], { 1: [job('S'), job('B (a)'), job('V'), job(FULL_SUITE_CHECK_NAME), job('A', { conclusion: 'cancelled' })] }).status, 'missing', '提示性 job 被取消 = 沒跑完 = 不是全套')
   assert.equal(r1Judge([ciRun(1)], { 1: [job('S'), job('B (a)'), job('V'), job(FULL_SUITE_CHECK_NAME)] }).status, 'missing', '提示性 job 缺席 = 少了 = 不是全套')
-  assert.equal(r1Judge([ciRun(1, { conclusion: 'failure' })], { 1: [job('S'), job('B (a)', { conclusion: 'failure' }), job('V', { conclusion: 'failure' }), job(FULL_SUITE_CHECK_NAME, { conclusion: 'failure' }), job('A')] }).status, 'red', '必過那一組紅 = 紅')
+  assert.equal(r1Judge([ciRun(1, { conclusion: 'failure' })], { 1: [job('S'), job('B (a)', { conclusion: 'failure' }), job('V', { conclusion: 'failure' }), job(FULL_SUITE_CHECK_NAME, { conclusion: 'failure' }), job('A')] }).status, 'red', '放行要看的那一組紅 = 紅')
   // 對照組(弄壞一次):把 authority candidate 放回必綠那一組 → 同一份真實形狀判不綠,而且指名它
   const r1Broken = r1Judge([ciRun(1, { conclusion: 'failure' })], { 1: r1Real }, [...r1.gating, 'A'])
   assert.equal(r1Broken.status, 'red', '對照組:A 進必綠那一組 → 判紅(= 規格核對 R1 指的 c7c5bf05 自鎖)')
   assert.match(r1Broken.detail, /例「A」=failure/, '對照組:判定指名紅的是 A')
 
-  // (2之三) 選項 B 的讀回核對:必過名字的 Full suite 綠了,那一輪就必須是全套 —— 依改動那一輪(有 skipped)出現必過名字的綠 = 名字分流壞了 → red
+  // (2之三) 選項 B 的讀回核對:全套那個名字的 Full suite 綠了,那一輪就必須是全套 —— 依改動那一輪(有 skipped)出現全套那個名字的綠 = 名字分流壞了 → red
   const splitBroken = r1Judge([ciRun(1)], { 1: [job('S'), job('B (a)', { conclusion: 'skipped' }), job('V'), job(FULL_SUITE_CHECK_NAME), job('A')] })
   assert.equal(splitBroken.status, 'red')
   assert.match(splitBroken.detail, /名字分流壞了/)
-  assert.equal(r1Judge([ciRun(1)], { 1: [job('S'), job('B (a)', { conclusion: 'skipped' }), job('V'), job(FULL_SUITE_SELECTIVE_NAME), job('A')] }).status, 'missing', '依改動那一輪叫非必過名字 → 照常 missing(觸發全套)')
+  assert.equal(r1Judge([ciRun(1)], { 1: [job('S'), job('B (a)', { conclusion: 'skipped' }), job('V'), job(FULL_SUITE_SELECTIVE_NAME), job('A')] }).status, 'missing', '依改動那一輪叫依改動那個名字 → 照常 missing(觸發全套)')
 
   // (3) 讀回(注入假 GitHub):翻頁讀 jobs;run 清單讀不到 = unreadable
   const pages = { 1: { total_count: 3, jobs: full.slice(0, 2) }, 2: { total_count: 3, jobs: full.slice(2) } }
@@ -3996,12 +4025,12 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   assert.equal(first(obs({ pullRequest: pr({ isDraft: false, requiredChecks: [{ bucket: 'fail', state: 'FAILURE', name: 'Verify(tsc + tests + compile + build)' }] }), fullSuite: { status: 'running' } })).status, 'full-suite-running')
   assert.equal(fullSuiteStepStatus('failed', { status: 'running' }, { isDraft: true }), 'failed', '草稿上紅了照停(沒有觸發全套)')
   assert.equal(fullSuiteStepStatus('failed', { status: 'missing' }, { isDraft: false }), 'failed', '沒有在跑的全套 → 紅了照停')
-  // B6 第 3 點:選項 B 的必過檢查在五步狀態上的三種樣子
+  // B6 第 3 點:選項 B 的 Full suite 那一格(release:auto 看它,GitHub 上不是必過)在五步狀態上的三種樣子
   const fullSuiteRow = (bucket, state) => ({ bucket, state, name: FULL_SUITE_CHECK_NAME })
   const verifyPass = { bucket: 'pass', state: 'SUCCESS', name: 'Verify(tsc + tests + compile + build)' }
-  assert.equal(first(obs({ pullRequest: pr({ requiredChecks: [verifyPass, fullSuiteRow('pending', 'expected')] }), fullSuite: { status: 'missing' } })).status, 'full-suite-missing', '草稿:必過的 Full suite 缺席(expected)→ 觸發全套,不是 failed')
+  assert.equal(first(obs({ pullRequest: pr({ requiredChecks: [verifyPass, fullSuiteRow('pending', 'expected')] }), fullSuite: { status: 'missing' } })).status, 'full-suite-missing', '草稿:Full suite 那一格缺席(expected)→ 觸發全套,不是 failed')
   assert.equal(first(obs({ pullRequest: pr({ isDraft: false, requiredChecks: [verifyPass, fullSuiteRow('pending', 'pending')] }), fullSuite: { status: 'running' } })).status, 'pending', '正式 + Full suite pending → 等(pending:runner 走 gh pr checks --required --watch,有時限)')
-  assert.equal(first(obs({ pullRequest: pr({ isDraft: false, requiredChecks: [verifyPass, fullSuiteRow('fail', 'FAILURE')] }), fullSuite: { status: 'red' } })).status, 'failed', 'Full suite 紅 → 紅(必過項紅先講紅)')
+  assert.equal(first(obs({ pullRequest: pr({ isDraft: false, requiredChecks: [verifyPass, fullSuiteRow('fail', 'FAILURE')] }), fullSuite: { status: 'red' } })).status, 'failed', 'Full suite 那一格紅 → 紅(放行要看的項紅,先講紅)')
   assert.equal(fullSuiteStepStatus('complete', { status: 'red' }), 'full-suite-red')
 
   // (5) runner 真的消費判定:紅 / 讀不到 → 丟錯;沒有 → 草稿 gh pr ready、正式先 --undo 再 ready(每個 head 一次)
@@ -4161,12 +4190,12 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   const run = (name, status, conclusion) => ({ name, status, conclusion, app: { name: 'GitHub Actions' } })
   const selectiveRuns = [run('Verify(tsc + tests + compile + build)', 'completed', 'success'), run(FULL_SUITE_SELECTIVE_NAME, 'completed', 'success'), run('Verify static(tsc + tests + build)', 'completed', 'success')]
   const draftRows = JSON.parse(checksFor(selectiveRuns).read(['pr', 'checks', '190', '--repo', 'o/r', '--required', '--json', 'bucket,name,state,workflow']).stdout)
-  assert.deepEqual(draftRows.map((row) => `${row.name}:${row.bucket}:${row.state}`), ['Verify(tsc + tests + compile + build):pass:success', `${FULL_SUITE_CHECK_NAME}:pending:expected`], '草稿依改動那一輪:必過的 Full suite 補成 expected,非必過名字不列')
+  assert.deepEqual(draftRows.map((row) => `${row.name}:${row.bucket}:${row.state}`), ['Verify(tsc + tests + compile + build):pass:success', `${FULL_SUITE_CHECK_NAME}:pending:expected`], '草稿依改動那一輪:Full suite 那一格補成 expected,依改動的名字不列')
   assert.equal(buildFiveStepStatus(workflow, obs({ pullRequest: pr({ requiredChecks: draftRows }), fullSuite: { status: 'missing' } })).find((step) => step.status !== 'complete').status, 'full-suite-missing', '讀回接到五步狀態:草稿 → 觸發全套')
   const fullRows = JSON.parse(checksFor([...selectiveRuns.slice(0, 1), run(FULL_SUITE_CHECK_NAME, 'completed', 'success')]).read(['pr', 'checks', '190', '--repo', 'o/r', '--required', '--json', 'bucket,name,state,workflow']).stdout)
   assert.deepEqual(fullRows.map((row) => `${row.name}:${row.bucket}`), ['Verify(tsc + tests + compile + build):pass', `${FULL_SUITE_CHECK_NAME}:pass`])
   const beforeRuleset = JSON.parse(checksFor(selectiveRuns, ['Verify(tsc + tests + compile + build)']).read(['pr', 'checks', '190', '--repo', 'o/r', '--required', '--json', 'bucket,name,state,workflow']).stdout)
-  assert.deepEqual(beforeRuleset.map((row) => row.name), ['Verify(tsc + tests + compile + build)'], 'ruleset 還沒加 Full suite 時不憑空補列')
+  assert.deepEqual(beforeRuleset.map((row) => row.name), ['Verify(tsc + tests + compile + build)'], 'GitHub 必過清單沒有 Full suite 時不憑空補列')
   // 對照組:修前只過濾、不補缺席的必過項 —— 同一份草稿讀回只剩 Verify 綠,rollup 讀成 complete
   assert.equal(buildFiveStepStatus(workflow, obs({ pullRequest: pr({ requiredChecks: draftRows.filter((row) => row.state !== 'expected') }), fullSuite: { status: 'green' } })).find((step) => step.status !== 'complete').id, 'merge', '對照組:缺席的必過項不補列,只剩 Verify 綠就走到 merge')
   // (8) BL-478:pr checks --required --watch —— 紅 / 取消的必過列在這個 head 還有 run 在跑時不判紅(被取代那一輪留下的)
@@ -4452,9 +4481,9 @@ test('BL-578 合併前那一輪:略過的只准是選法點名的、而且在 ma
   assert.deepEqual(green.skippedKeys, ['p'])
   assert.match(green.detail, /依改動略過 1 個 job\(例 p\),它們在比較基準 main bbbbbbbbbbbb 那一輪\(run 99\)都 success/)
   // 兩面:該跑的照跑、該紅的照紅
-  assert.equal(judge(preRun, { sk: null }).status, 'red', '選法說要全套(skippable = null),那一輪卻略過、還出現必過名字的綠 → 紅(名字分流或選法壞了)')
-  assert.equal(judge([job('S'), job('P (a)'), job('P (b)'), job('Q', { conclusion: 'skipped' }), job('V'), job(FULL_SUITE_SELECTIVE_NAME)]).status, 'missing', '略過了選法要跑的 q(非必過名字那一輪)→ 不是合併前那一輪要的')
-  assert.match(judge([job('S'), job('P (a)'), job('P (b)'), job('Q', { conclusion: 'skipped' }), job('V'), job(FULL_SUITE_CHECK_NAME)]).detail, /相對 main 的改動要它跑/, '略過了選法要跑的 job 卻出現必過名字 → 紅並指名')
+  assert.equal(judge(preRun, { sk: null }).status, 'red', '選法說要全套(skippable = null),那一輪卻略過、還出現全套那個名字的綠 → 紅(名字分流或選法壞了)')
+  assert.equal(judge([job('S'), job('P (a)'), job('P (b)'), job('Q', { conclusion: 'skipped' }), job('V'), job(FULL_SUITE_SELECTIVE_NAME)]).status, 'missing', '略過了選法要跑的 q(依改動那個名字那一輪)→ 不是合併前那一輪要的')
+  assert.match(judge([job('S'), job('P (a)'), job('P (b)'), job('Q', { conclusion: 'skipped' }), job('V'), job(FULL_SUITE_CHECK_NAME)]).detail, /相對 main 的改動要它跑/, '略過了選法要跑的 job 卻出現全套那個名字 → 紅並指名')
   assert.equal(judge([job('S'), job('P', { conclusion: 'skipped' }), job('Q', { conclusion: 'failure' }), job('V', { conclusion: 'failure' }), job(FULL_SUITE_CHECK_NAME, { conclusion: 'failure' })], { runs: [ciRun(1, { conclusion: 'failure' })] }).status, 'red', '要跑的紅 = 紅')
   const baseRed = judge(preRun, { base: { ...baseGreen, jobs: [{ name: 'P (a)', status: 'completed', conclusion: 'success' }, { name: 'P (b)', status: 'completed', conclusion: 'failure' }] } })
   assert.equal(baseRed.status, 'red', '略過的 job 在 main 上那一輪紅 → 沒有等價證據,紅')
@@ -4476,11 +4505,11 @@ test('BL-578 合併前那一輪:略過的只准是選法點名的、而且在 ma
   }
   const read = (over = {}) => readFullSuiteState('o/r', head, 'ci.yml', { transport, readCiWorkflow: () => ({ ok: true, stdout: smallCi }), parseYaml: (t) => yaml.parse(t), mainSha: baseSha, selectPreMerge: () => ({ ok: true, mode: 'pre-merge', skip: { p: '改到的檔都不在它讀的範圍' }, baseSha }), readBase: () => baseGreen, ...over })
   assert.equal(read().status, 'green', read().detail)
-  assert.equal(read({ selectPreMerge: () => ({ ok: true, mode: 'full', skip: {}, baseSha }) }).status, 'red', '選法說全套,那一輪卻略過還出現必過名字的綠 → 紅(兩邊的選法對不上)')
+  assert.equal(read({ selectPreMerge: () => ({ ok: true, mode: 'full', skip: {}, baseSha }) }).status, 'red', '選法說全套,那一輪卻略過還出現全套那個名字的綠 → 紅(兩邊的選法對不上)')
   assert.equal(read({ selectPreMerge: () => ({ ok: false, detail: '本機 HEAD 不是這個 head' }) }).status, 'unreadable', '選法讀不出 → 讀不到(不放行)')
   assert.equal(read({ selectPreMerge: () => ({ ok: true, mode: 'selective', skip: {}, baseSha }) }).status, 'unreadable', 'mode 不是 full / pre-merge → 讀不到')
   assert.equal(read({ selectPreMerge: () => ({ ok: true, mode: 'pre-merge', skip: { zzz: 'x' }, baseSha }) }).status, 'unreadable', '點名的 job 對不上名字 → 讀不到')
-  assert.equal(read({ mainSha: null }).status, 'red', '沒給 mainSha = 照舊要全套(略過 + 必過名字 = 紅)')
+  assert.equal(read({ mainSha: null }).status, 'red', '沒給 mainSha = 照舊要全套(略過 + 全套那個名字 = 紅)')
 
   // readPreMergeSelection:本機 HEAD / 未提交 / 共同祖先 / 輸出讀不懂 → 讀不出;正常 → 照選法的 mode 與 skip
   const gitOk = (args) => ({ ok: true, stdout: args[0] === 'rev-parse' ? head : args[0] === 'merge-base' ? baseSha : '', stderr: '' })
@@ -4821,4 +4850,328 @@ test('G-30 (2):release:candidate --record 讀產品自己的執行紀錄;沒附�
   }
   assert.deepEqual(parseCandidateFlags(['--run', '1', '--record', 'a.log', '--record', 'b.log']).records, ['a.log', 'b.log'])
   assert.equal(Object.hasOwn(parseCandidateFlags(['--run', '1']), 'records'), false, '沒給 --record 就沒有這個鍵')
+})
+
+// ── 已合併:先發布、先送到 consumer,再讀報表裡讀 GitHub 最多的那一段 ────────────────────────────────────────────
+// 真的把 release:auto 跑到底(--no-wait),只換掉 curl:PATH 最前面放一支假的,不連網路,每個請求依序記一行。
+// 在 temp 裡的複本跑(HEAD + 工作樹現在的發版工具),不寫這個 repo 的帳本或同意收據。
+const FAKE_CURL = `#!/usr/bin/env node
+const { appendFileSync, writeFileSync, readFileSync } = require('node:fs')
+const scene = JSON.parse(readFileSync(process.env.FAKE_SCENE, 'utf8'))
+const args = process.argv.slice(2)
+const after = flag => args[args.indexOf(flag) + 1]
+const method = args.includes('-X') ? after('-X') : 'GET'
+const urls = args.filter(arg => /^https?:/.test(arg)).map(url => url.replace('https://api.github.com/', ''))
+appendFileSync(process.env.FAKE_LOG, urls.map(url => method + ' ' + url + '\\n').join(''))
+const pull = { number: 7, state: scene.merged ? 'closed' : 'open', merged: scene.merged, merged_at: scene.merged ? '2026-12-30T00:00:00Z' : null, draft: scene.draft === true,
+  mergeable: true, mergeable_state: 'clean', html_url: '', title: 'x', body: '', commits: 1, head: { sha: scene.head, ref: 'claude/x' }, base: { ref: 'main', sha: scene.main } }
+const run = { id: 5, name: 'CI', path: '.github/workflows/ci.yml', head_sha: scene.head, head_branch: 'claude/x', event: 'pull_request', status: 'completed', conclusion: 'success', run_attempt: 1, created_at: '2026-12-30T00:00:00Z' }
+const template = 'ajenchen/ds-product-template'
+const consumerPull = { number: 9, commits: 1, state: 'open', merged_at: null, draft: false, html_url: '', title: 'chore: mirror design system v' + scene.version, body: 'at ' + scene.main,
+  head: { sha: 'e'.repeat(40), ref: 'automation/release-v' + scene.version }, base: { ref: 'main', sha: 'd'.repeat(40) } }
+const consumerRun = { id: 6, name: 'Audit', path: scene.templateWorkflow, head_sha: 'e'.repeat(40), event: 'pull_request', status: 'completed', conclusion: scene.templateChecks }
+const freshRun = scene.freshConsumer === 'none' || scene.freshConsumer === 'unreadable' ? [] : [{ id: 8, display_title: 'Verify published consumer ' + scene.version, event: 'repository_dispatch',
+  head_branch: 'main', head_sha: scene.main, html_url: '', created_at: '2026-12-30T00:00:00Z', status: scene.freshConsumer === 'running' ? 'in_progress' : 'completed', conclusion: scene.freshConsumer === 'running' ? null : scene.freshConsumer }]
+const answer = url => {
+  if (url.includes('registry.npmjs.org')) return [200, { version: scene.npm ? scene.version : 'x' }]
+  if (method !== 'GET') return [201, { merged: true, sha: 'c'.repeat(40) }]
+  if (scene.released && url.includes('design-system/releases/tags/v' + scene.version)) return [200, { tag_name: 'v' + scene.version, draft: false, immutable: true, prerelease: true, published_at: '2026-12-30T00:00:00Z', html_url: '' }]
+  if (scene.released && url.includes('design-system/git/ref/tags/')) return [200, { object: { type: 'commit', sha: scene.main } }]
+  if (url.includes('/workflows/verify-published-consumer.yml/runs')) return scene.freshConsumer === 'unreadable' ? [400, {}] : [200, { workflow_runs: freshRun }]
+  if (scene.released && url.includes('ajenchen/workspace/pulls?')) return [200, []]
+  if (scene.released && url.includes(template)) {
+    if (url.includes('/pulls?')) return [200, [consumerPull]]
+    if (url.includes('/pulls/9/commits')) return [200, [{ sha: 'e'.repeat(40), commit: { message: 'x' } }]]
+    if (url.includes('/pulls/9')) return [200, consumerPull]
+    if (url.includes('/rules/branches/')) return [200, [{ type: 'required_status_checks', parameters: { required_status_checks: [{ context: 'Verify consumer' }] } }]]
+    if (url.includes('/check-runs')) return [200, { total_count: 1, check_runs: [{ id: 61, name: 'Verify consumer', head_sha: 'e'.repeat(40), status: 'completed', conclusion: scene.templateChecks,
+      details_url: 'https://github.com/' + template + '/actions/runs/6/job/1', app: { id: scene.integration.id, slug: scene.integration.slug, name: 'GitHub Actions' } }] }]
+    if (url.includes('/actions/runs/6')) return [200, consumerRun]
+  }
+  if (url.includes('/commits/main')) return [200, { sha: scene.main, commit: { tree: { sha: scene.mainTree } }, parents: [] }]
+  if (url.includes('design-system/pulls?')) return [200, [pull]]
+  if (url.includes('design-system/pulls/7')) return [200, pull]
+  if (url.includes('/rules/branches/')) return [200, [{ type: 'required_status_checks', parameters: { required_status_checks: [{ context: 'Verify' }] } }]]
+  if (url.includes('/check-runs')) return [200, { total_count: 1, check_runs: [{ name: 'Verify', status: 'completed', conclusion: scene.checks, app: { name: 'GitHub Actions' } }] }]
+  if (url.includes('/releases/tags/v' + scene.version)) return [404, { message: 'Not Found' }]
+  if (url.includes('/releases/tags/')) return [200, { tag_name: 'x', draft: false, immutable: true }]
+  if (url.includes('/git/ref/tags/')) return [404, { message: 'Not Found' }]
+  if (url.includes('immutable-releases')) return [200, { enabled: true }]
+  if (url.endsWith('/actions/workflows/ci.yml/runs?event=pull_request&per_page=100')) return [200, { workflow_runs: [] }]
+  if (url.includes('/actions/workflows/release.yml/runs')) return [200, { workflow_runs: [] }]
+  if (url.includes('/actions/workflows/ci.yml/runs?head_sha=')) return scene.mainCi === 'unreadable' ? [404, {}] : [200, { workflow_runs: [{ ...run, event: 'push', head_branch: 'main', conclusion: scene.mainCi }] }]
+  if (/actions\\/runs\\?head_sha=/.test(url)) return [200, scene.fullSuiteMissing ? { total_count: 0, workflow_runs: [] } : { total_count: 1, workflow_runs: [run] }]
+  if (url.includes('/actions/runs/5/jobs')) {
+    const page = Number(/[?&]page=(\\d+)/.exec(url)?.[1] || 1), size = Number(/per_page=(\\d+)/.exec(url)?.[1] || 30)
+    return [200, { total_count: scene.jobs.length, jobs: scene.jobs.slice((page - 1) * size, page * size).map((name, index) => ({ id: page * 1000 + index, run_id: 5, run_attempt: 1, head_sha: scene.head, name, status: 'completed', conclusion: 'success', steps: [] })) }]
+  }
+  if (url.includes('/contents/package-lock.json')) return [200, { packages: { 'node_modules/@qijenchen/design-system': { version: scene.previous } } }]
+  if (/contents\\/packages\\/[a-z-]+\\/package\\.json/.test(url)) return [200, { encoding: 'base64', content: Buffer.from(JSON.stringify({ version: scene.version })).toString('base64') }]
+  if (/^repos\\/[^/]+\\/[^/?]+$/.test(url)) return [200, { full_name: url.slice(6) }]
+  return [404, { message: 'Not Found' }]
+}
+if (args.includes('--parallel')) {
+  const files = args.flatMap((arg, index) => (arg === '-o' ? [args[index + 1]] : []))
+  urls.forEach((url, index) => { const [code, body] = answer(url); writeFileSync(files[index], JSON.stringify(body)); process.stdout.write(index + ' ' + code + ' |5000\\n') })
+} else {
+  const [code, body] = answer(urls[0])
+  process.stdout.write(JSON.stringify(body) + (args.includes('-w') ? after('-w').replaceAll('\\\\n', '\\n').replace('%{http_code}', code) : ''))
+}
+`
+const ORCHESTRATOR = 'scripts/tools/release-orchestrator.mjs'
+const PUSH_CHECK_FILES = ['scripts/tools/public-push-check.mjs', 'scripts/tools/release-self-audit.mjs', 'scripts/lib/defense-health.mjs', 'scripts/lib/settled-github-reads.mjs']
+const isWrite = line => !line.startsWith('GET ')
+const isReportHealth = line => /event=schedule|event=workflow_run/.test(line)
+
+/**
+ * 每一份都改的:假 GitHub 沒答的查詢 = 讀不到,發版工具照規則隔 5 秒再讀,這裡只把那 5 秒縮成 1 毫秒(每份省 10 秒空等)。
+ * 讀幾次、讀不到停在哪都不變;真的等多久由 retryUnreadable 那一條測試守。
+ */
+const NO_IDLE = ['export const GH_READ_WAIT_MS = 5000\n', 'export const GH_READ_WAIT_MS = 1\n']
+/**
+ * 兩段跟「先做哪一步、停在哪」無關、每份答案又都一樣的本機計算,只留 REAL 那幾個情境的原樣那一份照跑真的,其餘換成固定答案:
+ *   - 掃整個 repo 的資訊架構(約 4 秒)→ 讀不到(照舊是一項沒人點名的發現,停點照停)
+ *   - 合併前那一輪要跑哪些 job(約 9 秒;main 就是這個 head,沒有改動)→ 一個都不准略過(比真的那份嚴:每個 job 都要有綠)
+ */
+const FIXED = [
+  ['      readRepositoryIa: () => readRepositoryIaViaGate(ROOT),\n', "      readRepositoryIa: () => ({ error: '測試沒有掃' }),\n"],
+  ["scope = (args) => run(process.execPath, ['scripts/gates/static/ci-steps-for-changes.mjs', ...args], { allowFailure: true })", `scope = () => ({ ok: true, stdout: '{"mode":"pre-merge","skip":{}}', stderr: '' })`],
+]
+const REAL = new Set(['merged', 'json', 'stopped', 'pushReady', 'notify'])
+
+/** 一個情境 = 一份複本。edits = [[原文, 換成], …] 改複本裡的發版工具(原文必須剛好出現一次);回 { code, out, requests }。 */
+async function playRelease(base, name, scene, edits = []) {
+  const dir = join(base, name)
+  const repo = join(dir, 'repo')
+  mkdirSync(join(dir, 'bin'), { recursive: true })
+  const git = (...args) => execFileSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+  // 物件借用 ROOT 的(--shared),不各帶一整包;而且關掉 git 的自動整理 —— 包數超過 50 時,複本裡一次 commit 就會在背景重打整庫
+  //(每份吃 1.8 GB、測試結束也不停,六份同時跑把 16 GB 用滿)
+  const shallow = execFileSync('git', ['-C', ROOT, 'rev-parse', '--is-shallow-repository'], { encoding: 'utf8' }).trim() === 'true'
+  execFileSync('git', ['clone', '-q', '--no-tags', '--shared', '-c', 'gc.auto=0', '-c', 'maintenance.auto=false', ROOT, repo], { stdio: ['ignore', 'ignore', 'pipe'] })
+  git('checkout', '-q', '-B', 'claude/x')
+  symlinkSync(join(ROOT, 'node_modules'), join(repo, 'node_modules'))
+  let source = readFileSync(resolve(ROOT, ORCHESTRATOR), 'utf8')
+  for (const [from, to] of edits) {
+    assert.equal(source.split(from).length, 2, `${name}:要改的那一段在發版工具裡必須剛好出現一次:${from}`)
+    source = source.replace(from, () => to)
+  }
+  writeFileSync(join(repo, ORCHESTRATOR), source)
+  // 推送前那一支與它讀的兩支也用工作樹現在的
+  for (const file of PUSH_CHECK_FILES) writeFileSync(join(repo, file), readFileSync(resolve(ROOT, file), 'utf8'))
+  git('add', ORCHESTRATOR, ...PUSH_CHECK_FILES)
+  git('commit', '-q', '--allow-empty', '-m', 'test')
+  const head = git('rev-parse', 'HEAD')
+  const { version } = JSON.parse(readFileSync(join(repo, 'packages/design-system/package.json'), 'utf8'))
+  const jobs = expectedCiJobNames(yaml.parse(readFileSync(join(repo, '.github/workflows/ci.yml'), 'utf8'))).names
+  writeFileSync(join(dir, 'scene.json'), JSON.stringify({
+    checks: 'success', mainCi: 'success', released: false, npm: true, freshConsumer: 'none', templateChecks: 'success', templateWorkflow: '.github/workflows/audit.yml',
+    integration: JSON.parse(readFileSync(join(repo, 'infra/governance/desired/github.json'), 'utf8')).integrations.githubActions, head, main: head, mainTree: scene.merged ? git('rev-parse', 'HEAD^{tree}') : 'f'.repeat(40),
+    version, previous: JSON.parse(readFileSync(join(repo, 'packages/design-system/ds-canonical/fork/manifest.json'), 'utf8')).providerLifecycle.immutableHead.releaseVersion, jobs: [...jobs], ...scene,
+  }))
+  writeFileSync(join(dir, 'bin/curl'), FAKE_CURL)
+  chmodSync(join(dir, 'bin/curl'), 0o755)
+  writeFileSync(join(dir, 'log'), '')
+  // scene.push:改跑推送前那一支(git 餵給 pre-push 的那一行照樣從 stdin 進來);gh 換成一叫就失敗的,禁用字那一段不會真的連出去
+  writeFileSync(join(dir, 'bin/gh'), '#!/bin/sh\nexit 1\n')
+  chmodSync(join(dir, 'bin/gh'), 0o755)
+  const options = {
+    cwd: repo,
+    env: { PATH: `${join(dir, 'bin')}:${process.env.PATH}`, HOME: dir, GH_TOKEN: 'fake', FAKE_SCENE: join(dir, 'scene.json'), FAKE_LOG: join(dir, 'log'), GOVERNANCE_RELEASE_CONSENT_DIR: join(repo, '.git/governance/release-consent') },
+    stdio: ['pipe', 'pipe', 'pipe'],
+  }
+  // 兩個 spawn 各自寫死腳本路徑:argv 先算成變數,harness 盤點就審不到它跑哪一支
+  const child = scene.push
+    ? spawn(process.execPath, ['scripts/tools/public-push-check.mjs', '--remote=origin', '--url=https://github.com/ajenchen/design-system.git'], options)
+    : spawn(process.execPath, [ORCHESTRATOR, 'auto', '--no-wait', ...(scene.json ? ['--json'] : [])], options)
+  child.stdin.on('error', () => {}).end(scene.push ? `refs/heads/claude/x ${head} refs/heads/claude/x ${'0'.repeat(40)}\n` : '')
+  let out = ''
+  for (const stream of [child.stdout, child.stderr]) stream.setEncoding('utf8').on('data', chunk => { out += chunk })
+  const code = await new Promise((done, fail) => { child.on('error', fail); child.on('close', done) })
+  // 複本裡只該有剛才那一筆的散物件;出現整包 = 複製了整庫,或背景整理跑起來了。原庫是淺簽出時 git 借不了物件(只複製那一層),不看
+  if (!shallow) assert.deepEqual(readdirSync(join(repo, '.git/objects/pack')), [], `${name}:複本裡不該有整包的 git 物件`)
+  return { code, out, requests: readFileSync(join(dir, 'log'), 'utf8').split('\n').filter(Boolean) }
+}
+
+const writesOf = play => play.requests.filter(isWrite)
+/** 四個一批跑。expected = null:要沒有問題;expected 是正規式(弄壞的那幾份):問題裡要有它。 */
+async function runPlays(items) {
+  const base = mkdtempSync(join(tmpdir(), 'release-publish-first-'))
+  const queue = items.map((item, index) => ({ expected: null, ...item, name: `${index}-${item.kind}` }))
+  const failures = []
+  const worker = async () => {
+    for (let item = queue.shift(); item; item = queue.shift()) {
+      const play = await playRelease(base, item.name, item.scene, [NO_IDLE, ...(item.expected === null && REAL.has(item.kind) ? [] : FIXED), ...(item.edits ?? [])])
+      const problems = item.expect(play)
+      if (item.expected === null && problems.length) failures.push(`${item.name}:${problems.join(';')}\n${play.out.slice(-1500)}`)
+      if (item.expected && !problems.some(problem => item.expected.test(problem))) failures.push(`${item.name} 弄壞了沒有紅在該紅的地方(${item.expected}):${problems.join(';') || '沒有問題'}\n${play.out.slice(-1500)}`)
+    }
+  }
+  try {
+    await Promise.all(Array.from({ length: 4 }, worker))
+    assert.deepEqual(failures, [])
+  } finally { rmSync(base, { recursive: true, force: true }) }
+}
+
+/** 每個情境該有的樣子;回問題清單(空 = 對)。弄壞的那幾份拿同一支判,必須有問題。 */
+const EXPECT = {
+  // 已合併:建標籤、派 Release 兩個寫入都在那一段的第一個讀取之前;那一段照樣讀、照樣印
+  merged: play => [
+    ...(writesOf(play).length === 2 && /git\/refs$/.test(writesOf(play)[0]) && /dispatches$/.test(writesOf(play)[1]) ? [] : [`寫入不是「建標籤、派 Release」:${writesOf(play).join(' / ')}`]),
+    ...(play.requests.some(isReportHealth) ? [] : ['報表那一段沒有讀']),
+    ...(play.requests.findLastIndex(isWrite) < play.requests.findIndex(isReportHealth) ? [] : ['報表那一段排在派出前面']),
+    ...(/防線健康\(規則/.test(play.out) ? [] : ['防線健康沒有印']),
+  ],
+  // --json 是一次印完整的一份:那一段的三格照舊在裡面,不延後
+  json: play => ['scheduledMonitors', 'ciTimeoutHeadroom', 'defenseHealth'].filter(key => !play.out.includes(`\n  "${key}": `)).map(key => `--json 少了 ${key}`),
+  // 必過項是紅的、還沒合併:什麼都不寫
+  unmerged: play => [
+    ...(writesOf(play).length ? [`還沒合併卻寫了:${writesOf(play).join(' / ')}`] : []),
+    ...(/pr-checks\s+failed/.test(play.out) ? [] : ['沒有走到「檢查是紅的」']),
+  ],
+  // 檢查綠了、停點沒清:停在防線健康,什麼都不寫
+  stopped: play => [
+    ...(writesOf(play).length ? [`停點沒清卻寫了:${writesOf(play).join(' / ')}`] : []),
+    ...(play.out.includes('"status": "DEFENSE_ESCALATION_UNTRACKED"') ? [] : ['沒有停在防線健康']),
+    ...(play.requests.some(isReportHealth) ? [] : ['合併前沒有讀那一段']),
+  ],
+  // 還沒跑過整輪(草稿)、停點沒清:不轉正式、不開整輪(BL-1513)
+  notStarted: play => [
+    ...(writesOf(play).length ? [`停點沒清卻開了整輪:${writesOf(play).join(' / ')}`] : []),
+    ...(play.out.includes('"status": "FULL_SUITE_NOT_STARTED"') ? [] : ['沒有在開整輪之前停下']),
+  ],
+  // 對照組:停點清了 → 照舊去轉正式、觸發整輪(假的 GitHub 不會真的轉,只看有沒有走到)
+  started: play => (writesOf(play).length ? [] : ['停點清了卻沒有去開整輪']),
+  // 推送前:PR 已是正式、停點沒清 → 不推,還沒走到禁用字掃描(BL-1513)
+  pushReady: play => [
+    ...(play.code === 1 ? [] : [`結束碼 ${play.code}`]),
+    ...(/✗ 開整輪之前:PR 已經是正式[\s\S]*(?:沒人點名|讀不到\(不是不合格\)) defense-health\//.test(play.out) ? [] : ['沒有在推送前停下、點名停在哪']),
+    ...(play.out.includes('公開前的禁用字檢查') ? ['停下之後還去掃描'] : []),
+    ...(play.out.startsWith('⏳ 推送之前先看合併會不會停') ? [] : ['開始讀的時候沒有印在做什麼']),
+  ],
+  // 對照組:草稿 → 不判停點,也不多讀那一段;照舊走到禁用字掃描(這裡的 gh 一定失敗)
+  pushDraft: play => [
+    ...(play.out.includes('開整輪之前') ? ['草稿也判了停點'] : []),
+    ...(play.requests.some(isReportHealth) ? ['草稿也去讀了那一段'] : []),
+    ...(/✗ 公開前的禁用字檢查:連不到/.test(play.out) ? [] : ['沒有走到禁用字掃描']),
+  ],
+  // 停點清了、沒有同意:停在等同意,什麼都不寫
+  unconsented: play => [
+    ...(writesOf(play).length ? [`沒有同意卻寫了:${writesOf(play).join(' / ')}`] : []),
+    ...(play.out.includes('"status": "AWAITING_USER_RELEASE_CONSENT"') ? [] : ['沒有停在等同意']),
+  ],
+  // 已合併、讀不到 main 那一輪檢查:照舊停下,不派;報表那一段照樣補印
+  mainUnreadable: play => [
+    ...(writesOf(play).length ? [`讀不到 main 的檢查卻寫了:${writesOf(play).join(' / ')}`] : []),
+    ...(play.code !== 0 && /讀不到 protected main/.test(play.out) ? [] : ['沒有因為讀不到 main 的檢查停下']),
+    ...(/防線健康\(規則/.test(play.out) ? [] : ['停下時防線健康沒有印']),
+  ],
+}
+
+test('已合併、只差發布:先派 Release 再讀報表那一段;還沒合併、停點沒清、沒有同意、main 讀不到都不派', async () => {
+  const cleared = ['? defenseMergeStop(report.defenseHealth) : { stop: false, workflows: [] }', '? { stop: false, workflows: [] } : { stop: false, workflows: [] }']
+  const open = { merged: false }
+  const draft = { merged: false, draft: true, fullSuiteMissing: true }
+  const earlyCleared = ['    ? defenseMergeStop(health) : { stop: false, findings: [] }', '    ? { stop: false, findings: [] } : { stop: false, findings: [] }']
+  const plays = [
+    ['merged', { merged: true }],
+    ['json', { merged: true, json: true }],
+    ['unmerged', { ...open, checks: 'failure' }],
+    ['stopped', open],
+    ['notStarted', draft],
+    ['started', draft, [earlyCleared]],
+    ['pushReady', { ...open, push: true }],
+    ['pushDraft', { ...open, draft: true, push: true }],
+    ['unconsented', open, [cleared]],
+    ['mainUnreadable', { merged: true, mainCi: 'unreadable' }],
+  ]
+  // 弄壞的:每一份都要讓同一支判定紅,而且紅在 expected 那一項
+  const broken = [
+    ['merged', { merged: true }, [["=== 'complete')\n}\n\n/** 讀那一段", "=== 'never')\n}\n\n/** 讀那一段"]], /排在派出前面/],
+    ['merged', { merged: true }, [['  if (!pending.report) return\n', '  return\n']], /防線健康沒有印/],
+    ['json', { merged: true, json: true }, [['const later = deferHealth && !json && ', 'const later = deferHealth && ']], /少了 defenseHealth/],
+    ['unmerged', { ...open, checks: 'failure' }, [["const incomplete = report.steps.find(step => step.status !== 'complete')\n    if (!incomplete) {", "const incomplete = { id: 'publish', status: 'ready' }\n    if (!incomplete) {"]], /還沒合併卻寫了/],
+    ['stopped', open, [['      if (mergeStop.stop) {', '      if (false) {']], /沒有停在防線健康/],
+    ['notStarted', draft, [['        if (early.stop) {', '        if (false) {']], /卻開了整輪|沒有在開整輪之前停下/],
+    ['unconsented', open, [cleared, ["      if (incomplete.status === 'awaiting-consent') {", '      if (false) {']], /沒有停在等同意/],
+    ['mainUnreadable', { merged: true, mainCi: 'unreadable' }, [['      if (mainRows === null) {', '      if (false) {']], /沒有因為讀不到 main 的檢查停下/],
+  ]
+  await runPlays([
+    ...plays.map(([kind, scene, edits]) => ({ kind, scene, edits, expect: EXPECT[kind] })),
+    ...broken.map(([kind, scene, edits, expected]) => ({ kind, scene, edits, expected, expect: EXPECT[kind] })),
+  ])
+})
+
+/** 第四、五步。送到 consumer = 對兩個 consumer repo 的寫入(派工、合併);設計系統自己的那一個寫入是派「發布後全新專案檢查」。 */
+const consumerWrites = play => writesOf(play).filter(line => !line.includes('ajenchen/design-system/'))
+const beforeHealth = play => (play.requests.findLastIndex(isWrite) < play.requests.findIndex(isReportHealth) ? [] : ['報表那一段排在動作前面'])
+const quiet = (play, stopped) => [
+  ...(consumerWrites(play).length ? [`不該送卻送了:${consumerWrites(play).join(' / ')}`] : []),
+  ...(stopped.test(play.out) ? [] : [`沒有停在該停的地方(${stopped})`]),
+]
+const released = { merged: true, released: true }
+// 只看「有沒有送」的情境不補印那一段(每份省約 10 秒的本機計算);排在後面、照樣印由 merged / notify 兩個情境驗
+const NO_HEALTH = ['  pending.report = null\n  pending.printed = true\n', '  return\n']
+const NOTIFY = {
+  // npm 到齊、還沒派全新專案檢查:只派那個檢查,不送 consumer
+  verify: { scene: released, expect: play => [
+    ...quiet(play, /已派發布後的全新專案檢查/), ...beforeHealth(play),
+    ...(writesOf(play).length === 1 ? [] : [`寫入不是只有派檢查:${writesOf(play).join(' / ')}`]),
+  ] },
+  // 讀回全過:派產品庫、合範本庫的 PR(連分支一起刪),都在那一段的第一個讀取之前
+  notify: { scene: { ...released, freshConsumer: 'success' }, expect: play => [
+    ...(writesOf(play).length === 3 && /workspace\/dispatches$/.test(writesOf(play)[0]) && /ds-product-template\/pulls\/9\/merge$/.test(writesOf(play)[1]) && /^DELETE .*automation%2Frelease-v/.test(writesOf(play)[2]) ? [] : [`寫入不是「派產品庫、合範本庫」:${writesOf(play).join(' / ')}`]),
+    ...beforeHealth(play),
+    ...(/防線健康\(規則/.test(play.out) ? [] : ['防線健康沒有印']),
+  ] },
+  npmMissing: { scene: { ...released, npm: false, freshConsumer: 'success' }, expect: play => quiet(play, /readback\s+pending/) },
+  freshRed: { scene: { ...released, freshConsumer: 'failure' }, expect: play => quiet(play, /停下:readback 未完成/) },
+  freshRunning: { scene: { ...released, freshConsumer: 'running' }, expect: play => quiet(play, /readback\s+pending/) },
+  freshUnreadable: { scene: { ...released, freshConsumer: 'unreadable' }, expect: play => quiet(play, /readback\s+unreadable/) },
+  // 範本庫的 PR 紅、或綠的那一輪不是該跑的 workflow:不合併(產品庫照派,它自己決定合不合)
+  templateRed: { scene: { ...released, freshConsumer: 'success', templateChecks: 'failure' }, expect: play => [
+    ...(play.requests.some(line => /\/merge$/.test(line)) ? ['範本庫的 PR 被合了'] : []), ...(/停下:consumer PR failed checks/.test(play.out) ? [] : ['沒有停在檢查是紅的']),
+  ] },
+  templateUntrusted: { scene: { ...released, freshConsumer: 'success', templateWorkflow: '.github/workflows/other.yml' }, expect: play => [
+    ...(play.requests.some(line => /\/merge$/.test(line)) ? ['範本庫的 PR 被合了'] : []), ...(/停下:consumer PR check provenance differs/.test(play.out) ? [] : ['沒有停在出處不對']),
+  ] },
+}
+
+test('已發布:先派檢查、先送到 consumer 再讀報表那一段;npm 沒到齊、檢查紅 / 在跑 / 讀不到、範本庫的 PR 紅或出處不對都不送', async () => {
+  const readbackOpen = ["freshConsumer === 'passed'\n", "freshConsumer !== 'missing'\n"]
+  await runPlays([
+    ...Object.entries(NOTIFY).map(([kind, { scene, expect }]) => ({ kind, scene, expect, edits: ['notify', 'verify'].includes(kind) ? [] : [NO_HEALTH] })),
+    ...[
+      ['notify', [["=== 'complete')\n}\n\n/** 讀那一段", "=== 'never')\n}\n\n/** 讀那一段"]], /排在動作前面/],
+      ['npmMissing', [['const npmExact = observation.npmPackages.every(item => item.exactVersion)', 'const npmExact = true']], /不該送卻送了/],
+      ['freshRed', [readbackOpen], /不該送卻送了/],
+      ['freshRunning', [readbackOpen], /不該送卻送了/],
+      ['freshUnreadable', [readbackOpen], /不該送卻送了/],
+      ['templateRed', [["invariant(checks !== 'failed', `consumer PR", "invariant(true, `consumer PR"]], /沒有停在檢查是紅的/],
+      ['templateUntrusted', [['          chainCheck?.trusted === true,\n          `consumer PR check', '          true,\n          `consumer PR check']], /範本庫的 PR 被合了/],
+    ].map(([kind, edits, expected]) => ({ kind, scene: NOTIFY[kind].scene, expect: NOTIFY[kind].expect, edits: kind === 'notify' ? edits : [...edits, NO_HEALTH], expected })),
+  ])
+})
+
+test('報表那一段什麼時候延後:只有 pr-checks 與 merge 都完成;補印只印一次,印不出來只留一行', () => {
+  const steps = (...status) => ['pr-checks', 'merge', 'publish', 'readback', 'consumer'].map((id, index) => ({ id, status: status[index] }))
+  assert.equal(reportHealthWaits(steps('complete', 'complete', 'ready', 'blocked', 'blocked')), true)
+  assert.equal(reportHealthWaits(steps('pending', 'pending', 'ready', 'blocked', 'blocked')), false, '還沒合併')
+  assert.equal(reportHealthWaits(steps('complete', 'awaiting-consent', 'ready', 'blocked', 'blocked')), false, '還沒合併(等同意)')
+  assert.equal(reportHealthWaits(steps('complete', 'complete', 'complete', 'pending', 'blocked')), true, '已發布')
+  assert.equal(reportHealthWaits(steps('complete', 'complete', 'complete', 'complete', 'complete')), true, '五步都完成:還要送產品庫,照樣排後面')
+  assert.equal(reportHealthWaits(steps('failed', 'complete', 'ready', 'blocked', 'blocked')), false, '檢查沒過')
+  assert.equal(reportHealthWaits(undefined), false, '沒有步驟')
+  const lines = []
+  const pending = { report: { steps: [] }, observation: {} }
+  const deps = { attach: report => { report.defenseHealth = 'x' }, format: () => ['甲', '乙'], log: line => lines.push(line) }
+  const { report } = pending
+  flushReportHealth(pending, deps)
+  flushReportHealth(pending, deps)
+  assert.deepEqual(lines, ['甲', '乙'])
+  assert.equal(report.defenseHealth, 'x', '補讀的結果要放回同一份報表')
+  const failed = []
+  flushReportHealth({ report: {}, observation: {} }, { attach: () => { throw new Error('boom') }, log: line => failed.push(line) })
+  assert.equal(failed.length, 1)
+  assert.match(failed[0], /不影響已經做完的動作.*boom/)
 })

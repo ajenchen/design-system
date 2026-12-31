@@ -1073,6 +1073,60 @@ export function upgradeDryRunProblems(result, { candidate, packed }) {
   return problems
 }
 
+/**
+ * 宣告封閉網路的升級(只以 registry 簽章確認發布來源)寫下的出處,是不是這一份候選。
+ * provenance = 升級交易回傳 / sync-all 報告裡的那一份;packed = 候選 [{ name, version, integrity }]。回 [問題字串]。
+ */
+export function closedUpgradeProvenanceProblems(provenance, { version, registry, keyid, packed }) {
+  const problems = []
+  if (provenance?.lane !== 'npm-registry-signature') problems.push(`升級出處不是 npm-registry-signature 車道:${JSON.stringify(provenance)}`)
+  if (provenance?.registry !== registry) problems.push(`出處的 registry ${provenance?.registry} ≠ ${registry}`)
+  if (JSON.stringify(provenance?.keyids) !== JSON.stringify([keyid])) problems.push(`出處的 keyids ${JSON.stringify(provenance?.keyids)} 不是鏡像替候選簽的那一把`)
+  for (const name of REQUIRED_DESIGN_SYSTEM_PACKAGES) {
+    const recorded = (provenance?.packages || []).find((item) => item?.name === name)
+    const expected = packed.find((item) => item.name === name)
+    if (recorded?.version !== version || !expected || recorded?.integrity !== expected.integrity) problems.push(`出處的 ${name} ${recorded?.version}(${recorded?.integrity})不是候選的位元組`)
+  }
+  return problems
+}
+
+/**
+ * 上一版建的產品跑它自己的 `npm run sync-all -- --apply --to <候選> --json`(BL-1508)的結論。
+ * step = 那一步的 { status, stdout, output };紅的時候帶出 sync-all 自己指名的擋下原因。回 [問題字串]。
+ */
+export function productUpgradeProblems(step, { from, ...expected }) {
+  const command = `${from} 建的產品自己的 npm run sync-all -- --apply --to ${expected.version}`
+  let report = null
+  try { report = JSON.parse(step.stdout) } catch { report = null }
+  if (step.status !== 0 || report?.ready !== true) {
+    const reasons = (report?.diagnostics ?? []).filter((item) => item?.severity === 'BLOCKER').map((item) => `${item.ruleId} ${item.message}`)
+    return [`${command} 沒有升上去(結束碼 ${step.status}):${reasons.join(';') || String(step.output || '').split('\n').slice(-40).join('\n')}`]
+  }
+  return closedUpgradeProvenanceProblems(report.provenance, expected).map((problem) => `${command}:${problem}`)
+}
+
+/**
+ * 鎖檔換成「經公司鏡像產生」的樣子:官方 registry 的下載網址改記鏡像的,版本與 integrity 不動。
+ * 範本附的鎖檔記的是官方網址;公司裡重產過鎖檔、或經鏡像換過 npm 的產品,記的是鏡像網址 —— 只有這種鎖檔踩得到「某一份副本漏帶鏡像設定」(BL-217)。
+ * 回 { lock, moved }(新物件、改了幾筆)。
+ */
+export function lockRecordedThroughMirror(lock, registry) {
+  let moved = 0
+  const packages = Object.fromEntries(Object.entries(lock.packages).map(([path, entry]) => {
+    if (!entry.resolved?.startsWith(CANONICAL_NPM_REGISTRY)) return [path, entry]
+    moved += 1
+    return [path, { ...entry, resolved: `${registry}${entry.resolved.slice(CANONICAL_NPM_REGISTRY.length)}` }]
+  }))
+  return { lock: { ...lock, packages }, moved }
+}
+
+const PINNED_KEYS_ANCHOR = 'export const PINNED_NPM_REGISTRY_KEYS = Object.freeze([\n'
+/** 測試產品的公鑰清單加上替未發布候選簽章的測試金鑰。官方那幾把照留;清單的寫法對不上 = 儀器失效(加不進去就不能說驗過)。 */
+export function trustRegistryTestKey(source, key) {
+  if (source.split(PINNED_KEYS_ANCHOR).length !== 2) instrument('上一版產品的 scripts/verify-upgrade-provenance.mjs 找不到唯一的 PINNED_NPM_REGISTRY_KEYS 清單,加不進測試金鑰')
+  return source.replace(PINNED_KEYS_ANCHOR, () => `${PINNED_KEYS_ANCHOR}  Object.freeze(${JSON.stringify(key)}),\n`)
+}
+
 /** 升級回合的 base 不代修的直接相依:設計系統兩個套件跟著升級交易走;npm 是治理認證的執行版本,也只隨設計系統升級換。 */
 export const UPGRADE_BASE_NOT_REMEDIATED = Object.freeze([...REQUIRED_DESIGN_SYSTEM_PACKAGES, 'npm'])
 

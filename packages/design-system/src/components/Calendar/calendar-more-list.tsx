@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { Popover, PopoverAnchor, PopoverBody, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
 import { halfRowCap, OVERLAY_LIST_ROWS } from '@/design-system/tokens/elevation/overlay-geometry'
-import { CALENDAR_GEOMETRY_STYLE } from './calendar-geometry'
+import { CALENDAR_GEOMETRY_STYLE, CALENDAR_UNDERLAY_CLASS } from './calendar-geometry'
 import { calendarTabStop, closeOtherMoreList } from './calendar-grid-helpers'
 
 /**
@@ -78,6 +78,10 @@ interface CalendarMoreListProps {
   cellWidth: number | null
   /** Calendar `moreListMaxHeight`:只能往更矮調(PopoverContent `maxHeight` → capHeight) */
   maxHeight?: number | string
+  /** 年檢視:沒有「+N」,錨點 = 那一天的日期鈕,開在它下面、不蓋住它(calendar-views.spec.md「年檢視」) */
+  dayRef?: React.MutableRefObject<HTMLElement | null>
+  /** 標題列 × 左邊的按鈕 */
+  headerActions?: React.ReactNode
   /** 「+N」不在時,關閉後焦點去的地方(這一天的日期停靠點) */
   fallbackFocus: () => HTMLElement | null
   /** 清單的列(每列一個 listitem;只在開著時呼叫) */
@@ -97,7 +101,7 @@ export const moreListProps = (
   cellWidth: number | null,
 ) => ({ openKey: moreListKey, onOpenKeyChange: onMoreListKeyChange, closeLabel: labels.moreListClose, cellWidth, maxHeight: moreListMaxHeight })
 
-export function CalendarMoreList({ day, openKey, onOpenKeyChange, trigger, title, closeLabel, cellWidth, maxHeight, fallbackFocus, renderRows }: CalendarMoreListProps) {
+export function CalendarMoreList({ day, openKey, onOpenKeyChange, trigger, title, closeLabel, cellWidth, maxHeight, dayRef, headerActions, fallbackFocus, renderRows }: CalendarMoreListProps) {
   const open = openKey === day
   const handleTriggerPointerDown = (e: React.PointerEvent) => { if (e.button === 0) onOpenKeyChange(closeOtherMoreList(day)) }
   // 錨點 = 「+N」所在的那一格(不是「+N」那顆鈕;calendar.spec.md「位置 = 展開型」)。「+N」卸載後格子還在,留著上一次的格子。
@@ -121,7 +125,7 @@ export function CalendarMoreList({ day, openKey, onOpenKeyChange, trigger, title
       {block && trigger && (
         <PopoverTrigger asChild>
           {/* 時間格的「+N」方塊【MORE-BLOCK(定)】:tertiary 按鈕樣式(../Button/button.tsx tertiary:bg-surface text-foreground border-border、
-              滑過 / 開著時字與框轉 --primary-hover、按下 --primary-active)+ 事件同一套墊底(bg-canvas + --surface 兩層,深色不透出格線,
+              滑過 / 開著時字與框轉 --primary-hover、按下 --primary-active)+ 事件同一套墊底(CALENDAR_UNDERLAY_CLASS,深色不透出格線,
               同 ./calendar-event-piece.tsx 長條墊底);形狀同事件方塊(rounded-md、左右內距 8、第一行 24 高置頂、高 = 被收那一組的時段)。
               z-1 同事件方塊(DOM 在開始那一格,畫過後面幾格不被蓋)。tabIndex -1:經格內導覽走到(F2 進格);點了開清單、不在那裡新增
               (時段格略過落在 data-calendar-more 上的點擊,./calendar-grid-helpers.ts CALENDAR_OWN_CLICK;不擋冒泡 —— 擋了別的開著的浮層不關,BL-214 (B))。 */}
@@ -140,7 +144,7 @@ export function CalendarMoreList({ day, openKey, onOpenKeyChange, trigger, title
             onPointerDown={handleTriggerPointerDown}
             className={cn(
               'absolute z-1 flex items-start rounded-md border px-[var(--calendar-text-inset)] text-body whitespace-nowrap overflow-hidden cursor-pointer',
-              'bg-canvas bg-[image:linear-gradient(var(--surface),var(--surface))]',
+              CALENDAR_UNDERLAY_CLASS,
               'text-foreground border-border hover:text-primary-hover hover:border-primary-hover active:text-primary-active active:border-primary-active',
               'data-[state=open]:text-primary-hover data-[state=open]:border-primary-hover',
             )}
@@ -173,15 +177,19 @@ export function CalendarMoreList({ day, openKey, onOpenKeyChange, trigger, title
           </button>
         </PopoverTrigger>
       )}
-      <PopoverAnchor virtualRef={cellRef as React.RefObject<HTMLElement>} />
+      <PopoverAnchor virtualRef={(dayRef ?? cellRef) as React.RefObject<HTMLElement>} />
       <PopoverContent
         data-calendar-more-list={day}
         // 展開型:中心 = 格子中心、碰視窗邊推回 8;不傳 side / align / sideOffset(popover.spec.md「蓋在錨點上(展開型)」)
-        coverAnchor
+        coverAnchor={!dayRef}
         maxHeight={maxHeight ?? CALENDAR_MORE_LIST_MAX_HEIGHT}
         // 浮層畫在 Calendar 根節點外(Portal),列與列距讀的 --calendar-* 要在這裡再設一次;寬 = max(格寬, 預設 w-72)【寬的取法 AI 推導】
         style={{ ...CALENDAR_GEOMETRY_STYLE, minWidth: cellWidth ?? undefined }}
-        onInteractOutside={(e) => { if (!e.defaultPrevented) interactedOutside.current = true }}
+        onInteractOutside={(e) => {
+          // 再點同一天:開關交給那一天自己的 click,不先關
+          if (dayRef?.current?.contains(e.target as Node)) e.preventDefault()
+          if (!e.defaultPrevented) interactedOutside.current = true
+        }}
         onCloseAutoFocus={(e) => {
           const outside = interactedOutside.current
           interactedOutside.current = false
@@ -193,7 +201,7 @@ export function CalendarMoreList({ day, openKey, onOpenKeyChange, trigger, title
       >
         {/* 標題列 = 標準 PopoverHeader(內建 ×);底下不畫分隔線、body 頂部 0 —— 標題到頂部 12 = 標題到第一筆 12,只由標題列的下內距給
             【Q4(定)、總帳更正 #1;先例 agent-panel.tsx 決策卡 border-b-0】 */}
-        <PopoverHeader className="border-b-0" closeAriaLabel={closeLabel}>
+        <PopoverHeader className="border-b-0" closeAriaLabel={closeLabel} actions={headerActions}>
           <PopoverTitle>{title}</PopoverTitle>
         </PopoverHeader>
         {/* 左右 16 = SurfaceBody 預設;底 12 = hug 容器底 = 頂(layoutSpace.css data-layout-body="hug");頂 0 */}

@@ -111,8 +111,8 @@ const MUTANTS = [
   ['command-late', ['command', 'command-late', 'command-shorter', 'command-shrink'], '沒有記過也放回最上面', 'components/Command/command.tsx', swap(/const putBack = \(\) => \{/, "$&\n    if (!kept) { port?.scrollTo({ top: 0 }); note() }")],
   ['command-cleared', 'command-cleared', '清掉反白時交給 cmdk 空字串,重新登記時它又選回第一項(修前)', 'components/Command/command-pointer-release.ts', swap(/next \|\| NO_OPTION/, 'next')],
   ['command-cleared-leave', ['command-cleared', 'command-cleared-held'], '指標一離開清單,反白就自己回到第一項', 'components/Command/command-pointer-release.ts', swap(/moveToRef\.current\(''\)\n/, "$&    root.addEventListener('pointerleave', () => dispatchRelayedKey(root, 'Home'), { once: true })\n")],
-  ['command-cleared-key', 'command-cleared-held', '照清掉那一刻的輸入判,藏著時按過鍵就把第一項補回來', 'components/Command/command-pointer-release.ts', swap(/if \(releasedAtRef\.current\) releasedAtRef\.current = getLastUserInput\(\)\n/)],
-  ['command-cleared-told', ['command-cleared-held', 'command-cleared-moved'], '外面管值的照樣傳空字串進去,cmdk 自己選的第一項蓋掉外面的值(修前)', 'components/Command/command-pointer-release.ts', swap(/value === '' && releasedAtRef\.current \? NO_OPTION : value/, 'value')],
+  ['command-cleared-key', 'command-cleared-held', '按任何一鍵都算數,藏著時按過鍵就把第一項補回來', 'components/Command/command-pointer-release.ts', swap(/const releasedRef = React\.useRef\(false\)/, "$&\n  React.useEffect(() => { window.addEventListener('keydown', () => { releasedRef.current = false }) }, [])")],
+  ['command-cleared-told', ['command-cleared-held', 'command-cleared-moved'], '外面管值的照樣傳空字串進去,cmdk 自己選的第一項蓋掉外面的值(修前)', 'components/Command/command-pointer-release.ts', swap(/value === '' && releasedRef\.current \? NO_OPTION : value/, 'value')],
 ]
 
 const launch = () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })

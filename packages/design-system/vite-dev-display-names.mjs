@@ -4,6 +4,9 @@ import { maskComments } from '../../scripts/lib/source-comments.mjs'
 
 /** 整行的 `X.displayName = …`、`;(X as …).displayName = …`;`named()` 自己那一行(右邊是參數 `displayName`)不算 */
 const ASSIGNMENT = /^(\s*;?)((?:\w+|\(\w+ as [^\n]+?\))\.displayName = (?!displayName$)(.*))$/gm
+const GUARD = "if (process.env.NODE_ENV !== 'production') "
+/** 檔案最外層、已經加上判斷的那幾行(縮排的在函式裡,不算) */
+const GUARDED = /^;?if \(process\.env\.NODE_ENV !== 'production'\) (.*\.displayName = .*)$/gm
 /** `named('X', …)`(lib/named-component.ts)的名字 */
 const NAMED = /\bnamed\((['"])(\w+)\1/g
 /** 讀 `displayName` 的地方,不是寫進去的 */
@@ -13,6 +16,17 @@ const READ = /\?\.displayName\b|\.displayName\b(?! = )/
 export function displayNamesReadAtRuntime(sources) {
   const read = sources.map((code) => maskComments(code)).filter((code) => READ.test(code.replace(/^.*\.displayName = .*$/gm, '')))
   return new Set(read.flatMap((code) => [...code.matchAll(/(['"])([A-Z]\w+)\1/g)].map(([, , name]) => name)))
+}
+
+/**
+ * 一個檔有好幾行同樣的判斷時只寫一次:都移到最後那一行,先後不變,前面的留空行(行號不變)。
+ * 中間不會有人讀到還沒給的名字:執行時會讀的那幾個不加判斷,留在原來那一行。
+ */
+export function guardOnce(code) {
+  const assigns = [...code.matchAll(GUARDED)].map(([, assign]) => assign)
+  if (assigns.length < 2 || assigns.some((assign) => assign.includes('//'))) return code // 行尾有註解的接不成一行
+  let left = assigns.length
+  return code.replace(GUARDED, () => (--left ? '' : `${GUARD}{ ${assigns.join('; ')} }`))
 }
 
 /**
@@ -31,10 +45,10 @@ export function devDisplayNamesPlugin(root) {
     },
     transform(code, id) {
       if (!id.startsWith(path.join(root, 'src'))) return null
-      const next = code
+      const next = guardOnce(code
         .replace(ASSIGNMENT, (line, before, assign, value) => (
-          keep.has(value.match(/^['"](\w+)['"]/)?.[1]) ? line : `${before}if (process.env.NODE_ENV !== 'production') ${assign}`))
-        .replace(NAMED, (call, quote, name) => (keep.has(name) ? call : `named(process.env.NODE_ENV !== 'production' ? '${name}' : undefined`))
+          keep.has(value.match(/^['"](\w+)['"]/)?.[1]) ? line : `${before}${GUARD}${assign}`))
+        .replace(NAMED, (call, quote, name) => (keep.has(name) ? call : `named(process.env.NODE_ENV !== 'production' ? '${name}' : undefined`)))
       return next === code ? null : { code: next, map: null } // 只在同一行加字,行號不變,沿用原本的對照表
     },
   }

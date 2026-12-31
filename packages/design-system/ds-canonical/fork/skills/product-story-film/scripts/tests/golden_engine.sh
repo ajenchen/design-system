@@ -17,7 +17,7 @@ TOOLS="$(cd "$HERE/.." && pwd)"
 # the physical path, the one golden_prepare.sh wrote into vite.config (macOS /tmp and /var are links into /private)
 OLD="$(cd "$1" && pwd -P)"; NEW="$(cd "$2" && pwd -P)"; shift 2
 TIMES=("$@")
-[ ${#TIMES[@]} -gt 0 ] || TIMES=(0.5 1.5 3 4.6 6.5 9 12 15 18 21 24 26 27.5 28.5 30.5 32 34 36 38 40 42 44 46 48 50 52 54 56 58 59.5)
+[ ${#TIMES[@]} -gt 0 ] || TIMES=(0.5 1.5 3 4.6 6.5 9 12 15 18 21 24 26 27.5 28.5 30.5 32 34 36 36.95 38 40 42 44 46 48 50 52 54 56 58 59.5)
 
 # each engine gets its own port, so a server left over from the other run can never answer for this one
 wait_up() { node -e "const t=Date.now();(async function w(){try{const r=await fetch('http://localhost:'+process.argv[1]+'/src/main.tsx');process.exit(r.ok?0:1)}catch(e){if(Date.now()-t>90000)process.exit(1);setTimeout(w,300)}})()" "$1"; }

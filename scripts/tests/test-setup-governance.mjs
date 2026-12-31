@@ -88,6 +88,7 @@ import { parseAuthoritySetupArguments } from '../gates/static/setup-authority-go
 import {
   NPM_RUNTIME_SECONDARY_OVERLAY_ACCEPTED_VERSIONS,
   NPM_RUNTIME_OVERLAY_VERSION,
+  NPM_RUNTIME_CURRENT_NPM_VERSION,
   NPM_RUNTIME_SECONDARY_OVERLAY_VERSION,
   VERIFIED_NODE_TLS_TRUST_ARGS,
   verifiedNpmNodeArgv,
@@ -108,7 +109,7 @@ const FAKE_PLAYWRIGHT_VERSION = '1.65.1'
 const FAKE_PLAYWRIGHT_REVISION = '1255'
 const FAKE_BROWSER_VERSION = '150.0.7871.0'
 const playwrightInstallStep = `playwright:install ${process.platform === 'linux' ? '--with-deps ' : ''}chromium PLAYWRIGHT_BROWSERS_PATH=0`
-const exactNpmVersion = '11.19.0'
+const exactNpmVersion = NPM_RUNTIME_CURRENT_NPM_VERSION
 const exactNpmIntegrity = 'sha512-SDd/hHg3KqHE5Ht2NHWxNYNtqCQ2pXAPLl6OtQhPyED5PHsRfrOtO199MZTIG2cQoQ1ZRI9t28shrD+2cr3AAw=='
 const exactNpmOverlaySpec = `npm:brace-expansion@${NPM_RUNTIME_OVERLAY_VERSION}`
 const exactNpmOverlayIntegrity = 'sha512-JZyDyq3D4AUifKTPOB7DELf6XsB3WdPuNxCtob1vFXPsSXhdAiHBWJ/tJ8HAc9aH84BK+5JFZLNkJKx3G9kzQg=='
@@ -709,9 +710,12 @@ test('canonical product template keeps both exact runtime-overlay aliases and fo
     // 2026-12-01:GHSA-ghv9-86vm-4v8m(cross-spawn critical,>=7.0.0 <7.1.0,修在 7.1.0)打到 eslint 帶進來的 7.0.6 → cross-spawn 7.1.2(7.x 最新;相依與維護者同 7.0.6)。
     // 2026-12-05:GHSA-3924-r96c-gp9w(minimatch low,>=11.0.6 <=11.0.9,修在 11.0.10)打到 11.0.9 → minimatch 11.0.10(glob 14.0.6 要 ^11.0.5)。
     // 2026-12-30:GHSA-p9q2-3w37-w9wr(minimatch moderate,>=11.0.0 <11.0.25,修在 11.0.25)打到 11.0.10 → minimatch 11.0.25。
+    // 2026-12-30:GHSA-c2rc-mfgr-7g6v(glob >=14.0.0 <14.0.9)、GHSA-hp5p-9wvv-f553(>=14.0.6 <14.0.8)打到 14.0.6 → glob 14.0.9;
+    // 同日 GHSA-ph72-6qx5-m2gq(>=10.4.0 <=15.0.4)又蓋到 14.0.9 → glob 15.0.5(要 minimatch ^11.0.13、path-scurry ^4.1.2)。
+    // 2026-12-31:GHSA-w4g8-mp59-hhc3(glob low,>=9.2.0 <15.0.14)打到 15.0.5 → glob 15.0.20(要 minimatch ^11.0.31、path-scurry ^4.1.8)→ minimatch 11.0.31。
     'cross-spawn': '7.1.2',
-    glob: '14.0.6',
-    minimatch: '11.0.25',
+    glob: '15.0.20',
+    minimatch: '11.0.31',
     postcss: '8.5.23',
   })
 })
@@ -945,9 +949,9 @@ test('a future tracked governance source outside the static setup list cannot be
 })
 
 for (const [label, mutate, message] of [
-  ['ranged manifest npm', (manifest) => { manifest.devDependencies.npm = '^11.19.0' }, /package\.json must pin npm 11\.21\.3 or 11\.19\.0/],
-  ['uncertified exact npm', (manifest, lock) => { manifest.devDependencies.npm = '11.20.0'; lock.packages[''].devDependencies.npm = '11.20.0' }, /package\.json must pin npm 11\.21\.3 or 11\.19\.0/],
-  ['root lock mismatch', (_manifest, lock) => { lock.packages[''].devDependencies.npm = '11.18.0' }, /package-lock\.json root must pin npm 11\.19\.0/],
+  ['ranged manifest npm', (manifest) => { manifest.devDependencies.npm = '^11.21.3' }, /package\.json must pin npm 11\.21\.3$/m],
+  ['uncertified exact npm', (manifest, lock) => { manifest.devDependencies.npm = '11.20.0'; lock.packages[''].devDependencies.npm = '11.20.0' }, /package\.json must pin npm 11\.21\.3$/m],
+  ['root lock mismatch', (_manifest, lock) => { lock.packages[''].devDependencies.npm = '11.18.0' }, /package-lock\.json root must pin npm 11\.21\.3/],
   ['noncanonical npm tarball', (_manifest, lock) => { lock.packages['node_modules/npm'].resolved = 'https://attacker.invalid/npm.tgz' }, /not the canonical registry tarball/],
   ['missing npm integrity', (_manifest, lock) => { delete lock.packages['node_modules/npm'].integrity }, /missing canonical SHA-512 integrity/],
   ['npm CLI lock drift', (_manifest, lock) => { lock.packages['node_modules/npm'].bin.npm = 'bin/attacker.js' }, /does not bind bin\/npm-cli\.js/],
@@ -1080,13 +1084,13 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
       treeDigest,
     },
   }
-  // 本題的報告夾具都是治理版 npm 11.19.0 的實跑形狀(BL-582 之前;消費端契約 0.1.0-beta.167 仍是它),所以收據的 npm 是 11.19.0;
-  // 11.21.3 的實跑形狀另在下面「BL-582」那一段,換收據的 npmVersion。
+  // 本題的報告夾具原本是治理版 npm 11.19.0 的實跑形狀;那一版不再認證(BL-591),收據的 npm 是現行版,只打 11.19.0 內建 tar 的
+  // r292 從報告拿掉(下面另存一份給純函式的兩面對照)。11.21.3 的實跑形狀另在下面「BL-582」那一段。
   const installedOverlayReceipt = {
     status: 'verified',
     identityDigest,
     treeDigest,
-    npmVersion: '11.19.0',
+    npmVersion: NPM_RUNTIME_CURRENT_NPM_VERSION,
     secondaryVersion: NPM_RUNTIME_SECONDARY_OVERLAY_VERSION,
     auditClosureDigest: 'c'.repeat(64),
     auditClosure: [
@@ -1296,7 +1300,13 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     ? { ...entry, userQuote: 'fixture: user quote placeholder (test only)', expiresOn: dayOffset(7), ...overrides }
     : entry))
   // semver(2026-12-16)同一種暫填:正式常數 SEMVER_ADVISORY_DISPOSITIONS 的 user 原話空著(待 user 決定),夾具預設暫填、到期 +7 天。
-  const decidedSemverDispositions = (overrides = {}) => decidedDispositions(overrides, SEMVER_ADVISORY_DISPOSITIONS)
+  const R292 = report.vulnerabilities.tar.via.find((entry) => entry.url.endsWith('GHSA-r292-9mhp-454m'))
+  report.vulnerabilities.tar.via = report.vulnerabilities.tar.via.filter((entry) => entry !== R292)
+  // npm 那筆的範圍要涵蓋收據上裝著的現行版
+  report.vulnerabilities.npm.range = report.vulnerabilities.npm.range.replace('11.19.0', NPM_RUNTIME_CURRENT_NPM_VERSION)
+  // 正式常數已經沒有 semver 列(BL-591);判法照舊在,用移除前那一列當夾具
+  const semverFixtureRows = [{ source: 1253088, url: 'https://github.com/advisories/GHSA-rfgr-cjwv-66j6', severity: 'moderate', range: '>=7.0.0 <7.8.6', disposition: 'accepted-risk', expiresOn: '2027-01-06', userQuote: '夾具', quoteSource: '夾具', mechanism: '夾具', evidence: '夾具' }]
+  const decidedSemverDispositions = (overrides = {}) => decidedDispositions(overrides, semverFixtureRows)
   const evaluate = (value = report, options = {}) => evaluateVerifiedHighVulnerabilityAudit({
     stdout: typeof value === 'string' ? value : JSON.stringify(value),
     exitStatus: options.exitStatus ?? 1,
@@ -1331,13 +1341,11 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     // 放行 (1) 全部 19 則(夾具本身,accepted-risk 已填原話且未到期)
     assert.ok(evaluate().remediatedFindings.includes('tar'), '19 則全有必須放行')
     // 放行 (2) DS PR #185 b0e75479 CI 那一句(6 則、range <=8.0.1)
-    const ciB0e7 = tarDrift((tar) => { keepVia(tar, ['GHSA-r292-9mhp-454m', 'GHSA-25mm-r35j-6hgm', 'GHSA-mhqm-9wj8-w7r4', 'GHSA-jmj2-9c5q-vw73', 'GHSA-hqgx-p3r3-2cfg', 'GHSA-gvrf-jx37-rjv5']) })
-    assert.equal(ciB0e7.vulnerabilities.tar.via.length, 6)
-    assert.ok(evaluate(ciB0e7).remediatedFindings.includes('tar'), 'CI b0e75479 那一句(6 則、<=8.0.1)必須放行')
+    const ciB0e7 = tarDrift((tar) => { keepVia(tar, ['GHSA-25mm-r35j-6hgm', 'GHSA-mhqm-9wj8-w7r4', 'GHSA-jmj2-9c5q-vw73', 'GHSA-hqgx-p3r3-2cfg', 'GHSA-gvrf-jx37-rjv5']) })
+    assert.equal(ciB0e7.vulnerabilities.tar.via.length, 5)
+    assert.ok(evaluate(ciB0e7).remediatedFindings.includes('tar'), 'CI b0e75479 那一句(扣掉 r292 的 5 則、<=8.0.1)必須放行')
     // 放行 (3) 只有 1 則
     assert.ok(evaluate(tarDrift((tar) => { keepVia(tar, ['GHSA-mhqm-9wj8-w7r4']); tar.range = '<8.0.0' })).remediatedFindings.includes('tar'), '只有 1 則必須放行')
-    // 放行 (4) 12-01 之前的形狀(只有 r292、節點只有 npm 內建那份):r292 不含修補層版本 = 修補層已修
-    assert.ok(evaluate(tarDrift((tar) => { keepVia(tar, ['GHSA-r292-9mhp-454m']); tar.range = '<=7.5.20'; tar.isDirect = false; tar.nodes = ['node_modules/npm/node_modules/tar'] })).remediatedFindings.includes('tar'), '只剩修補層已修的 r292 必須放行')
     // 正式常數(user 原話已填;到期日 2027-04-13,2026-12-06、2026-12-22 各延一次):到期日當天放行、隔天全部 accepted-risk 都擋(筆數由常數推導)。日期由常數自己的 expiresOn 推,不寫死。
     const prodExpiry = TAR_ADVISORY_DISPOSITIONS.find((entry) => entry.disposition === 'accepted-risk').expiresOn
     // 筆數由正式常數推導(不寫死):夾具 report 的 tar via 必須涵蓋每一則 accepted-risk,否則這格量不到新加的那幾則
@@ -1369,7 +1377,7 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.throws(() => evaluate(tarDrift((tar) => { tar.nodes = [...tar.nodes, 'node_modules/tar'] })), notOnNodes, 'tar 多一個一般相依節點必擋')
     // 只有修補層那份:round8 範本 mirror 以 `npm@11.19.0 install --package-lock-only` 從零產生的鎖檔實跑形狀(沒記 npm 內建子套件)
     const mirrorShape = tarDrift((tar) => { keepVia(tar, tar.via.filter((entry) => !entry.url.endsWith('GHSA-r292-9mhp-454m')).map((entry) => entry.url.replace(ADV, ''))); tar.nodes = ['node_modules/npm-runtime-tar-patch']; tar.effects = []; tar.isDirect = true })
-    assert.equal(mirrorShape.vulnerabilities.tar.via.length, report.vulnerabilities.tar.via.length - 1, 'mirror 形狀 = 夾具全部 tar 通報減掉 r292')
+    assert.equal(mirrorShape.vulnerabilities.tar.via.length, report.vulnerabilities.tar.via.length, 'mirror 形狀 = 夾具全部 tar 通報')
     assert.ok(evaluate(mirrorShape).remediatedFindings.includes('tar'), '只有修補層那份(mirror 實跑形狀)必須放行')
     assert.throws(() => evaluate(tarDrift((tar) => { tar.nodes = ['node_modules/npm-runtime-tar-patch', 'node_modules/npm-runtime-tar-patch'] })), notOnNodes, 'tar 節點重複必擋')
     assert.throws(() => evaluate(tarDrift((tar) => { tar.nodes = ['node_modules/npm-runtime-tar-patch']; tar.isDirect = false })), notOnNodes, 'tar isDirect 與節點不一致必擋')
@@ -1392,9 +1400,8 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.equal(metavulnerabilityRangeCovers(ph3c.range, NPM_RUNTIME_SECONDARY_OVERLAY_VERSION), false)
     assert.equal(judgeTarAdvisory(ph3c, { today: dayOffset(0), dispositions: [] }), null, 'ph3c 不含現行修補層 7.5.24 = 修補層已修,不需白名單')
     assert.ok(!TAR_ADVISORY_DISPOSITIONS.some((entry) => entry.url.endsWith('GHSA-ph3c-p786-j4rp')), 'ph3c 必須移出本版逐則清單(否則共用安裝驗證的對照組 (a)〔原發布後對照組 (f)〕拿掉它也不會紅)')
-    // r292(<=7.5.20)只打到 npm 11.19.0 內建的 7.5.19:這份報告是 11.19.0 的形狀,原裝版本照它給(BL-582 起預設是現行 npm 11.21.3 內建的 7.5.22,
-    // 那一版的實跑報告裡已沒有 r292;同一則在 11.21.3 上判 not-our-version 的那一面在下面「BL-582」段)
-    assert.equal(judgeTarAdvisory(at(report.vulnerabilities.tar, 'GHSA-r292-9mhp-454m'), { today: dayOffset(0), dispositions: [], replacedVersion: '7.5.19' }), null, 'r292 不含修補層版本 = 修補層已修,不需白名單')
+    // 純函式:r292(<=7.5.20)不含修補層版本,原裝版本是它打得到的 7.5.19 時 = 修補層已修(現行 npm 內建 7.5.22 的那一面在下面「BL-582」段)
+    assert.equal(judgeTarAdvisory(R292, { today: dayOffset(0), dispositions: [], replacedVersion: '7.5.19' }), null, 'r292 不含修補層版本 = 修補層已修,不需白名單')
     assert.match(judgeTarAdvisory(ph3c, { today: dayOffset(0), overlayVersion: '7.5.22' }), /^not-in-allowlist:https:\/\/github\.com\/advisories\/GHSA-ph3c-p786-j4rp/, '歷史釘版 7.5.22 上 ph3c 打得到:只給本版清單必擋')
     assert.equal(judgeTarAdvisory(ph3c, { today: TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS['7.5.22'][0].expiresOn, overlayVersion: '7.5.22', dispositions: tarAdvisoryDispositionsFor('7.5.22') }), null, '歷史釘版 7.5.22 + 歷史列:到期日當天放行')
     assert.match(judgeTarAdvisory(ph3c, { today: dayOffset(0), overlayVersion: '7.5.21', dispositions: tarAdvisoryDispositionsFor('7.5.21') }), /^uncertified-overlay:/, '不認得的修補層版本不判')
@@ -1634,6 +1641,32 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
       v.glob.via = [...structuredClone(globAdvisories), { ...withdrawnGlobAdvisory, range: '<=14.0.6' }, 'minimatch']
     })), /npm audit glob finding has advisories that are not verified:drifted:https:\/\/github\.com\/advisories\/GHSA-c6wh-w8c3-cv3g\(/, 'c6wh 帶著改過的範圍回來必擋')
     assert.throws(() => evaluate(mutate((v) => { v.glob.severity = 'high' })), /npm audit glob finding severity differs from its advisories/, 'glob 整筆嚴重度升、沒有一則通報說得出來必擋')
+    // 2026-12-30:GHSA-ph72 公告庫各節點回的不一樣 → 有這則、沒這則(上面各案)兩種都放行;內容改了、或出現在 npm 以外照擋。
+    const optionGlobAdvisory = { source: 1255212, name: 'glob', dependency: 'glob', title: 'fixture title is non-authoritative', url: 'https://github.com/advisories/GHSA-ph72-6qx5-m2gq', severity: 'moderate', range: '>=10.4.0 <=15.0.4' }
+    const withOption = (v, advisory = optionGlobAdvisory) => {
+      v.glob.via = [...structuredClone(globAdvisories), { ...advisory }, 'minimatch']
+      v.glob.range = '9.0.0 - 15.0.4'
+      v.glob.effects = ['cacache', 'npm']
+      v.cacache = { name: 'cacache', severity: 'moderate', isDirect: false, via: ['glob'], effects: ['npm'], range: '*', nodes: ['node_modules/npm/node_modules/cacache'] }
+      v.npm.via = [...npmVia, 'cacache']
+    }
+    assert.ok(evaluate(mutate((v) => withOption(v))).remediatedFindings.includes('cacache'), 'GHSA-ph72 在 npm 內建樹上(含經由它的 cacache)→ 放行')
+    assert.throws(() => evaluate(mutate((v) => withOption(v, { ...optionGlobAdvisory, range: '>=10.4.0 <=15.0.5' }))),
+      /npm audit glob finding has advisories that are not verified:drifted:https:\/\/github\.com\/advisories\/GHSA-ph72-6qx5-m2gq\(/, 'GHSA-ph72 範圍改寫必紅')
+    assert.throws(() => evaluate(mutate((v) => { withOption(v); v.glob.nodes = ['node_modules/glob', 'node_modules/npm/node_modules/glob'] })),
+      /npm audit glob finding is not on the npm-bundled glob node\(/, 'GHSA-ph72 打到專案自己的 glob 必紅')
+    assert.throws(() => evaluate(mutate((v) => { withOption(v); v.cacache.nodes = ['node_modules/cacache'] })),
+      /npm audit cacache finding is not on the npm-bundled cacache node\(/, '經由 glob 的套件出現在 npm 以外必紅')
+
+    // 2026-12-31:GHSA-w4g8 同一種判法 —— npm 內建那一份放行,範圍改寫、打到專案自己的 glob 都照擋。
+    const childrenGlobAdvisory = { ...optionGlobAdvisory, source: 1255221, url: 'https://github.com/advisories/GHSA-w4g8-mp59-hhc3', severity: 'low', range: '>=9.2.0 <15.0.14' }
+    const withChildren = (v, advisory = childrenGlobAdvisory) => { withOption(v); v.glob.via.splice(-1, 0, { ...advisory }); v.glob.range = '9.0.0 - 15.0.13' }
+    assert.ok(evaluate(mutate((v) => withChildren(v))).remediatedFindings.includes('glob'), 'GHSA-w4g8 在 npm 內建樹上 → 放行')
+    assert.throws(() => evaluate(mutate((v) => withChildren(v, { ...childrenGlobAdvisory, range: '>=9.2.0 <15.0.15' }))),
+      /npm audit glob finding has advisories that are not verified:drifted:https:\/\/github\.com\/advisories\/GHSA-w4g8-mp59-hhc3\(/, 'GHSA-w4g8 範圍改寫必紅')
+    assert.throws(() => evaluate(mutate((v) => { withChildren(v); v.glob.nodes = ['node_modules/glob', 'node_modules/npm/node_modules/glob'] })),
+      /npm audit glob finding is not on the npm-bundled glob node\(/, 'GHSA-w4g8 打到專案自己的 glob 必紅')
+
     // 修前的 minimatch(c3ed2c36d 鎖檔,根樹 11.0.9 被 GHSA-3924-r96c-gp9w 打到;12-05 實跑逐字):根樹 + 內建兩個節點、三則 → 必紅,只能真升版。
     assert.throws(() => evaluate(mutate((v) => {
       v.minimatch.nodes = ['node_modules/minimatch', 'node_modules/npm/node_modules/minimatch']
@@ -1689,14 +1722,14 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.throws(() => evaluate(mutate((v) => {
       v['@joshwooding/vite-plugin-react-docgen-typescript'] = { name: '@joshwooding/vite-plugin-react-docgen-typescript', severity: 'moderate', isDirect: false, via: ['glob'], effects: ['@storybook/react-vite'], range: '0.8.0 - 0.9.0', nodes: ['node_modules/@joshwooding/vite-plugin-react-docgen-typescript'] }
     })), /unremediated high\/moderate finding:@joshwooding\/vite-plugin-react-docgen-typescript\(/, '根樹經 glob 受影響的套件必紅並指名')
-    // 內建套件:認列的是「只經兩個根、只在內建樹」這個性質,名字清單逐字釘 12-01 那 16 個。
+    // 內建套件:認列的是「只經兩個根、只在內建樹」這個性質,名字清單是 12-01 那 16 個 + 12-30 GHSA-ph72 帶進來的 12 個。
     assert.throws(() => evaluate(mutate((v) => {
       v.libnpmfund.via = [...v.libnpmfund.via, { source: 1249998, name: 'libnpmfund', dependency: 'libnpmfund', url: 'https://github.com/advisories/GHSA-yyyy-yyyy-yyyy', severity: 'moderate', range: '<7.0.5' }]
     })), closureMessage('libnpmfund', 'has advisories that are not verified:not-in-allowlist:'), '內建套件帶自己的通報必紅')
-    // 11-05 那 29 個裡、12-01 已不受影響的(例:cacache)又出現 → 不在清單,必紅(多一個節點 fail closed)。
+    // 清單外的內建套件出現 → 必紅(多一個節點 fail closed)。
     assert.throws(() => evaluate(mutate((v) => {
-      v.cacache = { name: 'cacache', severity: 'moderate', isDirect: false, via: ['glob'], effects: ['npm'], range: '>=17.0.5', nodes: ['node_modules/npm/node_modules/cacache'] }
-    })), /unremediated high\/moderate finding:cacache\(/, '11-05 清單裡已退出的內建套件再出現必紅')
+      v['@npmcli/git'] = { name: '@npmcli/git', severity: 'moderate', isDirect: false, via: ['glob'], effects: ['npm'], range: '*', nodes: ['node_modules/npm/node_modules/@npmcli/git'] }
+    })), /unremediated high\/moderate finding:@npmcli\/git\(/, '清單外的內建套件經 glob 出現必紅')
     assert.throws(() => evaluate(mutate((v) => {
       v.pacote.nodes = ['node_modules/npm/node_modules/pacote', 'node_modules/pacote']
     })), closureMessage('pacote', 'is not on the npm-bundled '), '內建套件多出根樹節點必紅')
@@ -1723,11 +1756,11 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     assert.throws(() => evaluate(mutate((v) => {
       v.npm.via = [...v.npm.via, 'ssri']
     })), /npm metavulnerability differs/, 'npm via 多一條必紅')
-    // 對照組:11-05 的 26 個名字,多出的 12 個不在上限裡。
+    // 對照組:11-05 的 26 個名字(12-30 起又在上限裡),但這份報告沒有它們的發現 → via 對不上,照擋。
     assert.throws(() => evaluate(mutate((v) => {
       v.npm.via = [...npmVia, '@npmcli/package-json', '@npmcli/run-script', 'cacache', 'init-package-json', 'libnpmaccess', 'libnpmorg',
         'libnpmsearch', 'libnpmteam', 'libnpmversion', 'make-fetch-happen', 'npm-profile', 'npm-registry-fetch']
-    })), /npm metavulnerability differs from the verified tar overlay closure:indirect-via:@npmcli\/package-json;/, 'npm 11-05 的 26 個名字 via 必須被判成漂移')
+    })), /npm metavulnerability differs from the verified tar overlay closure:via-not-in-report:@npmcli\/package-json;/, 'npm via 指到報告裡沒有的名字必紅')
     assert.throws(() => evaluate(mutate((v) => {
       v.npm.via = v.npm.via.filter((entry) => entry !== 'minimatch')
     })), /npm metavulnerability differs from the verified tar overlay closure:effect-without-via:minimatch\(/, 'minimatch 說影響到 npm、npm 的經由卻沒有它 = 報告自相矛盾,必紅')
@@ -1831,24 +1864,9 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     const dec16Names = evaluate(dec16).remediatedFindings
     assert.ok(dec16Names.includes('semver') && dec16Names.includes('npm') && dec16Names.length === 25, '12-16 真實形狀(user 原話暫填)必須放行')
     // 正式常數:user 原話空著 → 照設計擋在待 user 決定;協調者回填原話之後,同一格改驗「到期日當天放行、隔天擋」(由常數自己推,不寫死)。
-    for (const entry of SEMVER_ADVISORY_DISPOSITIONS) {
-      assert.ok(['exposure-0', 'accepted-risk'].includes(entry.disposition) && entry.evidence && entry.mechanism, `${entry.url} semver 白名單列欄位不全`)
-      if (entry.disposition !== 'accepted-risk') continue
-      assert.match(entry.expiresOn, /^\d{4}-\d{2}-\d{2}$/, `${entry.url} accepted-risk 必須有到期日`)
-      if (!entry.userQuote.trim()) {
-        assert.throws(() => evaluate(dec16, { semverAdvisoryDispositions: SEMVER_ADVISORY_DISPOSITIONS }),
-          new RegExp(`npm audit semver finding has advisories that are not verified:awaiting-user-decision:${entry.url.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}`), '正式常數 user 原話空著必擋在待 user 決定(AI 不得代填)')
-      } else {
-        assert.ok(entry.quoteSource, `${entry.url} accepted-risk 有原話就要有出處`)
-        // 真實列(user 2026-12-16 已填原話):時間由到期日推(不看今天幾號);tar 列給一個晚 30 天的暫填到期,只讓 semver 這一列決定結果
-        const dayOf = (offsetDays) => new Date(new Date(`${entry.expiresOn}T00:00:00Z`).getTime() + offsetDays * 86_400_000)
-        const tarLater = decidedDispositions({ expiresOn: dayOf(30).toISOString().slice(0, 10) })
-        const real = (now) => evaluate(dec16, { semverAdvisoryDispositions: SEMVER_ADVISORY_DISPOSITIONS, tarAdvisoryDispositions: tarLater, now })
-        assert.ok(real(dayOf(-7)).remediatedFindings.includes('semver'), '正式常數(已填原話)到期前必須放行')
-        assert.ok(real(new Date(dayOf(0).getTime() + 23 * 3_600_000)).remediatedFindings.includes('semver'), '正式常數到期日當天必須放行')
-        assert.throws(() => real(new Date(dayOf(1).getTime() + 1_000)), /accepted-risk-expired:https:\/\/github\.com\/advisories\/GHSA-rfgr-cjwv-66j6/, '正式常數過期隔天必擋')
-      }
-    }
+    // 正式常數:沒有 semver 列(BL-591),所以同一份報告必擋並指名
+    assert.deepEqual(SEMVER_ADVISORY_DISPOSITIONS, [])
+    assert.throws(() => evaluate(dec16, { semverAdvisoryDispositions: SEMVER_ADVISORY_DISPOSITIONS }), /not-in-allowlist:https:\/\/github\.com\/advisories\/GHSA-rfgr-cjwv-66j6/, '移除後的正式常數必擋 rfgr')
     // accepted-risk 兩面:原話空白擋、暫填原話放行、到期(昨天)擋、到期日當天放行
     assert.throws(() => evaluate(dec16, { semverAdvisoryDispositions: decidedSemverDispositions({ userQuote: ' ' }) }), /awaiting-user-decision:https:\/\/github\.com\/advisories\/GHSA-rfgr-cjwv-66j6/, 'semver accepted-risk 原話空白必擋')
     assert.throws(() => evaluate(dec16, { semverAdvisoryDispositions: decidedSemverDispositions({ expiresOn: dayOffset(-1) }) }), /accepted-risk-expired:https:\/\/github\.com\/advisories\/GHSA-rfgr-cjwv-66j6\(expiresOn=/, 'semver accepted-risk 到期必擋')
@@ -1916,21 +1934,17 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     // 收據的 npm 不認證 / 缺 → npm 與 tar 那筆都不判(fail closed)
     assert.throws(() => evaluate(npm213, { installedOverlayReceipt: { ...installedOverlayReceipt, npmVersion: '11.20.0' } }), /cannot be judged without the certified (?:npm runtime|installed npm) version/, '收據的 npm 不認證必擋')
     assert.throws(() => evaluate(npm213, { installedOverlayReceipt: { ...installedOverlayReceipt, npmVersion: undefined } }), /cannot be judged without the certified (?:npm runtime|installed npm) version/, '收據沒有 npm 版本必擋')
-    // 「治理版仍被列為受影響」問的是收據上裝著的那一版(M37):範圍只涵蓋到 11.19.0 時,裝 11.19.0 放行、裝 11.21.3 擋(npm 那筆不是在講它)
-    // (r292 只打到 11.19.0 內建的 tar,拿掉它,兩張收據的差別就只剩 npm 版本)
-    const npmRangeTo11190 = mutate((v) => {
-      v.npm.range = '7.21.0 - 11.19.0'
-      v.tar.via = v.tar.via.filter((entry) => entry.url !== 'https://github.com/advisories/GHSA-r292-9mhp-454m')
-    })
-    assert.ok(evaluate(npmRangeTo11190).remediatedFindings.includes('npm'), '範圍涵蓋收據上的 11.19.0 → 放行')
-    assert.throws(() => evaluate(npmRangeTo11190, { installedOverlayReceipt: npm213Receipt }), /npm metavulnerability differs/, '同一份報告、收據換成 11.21.3(範圍沒涵蓋)必擋')
+    // 「治理版仍被列為受影響」問的是收據上裝著的那一版(M37):範圍涵蓋到它才放行,差一版就擋(npm 那筆不是在講它)
+    const npmRangeTo = (upper) => mutate((v) => { v.npm.range = `7.21.0 - ${upper}` })
+    assert.ok(evaluate(npmRangeTo(NPM_RUNTIME_CURRENT_NPM_VERSION)).remediatedFindings.includes('npm'), '範圍涵蓋收據上的版本 → 放行')
+    assert.throws(() => evaluate(npmRangeTo('11.21.2')), /npm metavulnerability differs/, '範圍沒涵蓋收據上的版本必擋')
     // tar 的原裝版本跟著 npm 本體走:只打到原裝 7.5.20–7.5.22 的一則,裝 11.21.3(內建 7.5.22)時是「修補層已修」放行;
     // 裝 11.19.0(內建 7.5.19)時它打不到我們任何一份 → not-our-version(兩面只差 replacedVersion)
     const onlyBundled213 = { source: 1299990, name: 'tar', dependency: 'tar', url: 'https://github.com/advisories/GHSA-xxxx-tar0-0022', severity: 'high', range: '>=7.5.20 <7.5.23' }
     assert.equal(judgeTarAdvisory(onlyBundled213, { today: dayOffset(0), dispositions: [], replacedVersion: '7.5.22' }), null, '內建 7.5.22(npm 11.21.3):修補層已修 → 放行')
     assert.match(judgeTarAdvisory(onlyBundled213, { today: dayOffset(0), dispositions: [], replacedVersion: '7.5.19' }), /^not-our-version:/, '內建 7.5.19(npm 11.19.0):打不到我們的版本 → 擋')
     assert.equal(judgeTarAdvisory(onlyBundled213, { today: dayOffset(0), dispositions: [] }), null, '預設 replacedVersion = 現行 npm(11.21.3)內建的 7.5.22')
-    const r292 = report.vulnerabilities.tar.via.find((entry) => entry.url === 'https://github.com/advisories/GHSA-r292-9mhp-454m')
+    const r292 = R292
     assert.match(judgeTarAdvisory(r292, { today: dayOffset(0), dispositions: [] }), /^not-our-version:/, 'r292 打不到 11.21.3 內建的 7.5.22 與修補層 7.5.24')
 
     // 2026-12-16 rec(workspace 回報 0.1.0-beta.162 / 163 / 166 全新 clone 的 setup:all 全紅):消費端政策 enforce-consumer-release 的兩面對照組。
@@ -2036,23 +2050,23 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
     // 上面 promzard 對沒認列它的版本就是這個形狀。經由鏈互相指(npm 內建樹真的有環)也要收斂;鏈上沒有任何新一則 → 照擋。
     const bundled = (name, via, effects) => ({ name, severity: 'moderate', isDirect: false, via, effects, range: '*', nodes: [`node_modules/npm/node_modules/${name}`], fixAvailable: false })
     const chain = (leafVia, tweak = () => {}) => semverMutate((v) => {
-      v.ssri = bundled('ssri', leafVia, ['cacache'])
-      v.cacache = bundled('cacache', ['ssri', 'make-fetch-happen'], ['make-fetch-happen', 'npm', 'pacote'])
-      v['make-fetch-happen'] = bundled('make-fetch-happen', ['cacache'], ['cacache', 'npm'])
-      v.pacote.via = [...v.pacote.via, 'cacache']
-      v.npm.via = [...v.npm.via, 'cacache', 'make-fetch-happen']
+      v.ssri = bundled('ssri', leafVia, ['@npmcli/git'])
+      v['@npmcli/git'] = bundled('@npmcli/git', ['ssri', '@npmcli/agent'], ['@npmcli/agent', 'npm', 'pacote'])
+      v['@npmcli/agent'] = bundled('@npmcli/agent', ['@npmcli/git'], ['@npmcli/git', 'npm'])
+      v.pacote.via = [...v.pacote.via, '@npmcli/git']
+      v.npm.via = [...v.npm.via, '@npmcli/git', '@npmcli/agent']
       tweak(v)
     })
     const newLeaf = [{ source: 1299005, name: 'ssri', dependency: 'ssri', title: 'fixture', url: 'https://github.com/advisories/GHSA-ssri-0000-0005', severity: 'moderate', range: '<14.0.0' }]
-    assert.throws(() => consumerEvaluate(chain(newLeaf), 'fail', decided), /npm audit (contains an unremediated high\/moderate finding:(ssri|cacache)|pacote finding)/, '設計系統自己:新一則與經由它的每一層照擋')
+    assert.throws(() => consumerEvaluate(chain(newLeaf), 'fail', decided), /npm audit (contains an unremediated high\/moderate finding:(ssri|@npmcli\/git)|pacote finding)/, '設計系統自己:新一則與經由它的每一層照擋')
     const chained = consumerEvaluate(chain(newLeaf), 'report', decided).untriagedRuntimeFindings
-    assert.deepEqual(chained.map((item) => item.name), ['cacache', 'make-fetch-happen', 'npm', 'pacote', 'ssri'], '消費端:新一則與經由它的每一層都放行、都列出')
+    assert.deepEqual(chained.map((item) => item.name), ['@npmcli/agent', '@npmcli/git', 'npm', 'pacote', 'ssri'], '消費端:新一則與經由它的每一層都放行、都列出')
     assert.throws(() => consumerEvaluate(semverMutate((v) => {
       v.npm.via.push({ source: 1299006, name: 'npm', dependency: 'npm', title: 'fixture', url: 'https://github.com/advisories/GHSA-npm0-0000-0006', severity: 'moderate', range: '*' })
     }), 'report', decided), /npm metavulnerability differs/, 'npm 自己帶的通報(不是經由內建套件)→ 照擋')
-    assert.throws(() => consumerEvaluate(chain(['cacache'], (v) => { v.cacache.effects.push('ssri') }), 'report', decided), /unremediated high\/moderate finding:(ssri|cacache|make-fetch-happen)|pacote finding/, '一圈互相指、沒有任何新一則 = 形狀變了 → 照擋')
-    assert.throws(() => consumerEvaluate(chain(newLeaf, (v) => { v['make-fetch-happen'].via.push('left-pad') }), 'report', decided), /unremediated high\/moderate finding:make-fetch-happen|pacote finding has advisories/, '其中一層還經由報告裡沒有的套件 → 照擋')
-    assert.throws(() => consumerEvaluate(chain(newLeaf, (v) => { v['make-fetch-happen'].nodes.push('node_modules/make-fetch-happen') }), 'report', decided), /unremediated high\/moderate finding:|pacote finding has advisories/, '其中一層落在專案自己的相依 → 照擋')
+    assert.throws(() => consumerEvaluate(chain(['@npmcli/git'], (v) => { v['@npmcli/git'].effects.push('ssri') }), 'report', decided), /unremediated high\/moderate finding:(ssri|@npmcli\/git|@npmcli\/agent)|pacote finding/, '一圈互相指、沒有任何新一則 = 形狀變了 → 照擋')
+    assert.throws(() => consumerEvaluate(chain(newLeaf, (v) => { v['@npmcli/agent'].via.push('left-pad') }), 'report', decided), /unremediated high\/moderate finding:@npmcli\/agent|pacote finding has advisories/, '其中一層還經由報告裡沒有的套件 → 照擋')
+    assert.throws(() => consumerEvaluate(chain(newLeaf, (v) => { v['@npmcli/agent'].nodes.push('node_modules/@npmcli/agent') }), 'report', decided), /unremediated high\/moderate finding:|pacote finding has advisories/, '其中一層落在專案自己的相依 → 照擋')
     const newPlusChanged = semverMutate((v) => {
       v.semver.via[0].range = '>=7.0.0 <7.9.0'
       v.semver.via.push({ source: 1299004, name: 'semver', dependency: 'semver', title: 'fixture', url: 'https://github.com/advisories/GHSA-new0-0000-0004', severity: 'moderate', range: '<7.9.0' })
@@ -2165,7 +2179,7 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
 
   // npm 那筆的 range 是 registry 依 npm 版本清單算的,上游一發版就變:只驗治理版仍在範圍裡,其餘不釘。
   const registryAfterNpm1210 = structuredClone(report)
-  registryAfterNpm1210.vulnerabilities.npm.range = '<=10.9.8 || 11.0.0-pre.0 - 11.19.0 || 12.0.0-pre.0.0 - 12.0.2'
+  registryAfterNpm1210.vulnerabilities.npm.range = '<=10.9.8 || 11.0.0-pre.0 - 11.21.3 || 12.0.0-pre.0.0 - 12.0.2'
   assert.deepEqual(evaluate(registryAfterNpm1210).remediatedFindings, ['brace-expansion', 'http-cache-semantics', 'ip-address', 'npm', 'postcss-selector-parser', 'tar', 'undici'], '上游發版只動 12.x 尾巴 → 必須放行')
 
   const everyNpmListed = structuredClone(report)
@@ -2174,7 +2188,7 @@ test('overlay-aware audit excludes only the exact verified bundled preimages and
 
   const governedNotListed = structuredClone(report)
   governedNotListed.vulnerabilities.npm.range = '<=10.9.8 || 12.0.0-pre.0.0 - 12.0.2'
-  assert.throws(() => evaluate(governedNotListed), /npm metavulnerability differs/, '治理版 11.19.0 不在範圍 = overlay 的前提變了 → 必紅')
+  assert.throws(() => evaluate(governedNotListed), /npm metavulnerability differs/, '治理版不在範圍 = overlay 的前提變了 → 必紅')
 
   for (const [why, fn] of [
     ['變成間接相依', (npm) => { npm.isDirect = false }],

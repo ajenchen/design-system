@@ -21,7 +21,7 @@ import { RowAvatarScope, RowSizeProvider, useRowSize } from "@/design-system/pat
 import { useLatest, useLayoutEffect } from '@/design-system/hooks/effects'
 import { dispatchRelayedKey, getCursorMover, isRealPointerMove, markPointerGrab, useCursorMover } from "@/design-system/hooks/use-input-modality"
 import { letNavigationReachExplainedDisabled, useExplainedDisabledOption } from "./command-disabled-reason"
-import { cursorStaysReleased, startUpFromLastOption, useCursorReleaseOnDisabledPointer, type CursorRelease } from "./command-pointer-release"
+import { startUpFromLastOption, useCursorReleaseOnDisabledPointer, type CursorRelease } from "./command-pointer-release"
 import { routeCommandRowKeys } from "./command-row-keys"
 import { syncCommandRows, useListTabStop } from "./command-row-roles"
 import { EmptyTextContext, useEmptyText } from "./command-empty-text"
@@ -161,7 +161,7 @@ function rowPlace(row: HTMLElement) {
  *
  * `kept` = 整塊藏起(React `Activity`、重新載入)前最後記的那一次:再打開時 cmdk 會把反白那一項再捲進畫面一次,`putBack` 照它擺回去,再照「清單變矮」那條跟一次(藏著時高度可能變了)。藏著時反白換成別項、或當時清單還沒有選項 → 不擺,照 cmdk 捲到的。
  */
-function followListContent(root: HTMLElement, kept: ReturnType<typeof rowPlace> | undefined, releasedAtRef: CursorRelease['releasedAtRef'], moveToRef: CursorRelease['moveToRef']) {
+function followListContent(root: HTMLElement, kept: ReturnType<typeof rowPlace> | undefined, releasedRef: CursorRelease['releasedRef'], moveToRef: CursorRelease['moveToRef']) {
   // 觸發欄位的字 Command 看不到 → 由 SelectMenu/select-menu-keyboard.ts `useTriggerSearch` 記在根上(挑選後的自動清空不記)
   const searchText = () => root.querySelector<HTMLInputElement>('[cmdk-input]')?.value ?? root.dataset.typed
   let actedAt = searchText() // 使用者上一次動手時的搜尋字(打字那一下的 keydown 在字變之前)
@@ -186,7 +186,8 @@ function followListContent(root: HTMLElement, kept: ReturnType<typeof rowPlace> 
   const follow = () => {
     watchPort()
     const active = getActiveOption(root), first = root.querySelector(SELECTABLE_OPTION_SELECTOR), text = searchText(), top = first?.getAttribute('data-value')
-    const gone = last?.seen && first && top === head && (active ?? first) === first && !cursorStaysReleased(releasedAtRef.current) // 反白的那一項被拿掉;第一項也換了 = 換了一批,不算
+    if (text !== undefined && text !== actedAt) releasedRef.current = false // 打字 = 從第一項重新開始;清單空著時也算,選項到了才補得上
+    const gone = last?.seen && first && top === head && (active ?? first) === first && !releasedRef.current // 反白的那一項被拿掉;第一項也換了 = 換了一批,不算
       && !Array.from(root.querySelectorAll('[cmdk-item]')).some((row) => row.getAttribute('data-value') === last?.value)
     if (active || !first) head = top
     if (first && ((text !== undefined && text !== actedAt) || (gone && getCursorMover() === 'keyboard'))) {
@@ -227,7 +228,7 @@ function followListContent(root: HTMLElement, kept: ReturnType<typeof rowPlace> 
  * cmdk 每次重繪都會把自己那份(可能是空的)aria-activedescendant 寫回去,所以用 MutationObserver 收,不靠某一次 render。
  * 同一個 observer 管四件事:
  *   (1) 列上可聚焦東西不在 Tab 路上(B9)、列上有操作鈕的清單換成 grid 角色(BL-790)—— 都是 ./command-row-roles.ts syncCommandRows
- *   (2) 游標弄丟時放回第一項(`syncActiveOption`;指標移到停用項清掉的反白在下一次鍵盤輸入前不補,BL-134 ./command-pointer-release.ts)
+ *   (2) 游標弄丟時放回第一項(`syncActiveOption`;指標移到停用項清掉的反白,換了搜尋字才補,BL-134 ./command-pointer-release.ts)
  *   (3) 反白列 id → 寫上本 Command 的搜尋框與清單,並連同清單 id 回報給觸發欄位內握著焦點的輸入框
  *       (onActiveOptionChange;卸載時回報 undefined)
  *   (4) 清單換了內容 → 反白與捲動跟著走(followListContent)
@@ -235,7 +236,7 @@ function followListContent(root: HTMLElement, kept: ReturnType<typeof rowPlace> 
 function useCommandRootObserver(
   rootRef: React.RefObject<HTMLDivElement | null>,
   onActiveOptionChange: ((active: CommandActiveOption | undefined) => void) | undefined,
-  { releasedAtRef, moveToRef }: CursorRelease, // 指標清掉反白的那一刻(BL-134;null = 沒在清掉的狀態)、把反白換到別項
+  { releasedRef, moveToRef }: CursorRelease, // 指標清掉反白、還沒回來(BL-134)、把反白換到別項
 ) {
   const onActiveOptionChangeRef = useLatest(onActiveOptionChange)
   const keptRef = React.useRef<ReturnType<typeof rowPlace> | undefined>(undefined)
@@ -244,14 +245,14 @@ function useCommandRootObserver(
     if (!root) return
     let reported: CommandActiveOption | undefined
     const report = (active: CommandActiveOption | undefined) => onActiveOptionChangeRef.current?.(active)
-    const list = followListContent(root, keptRef.current, releasedAtRef, moveToRef)
+    const list = followListContent(root, keptRef.current, releasedRef, moveToRef)
     const syncActiveOption = (repair: boolean) => {
       const active = getActiveOption(root)
-      if (active) releasedAtRef.current = null // 指標移回可選列 / 鍵盤搬了游標:清掉的狀態結束
+      if (active) releasedRef.current = false // 指標移回可選列 / 鍵盤搬了游標:清掉的狀態結束
       // 游標弄丟了就放回第一項。cmdk 自己有這條修補(被反白的那一列卸載 → 選第一項,#L321-L333),但它的排程以槽號當 Map 的 key
       // (#L1046-L1058 `fns.current.set(id, cb)`),同一次 commit 卸載好幾列時只剩**最後一列**的檢查會跑 —— 反白列不是最後卸載的那一列就沒人補。
       // 會一次卸載很多列的正是搜尋字在觸發欄位(清單在 cmdk 外面過濾)與遠端搜尋換一批結果:實測 Select 打「日」後 0 列反白、Enter 沒反應(2026-09-30)。
-      if (!active && repair && !cursorStaysReleased(releasedAtRef.current) && root.querySelector(SELECTABLE_OPTION_SELECTOR)) return moveCursorToFirstOption(root)
+      if (!active && repair && !releasedRef.current && root.querySelector(SELECTABLE_OPTION_SELECTOR)) return moveCursorToFirstOption(root)
       const id = active?.id || undefined
       root.querySelectorAll('[cmdk-input], [cmdk-list]').forEach((host) => applyIdRef(host, 'aria-activedescendant', id))
       const listboxId = root.querySelector('[cmdk-list]')?.id || undefined
@@ -278,7 +279,7 @@ function useCommandRootObserver(
       observer.disconnect()
       if (reported) report(undefined)
     }
-  }, [rootRef, releasedAtRef, moveToRef, onActiveOptionChangeRef]) // releasedAtRef、moveToRef = 上層的 useRef,同一個物件,不會讓 effect 多跑(列進來只為 react-hooks/exhaustive-deps)
+  }, [rootRef, releasedRef, moveToRef, onActiveOptionChangeRef]) // releasedRef、moveToRef = 上層的 useRef,同一個物件,不會讓 effect 多跑(列進來只為 react-hooks/exhaustive-deps)
 }
 
 const Command = React.forwardRef<

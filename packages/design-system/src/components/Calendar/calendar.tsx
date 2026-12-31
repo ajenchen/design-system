@@ -11,7 +11,9 @@ import {
   addMonths,
   startOfDay,
   getWeek,
-  addWeeks,
+  addWeeks, addYears,
+  differenceInCalendarDays,
+  isSameDay,
 } from 'date-fns'
 import { cn } from '@/lib/utils'
 import type { CategoricalColor } from '@/design-system/tokens/categorical-color'
@@ -71,10 +73,11 @@ import {
 import { CalendarEventDetailPopover } from './calendar-event-detail'
 import { dateSegmentSlotOptions } from '@/design-system/components/DatePicker/range-format'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
-import { useCalendarLabels, type CalendarEvent, type CalendarLabels, type CalendarProps } from './calendar-props'
+import { isStrayRepeat } from '@/design-system/lib/press-run'
+import { calendarNavNames, useCalendarLabels, type CalendarEvent, type CalendarLabels, type CalendarProps } from './calendar-props'
 import { resolveEventColor, type EventPieceMode } from './calendar-event-piece'
 import { shownDayNearToday } from './calendar-grid-helpers'
-import { dayRangeText, formatRangeText, timeRangeTextOf, useCalendarFormatters } from './calendar-formatters'
+import { agendaTimeTextOf, dayRangeText, formatRangeText, timeOnlyRangeTextOf, timeRangeTextOf, useCalendarFormatters } from './calendar-formatters'
 import { useCalendarMonthKeyboard } from './calendar-month-keyboard'
 import { useCalendarEventDetail } from './calendar-detail-state'
 import { useCalendarFocusKeep } from './calendar-focus-keep'
@@ -82,6 +85,7 @@ import { useCalendarMonthMeasure } from './calendar-month-measure'
 import { CalendarMonthGrid } from './calendar-month-grid'
 import { TimeGridView, alwaysShown } from './calendar-time-grid'
 import { AgendaView } from './calendar-agenda'
+import { YearView } from './calendar-year'
 import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 import { useToolbarKeyboard } from '@/design-system/lib/toolbar-keyboard'
 import { ToolbarRadiosContext } from '@/design-system/lib/toolbar-radios-context'
@@ -152,7 +156,7 @@ export type { CalendarEventDetail, CalendarEventDetailField, CalendarEventPatch,
  */
 export type { CalendarEventSegment }
 
-// 四種檢視(calendar.spec.md「四種檢視」【C5】;週 / 日 / 議程的規格住 calendar-views.spec.md)與 `views` 的一項(可帶停用與原因,BL-096)
+// 五種檢視(calendar.spec.md「五種檢視」【C5】;週 / 日 / 議程的規格住 calendar-views.spec.md)與 `views` 的一項(可帶停用與原因,BL-096)
 // 的型別住 ./calendar-toolbar-context.ts(工具列的檢視切換零件也讀它),這裡轉出口。
 export type { CalendarView, CalendarViewOption }
 // 工具列的標準零件(BL-137;calendar-parts.spec.md「工具列」):產品經 `toolbar` 自己組時用
@@ -197,7 +201,7 @@ export { CalendarEventSourceItem, CalendarAddEventSourceButton } from './calenda
 export type { CalendarDateNavigatorProps } from './calendar-date-navigator'
 export { CalendarDateNavigator } from './calendar-date-navigator'
 /**
- * `views` 沒傳 = 只有月檢視【AI 推導,calendar-views.spec.md「API」views 那條】:不傳的產品升級後畫面不變,週 / 日 / 議程由產品明寫才開
+ * `views` 沒傳 = 只有月檢視【AI 推導,calendar-views.spec.md「API」views 那條】:不傳的產品升級後畫面不變,週 / 日 / 年 / 議程由產品明寫才開
  * (週 / 日另要看產品的事件有沒有時段);留下的是「主區的主角」月檢視(calendar.spec.md「何時用」放在哪裡)。
  */
 const DEFAULT_VIEWS: readonly CalendarView[] = ['month']
@@ -271,7 +275,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const navAriaLabel = navAriaLabelProp ?? t('calendar', 'navigation', '行事曆月份導覽') // i18n-allow: DS 預設
   const todayLabel = todayLabelProp ?? t('calendar', 'today', '今天') // i18n-allow: DS 預設
   const createLabel = createLabelProp ?? t('calendar', 'create', '新事件') // i18n-allow: DS 預設
-  // 外框跟著貼邊走(calendar.spec.md「外殼」):不貼邊 = 一定有框、貼邊 = 一定沒框;四種檢視讀同一個值
+  // 外框跟著貼邊走(calendar.spec.md「外殼」):不貼邊 = 一定有框、貼邊 = 一定沒框;五種檢視讀同一個值
   const framed = !flush
   // ── 檢視(calendar-views.spec.md「API」):受控 / 非受控同慣例;不在 views 裡或停用了 → 開發期警告、畫預設檢視 ──
   // views 的一項可帶停用與原因(BL-096):viewOptions = 照畫在切換裡的全部(含停用),enabledViews = 切得過去的那幾種。
@@ -287,11 +291,11 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   if (process.env.NODE_ENV !== 'production' && view !== requestedView) {
     dsDevWarn('calendar/view-not-enabled', `[Calendar] view「${requestedView}」不在 views(${shownViews.join(' / ')})裡或已停用,先畫「${view}」。`)
   }
-  // 檢視切換的順序(BL-435):產品照 views 陣列決定順序、DS 不自動排序;不是時間跨度由小到大(日 → 週 → 月)、議程最後 → 開發提醒(寫錯類)
+  // 檢視切換的順序(BL-435):產品照 views 陣列決定順序、DS 不自動排序;不是時間跨度由小到大(日 → 週 → 月 → 年)、議程最後 → 開發提醒(寫錯類)
   //(只問 calendar-layout.ts calendarViewsOrderProblem;判定表 scripts/tests/test-calendar-layout.mjs V1)
   if (process.env.NODE_ENV !== 'production') {
     const order = calendarViewsOrderProblem(shownViews)
-    if (order) dsDevWarn('calendar/views-order', `[Calendar] views 的順序「${shownViews.join(' / ')}」不是時間跨度由小到大(日 → 週 → 月)、議程最後 → 改成「${order.expected.join(' / ')}」(停用的項目也照這個順序)。SSOT:calendar-views.spec.md「API」views。`)
+    if (order) dsDevWarn('calendar/views-order', `[Calendar] views 的順序「${shownViews.join(' / ')}」不是時間跨度由小到大(日 → 週 → 月 → 年)、議程最後 → 改成「${order.expected.join(' / ')}」(停用的項目也照這個順序)。SSOT:calendar-views.spec.md「API」views。`)
   }
   const setView = (next: CalendarView) => {
     if (viewProp === undefined) setInternalView(next)
@@ -390,15 +394,13 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     if (view === 'agenda') return Array.from({ length: agendaDays }, (_, i) => addDays(refDay, i))
     return [refDay]
   }, [view, refDayMs, resolvedWeekStartsOn, isShown, agendaDays])
-  // 週 / 日 / 議程的標題【TITLE-MONTH(定)】:日 = 年月日;週 / 議程 = 年月,跨月 = 月份區間(calendar-layout.ts calendarPeriodTitle 決定寫哪一種)
-  const periodTitleKind = view === 'month' ? null : calendarPeriodTitle(view, periodDays, refDate)
-  const periodTitle = periodTitleKind === null
-    ? monthTitle
-    : periodTitleKind.kind === 'day'
-      ? formatters.dayTitle.format(periodTitleKind.date)
-      : periodTitleKind.kind === 'month'
-        ? formatters.monthTitle.format(periodTitleKind.date)
-        : calendarMonthRangeText(formatters.monthTitle, periodTitleKind.start, periodTitleKind.end)
+  // 週 / 日 / 年 / 議程的標題【TITLE-MONTH(定)】:日 = 年月日;年 = 年份;週 / 議程 = 年月,跨月 = 月份區間(calendar-layout.ts calendarPeriodTitle 決定寫哪一種)
+  const periodTitleKind = view === 'month' || view === 'year' ? null : calendarPeriodTitle(view, periodDays, refDate)
+  const periodTitle = view === 'year' ? formatters.yearTitle.format(refDate)
+    : periodTitleKind === null ? monthTitle
+    : periodTitleKind.kind === 'day' ? formatters.dayTitle.format(periodTitleKind.date)
+    : periodTitleKind.kind === 'month' ? formatters.monthTitle.format(periodTitleKind.date)
+    : calendarMonthRangeText(formatters.monthTitle, periodTitleKind.start, periodTitleKind.end)
   // 日期段寫法(函式,BL-095):詳情開始 / 結束兩欄(DatePicker `format`)與議程滿 24 小時那幾列都換成它寫的日期段;其餘的字照 detailLocale
   const detailDateFormat = eventDateFormat?.format
 
@@ -445,7 +447,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   // ── 事件版面(calendar.spec.md「資料語意」「跨日長條」「格內排序」「每格筆數與「+N」」;唯一實作 calendar-layout.ts)──────────
   // 每筆事件只解析一次(normalizeEvents;異常資料的開發期警告也在那裡);版面吃「看得見的日子」(隱藏週末時已濾掉 —— 只落在週末的事件不畫、
   // 不佔車道,跨過週末的長條在被藏的日子切段)與量到的 k。events / 週 / k 沒變就不重算(數百到上千筆的真實規模,父層重畫不重付)。
-  // 來源被藏起來的事件不畫(eventSourceVisibility;calendar-layout.ts eventsWithVisibleSources)—— 格陣、「+N」清單、週 / 日 / 議程讀同一份。
+  // 來源被藏起來的事件不畫(eventSourceVisibility;calendar-layout.ts eventsWithVisibleSources)—— 格陣、「+N」清單、週 / 日 / 年 / 議程讀同一份。
   // 詳情浮層照舊依 id 從 `events` 取(藏起來的那一筆詳情開著時不會突然找不到資料)。
   const visibleEvents = React.useMemo(() => eventsWithVisibleSources(events, eventSourceVisibility), [events, eventSourceVisibility])
   const normalizedEvents = React.useMemo(() => normalizeEvents(visibleEvents), [visibleEvents])
@@ -489,20 +491,16 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     // 週 / 日的停靠點由 TimeGridView 自己記;換一個號碼 = 回到預設(今天那一欄的 scrollTime 那一格)
     setTodayNonce((n) => n + 1)
   }
-  // ‹ ›(calendar-views.spec.md「工具列」‹ ›,D3):月 ±1 個月、週 ±1 週、日 ±1 天、議程 ±agendaDays 天
+  // ‹ ›(calendar-views.spec.md「工具列」‹ ›,D3):月 ±1 個月、週 ±1 週、日 ±1 天、年 ±1 年、議程 ±agendaDays 天
   const stepPeriod = (direction: 1 | -1) => {
-    if (view === 'month') setRefDate(addMonths(refDate, direction))
-    else if (view === 'week') setRefDate(addWeeks(refDate, direction))
-    else setRefDate(addDays(refDate, direction * (view === 'agenda' ? agendaDays : 1)))
+    const add = { month: addMonths, week: addWeeks, day: addDays, year: addYears, agenda: addDays }[view]
+    setRefDate(add(refDate, view === 'agenda' ? direction * agendaDays : direction))
   }
   const handlePrev = () => stepPeriod(-1)
   const handleNext = () => stepPeriod(1)
   const [todayNonce, setTodayNonce] = React.useState(0)
-  // ‹ › 與導覽區的讀屏名稱:月檢視照舊用個別參數,週 / 日 / 議程用 labels(calendar-views.spec.md「API」labels 那條)
-  const viewName = { month: labels.viewMonth, week: labels.viewWeek, day: labels.viewDay, agenda: labels.viewAgenda }
-  const navName = view === 'month' ? navAriaLabel : labels.viewNav(viewName[view])
-  const prevName = view === 'month' ? prevAriaLabel : view === 'week' ? labels.weekPrev : view === 'day' ? labels.dayPrev : labels.agendaPrev(agendaDays)
-  const nextName = view === 'month' ? nextAriaLabel : view === 'week' ? labels.weekNext : view === 'day' ? labels.dayNext : labels.agendaNext(agendaDays)
+  // ‹ › 與導覽區的讀屏名稱:月檢視照舊用個別參數,週 / 日 / 年 / 議程用 labels(calendar-views.spec.md「API」labels 那條)
+  const names = calendarNavNames(labels, view, agendaDays, { nav: navAriaLabel, prev: prevAriaLabel, next: nextAriaLabel })
   // 工具列窄寬(calendar.spec.md「工具列」窄寬那條;action-bar.spec.md 第七節,2026-12-04 D14 / BL-183 延伸):工具列容器 = 收合 hook 的容器。
   // 標題不註冊(列裡唯一可壓縮,hook 以下限計);檢視切換 priority 預設 0 + menuFallback(第一階換成下拉鈕、永遠不進「…」);
   // 「新事件」= 主按鈕:priority 預設 1、不給 iconOnlyFallback(保留字),收進末端「…」;產品包了 CalendarToolbarItem 的項目照它給的 priority 一起排
@@ -519,9 +517,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   }, [toolbarContainerRef, toolbarKeyboardRef])
   // 工具列零件讀的那一份(./calendar-toolbar.tsx;預設排法與產品自己組的 `toolbar` 讀同一份)
   const toolbarContext: CalendarToolbarContextValue = {
-    navName,
-    prevName,
-    nextName,
+    ...names,
     onPrev: handlePrev,
     onNext: handleNext,
     onToday: handleToday,
@@ -533,22 +529,23 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
     titleAs: TitleTag,
     view,
     viewOptions,
-    viewNames: viewName,
     viewSwitchName: labels.viewSwitch,
     onViewChange: setView,
     ...toolbarCollapse.value,
     viewSwitchAsMenu: toolbarCollapse.viewSwitchAsMenu,
-    viewSwitchMenuName: labels.viewSwitchMenu(viewName[view]),
+    viewSwitchMenuName: labels.viewSwitchMenu(names.viewNames[view]),
     titleMinWidth,
     moreLabel: labels.toolbarMore,
     moreAppliedLabel: labels.toolbarMoreApplied,
   }
-  // 週檢視星期列的日期鈕:有開日檢視(而且沒停用,BL-096)才是按鈕,點了切到那一天的日檢視(D19)
-  const goToDay = view === 'week' && enabledViews.includes('day')
-    ? (date: Date) => { setRefDate(startOfDay(date)); setView('day') }
-    : null
-  // 月檢視的週數鈕(weeksInteractive 才有):切到那一週(date = 那一週第一個看得見的日子)的週檢視
-  const goToWeek = weeksInteractive ? (date: Date) => { setRefDate(startOfDay(date)); setView('week') } : null
+  // 點了關掉開著的清單、切到那個檢視、那一天;沒開那個檢視(或停用,BL-096)= null,畫面上就不是按鈕
+  const goTo = (to: CalendarView) => (enabledViews.includes(to) ? (date: Date) => { setMoreListDay(null); setRefDate(startOfDay(date)); setView(to) } : null)
+  // 週檢視星期列的日期鈕、年檢視清單標題列的日曆圖示與點兩下日期(D19)
+  const goToDay = view === 'week' || view === 'year' ? goTo('day') : null
+  // 月檢視的週數鈕(weeksInteractive 才有):切到那一週(date = 那一週第一個看得見的日子)
+  const goToWeek = weeksInteractive ? goTo('week') : null
+  // 年檢視的月份名稱
+  const goToMonth = goTo('month')
   // 現在時間線的時刻(calendar-views.spec.md「現在時間線」):釘了 today 就用它(範例與閘可重現),否則每分鐘重取
   const [clockMs, setClockMs] = React.useState(() => Date.now())
   const timeView = view === 'week' || view === 'day'
@@ -562,22 +559,43 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   const nowMs = todayProp ? todayProp.getTime() : clockMs
   // 事件的時間區間字(週 / 日方塊第二行、議程、讀屏名稱)
   const timeRangeText = React.useMemo(() => timeRangeTextOf(eventFormatters.time), [eventFormatters.time])
-  // 議程一列的時間字與讀屏名稱(calendar-views.spec.md「議程」事件列,D17):有時段寫起訖、全天寫「全天」、滿 24 小時的有時段長條寫起訖日期時刻
+  // 週 / 日的方塊只寫時刻(calendar-views.spec.md「過夜事件」)
+  const timeOnlyRangeText = React.useMemo(() => timeOnlyRangeTextOf(eventFormatters.time, timeRangeText), [eventFormatters.time, timeRangeText])
+  // 議程一列的讀屏名稱(calendar-views.spec.md「議程」事件列):標題 + 完整起訖 + 第幾天、地點;起訖不在同一天的有時段事件,兩端寫日期時刻
   // (與詳情開始 / 結束兩欄同一份寫法與語系:eventDateFormat 有傳就一起換,calendar.spec.md「事件詳情浮層」開始 / 結束兩欄)
   const hasDetailDateFormat = detailDateFormat !== undefined
   const agendaDateTime = React.useMemo(
     () => new Intl.DateTimeFormat(detailLocale, hasDetailDateFormat ? dateSegmentSlotOptions(detailReadFormat.timed) : detailReadFormat.timed),
     [detailLocale, detailReadFormat, hasDetailDateFormat],
   )
-  const agendaRowText = (entry: CalendarLayoutPiece<CalendarEvent>['entry']) => {
+  // 第二行只寫這一天要知道的(calendar-views.spec.md「議程」事件列):跨日的寫「第幾天」、滿 24 小時的有時段事件第一天「… 起」最後一天「至 …」、
+  // 中間的日子「全天」;完整起訖在讀屏名稱裡。
+  const agendaTimeText = React.useMemo(
+    () => agendaTimeTextOf(locale, eventFormatters.time, JSON.parse(eventTimeFormatKey) as Intl.DateTimeFormatOptions, timeRangeText),
+    [locale, eventFormatters.time, eventTimeFormatKey, timeRangeText],
+  )
+  /** 有時段事件的完整起訖(議程、週 / 日方塊與「+N」清單的讀屏名稱同一份):同一天只寫時刻,不在同一天的兩端寫日期時刻 */
+  const fullRangeText = (entry: CalendarLayoutPiece<CalendarEvent>['entry']) => (entry.kind === 'timed' && isSameDay(entry.start, entry.end)
+    ? timeRangeText(entry.start, entry.end)
+    : formatRangeText(agendaDateTime, entry.start, entry.end, detailDateFormat))
+  const agendaRowText = (entry: CalendarLayoutPiece<CalendarEvent>['entry'], day: Date) => {
     const { allDay } = entry // kind 'timed' 一定不是全天(calendar-layout.ts classifyEvent)
-    const range = entry.kind === 'timed' ? timeRangeText(entry.start, entry.end)
-      : allDay ? dayRangeText(eventFormatters.date, entry)
-      : formatRangeText(agendaDateTime, entry.start, entry.end, detailDateFormat)
-    return { time: allDay ? labels.allDay : range, nameOf: (title: string) => labels.event(title, range, allDay) }
+    const range = allDay ? dayRangeText(eventFormatters.date, entry) : fullRangeText(entry)
+    const { dayCount } = entry
+    const nth = differenceInCalendarDays(day, entry.firstDay) + 1
+    const time = allDay ? labels.allDay
+      : entry.kind === 'timed' ? agendaTimeText(entry.start, entry.end)
+      : dayCount === 1 ? range
+      : nth === 1 ? labels.agendaFrom(eventFormatters.time.format(entry.start))
+      : nth === dayCount ? labels.agendaUntil(eventFormatters.time.format(entry.end))
+      : labels.allDay
+    const rest = [dayCount > 1 && labels.agendaDayOf(nth, dayCount), entry.event.location?.trim()].filter(Boolean).join(' · ')
+    return { time: null, meta: { time, rest }, nameOf: (title: string) => [labels.event(title, range, allDay), rest].filter(Boolean).join(' · ') }
   }
-  /** 三種檢視共用的參數 */
+  /** 各檢視共用的參數 */
   const viewProps = {
+    events: normalizedEvents,
+    eventText,
     gridRef, framed, loading, labels, locale, formatters, moreLabel, moreListMaxHeight, detailOpenIn,
     moreListKey: moreListDay, onMoreListKeyChange: setMoreListDay,
     look: { eventColorOf, barOf, eventModeOf, renderEventTile },
@@ -592,6 +610,8 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
       // 裁掉會把頭尾兩顆鈕的焦點框裁掉(捲動與裁切由格子區自己做)。
       className={cn('flex flex-col w-full h-full gap-[var(--layout-space-tight)]', className)}
       {...props}
+      // 換了檢視,滑鼠沒動:連點多出來的那一下按在新畫面上,第一下不在這塊格子區裡 → 不算。浮層裡的按鈕不歸這裡管
+      onClickCapture={(e) => { props.onClickCapture?.(e); const grid = gridRef.current; if (grid?.contains(e.target as Node) && isStrayRepeat(e.nativeEvent, grid)) e.stopPropagation() }}
       onFocusCapture={(e) => { props.onFocusCapture?.(e); focusKeep.onFocusCapture(e) }}
       onBlurCapture={(e) => { props.onBlurCapture?.(e); focusKeep.onBlurCapture(e) }}
       // 幾何常數設成元件內變數(--calendar-*,全部住 calendar-geometry.ts CALENDAR_GEOMETRY_STYLE)。
@@ -680,14 +700,23 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           columnWidth={columnWidth}
           normalizedEvents={normalizedEvents}
         />
+      ) : view === 'year' ? (
+        <YearView
+          {...viewProps}
+          referenceDate={refDate}
+          title={periodTitle}
+          today={resolvedToday}
+          weekStartsOn={resolvedWeekStartsOn}
+          onGoToMonth={goToMonth}
+          onGoToDay={goToDay}
+          focusResetKey={todayNonce}
+        />
       ) : view === 'agenda' ? (
         <AgendaView
           {...viewProps}
           days={periodDays}
-          events={normalizedEvents}
           listName={labels.agenda(periodTitle)}
           todayMs={todayDayMs}
-          dayTitle={formatters.listTitle}
           rowText={agendaRowText}
         />
       ) : (
@@ -708,7 +737,8 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
           scrollTime={scrollTime}
           eventTimeFormat={JSON.parse(eventTimeFormatKey) as Intl.DateTimeFormatOptions}
           timeFormat={eventFormatters.time}
-          timeRangeText={timeRangeText}
+          timeRangeText={timeOnlyRangeText}
+          fullRangeText={fullRangeText}
           barText={eventText}
         />
       )}

@@ -1,6 +1,6 @@
 // @anatomy-exempt: anatomy specs / token 對照表格用 raw <table>,非業務資料表。業務資料表才用 <DataTable>。
 // @anatomy-rationale:
-//   SizeMatrix N/A — Calendar 是看事件的頁面畫布(月 / 週 / 日 / 議程四種檢視),沒有 size 參數(密度只經 token 影響,calendar.spec.md「Anatomy N/A rationale」)。
+//   SizeMatrix N/A — Calendar 是看事件的頁面畫布(月 / 週 / 日 / 年 / 議程五種檢視),沒有 size 參數(密度只經 token 影響,calendar.spec.md「Anatomy N/A rationale」)。
 import { Fragment } from 'react'
 import { differenceInCalendarDays } from 'date-fns'
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -101,7 +101,7 @@ const OVERVIEW_PROPS: [string, string][] = [
   ['prevAriaLabel / nextAriaLabel / navAriaLabel', '月檢視的前後箭頭與導覽區的讀屏名稱，換語言時一起傳。其他檢視用 labels。'],
   ['labels', '其餘的介面文字，例如檢視名稱、詳情欄位名稱，以及讀屏念出的事件數。到元件檢閱器把 locale 換成 en-US，看整套英文字。'],
   ['eventTimeFormat', '開始時間依語系顯示，繁中預設採 12 小時制。產品統一用 24 小時制時傳這個。'],
-  ['eventDateFormat', '詳情和跨日議程的日期格式預設沿用 DatePicker 與目前語系。各語系都要寫成 2026/07/15 時傳這個。'],
+  ['eventDateFormat', '詳情的日期與議程跨日事件的讀屏名稱，預設沿用 DatePicker 與目前語系。各語系都要寫成 2026/07/15 時傳這個。'],
   ['moreLabel', '決定畫面上如何顯示剩餘的事件數，預設為「+N」。'],
   ['views / view / defaultView / onViewChange', '預設只顯示月曆。提供兩種以上檢視才會出現切換按鈕。還沒開放的檢視傳 disabled 與 disabledReason，先停用並說明原因。'],
   ['scrollTime / agendaDayCount', '週與日檢視預設捲到 07:00，議程預設列出 7 天。'],
@@ -179,8 +179,8 @@ export const Inspector: StoryObj<InspectorArgs> = {
     agendaDayCount: 7,
   },
   argTypes: {
-    views: { control: 'check', options: ['day', 'week', 'month', 'agenda'] },
-    defaultView: { control: 'select', options: ['month', 'week', 'day', 'agenda'] },
+    views: { control: 'check', options: ['day', 'week', 'month', 'year', 'agenda'] },
+    defaultView: { control: 'select', options: ['month', 'week', 'day', 'year', 'agenda'] },
     scrollTime: { control: 'select', options: ['00:00', '07:00', '09:00', '13:00'] },
     agendaDayCount: { control: { type: 'number', min: 1, max: 31, step: 1 } },
     readOnly: { control: 'boolean', name: '每一筆都唯讀', description: '每一筆事件都標 readOnly：照樣點得開，詳情只能看' },
@@ -206,10 +206,10 @@ export const Inspector: StoryObj<InspectorArgs> = {
   // 底規則 4:不貼邊格子區 bounded → loose、貼邊 unbounded → 0);左右照規則 1:不貼邊外層給 loose,
   // 貼邊外層不給(格子區貼齊容器邊、工具列自己帶 loose;calendar.spec.md「外殼」貼邊擺法)
   render: (args) => (
-    <div data-layout-body="fill" className={args.flush ? 'h-screen bg-surface' : 'h-screen px-[var(--layout-space-loose)] bg-canvas'}>
+    <div data-layout-body="fill" className={args.flush ? 'h-screen bg-canvas' : 'h-screen px-[var(--layout-space-loose)] bg-canvas'}>
       <CalendarDemo
-        // defaultView / scrollTime 只在掛載(與切檢視)時用:控制面板換了就重新掛載,畫面才跟著換
-        key={`${args.defaultView}|${args.scrollTime}|${(args.views ?? []).join(',')}`}
+        // defaultView / scrollTime 只在掛載(與切檢視)時用:控制面板換了就重新掛載,畫面才跟著換;只增減 views 不重新掛載,跟產品當場增減一樣
+        key={`${args.views?.includes(args.defaultView ?? 'month') ? args.defaultView : ''}|${args.scrollTime}`}
         views={args.views && args.views.length > 0 ? args.views : undefined}
         defaultView={args.views?.includes(args.defaultView ?? 'month') ? args.defaultView : undefined}
         scrollTime={args.scrollTime}
@@ -401,6 +401,9 @@ const STATES: [action: string, change: React.ReactNode, restore: string][] = [
   ['按「+N」', '以那一格為中心展開當天清單，碰到視窗邊緣就推回，留 8px。標題列固定，最多露出九列半，其餘在清單裡捲動。', '按 Esc 或點清單外面'],
   ['按事件', '詳情寬 344px，開在事件右側，放不下就翻到左側。事件維持滑過時的底色。', '按 Esc、× 或點詳情外面'],
   ['在清單裡按事件', '詳情開在清單旁邊，清單留著，那一列維持醒目。', 'Esc 先關詳情，再關清單'],
+  ['在年檢視按日期', <>日期正下方開出當天清單，沒有事件時寫「沒有事件」。日期外圍有一圈藍框。</>, '按 Esc、再按同一天或點清單外面'],
+  ['在年檢視按日期兩下', '切到那天的日檢視。沒有開日檢視時，兩下就是開了又關。', '從工具列切回年檢視'],
+  ['在年檢視按月份名稱', '切到那個月的月檢視。', '從工具列切回年檢視'],
   ['按日期格的空白處', <>觸發 <code>onDateClick</code>。相鄰月份的淡色日期也一樣。</>, '由產品決定'],
 ]
 
@@ -408,7 +411,7 @@ export const StateBehavior: Story = {
   name: '狀態行為',
   render: () => (
     <div className="p-[var(--layout-space-loose)]">
-      <ExampleSection title="按下去會開出什麼" description={<>到展示的<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:切換日、週、月、議程">團隊行事曆</StoryLink>切到「月」操作。滑過的樣子見<StoryLink kind="Design System/Components/Calendar/設計規格" name="色彩對照表">色彩對照表</StoryLink>。</>}>
+      <ExampleSection title="按下去會開出什麼" description={<>到展示的<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:切換日、週、月、議程">團隊行事曆</StoryLink>切到「月」操作，年檢視的三列到<StoryLink kind="Design System/Components/Calendar/展示" name="團隊行事曆:年檢視">年檢視</StoryLink>操作。滑過的樣子見<StoryLink kind="Design System/Components/Calendar/設計規格" name="色彩對照表">色彩對照表</StoryLink>。</>}>
         <DocTable>
           <thead><tr><Th>動作</Th><Th>變化</Th><Th>怎麼恢復</Th></tr></thead>
           <tbody>
@@ -651,7 +654,7 @@ export const LateNightShortEvents: Story = {
     defaultView: { control: 'radio', options: ['week', 'day'] },
   },
   render: (args) => (
-    <div data-layout-body="fill" className={args.flush ? 'h-screen bg-surface' : 'h-screen px-[var(--layout-space-loose)] bg-canvas'}>
+    <div data-layout-body="fill" className={args.flush ? 'h-screen bg-canvas' : 'h-screen px-[var(--layout-space-loose)] bg-canvas'}>
       <CalendarDemo
         key={args.defaultView}
         events={lateNightEvents}
@@ -684,6 +687,12 @@ export const Accessibility = {
           <li>載入時標示 <code>aria-busy="true"</code>，隱藏骨架的讀屏內容，暫不朗讀事件數。</li>
         </TutorialList>
         <DocText><b>週與日檢視</b>用左右鍵切換日期，上下鍵每次移動半小時。從第一格往上可到全天列，再往上是星期列。議程使用 <code>list</code>，依日期分組。</DocText>
+        <DocText><b>年檢視</b>整塊是 <code>group</code>，名稱含年份。每個月是一張 <code>grid</code>。日期讀出完整日期和事件數，沒有事件就只讀日期。</DocText>
+        <TutorialList>
+          <li>每個月有兩個 Tab 停靠點，先月份名稱，再日期。日期停在今天，沒有今天的月份停在 1 日。</li>
+          <li>方向鍵、Home、End、Page Up 和 Page Down 只在同一個月裡移動，到月初或月底就停。</li>
+          <li>按 Enter 開啟當天清單，焦點移進清單。按 Esc 關閉清單並回到那一天。清單右上的日曆圖示切到日檢視。</li>
+        </TutorialList>
         <DocText><b>事件導覽</b>按 F2 進入當天事件，用方向鍵逐筆移動。事件按鈕讀出標題和時間或日期，全天事件另讀「全天」。唯讀的事件也一樣。</DocText>
         <TutorialList>
           <li>Enter 或空白鍵開啟詳情或觸發 <code>onEventClick</code>。跨日事件按 F2 或 Esc 返回進入時的日期。</li>

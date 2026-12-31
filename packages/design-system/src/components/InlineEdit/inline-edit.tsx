@@ -34,7 +34,7 @@ import { useOwnTreeEvents } from '@/design-system/lib/composite-field-focus'
 import { Input } from '@/design-system/components/Input/input'
 import { Textarea } from '@/design-system/components/Textarea/textarea'
 import type { FieldSize } from '@/design-system/components/Field/field-context'
-import { useFieldContext, useResolvedFieldSize, useRegisterFieldPreferredSize, useFieldEmptyDisplay, fieldEmptyColorClass, FieldSurfaceProvider } from '@/design-system/components/Field/field-context'
+import { useFieldContext, useResolvedFieldSize, useRegisterFieldPreferredSize, useFieldEmptyDisplay, fieldEmptyColorClass, FieldSurfaceProvider, FieldSurfaceEditEntryProvider } from '@/design-system/components/Field/field-context'
 import { fieldDisplayTextClass, fieldViewGeometry } from '@/design-system/components/Field/field-wrapper'
 import { focusAtEnd, editSettleKeyProps, isDraftChanged } from '@/design-system/components/Field/field-edit-keys'
 import { ESCAPE_LAYER_ATTR, escapeLayerProps, isEscapeForControl } from '@/design-system/lib/overlay-escape'
@@ -468,7 +468,10 @@ function InlineEditImpl<T = string>(
     // 讀 surface 自抑;目前全控件 bare view=0px 不需)。
     <FieldSurfaceProvider surface="inline-edit">
       {/* delegatedViewRef = 委派路徑截斷量測根(walk `.truncate` 後代;見上方 useTruncated 註解) */}
-      <div ref={delegatedViewRef} className={fieldViewGeometry(size, multiline)}>{renderRead(value)}</div>
+      {/* 值是連結時(LinkInput)連結蓋住下面整格的編輯鈕,它自己畫鉛筆 → 把「進編輯」交給它(inline-edit.spec.md「值是連結」) */}
+      <FieldSurfaceEditEntryProvider onEdit={editable ? enterEdit : null}>
+        <div ref={delegatedViewRef} className={fieldViewGeometry(size, multiline)}>{renderRead(value)}</div>
+      </FieldSurfaceEditEntryProvider>
     </FieldSurfaceProvider>
   ) : (
     <Tag
@@ -517,7 +520,8 @@ function InlineEditImpl<T = string>(
             alignBleed,
             // editable 才有 hover 底色 + 鍵盤 focus 藍框(Field focus 語言,非 Button ring);
             //   editable=false = 純 view 鎖定,無入口、無藍框、不灰化。
-            editable && 'hover:bg-neutral-hover [&:has(button:focus-visible)]:border-primary',
+            // `group/cell`:連結的鉛筆滑過這一格 / 鍵盤停在這一格才出現(同表格格的 ItemSuffix hoverGroup="cell")
+            editable && 'group/cell hover:bg-neutral-hover [&:has(button:focus-visible)]:border-primary',
             className,
           )}
         >

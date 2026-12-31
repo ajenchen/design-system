@@ -895,6 +895,7 @@ const ALLOWED_STOPS = {
   'components/DropdownMenu/dropdown-menu-keyboard.ts': { n: 1, why: '打開選單的那一下放開,手指的 click 落在剛打開、蓋住觸發鈕的選單上(ignoreOpeningRelease):那一下是打開選單、不是點項目。只 preventDefault 擋得住 onSelect,擋不住產品寫在項目上的 onClick、項目自己的按鈕與連結。擋掉的那一下改送給 body,document 照樣收得到,外面的浮層照樣關(dropdown-menu-keyboard-invariant 的 PR「外面的浮層照樣關」)' },
   'patterns/resize-handle/resize-handle.tsx': { n: 2, why: 'pointerdown 隔離只在 consumer 開 isolatePointerDown(DataTable 欄寬:不讓 dnd-kit 欄位拖曳搶到;拖把手不是點擊)+ 鍵盤(←/→ 不冒泡到排序 / 欄位拖曳)' },
   'components/SelectMenu/select-menu-load-error.tsx': { n: 1, why: '鍵盤(清單寫著載入失敗時的 Tab / Shift+Tab,routeTabToRetry:不讓 Radix FocusScope 再繞回第一格):不是 click' },
+  'components/Calendar/calendar.tsx': { n: 1, why: '連點多出來的那一下(onClickCapture + isStrayRepeat):第一下換了檢視,滑鼠沒動,第二下按在剛換上的格子區 —— 同 lib/press-run.ts 那一列,不該被任何人當成點擊(含點外面關閉)。只擋第一下不在這塊格子區裡的連點,單擊與在格子區裡的連點照樣往外傳' },
   'components/Calendar/calendar-event-piece.tsx': { n: 1, why: '鍵盤(onKeyDown):不是 click' },
   'components/Calendar/calendar-month-keyboard.ts': { n: 4, why: '鍵盤(月格方向鍵 / Enter / F2、週數鈕的方向鍵 BL-004):不是 click' },
   'components/Calendar/calendar-time-grid.tsx': { n: 4, why: '鍵盤(時間格方向鍵 / Enter):不是 click' },

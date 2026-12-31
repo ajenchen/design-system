@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { checkOutgoing, headVerdict, outgoingBundleArgs, outgoingId, pushedCommits, pushedNames, targetsPublic } from '../../tools/public-push-check.mjs'
+import { checkOutgoing, checkRound, headVerdict, liveRoundsOf, outgoingBundleArgs, outgoingId, pushedBranches, pushedCommits, pushedNames, targetsPublic } from '../../tools/public-push-check.mjs'
 
 const A = 'a'.repeat(40)
 const B = 'b'.repeat(40)
@@ -20,6 +20,34 @@ for (const url of ['https://github.com/someone/design-system.git', 'https://gith
 const stdin = `refs/heads/x ${A} refs/heads/feature/x ${zero}\n(delete) ${zero} refs/heads/old ${B}\nrefs/tags/v1 ${A} refs/tags/v1 ${zero}\n`
 assert.deepEqual(pushedCommits(stdin), [A], '刪分支不算、同一個 commit 只算一次')
 assert.deepEqual(pushedNames(stdin), ['feature/x', 'v1'])
+assert.deepEqual(pushedBranches(stdin), [{ sha: A, branch: 'feature/x' }], '標籤與刪分支不會開整輪')
+assert.deepEqual(pushedBranches(`refs/heads/x ${A} refs/heads/x ${A}\n`), [], '內容沒變 → 不會開新的一輪')
+
+// BL-1513:PR 已是正式時,推送前就判合併會停的事
+const round = (over = {}, pull = { state: 'ready', number: 7, head: B }) => {
+  const asked = []
+  const deps = { pullRequest: () => pull, head: () => A, dirty: () => false, liveRounds: () => { asked.push('live'); return [] }, stops: (what) => { asked.push(what); return [] }, ...over }
+  return { ...checkRound([{ sha: A, branch: 'feature/x' }], deps), asked }
+}
+const named = 'defense-health/overlap/a › b'
+assert.deepEqual(round(), { ok: true, message: '合併會停的事都清了', asked: ['live', { live: [], sha: A, branch: 'feature/x' }] }, '都清了 → 放行')
+const stopped = round({ stops: () => [`${named}:重疊候選`] })
+assert.equal(stopped.ok, false, '有沒人點名的鍵 → 推送紅')
+assert.ok(stopped.message.includes(named), '印得出是哪一個鍵')
+for (const state of ['draft', 'none']) assert.deepEqual(round({ stops: () => [named] }, { state }), { ok: true, message: null, asked: [] }, `${state}:不開整輪 → 不判、不多讀`)
+assert.equal(round({}, { state: 'unreadable' }).ok, false, '讀不到是不是草稿 → 不放行')
+const still = [{ id: 5, status: 'in_progress' }]
+assert.deepEqual([round({ liveRounds: () => still }).ok, round({ liveRounds: () => still }).asked.at(-1).live], [true, still], '上一輪還在跑 → 不擋,但算進停點的讀數')
+assert.equal(round({ liveRounds: () => still, stops: ({ live }) => (live.length ? [named] : []) }).ok, false, '算進去之後會停 → 擋')
+assert.match(round({ liveRounds: () => null }).message, /不是不合格.*再推一次/, '讀不到 → 不放行,講清楚是讀不到、怎麼重試')
+assert.equal(round({ liveRounds: () => null }).ok, false)
+assert.match(round({ stops: () => ['讀不到(不是不合格) x'] }).message, /讀不到的那幾項:再推一次/)
+assert.doesNotMatch(stopped.message, /再推一次/, '真的沒清的不叫人重試')
+assert.equal(round({ head: () => B }).ok, false, '推的不是現在的 HEAD → 停點判的是別份內容')
+assert.equal(round({ dirty: () => true }).ok, false, '有沒提交的改動 → 同上')
+const runsBody = (runs) => ({ ok: true, text: JSON.stringify({ workflow_runs: runs }) })
+assert.deepEqual(liveRoundsOf(runsBody([{ id: 1, status: 'completed' }, { id: 2, status: 'in_progress' }, { id: 3, status: 'queued' }])).map((run) => run.id), [2, 3])
+for (const bad of [{ ok: false, text: '' }, { ok: true, text: 'x' }, { ok: true, text: '{}' }]) assert.equal(liveRoundsOf(bad), null, '讀不到 ≠ 沒有在跑')
 
 const what = { heads: [A], names: ['feature/x'], texts: [] }
 const id = outgoingId({ ...what })

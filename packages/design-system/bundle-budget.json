@@ -31,14 +31,21 @@
       "touchLiftAndViewerRaise": "2026-12-29 調兩格,進位到 0.1、不照現值 × 1.01 留空間:DataTable 316.1 → 316.3 kB(現值 316.23,多的 0.21 kB 是手指還按著就捲出畫面的那一列,放開後骨架的動畫也會拿掉,含 Safari 26.0 / 26.1 沒有捲完通知時的做法)、FileViewer 139.5 → 139.6 kB(現值 139.501,只超過 1 位元組;是檢視器疊在一般對話框上時入口鈕讓開的那一條)。沒有誤打包",
       "disabledPlaceholderRaise": "2026-12-29 只調 DataTable 這一格 315.9 → 316.1 kB,進位到 0.1、不照現值 × 1.01 留空間:現值 316.02,加之前 315.82。多的 0.20 kB 是十個欄位的 showPlaceholderWhenDisabled(停用時改畫產品自己寫的提示字);表格的格子用得到其中幾個欄位,拿不掉。沒有誤打包",
       "dialogRaise": "2026-12-29 只調 Dialog 這一格 76.0 → 77.3 kB:現值 77.27 kB,進位到 0.1,不照現值 × 1.01 留空間。比修前 75.73 多 1.54 kB,換來的是「誰在上面」全設計系統只有一份答案:底下有一般對話框時照一般開、並存疊並存時下面那個整塊變暗(疊幾個都只暗一次)而常駐區照樣能用、收到一半又打開排到最上面、一進頁面就好幾層都開著時先後正確、寫在小面板裡的蓋得住小面板、底下那個先關掉時讀屏照樣讀不到背後、按 Esc 與點外面只關最上面那一層。逐模組(壓縮前 byte):lib/overlay-order +2367、lib/overlay-portal +970、lib/roving-list-keyboard +108、components/Dialog/dialog +71、lib/overlay-coexistence -757、lib/press-run -103、lib/overlay-held-key -60。lib/overlay-order 是新的一份先後名單,lib/overlay-portal 是每一層自己的殼。減過的:用觸發鈕屬性往回找是誰開的浮層、下面那個用樣式自己變暗、各處自己掃頁面找上層。再減就要拿掉行為,所以不再減;沒有誤打包",
-      "appShellRaise": "2026-12-24 只調 AppShell 這一格(按 Esc 只關最上面一層的修正帶來的):現值 62.39 kB × 1.1 = 68.6。比 14696e86e 多 0.91 kB,全是修使用者看得到的錯。逐模組(壓縮前 byte):lib/overlay-escape +2485、lib/overlay-nesting +266、Tooltip +39、lib/overlay-portal +34,其餘 0。沒有誤打包;提示框淡出時要把 Esc 讓給下一層,靠的就是這一支,拿不掉"
+      "appShellRaise": "2026-12-24 只調 AppShell 這一格(按 Esc 只關最上面一層的修正帶來的):現值 62.39 kB × 1.1 = 68.6。比 14696e86e 多 0.91 kB,全是修使用者看得到的錯。逐模組(壓縮前 byte):lib/overlay-escape +2485、lib/overlay-nesting +266、Tooltip +39、lib/overlay-portal +34,其餘 0。沒有誤打包;提示框淡出時要把 Esc 讓給下一層,靠的就是這一支,拿不掉",
+      "dsBundleReactExternal": "2026-12-30 使用者同意「DS bundle」不算 React 本身、上限 60.4 → 14.6 kB。為什麼:React 由產品自己帶,看單一元件的 9 項本來就不算(同一組 ignore)。上限 = 60.4 − React 18.3.1 的 45.8。實量(不含 React):換 19 前 14,385 B、換 19 後 14,385 B;含 React 是 59.95 → 83.28 kB。React 打進成品後 ignore 不起作用,所以量 vite build --mode size 的輸出(dist/size)"
     },
     "checks": [
       {
         "name": "DS bundle(production app build,all chunks)",
-        "path": "dist/assets/*.js",
-        "limit": "60.4 kB",
-        "gzip": true
+        "path": "dist/size/assets/*.js",
+        "limit": "14.6 kB",
+        "gzip": true,
+        "ignore": [
+          "react",
+          "react-dom",
+          "react/jsx-runtime",
+          "scheduler"
+        ]
       },
       {
         "name": "DS CSS(globals + tokens)",

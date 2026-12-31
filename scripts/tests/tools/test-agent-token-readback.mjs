@@ -19,7 +19,7 @@ import {
   MERGE_PACKAGE_TRAILER, mergePointCoverage, packageTrailerCommits, packageTrailersOf,
   countCiRounds, fillPendingRounds, formatRounds, readCiRounds, roundRangeOf, roundsReadProblems,
   fillMergeEntry, requiredFixesOf, requiredFixesProblems, backfillRounds, ancestryOf, earlierRounds, readMergeRounds, recordRoundsTarget, packageReturnsOf, returnCountsOf, returnsProblems, promisesProblems, withPromise,
-  citedFilesOf, checkedCitedFiles, commandSimilarity, formatPreToolStops, identifyPreToolHook, mergePreToolStops, preToolHookCatalog, preToolOutcomeFor, preToolStopsProblems, UNIDENTIFIED_HOOK, workChanged, usageForDraft, draftUsageOf, fillDraftBudgets, noteUsageUnmeasured, bashWritesFiles } from '../../tools/agent-token-readback.mjs'
+  citedFilesOf, checkedCitedFiles, commandSimilarity, formatPreToolStops, identifyPreToolHook, mergePreToolStops, preToolHookCatalog, preToolOutcomeFor, preToolStopsProblems, UNIDENTIFIED_HOOK, workChanged, usageForDraft, draftUsageOf, fillDraftBudgets, noteUsageUnmeasured, bashWritesFiles, addNotRun, judgePreToolBlock, preToolNotRunOf } from '../../tools/agent-token-readback.mjs'
 import { draftShapeProblems, mergePointRecordCheck } from '../../gates/static/merge-point.mjs'
 import { branchMergeCommits, branchIntegrations, classifyMergePoints, compactCiCost, expandCiCost, formatDefenseHealthLines, versionStops, countLedgerReadings } from '../../lib/defense-health.mjs'
 import { classifyStep, ledgerCiRound, LOCAL, measurementsOf, saveReceiptTiming, stepKey } from '../../lib/check-placement.mjs'
@@ -1170,9 +1170,9 @@ test('BL-501 擋下帳累加(兩面):擋下 → 重試 / 換工具 / 只回文�
   const acc = createUsageAccumulator()
   for (const line of lines) acc.add(parseTranscriptLine(line))
   const stops = acc.result().preToolStops
-  assert.deepEqual(stops.check_substantive_edit_approval_preflight, { blocks: 2, retried: 1, switched: 0, acted: 0, rewordOnly: 1, noReply: 0, fresh: 122, fixed: 0, reworded: 1 }, "同檔重試 1(只多一句註解 = 換寫法,不是照改)、只回文字 1;花費 = 擋下後到第一個工具呼叫為止的回覆(每則新處理 61)")
-  assert.deepEqual(stops.check_bash_command_shape, { blocks: 1, retried: 0, switched: 1, acted: 0, rewordOnly: 0, noReply: 0, fresh: 61 }, "Bash 被擋改用 Write = 換工具")
-  assert.deepEqual(stops.check_file_size_budget, { blocks: 1, retried: 0, switched: 0, acted: 0, rewordOnly: 0, noReply: 1, fresh: 0 }, '紀錄到這裡就結束 = 沒回覆')
+  assert.deepEqual(stops.check_substantive_edit_approval_preflight, { blocks: 2, retried: 1, switched: 0, acted: 0, rewordOnly: 1, noReply: 0, fresh: 122, warranted: 0, unwarranted: 0, fixed: 0, reworded: 1 }, "同檔重試 1(只多一句註解 = 換寫法,不是照改)、只回文字 1;花費 = 擋下後到第一個工具呼叫為止的回覆(每則新處理 61)")
+  assert.deepEqual(stops.check_bash_command_shape, { blocks: 1, retried: 0, switched: 1, acted: 0, rewordOnly: 0, noReply: 0, fresh: 61, warranted: 0, unwarranted: 0 }, "Bash 被擋改用 Write = 換工具")
+  assert.deepEqual(stops.check_file_size_budget, { blocks: 1, retried: 0, switched: 0, acted: 0, rewordOnly: 0, noReply: 1, fresh: 0, warranted: 0, unwarranted: 0 }, '紀錄到這裡就結束 = 沒回覆')
   // 對照組:沒有擋下那一則 → 沒有這一欄的列(不是 0 次的假列)
   const clean = createUsageAccumulator()
   for (const line of lines.filter((line) => !line.includes('hook error'))) clean.add(parseTranscriptLine(line))
@@ -1673,4 +1673,61 @@ test('G-09 說好的時間(寫入,兩面):說一次記一筆、改期加一筆�
   for (const [over, why] of [[{ due: '早上 7–9 點' }, /due 要是/], [{ due: '2026-12-23T01:00Z/2026-12-22T23:00Z' }, /起不晚於迄/], [{ saidAt: '2026-12-24T00:00Z' }, /saidAt/], [{ version: '下一版' }, /不是版號/], [{ what: '好' }, /what/], [{ reason: '第一次就寫原因' }, /沒有改期原因/]]) assert.match(bad({ merges: [] }, { ...base, ...over }), why)
   assert.deepEqual(promisesProblems(undefined), [])
   assert.match(validateLedger({ schemaVersion: 1, merges: [], promises: [{ ...first.next.promises[0], doneAt: '昨天' }] }).join(), /doneAt 要是 null/)
+})
+
+test('寫入前擋下帳:該不該擋只看交付物與工具紀錄(BL-894)', () => {
+  const block = { tool: 'Write', target: '/r/a.tsx', work: 'export const A = () => <div className="p-3">hi there</div>' }
+  const call = (over) => ({ name: 'Write', target: '/r/a.tsx', work: block.work, ok: true, ...over })
+  assert.equal(judgePreToolBlock(block, [call()]), 'unwarranted', '原樣再送就進去')
+  assert.equal(judgePreToolBlock(block, [call({ ok: false }), call({ work: `// x-allow: 理由\n${block.work}` })]), 'unwarranted', '只加豁免記號')
+  assert.equal(judgePreToolBlock(block, [call({ work: block.work.replace('p-3', 'p-4') })]), 'warranted', '內容改了')
+  assert.equal(judgePreToolBlock(block, [call({ name: 'Read', work: null }), call()]), null, '中間先做了別的:量不到')
+  assert.equal(judgePreToolBlock(block, [call({ ok: false })]), null, '沒有送成:量不到')
+  assert.equal(judgePreToolBlock(block, [call({ ok: undefined })]), null, '讀不到結果:量不到')
+  assert.equal(judgePreToolBlock(block, [call({ target: '/r/b.tsx' })]), null, '別的檔')
+  assert.equal(judgePreToolBlock({ tool: 'Bash', target: 'git log --oneline -3 a', work: 'git log --oneline -3 a' }, [{ name: 'Bash', target: 'git log --oneline -5 a', work: 'git log --oneline -5 a', ok: true }]), null, 'Bash 換寫法:量不到')
+  assert.equal(judgePreToolBlock({ tool: 'Edit', target: '/r/a.tsx', work: 'old\u0000const n = 1 + 2 + 3' }, [call({ name: 'Edit', work: 'other\u0000const n = 1 + 2 + 3' })]), 'unwarranted', '只比寫進去的新內容')
+})
+
+test('寫入前擋下帳:逐行紀錄接上判定、沒啟動次數與形狀(BL-894)', () => {
+  const at = (s) => `2026-12-30T00:00:${String(s).padStart(2, '0')}.000Z`
+  const use = (s, id, toolId, content) => JSON.stringify({ type: 'assistant', timestamp: at(s), message: { id, role: 'assistant', model: 'm', usage: { input_tokens: 1, output_tokens: 1 }, content: [{ type: 'tool_use', id: toolId, name: 'Write', input: { file_path: '/r/a.md', content } }] } })
+  const result = (s, toolId, blocked) => JSON.stringify({ type: 'user', uuid: `u${s}`, timestamp: at(s), message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: toolId, is_error: blocked, content: blocked ? 'PreToolUse:Write hook error: [command hook 1]: 被擋' : 'ok' }] } })
+  const failed = JSON.stringify({ type: 'attachment', uuid: 'h1', timestamp: at(5), attachment: { type: 'hook_non_blocking_error', hookEvent: 'PreToolUse', hookName: 'PreToolUse:Write', toolUseID: 't2' } })
+  const acc = createUsageAccumulator()
+  for (const line of [use(1, 'r1', 't1', '內容'), result(2, 't1', true), use(3, 'r2', 't2', '內容'), result(4, 't2', false), failed]) acc.add(parseTranscriptLine(line))
+  const got = acc.result()
+  const row = Object.values(got.preToolStops)[0]
+  assert.deepEqual([row.blocks, row.warranted, row.unwarranted], [1, 0, 1])
+  assert.deepEqual([got.contextParts.guarded, got.contextParts.hookFailed], [2, 1])
+  assert.deepEqual([preToolNotRunOf('absent', got.contextParts), preToolNotRunOf('loaded', got.contextParts), preToolNotRunOf('unknown', got.contextParts)], [2, 1, null])
+  assert.equal(addNotRun(2, null), null, '任何一份量不到 → 整格量不到,不當成 0')
+  assert.deepEqual(preToolStopsProblems(got.preToolStops, 'x'), [])
+  assert.match(preToolStopsProblems({ h: { ...row, warranted: 1 } }, 'x').join('\n'), /相加不超過 blocks/)
+})
+
+test('寫入前擋下帳:使用者講話就收窗(一般與 AI 忙時送來的);跑壞的耗時照記、抄來的不重算(BL-894)', () => {
+  const at = (s) => `2026-12-30T00:00:${String(s).padStart(2, '0')}.000Z`
+  const use = (s, id, toolId) => JSON.stringify({ type: 'assistant', timestamp: at(s), message: { id, role: 'assistant', model: 'm', usage: { input_tokens: 1, output_tokens: 1 }, content: [{ type: 'tool_use', id: toolId, name: 'Write', input: { file_path: '/r/a.md', content: '內容' } }] } })
+  const result = (s, toolId, blocked) => JSON.stringify({ type: 'user', uuid: `u${s}`, timestamp: at(s), message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: toolId, is_error: blocked, content: blocked ? 'PreToolUse:Write hook error: [command hook 1]: 被擋' : 'ok' }] } })
+  const typed = JSON.stringify({ type: 'user', uuid: 'p', timestamp: at(3), origin: { kind: 'human' }, message: { role: 'user', content: '可以' } })
+  const queued = (kind) => JSON.stringify({ type: 'attachment', uuid: 'q', timestamp: at(3), attachment: { type: 'queued_command', commandMode: 'prompt', origin: { kind }, prompt: '可以' } })
+  const run = (middle) => {
+    const acc = createUsageAccumulator()
+    for (const line of [use(1, 'r1', 't1'), result(2, 't1', true), ...middle, use(4, 'r2', 't2'), result(5, 't2', false)]) acc.add(parseTranscriptLine(line))
+    return Object.values(acc.result().preToolStops)[0].unwarranted
+  }
+  assert.equal(run([]), 1, '對照:沒有人講話 = 原樣重送就進去')
+  assert.equal(run([typed]), 0, '一般訊息收窗')
+  assert.equal(run([queued('human')]), 0, 'AI 忙時送來的訊息收窗')
+  assert.equal(run([queued('peer')]), 1, '別的代理轉進來的不是使用者,不收窗')
+  const failed = JSON.stringify({ type: 'attachment', uuid: 'h1', timestamp: at(6), attachment: { type: 'hook_non_blocking_error', hookEvent: 'PreToolUse', hookName: 'PreToolUse:Write', toolUseID: 't2', durationMs: 9000 } })
+  const claimed = new Set()
+  const main = createUsageAccumulator({ claimed })
+  main.add(parseTranscriptLine(failed))
+  assert.deepEqual([main.result().contextParts.hookFailed, main.result().contextParts.hooks.map((hook) => hook.ms)], [1, [9000]], '跑壞的那一次耗時照進延遲')
+  for (const id of main.ids()) claimed.add(id)
+  const fork = createUsageAccumulator({ claimed })
+  fork.add(parseTranscriptLine(failed))
+  assert.equal(fork.result().contextParts.hookFailed, 0, '抄來的歷史不重算')
 })

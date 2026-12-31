@@ -1,6 +1,6 @@
-# Calendar 週 / 日 / 議程檢視(calendar 的分節)
+# Calendar 週 / 日 / 年 / 議程檢視(calendar 的分節)
 
-> **本檔是 Calendar 第二段(週 / 日 / 議程)的規格**。四種檢視共用的部分(定位、資料語意、外殼、工具列共用規則、事件詳情浮層、「+N」清單浮層、禁止事項)住 `./calendar.spec.md`,本檔只寫週 / 日 / 議程多出來的;本檔內文沒寫檔名的節名(例「見「外殼」」)指 `./calendar.spec.md` 的節。
+> **本檔是 Calendar 週 / 日 / 年 / 議程檢視的規格**。五種檢視共用的部分(定位、資料語意、外殼、工具列共用規則、事件詳情浮層、「+N」清單浮層、禁止事項)住 `./calendar.spec.md`,本檔只寫這四種多出來的;本檔內文沒寫檔名的節名(例「見「外殼」」)指 `./calendar.spec.md` 的節。
 >
 > **Layout Family**:同 `calendar.spec.md`(非 4-Family,屬 page-composite);本檔不另立 family。
 >
@@ -8,14 +8,14 @@
 
 ## 實作狀態
 
-- **已做**:API、週 / 日時間格(版面、時間欄、全天列、事件方塊、重疊與「+N」、現在時間線、點空白新增、鍵盤)、議程、檢視切換、月檢視週數點了切週檢視【Q10b(定)】(`calendar.spec.md`「Cell 規則」週數欄、「A11y 預設」週數鈕列)。
+- **已做**:API、週 / 日時間格(版面、時間欄、全天列、事件方塊、重疊與「+N」、現在時間線、點空白新增、鍵盤)、年檢視、議程、檢視切換、月檢視週數點了切週檢視【Q10b(定)】(`calendar.spec.md`「Cell 規則」週數欄、「A11y 預設」週數鈕列)。
 - **第二批(未做,BL-004)**:拖選新增(拖選中的樣子已定,見「選取與拖拉」)、時間格跨天拖(開工前補一手研究,研究第五節)、顯示用時區 `timeZone`(研究 D14)。
 
 ## API(第二段新增)
 
 ```tsx
 <Calendar
-  views={['day', 'week', 'month', 'agenda']}  // 開哪幾種、切換鈕的順序(日 → 週 → 月、議程最後);預設 ['month'](只開一種 → 不畫切換)
+  views={['day', 'week', 'month', 'year', 'agenda']}  // 開哪幾種、切換鈕的順序(日 → 週 → 月 → 年、議程最後);預設 ['month'](只開一種 → 不畫切換)
   view="week" / defaultView="week"            // 目前的檢視;defaultView 預設 = 有月開月、沒有月開第一個沒停用的(BL-435);onViewChange 同慣例
   onViewChange={(view) => …}
   onDateClick={(date, { allDay }) => …}       // 月格與全天列 allDay: true(date = 那天 00:00);時間格 allDay: false(date = 被點那一格的開始時刻)
@@ -24,11 +24,11 @@
 />
 ```
 
-- 型別 `CalendarView = 'month' | 'week' | 'day' | 'agenda'` 從根出口匯出。`views` 的一項也可以寫成 `{ view, disabled, disabledReason }`(型別 `CalendarViewOption`,0.1.0-beta.158,BL-096):照畫在切換裡、不能切,規則住 `./calendar-parts.spec.md`「檢視先開一種」。`view` 不在 `views` 裡或那一項停用了 → 開發期警告、畫預設檢視(下一條)。
+- 型別 `CalendarView = 'month' | 'week' | 'day' | 'year' | 'agenda'` 從根出口匯出。`views` 的一項也可以寫成 `{ view, disabled, disabledReason }`(型別 `CalendarViewOption`,0.1.0-beta.158,BL-096):照畫在切換裡、不能切,規則住 `./calendar-parts.spec.md`「檢視先開一種」。`view` 不在 `views` 裡或那一項停用了 → 開發期警告、畫預設檢視(下一條)。
 - **預設檢視**【DEFAULT-MONTH(定)】:沒寫 `defaultView` 也沒受控 `view` 時,`views` 裡有月而且月沒停用 → 開月;否則開第一個沒停用的(全部停用 = 違反契約,仍畫第一項)。產品要別的起始檢視 → 寫 `defaultView`,或自己控制 `view`。判斷只住 `./calendar-layout.ts` `calendarDefaultView`(閘 `scripts/tests/test-calendar-layout.mjs` V2、V3、V4)。
-- **`views` 的順序**【VIEWS-ORDER(定)】:產品照舊用陣列決定順序,排錯時 DS 發開發提醒、算不能認領的寫錯;DS 照陣列畫、不自動排序。順序必須照時間跨度由小到大 —— 日 → 週 → 月,議程放最後;停用的項目一樣算順序。提醒代號 `calendar/views-order`(只在非正式建置檢查,出口 `../../lib/dev-warnings.ts`);判斷只住 `./calendar-layout.ts` `calendarViewsOrderProblem`(同一支閘 V1、V3、V4)。世界級同一個先後:Google 日曆「In the top right, choose a view: Day, Week, Month, Year, Schedule, or 4 days.」(<https://support.google.com/calendar/answer/37189?hl=en&co=GENIE.Platform%3DDesktop>);Syncfusion Scheduler「By default, the Scheduler is configured with Day, Week, Work Week, Month, and Agenda views.」(<https://help.syncfusion.com/scheduler-sdk/react/schedule/views>);MUI X Scheduler 的 `DEFAULT_VIEWS`(原文與出處見下一條)。
-- **`views` 預設 `['month']`**【AI 推導】:週 / 日 / 議程由產品明寫才開。理由:① 不傳 `views` 的產品升級後畫面不變;② 月檢視是 `calendar.spec.md`「何時用」放在哪裡已定的「月檢視是主區的主角」;③ 只有全天事件的行事曆(公司假日、休假表)開週 / 日只會是一片空的時間格,DS 不知道產品的資料(只管週 / 日,議程列全天事件照樣有內容)。MUI X 不傳時四種全開、起始是週(`DEFAULT_VIEWS = ['day', 'week', 'month', 'agenda']`、`DEFAULT_VIEW = 'week'`,<https://github.com/mui/mui-x/blob/c491e013ab52c2341e723fb3ec97f31810ef09cb/packages/x-scheduler-internals/src/use-event-calendar/EventCalendarStore.ts#L22-L23>),DS 依上面的理由不照它。四種都開的樣子:範例「團隊行事曆:切換日、週、月、議程」。
-- `referenceDate` 在各檢視的意思:月 = 那個月;週 = 含它的那一週(週起始日照【WS(定)】);日 = 那一天;議程 = 從那一天起 `agendaDayCount` 天。
+- **`views` 的順序**【VIEWS-ORDER(定)】:產品照舊用陣列決定順序,排錯時 DS 發開發提醒、算不能認領的寫錯;DS 照陣列畫、不自動排序。順序必須照時間跨度由小到大 —— 日 → 週 → 月 → 年,議程放最後;停用的項目一樣算順序。提醒代號 `calendar/views-order`(只在非正式建置檢查,出口 `../../lib/dev-warnings.ts`);判斷只住 `./calendar-layout.ts` `calendarViewsOrderProblem`(同一支閘 V1、V3、V4)。世界級同一個先後:Google 日曆「In the top right, choose a view: Day, Week, Month, Year, Schedule, or 4 days.」(<https://support.google.com/calendar/answer/37189?hl=en&co=GENIE.Platform%3DDesktop>);Syncfusion Scheduler「By default, the Scheduler is configured with Day, Week, Work Week, Month, and Agenda views.」(<https://help.syncfusion.com/scheduler-sdk/react/schedule/views>);MUI X Scheduler 的 `DEFAULT_VIEWS`(原文與出處見下一條)。
+- **`views` 預設 `['month']`**【AI 推導】:週 / 日 / 年 / 議程由產品明寫才開。理由:① 不傳 `views` 的產品升級後畫面不變;② 月檢視是 `calendar.spec.md`「何時用」放在哪裡已定的「月檢視是主區的主角」;③ 只有全天事件的行事曆(公司假日、休假表)開週 / 日只會是一片空的時間格,DS 不知道產品的資料(只管週 / 日,議程列全天事件照樣有內容)。MUI X 不傳時四種全開、起始是週(`DEFAULT_VIEWS = ['day', 'week', 'month', 'agenda']`、`DEFAULT_VIEW = 'week'`,<https://github.com/mui/mui-x/blob/c491e013ab52c2341e723fb3ec97f31810ef09cb/packages/x-scheduler-internals/src/use-event-calendar/EventCalendarStore.ts#L22-L23>),DS 依上面的理由不照它。四種都開的樣子:範例「團隊行事曆:切換日、週、月、議程」。
+- `referenceDate` 在各檢視的意思:月 = 那個月;週 = 含它的那一週(週起始日照【WS(定)】);日 = 那一天;議程 = 從那一天起 `agendaDayCount` 天;年 = 含它的那一年。
 - **`onDateClick` 第二個參數 `{ allDay }`**【AI 推導】:時間格點空白 = 在那個時刻新增(D10),與月格的「在這天新增」是同一個動作,不另開回呼;多一個參數不破壞只收一個參數的寫法。同義先例 FullCalendar `dateClick`「Triggered when the user clicks on a date or a time.」、資訊帶 `allDay`(<https://fullcalendar.io/docs/dateClick>)。`readOnlyDates` 時時段與全天列也不能點(研究 D13)。
 - 命名三重測試(三題都過才採用):
 
@@ -42,13 +42,14 @@
 
   | 用在 | 鍵(預設字) |
   |---|---|
-  | 檢視名 | `viewMonth` / `viewWeek` / `viewDay` / `viewAgenda`(「月 / 週 / 日 / 議程」,`../SegmentedControl/segmented-control.spec.md`「何時用」) |
+  | 檢視名 | `viewMonth` / `viewWeek` / `viewDay` / `viewYear` / `viewAgenda`(「月 / 週 / 日 / 年 / 議程」,`../SegmentedControl/segmented-control.spec.md`「何時用」) |
   | 檢視切換 | 切換鈕組名 `viewSwitch`;窄時下拉鈕 `viewSwitchMenu`(收檢視名,預設「日，檢視」) |
   | 工具列 | 工具列本身 `toolbar`(「行事曆工具列」,`role="toolbar"`);末端「…」 `toolbarMore`(「更多操作」),收起的項目有套用中時 `toolbarMoreApplied`(「更多操作(已套用:篩選)」) |
-  | ‹ › | `weekPrev` / `weekNext` / `dayPrev` / `dayNext` / `agendaPrev` / `agendaNext`;導覽區 `viewNav`。月檢視照舊用參數 `prevAriaLabel` / `nextAriaLabel` |
-  | 格陣與清單 | `weekGrid` / `dayGrid` / `agenda`;時段 `slot`;全天列 `allDay` / `allDayCell`;時間格的「+N」沿用 `more`(日期段多帶時間範圍) |
-  | 日期與週數鈕 | 欄頭日期鈕 `goToDay`;月檢視週數鈕 `goToWeek` |
-  | 議程空白 | `agendaEmpty`(「沒有事件」【Q11(定)】) |
+  | ‹ › | `weekPrev` / `weekNext` / `dayPrev` / `dayNext` / `yearPrev` / `yearNext` / `agendaPrev` / `agendaNext`;導覽區 `viewNav`。月檢視照舊用參數 `prevAriaLabel` / `nextAriaLabel` |
+  | 格陣與清單 | `weekGrid` / `dayGrid` / `year` / `agenda`;時段 `slot`;全天列 `allDay` / `allDayCell`;時間格的「+N」沿用 `more`(日期段多帶時間範圍) |
+  | 切到別的檢視的鈕 | 欄頭日期鈕與年檢視清單的日曆圖示 `goToDay`;月檢視週數鈕 `goToWeek`;年檢視月份名稱 `goToMonth` |
+  | 議程一列的第二行 | `agendaDayOf`(「第 2 天，共 5 天」)、`agendaFrom`(「上午9:00 起」)、`agendaUntil`(「至 下午5:00」) |
+  | 議程空白、年檢視點開沒有事件的日子 | `agendaEmpty`(「沒有事件」【Q11(定)】) |
 
 ## 工具列(各檢視)【AI 推導,除非另標】
 
@@ -56,6 +57,7 @@
 - **標題**【TITLE-MONTH(定)】(原話見 `./calendar-decision-ledger.spec.md` TITLE-MONTH 列):
   - **週 / 議程** = 這一段的年月(`{ year: 'numeric', month: 'long' }`,同 `calendar.spec.md` 月檢視標題那一支);第一天與最後一天不在同一個月(含跨年)= 月份區間。隱藏週末時,第一天與最後一天看的是畫出來的那幾天。
   - **日** = 年月日、不寫星期(`dateStyle: 'long'`)。
+  - **年** = 只有年(`{ year: 'numeric' }`:「2026年」/「2026」)。
   - **月份區間的字樣要與單一月份標題一致**【AI 推導,依兩條前例:`./calendar-formatters.ts` 長條讀屏日期、`../DatePicker/range-format.ts` `formatRangeWithDateSegment`】:`Intl` `formatRange` 排出來的每一段(年 / 月與字面字,區間連接字除外)都與單一月份標題同樣式 → 照 `formatRange`;有任何一段不同(zh-TW / ja-JP 會換成數字式「2026/7至2026/8」)→ 兩端各用單一月份標題整段寫,中間接 `Intl` 這個語系的區間連接字(`rangeConnectorSpan`,不寫死「至」「–」)。
 
     | 語系 | 同月 | 跨月 | 跨年 | 日 |
@@ -65,8 +67,8 @@
     | ja-JP | — | 2026年7月～2026年8月 | — | — |
 
   - 判斷住 `./calendar-layout.ts` `calendarPeriodTitle`(寫哪一種)與 `calendarMonthRangeText`(月份區間的字);閘 `scripts/tests/test-calendar-layout.mjs` S7、S8,畫出來的字 `scripts/gates/browser/calendar-month-invariant.mjs` VT1–VT5。
-  - 格陣 / 清單的讀屏名稱收同一個標題(`weekGrid` / `dayGrid` / `agenda`,見「週 / 日檢視」A11y);日期由欄頭 / 每一天的標題念。
-- **‹ ›**(D3):週 ±1 週、日 ±1 天、議程 ±`agendaDayCount` 天。**今天**:跳到含今天的那一段(議程 = 從今天起),鍵盤停靠點落在今天。
+  - 格陣 / 清單的讀屏名稱收同一個標題(`weekGrid` / `dayGrid` / `year` / `agenda`,見「週 / 日檢視」「年檢視」的 A11y);日期由欄頭 / 每一天的標題念。
+- **‹ ›**(D3):週 ±1 週、日 ±1 天、年 ±1 年(2 月 29 日落到 2 月 28 日)、議程 ±`agendaDayCount` 天。**今天**:跳到含今天的那一段(議程 = 從今天起),鍵盤停靠點落在今天。
 
 ## 週 / 日檢視
 
@@ -111,7 +113,7 @@
 
 ### 事件方塊【WEEK-LOOK(定)】
 
-- **長相 = 丙**:淡底(= 月格全天長條 `CAT_EVENT`,step-1 底 / step-7 字 / 滑過 step-2;neutral = `CAT_EVENT_NEUTRAL`);沒有來源的事件**沒有色條**(有來源的看下一條);全天列與時間格同一種長相。深色主題墊不透明底(= 月格長條的 `bg-canvas` + `--surface` 兩層,`calendar-event-piece.tsx` 的 `underlay`),格線不透出來【「不透出格線」是 user 第一輪的問句方向「可能不希望其底下分格線透出來？」;做法沿用月格長條是 AI 推導】。深色的淡底不變成實色(`CAT_EVENT` 第 1 階底 / 第 7 階字在深色自動換深色淡底 + 亮字,`../../tokens/color/color.spec.md`「Tag 為什麼是「primitive 靜態 + semantic 互動」混合存取」)。
+- **長相 = 丙**:淡底(= 月格全天長條 `CAT_EVENT`,step-1 底 / step-7 字 / 滑過 step-2;neutral = `CAT_EVENT_NEUTRAL`);沒有來源的事件**沒有色條**(有來源的看下一條);全天列與時間格同一種長相。深色主題墊不透明底(= 月格長條的那一份,`calendar-geometry.ts` `CALENDAR_UNDERLAY_CLASS`:跟格子區同一個底,見 `./calendar.spec.md`「外殼」貼邊那一條),格線不透出來【「不透出格線」是 user 第一輪的問句方向「可能不希望其底下分格線透出來？」;做法沿用月格長條是 AI 推導】。深色的淡底不變成實色(`CAT_EVENT` 第 1 階底 / 第 7 階字在深色自動換深色淡底 + 亮字,`../../tokens/color/color.spec.md`「Tag 為什麼是「primitive 靜態 + semantic 互動」混合存取」)。
 - **來源色條**【CLICKUP-BAR(定)】:屬於某個來源的事件,全天列長條與時間格淡底方塊的字前面一律有一條來源色條;畫法與幾何同月格長條(`./calendar.spec.md`「事件的兩種長相」前綴列與「色條永遠代表來源」),色條內縮後方塊圓角裁不到它,四角左右對稱。原話,以及它跟 WEEK-LOOK「沒有色條」怎麼調和【AI 解讀】,見 `./calendar-decision-ledger.spec.md` CLICKUP-BAR、WEEK-LOOK 兩列。
 - **位置**:
   - **縫與高**:上緣 = 開始時刻、高 = 長度(一小時 58),四邊各留 2 的縫(格內空隙的一半,並排兩筆之間 4),`rounded-md`。**上下量的是方塊到線**:開始那條線的下緣 → 方塊上緣 = 2、方塊下緣 → 結束那條線的上緣 = 2【SLOT-29(定);左右 2 是 AI 推導,研究第十節實拍探針的值】。格線是每一格自己的底線(畫在格高裡),所以高 = 長度 × 58 / 60 − 2 × 2 − 1(線寬),半小時 = 24;結束在 24:00 而有外框、且沒有方塊畫過 24:00 時,那條線是外框(在捲動區外)、不扣線寬。算式只住 `calendar-geometry.ts` `calendarTimeBlockBox`,「+N」方塊同一支。
@@ -134,8 +136,14 @@
 - **內容**:**標題在前**(研究第十節窄方塊實拍;MUI X `// Tall events stack the title over the full time range`,<https://github.com/mui/mui-x/blob/master/packages/x-scheduler/src/internals/components/event/time-grid-event/TimeGridEvent.tsx>;Syncfusion、DevExtreme 實拍同)。字級 `text-body` 一般字重、左右內距 8(同月格事件列)。寫幾行看那一天畫出來的長度(過夜事件看那一天的那一段):
   - ≥ 1 小時:第一行標題(24 高、置中)、第二行時間區間(`formatRange`,`eventTimeFormat`;上下午的字跟單一時刻同一個 ——「下午9:00至10:00」,`../DatePicker/date-picker.spec.md`「區間檢視合併(formatRange)」)。
   - 不到 1 小時:一行「標題 開始時間」;不到 30 分的照 30 分畫(見「位置」),一樣寫這一行、字級不縮【SHORT-30(定)】。
-  - 時間(開始時間或區間)放不下就整個不寫,刪節號只會是標題的【AI 推導】;標題被截斷才出提示、內容是完整標題【EVENT-OPEN(定)】(`calendar.spec.md`「窄寬度」同一條規則)。這裡標題在前、時間在後,所以不看欄寬,看那一行放不放得下;不寫的時間看左邊的刻度。
+  - **兩行的方塊,時間分三階**:整段起訖放得下就寫整段 → 放不下只寫開始時間「下午10:00」→ 連開始時間都放不下就不寫【TIME-STEPS(定)】。跨過半夜的事件,隔天那一塊的第二階寫幾點結束「至 上午1:00」(跟只寫一行的那一塊同一個字)。1280 寬時一欄放得下最長的「上午11:00至下午12:30」(140);1024 時一欄只有 110,同一天的「下午10:00至11:00」(112)也放不下。
+    - 三家怎麼做(2026-12-30 查):都沒有自動換短寫法,也不會整個不寫。Google Calendar 週檢視實開縮窄,「10:30pm – 1am」超出就切掉,它整點不寫「:00」、字本來就短;FullCalendar 6.1.22 時間格 `white-space: nowrap`、超出就切(<https://unpkg.com/@fullcalendar/timegrid@6.1.22/internal.js>),英文不寫 am / pm,繁中照樣寫上下午;React Big Calendar 1.20.0 也是超出就切(<https://unpkg.com/react-big-calendar@1.20.0/lib/css/react-big-calendar.css>)。後兩家用真套件、`zh-TW` 縮窄實拍。**本 DS 不同**:切一半的「下午10:00至上…」看不出幾點結束,所以換成一個完整的時刻。
+  - 時間都放不下就整個不寫,刪節號只會是標題的【不寫那一階 TIME-STEPS(定);刪節號只落在標題 AI 推導】;標題被截斷才出提示、內容是完整標題【EVENT-OPEN(定)】(`calendar.spec.md`「窄寬度」同一條規則)。這裡標題在前、時間在後,所以不看欄寬,看那一行放不放得下;不寫的時間看左邊的刻度。
 - **過夜事件**:時間格裡分兩天畫(各畫在那一天的部分,開始那天畫到 24 時、隔天從 0 時起),斷開那一端直角(同【Q3(定)】「一律」)【AI 推導;月格【Q7(定)】「只畫在開始那天」不變 —— 時間格的刻度只到 24 時(畫過 24:00 的只有撐到最短長度的那一段,見「事件方塊」位置)】。
+  - **時間只寫時刻、不寫日期**:寫兩行的那一塊寫整件事的起訖「下午10:00至上午1:00」(兩天的都是),跟同一天的事件同一種寫法【NIGHT-TIME(定)】;哪一天看那一欄(`calendar-formatters.ts` `timeOnlyRangeTextOf`)。起訖剛好到 24:00 的也是(「下午10:00至上午12:00」)【NIGHT-TIME(定)】。放不下照「內容」的三階。`eventTimeFormat` 自己帶日期欄位的照它寫【AI 推導】。
+  - **只寫一行的那一塊**(那一天不到 1 小時):開始那天照上一條寫開始時間;**隔天那一塊寫結束時間「至 上午12:30」**(同議程最後一天的寫法,`labels.agendaUntil`)—— 照寫開始時間的話,隔天的欄裡會是「下午10:00」,看起來像那天晚上十點才開始【NIGHT-NEXT-DAY(定)】。
+  - **讀屏名稱照念兩端的日期與時刻**,跟議程同一份寫法(`calendar.spec.md`「事件詳情浮層」日期段格式);「+N」清單裡的那一列也是【AI 推導】。
+  - 世界級(2026-12-30 查):Google Calendar 週檢視開始那天寫「10:30pm – 1am」、隔天那一塊(1 小時)寫「10:30pm」,讀屏念「November 3, 2026 at 10:30pm to November 4, 2026 at 1am」(<https://calendar.google.com/calendar/embed?src=3haig2m9msslkpf2tn1h56nn9g%40group.calendar.google.com&mode=WEEK&dates=20261101%2F20261101&ctz=UTC&hl=en>);MUI X 每一塊都寫 `{formatTime(occurrence.start)} - {formatTime(occurrence.end)}`(<https://github.com/mui/mui-x/blob/master/packages/x-scheduler/src/internals/components/event/time-grid-event/TimeGridEvent.tsx>)。FullCalendar 6.1.22 寫這一段在那一天的起訖(`buildSegTimeText`,<https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.22/internal-common.js>)、React Big Calendar 1.20.0 只寫那一天有的那一端(`eventTimeRangeStartFormat` / `eventTimeRangeEndFormat`,<https://github.com/jquense/react-big-calendar/blob/v1.20.0/src/DayColumn.js>)。四家看得見的字都沒有日期;隔天那一塊寫法不一:Google 寫開始時間,React Big Calendar 只寫結束(「 – 1:00 AM」),FullCalendar 寫到結束為止的那一段,本 DS 不採 Google 那種(理由見上一條)。
 - 點擊 / 滑過 / 唯讀 / 詳情 / `renderEventTile`:同月格(D7;`calendar.spec.md`「日期格與事件方塊」「事件詳情浮層」「renderEventTile 的鍵盤責任歸屬」)—— 自訂內容鋪滿方塊、裁在方塊裡。
 
 ### 重疊與「+N」【OVERLAP(定)、MORE-BLOCK(定)】
@@ -188,24 +196,75 @@
 
 縮內容不換版面:欄寬 ≤ 60 時星期縮一字(瀏覽器字級調大、或語言的星期字比較長,「星期 + 日期框」超出這一欄時也縮,日期框不超出欄,`calendar-geometry.ts` `calendarWeekdayMinPx`【AI 推導 2026-12-29】)、1 號放不下時只寫「1」(同月格,前面的星期一起算);事件方塊照「內容」那條寫一行或兩行、截斷(每一塊至少一行,不因欄窄或事件短而不寫字【SHORT-30(定)】);並排上限本來就依欄寬。
 
+## 年檢視【YEAR(定)】
+
+一頁看一整年:12 張小月曆,有事件的日子標一顆點。給「找某一天、跳到某個月」用;讀內容去別的檢視。
+
+- **每一張月曆 = `DateGrid`**:寬、每天的間距、圓的大小都是它的(標準密度寬 220、寬鬆 248),不縮放、不被拉寬。只畫自己那個月的日期(不顯示前後月),沒有「選取」狀態。月份名稱左緣對齊第一欄(`DateGrid` 標頭同一條線;user 2026-12-30 看過真畫面「跟藍圓的左邊對齊，我覺得沒問題」)。
+- **有事件的日子一顆點**:`../DateGrid/marked-days.ts`(導覽小月曆同一支,位置、顏色、讀屏的字都同一份);有幾件都是一顆,隱藏的來源不算。哪些事件算哪幾天 = 月檢視的算法(`./calendar-layout.ts` `countEventsOnDay`:不滿 24 小時的過夜事件只算開始那天)。
+- **今天** = 月檢視的實心圓(`bg-info text-on-emphasis`),點變白。
+- **左右平均分**:月曆自己的左右內距收掉(`--item-px` 歸零),剩下的寬平均分在兩側與月之間,每一段一樣寬、最小 = `--layout-space-loose`。
+- **上下只用月曆自己的內距**(`--field-px`,12):框 → 第一排 12、兩排之間 24;同一排月份名稱對齊上緣。
+- **一列幾張 = 1、2、3、4、6**(每一列都排滿,所以沒有 5):放得下幾張就排幾張,連一張都放不下照樣一張。放得下 = n 張月曆 +(n + 1)段最小間距 ≤ 看得到的寬;月曆的寬與間距讀畫出來的,跟密度走,不寫死寬度門檻(`./calendar-layout.ts` `calendarYearColumns`)。捲動用 `ScrollArea`,捲軸不佔寬度,有沒有捲軸左右都一樣。
+- **點某一天** → 那一天外圍一圈藍框(同滑過的圈)、開出那天的清單(月檢視「+N」同一份,`calendar.spec.md`「「+N」清單浮層」)。
+  - 清單開在日子**正下方**,放不下才翻到上面,不蓋住日子;再點同一天就關、點別天就換。
+  - 標題列右上角多一顆日曆圖示(`labels.goToDay`):切到那天的日檢視;沒開日檢視就不畫。
+  - **點兩下** → 關掉清單、切到那天的日檢視,跟清單標題列的日曆圖示同一個落點;沒開日檢視時不切,照「點一下」開、關。第一下不等,清單立刻開。鍵盤不變:`Enter` 開清單,再到清單裡的日曆圖示。
+    - 出處:user 2026-12-30「年檢視點擊日期兩下是否要跟 Google Calendar 一樣進入天？」。Google 的點擊行為只有第三方文章寫到:「Or double-click a date to open it in Day view.」(<https://zapier.com/blog/google-calendar-schedule/>);官方說明只寫鍵盤 `Enter` 開清單(<https://support.google.com/calendar/answer/6101541?hl=en>)。Apple 行事曆官方說明:「Switch from Year view to a day in the previous view you used: Double-click the day.」(<https://support.apple.com/guide/calendar/icl1010/16.0/mac/26>)。
+    - Apple 進的是上一個用過的檢視,這裡固定進日檢視;第一下不等,因為兩下是同一件事往下一步(<https://devblogs.microsoft.com/oldnewthing/20041015-00/?p=37553>)【AI 推導】。
+  - 沒有事件的日子照樣點得開,寫「沒有事件」(`labels.agendaEmpty`),樣式同議程的「沒有事件」(`text-body text-fg-secondary`),一樣可以切到日檢視:空的日子也要能點兩下進那一天新增事件【AI 推導】。
+  - **連點多出來的那一下不算**:月份名稱、清單的日曆圖示、點兩下日期都會當場換檢視,滑鼠沒動,下一下會按在新畫面同一個位置。按在格子區裡、第一下卻不在目前這塊格子區的連點一律不收(`../../lib/press-run.ts` `isStrayRepeat`,分頁同一支),不會跳出新增或打開事件;停一下再點照常。
+  - 點日子是看,不是新增:不呼叫 `onDateClick`,`readOnlyDates` 時照樣點得開【AI 推導】。
+- **月份名稱是按鈕** → 切到那個月的月檢視(`labels.goToMonth`);沒開月檢視就是文字。
+- **不套用 `hideWeekends`、不顯示週數欄 `showWeekNumbers`**:每張月曆固定七欄。隱藏週末只管月 / 週檢視,日檢視與議程也不套用。
+- **載入中**:日期照畫、不畫點,清單開著時裡面是骨架【YEAR(定)】;讀屏不念件數、`aria-busy`,大小不變【AI 推導】。
+- **框與捲動**:貼不貼邊都沒有框,只在工具列下面留一條 1px `border-divider`(同貼邊的議程),內容一路捲到容器底邊(容器照 `data-layout-region="unbounded"` 給底 0)。為什麼跟其他檢視不同見 `calendar.spec.md`「外殼」【FRAME-FLUSH(定)】。不貼邊時左右照舊離容器 `loose`;兩種擺法都不畫自己的底色,吃容器的【YEAR(定)】(深色的 `--surface` 比 `--canvas` 亮,沒有框會浮出一塊。FullCalendar 6.1.22 年檢視用頁面底色 `.fc-multimonth-daygrid{background:var(--fc-page-bg-color)}`,React Big Calendar 1.20.0 的 `.rbc-calendar` / `.rbc-month-view` 不設底色;`../../tokens/color/color.spec.md`「Surface 分層（非常重要）」:`bg-surface` 是不遮蓋別人的容器);有框才有底,跟貼邊的其他檢視同一條(`calendar.spec.md`「外殼」【FLUSH-SURFACE(定)】)。
+- **捲到哪裡**(一次放不下時才捲【YEAR(定)】):切進年檢視時,目前那個月(`referenceDate`)捲進畫面;整張(月份名稱到最後一列)看得到就不動,看不到就把那一列的月份名稱對齊內容區最上面,離上緣跟第一列平常一樣,捲到底就停在底。只捲行事曆自己的捲動區,不動外層頁面,直接到位、不用動畫【AI 推導】。按 ‹ › 換年維持捲動位置(同週 / 日檢視換段)【YEAR(定)】。依據:FullCalendar 6.1.22 多月檢視打開與換期間都捲到目前那個月(`@fullcalendar/multimonth` `index.js` `flushScrollReset`:「scrollEl.scrollTop = monthEl.getBoundingClientRect().top -」);自家週 / 日檢視切進來也捲到 `scrollTime`。
+- **「今天」**:回到今年、今天那個月捲進畫面(規則同上,今天那一格一定看得到)、鍵盤停靠點落在今天。
+- **鍵盤**(每張月曆就是 `DateGrid` 自己的走法):
+
+  | 鍵 | 做什麼 |
+  |---|---|
+  | `Tab` | 照畫面順序:月份名稱一站、那張月曆一站;停在今天,沒有今天停在 1 號 |
+  | 方向鍵、`Home` / `End`、`PageUp` / `PageDown` | 在那個月裡走,停在第一天 / 最後一天,不跨到隔壁月曆。[APG grid](https://www.w3.org/WAI/ARIA/apg/patterns/grid/) 右方向鍵的原文:「If focus is on the right-most cell in the row, focus does not move.」 |
+  | `Enter` / `Space` | 開 / 關那天的清單,焦點進清單第一筆 |
+  | `Esc` | 一次關一層;清單關了焦點回那一天 |
+
+- **讀屏**:整塊 `role="group"`(名稱 `labels.year`,收工具列標題);每張月曆的名稱是它的年月;日子念「2026年7月15日 星期三，1 個事件」,今天加前綴,沒有事件只念日期;日子帶 `aria-haspopup="dialog"` 與 `aria-expanded`。
+- 範例:展示「團隊行事曆:年檢視」。機械:`scripts/gates/browser/calendar-month-invariant.mjs` 區塊 `year`(Y1–Y13)、`viewShell`、`scripts/tests/test-calendar-layout.mjs` V1、V5。
+
 ## 議程【AGENDA(定)】
 
 ```
 ┌──────────────────────────────────────────────────┐
-│ (7月15日 週三)    ███ 全天 Alex 休假 ████████        │ ← 每一天一格:左 = 日期框、右 = 那天的事件列
-│                  ▍上午10:00至11:00 設計審查          │   四周 = loose;日期 → 事件 = loose;沒有直線
+│(7月15日)▍v2.0 發布週                               │ ← 每一天一格:左 = 日期欄(日期在上、星期在下)、右 = 那天的事件
+│  週三   ▍全天 · 第 3 天，共 5 天                     │   四周 = loose;日期欄 → 事件 = loose;沒有直線
+│         ▍設計審查                                  │   事件之間 = 4
+│         ▍上午10:00至11:00 · 台北辦公室 3F            │
 ├──────────────────────────────────────────────────┤ ← 天與天:1px border-divider
-│ (7月16日 週四)    ▍下午2:00至3:30 宏達工業季度回顧     │
+│ 7月16日 ▍宏達工業季度回顧                           │
+│  週四   ▍下午2:00至3:30 · 宏達工業 桃園廠             │
 └──────────────────────────────────────────────────┘
 ```
 
-- **長相 = 丙**:日期放左邊一欄、同一天只寫一次、右邊是那天的事件列;沒有表頭。**間距全部 `--layout-space-loose`**(標準密度 16 / 寬鬆密度 24):每一天一格,格子四周 = loose,日期 → 事件 = loose,**日期與事件之間不畫直線**,日期框左右各 8 對稱 → 日期左右視覺等距;天與天 = loose + 1px `border-divider` + loose;框同月格外殼【AGENDA(定)】。日期欄寬 = 這一段最寬的日期框(各天對齊同一條線)【AI 推導】。
-- **日期框** = 月格日期框(24、`rounded-full`、`text-body font-medium`、左右 8、今天 `bg-info text-on-emphasis`);寫法 = 「+N」清單標題(`{ month: 'long', day: 'numeric', weekday: 'short' }`,zh-TW「7月15日 週三」);與那天第一筆頂端對齊;**不可點**(D19)。
-- **事件列** = 月格事件列(同幾何、同兩種長相 —— 有時段 = 無底 + 色條、全天 / 跨日 = 淡底長條,`calendar.spec.md`「事件的兩種長相」;列距 4),每筆一個原生 `<button>`、各一個 `Tab` 停靠點(D18,同「+N」清單的列)。時間寫**起訖**:有時段「上午10:00至11:00」(`formatRange` + `eventTimeFormat`,上下午的字同「事件方塊」內容)、全天寫「全天」、滿 24 小時的有時段長條寫起訖日期時刻(D17;寫法與語系同詳情的開始 / 結束兩欄,`eventDateFormat` 有傳就一起換,`calendar.spec.md`「事件詳情浮層」日期段格式)。跨日事件在涵蓋的每一天各列一次,這一天之前 / 之後還有的那一端直角(同「+N」清單)。
-- **範圍**:從 `referenceDate` 起 `agendaDayCount` 天(預設 7,研究 Q2 甲)【AI 推導】;**不列空日子**(D16);整段沒有事件寫「沒有事件」(`labels.agendaEmpty`,【Q11(定)】)。載入中:三格骨架(日期框 + 一列)【AI 推導】。
+- **長相 = 丙**:日期放左邊一欄、同一天只寫一次、右邊是那天的事件列;沒有表頭。**間距全部 `--layout-space-loose`**(標準密度 16 / 寬鬆密度 24):每一天一格,格子四周 = loose,日期 → 事件 = loose,**日期與事件之間不畫直線**,日期在欄裡水平置中 → 日期左右視覺等距;天與天 = loose + 1px `border-divider` + loose;框同月格外殼【AGENDA(定)】。日期欄寬 = 這一段最寬的那個日期或星期(各天對齊同一條線)【AI 推導】。
+- **日期欄**兩行、水平置中【AGENDA-ROW(定)】:日期在上、星期在下。
+  - 日期 = 月格日期框(高 24、`text-body font-medium`、今天 `bg-info text-on-emphasis`);**每天都寫月份**(「7月15日」/「Jul 15」;月 / 週檢視照舊只有 1 號帶月份【Q15(定)】)。**今天的藍底左右各多出 8**(`--calendar-text-inset`)、**向外多出、不佔欄寬**:有沒有今天,欄寬與事件的左緣都一樣【AGENDA-DATE(定)】。
+  - 星期 = `{ weekday: 'short' }`、`text-caption text-fg-secondary`。
+  - 行高、兩行間隔、上下留白與事件列同一份(`../../patterns/element-anatomy/item-anatomy.spec.md`「列的上下留白」閱讀列 md、`--item-gap-label-desc-reading`)→ **日期對第一筆的標題、星期對它的第二行**;日期框比一行字高,置中在那一行,不把它撐高。
+  - 讀屏念完整的「7月15日 週三」(「+N」清單標題的寫法),看得見的兩行不念;**不可點**(D19)。
+- **事件列**兩行【AGENDA-ROW(定)】:標題在上,第二行 = 時間 · 第幾天 · 地點;每筆一個原生 `<button>`、各一個 `Tab` 停靠點(D18,同「+N」清單的列)。
+  - 標題 `text-body font-medium`(14 / 500),第二行 `text-body` 一般字重(14 / 400)【AGENDA-TITLE(定)】。這是「一列一筆紀錄的標題,維持現行的一般字重」(`../../patterns/element-anatomy/item-anatomy.spec.md`「名字粗細」)的例外,**只有議程**:月 / 週 / 日的事件與「+N」清單照舊一般字重。
+  - 底色、色條、斷開端直角、滑過照月格的兩種長相(`calendar.spec.md`「事件的兩種長相」):有時段 = 無底 + 色條;全天 / 跨日 = 淡底,屬於某個來源才有色條(色條永遠代表來源)。有底色的第二行用同一個類別字色,沒有底色的用 `text-fg-secondary`。
+  - 幾何:文字離上下 = 閱讀列 md 的上下留白、離右 8;色條離左 / 上 / 下各 2、寬 2(同月格),**色條到字 8**(兩行列;一行的列仍是 4,`calendar.spec.md`「間距」)。沒有色條的淡底列,字在同一條線上。事件之間 4。
+  - 第二行的時間(D17):有時段「上午10:00至11:00」(`formatRange` + `eventTimeFormat`,上下午的字同「事件方塊」內容);不滿 24 小時但過夜的,結束那一端帶月日(「下午10:00 – 7月17日 上午1:00」)【AI 推導】;全天「全天」;滿 24 小時的有時段事件第一天「上午9:00 起」、最後一天「至 下午5:00」(`labels.agendaFrom` / `agendaUntil`)、中間的日子「全天」【AI 推導】;只涵蓋一天的(00:00 到隔天 00:00)寫完整起訖【AI 推導】。
+  - 跨日事件在涵蓋的每一天各列一次,第二行寫「第 2 天，共 5 天」(`labels.agendaDayOf`)。地點有填才寫。
+  - 兩行各自截斷;截到時才出提示,滑過或鍵盤走到這一列都看得到。議程兩行列的例外:只有第二行被截到也出提示,提示寫被截到的那幾行(只截到第二行時就只寫第二行、不帶標題)【AI 推導】。讀屏名稱 = 標題 + 完整起訖 + 第二行的第幾天與地點(起訖不在同一天的有時段事件,起訖的寫法與語系同詳情的開始 / 結束兩欄,`eventDateFormat` 有傳就一起換,`calendar.spec.md`「事件詳情浮層」日期段格式)。
+  - 產品自訂方塊(`renderEventTile`)照舊:一列高,內容由產品畫。
+- **範圍**:從 `referenceDate` 起 `agendaDayCount` 天(預設 7,研究 Q2 甲)【AI 推導】;**不列空日子**(D16);整段沒有事件寫「沒有事件」(`labels.agendaEmpty`,【Q11(定)】)。載入中:三格骨架,每格 = 日期欄 + 一筆事件的兩行:標題、時間地點各一條灰條(高 16 / 12,寬 96 / 160,窄了跟著縮),各佔一行置中、從字的那條線開始;列高同真的事件,載入完不跳【三格與灰條尺寸是 AI 推導】。機械:`scripts/gates/browser/calendar-month-invariant.mjs` V7S。
 - **框的高度與捲動**:
   - 不貼邊(有框)時**框跟著內容長** —— 框底收在最後一天底下(載入中 = 三格骨架底下),放不下才停在容器高、框裡捲(框 = 捲動範圍的邊界,同月格);整段沒有事件時框只包「沒有事件」那一列。
-  - 貼邊:沒有框、撐滿容器、最後一天畫底線收尾。月 / 週 / 日照舊撐滿(月格各週平分高度;時間格 48 格本來就比容器高)。
+  - 貼邊:沒有框、撐滿容器,**頂端一條 1px `border-divider`**、最後一天畫底線收尾【AGENDA-TOPLINE(定)】。頂線在捲動區外面,捲動時留在原位;離工具列 = `--layout-space-tight`(12),離第一天的內容 = `--layout-space-loose`(16,格子自己的內距)。不貼邊已有外框,不另畫。月 / 週 / 日照舊撐滿(月格各週平分高度;時間格 48 格本來就比容器高)。
   - 依據:user(2026-11-29,問句,逐字)「這個是否可以跟表格那種是類似的設計？當筆數沒有溢出時外框就是跟著內容內容長？你應該知道我的意思吧？這是有SSOT的？」—— DS 最接近的同類(M23(d))是 DataTable:「表格永遠跟著資料長高,這個參數只決定上限」(`../DataTable/data-table.spec.md`「二、高度模式」`maxHeight` 那段,原文兩處加粗)【AI 推導:照它落地;議程沒有高度參數,上限 = 容器剩下的高】。
 - **A11y**:整塊 `role="list"`(名稱 `labels.agenda`,收工具列標題),每一天一個 `listitem`,裡面的事件再一個 `role="list"`;日期是文字。
 - **從外面換日期,握著焦點的那一列不見了**:下一列 → 上一列(還畫著的)→ 新的第一列 → 議程本身(沒有事件時)。日期沒換、只是事件整份換了編號 → 原來位置的那一列(「鍵盤移除接力」第 4 條)(BL-1354)【AI 推導,同下一條】。

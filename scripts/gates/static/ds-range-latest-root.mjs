@@ -6,10 +6,10 @@
  *        也就是「DS 測的版本 = 消費端拿到的版本」(BL-214 (C));lane 涵蓋每一支用 ds-source-harness 的閘(新閘沒歸類就紅),
  *        而且每支真的量這棵樹(認 `--root=`),這棵樹過了 registry 簽章與高風險弱點稽核。範圍的另一端也守:DS 每個依賴的範圍下緣 =
  *        鎖檔版本,所以消費端裝得到的最舊版就是其他每條 CI lane 跑的那一版,不必另造一棵下緣樹(BL-294)。
- *        產品範本出貨的鎖檔裡,DS 直接依賴的版本也 = 根目錄鎖檔的版本(BL-911):DS 測的就是範本裝的。
+ *        產品範本照出貨的鎖檔安裝時,DS 直接依賴解析到的版本也 = 根目錄鎖檔的版本(BL-911):DS 測的就是範本裡的 DS 用的(範本自己也宣告、DS 又是精確釘版時,範本根那一筆是範本的,npm 把釘的那版另裝在 DS 底下,比那一版;其他一律比鎖檔裡那一筆)。
  *   紅: lane 任一支閘紅 / 儀器失效 / 逾時(每支上限預設 600 秒,砍掉記紅)→ exit 1 並指名那一支;用到 harness 的新閘不在 lane 也不在
  *        NOT_IN_LANE、或 lane 裡的閘不認 `--root=`(`--check` 與 `--run` 都在安裝前驗)→ exit 1 並指名檔名;DS 某個依賴的範圍下緣不是鎖檔版本(同樣在安裝前驗)→ exit 1 並指名套件與兩個版本;產品範本的鎖檔與根目錄鎖檔對不上(同樣在安裝前驗)→ exit 1 並指名套件與兩個版本;`npm install` /
- *        `npm audit signatures`(拿不到金鑰那一類隔 5 秒、再隔 60 秒各重試一次後仍失敗;簽章不符與其他錯不重試,BL-344 檔中 auditSignaturesWithRetry)/ `npm audit --audit-level=high` 任一失敗、或解析不到關鍵套件(Radix popover / popper / dismissable-layer、
+ *        `npm audit signatures`(拿不到金鑰那一類隔 5 秒、再隔 60 秒各重試一次後仍失敗;簽章不符與其他錯不重試,BL-344 檔中 auditSignaturesWithRetry)/ `npm audit --audit-level=high`(只有服務沒回答才再問,同樣隔 5 秒、60 秒,auditVulnerabilitiesWithRetry)任一失敗、或解析不到關鍵套件(Radix popover / popper / dismissable-layer、
  *        floating-ui)→ exit 1。兩面對照(2026-12-03 本機,規格核對報告 select-calendar-review.md):同一棵範圍內最新樹換成修前原始碼
  *        (b70c5f2d5)→ overlay-cover-anchor 只紅 V-clip-top-row、calendar-outside-dismiss 紅 7 列;歸類檢查拿複製的 scripts 加一支沒歸類的
  *        harness 閘 → 指名那一支。
@@ -43,7 +43,7 @@
  *
  * 用法:
  *   node scripts/gates/static/ds-range-latest-root.mjs --out=<dir>                 造樹(dir 必須不存在或是空的)
- *   node scripts/gates/static/ds-range-latest-root.mjs --out=<dir> --run [--part=normal|strict-1|strict-2] [--jobs=<n>] [--gate-timeout=<秒>]   造樹,接著在這棵樹上跑整條 lane(同時跑 n 支,預設 2;
+ *   node scripts/gates/static/ds-range-latest-root.mjs --out=<dir> --run [--part=normal|strict-1|strict-2|react18|react18-locked] [--jobs=<n>] [--gate-timeout=<秒>]   造樹,接著在這棵樹上跑整條 lane(同時跑 n 支,預設 2;
  *        每支上限預設 600 秒,逾時砍掉、記紅 —— 2026-12-03 本機實測 field-label-binding 在 React 19 的樹上印完 PASS 卻不結束,
  *        沒有每支上限時整條 lane 卡到 job 逾時、看不出是哪一支)。--part 只跑一份:normal = 每支平常那一趟、strict-1 / strict-2 = 使用端開發模式那幾趟照順序輪流分成兩份;CI 三格各跑一份,合起來 = 整條(--selftest 驗)
  *   node scripts/gates/static/ds-range-latest-root.mjs --out=<dir> --pin=<名稱@版本>,…   造樹,但某些套件釘在指定版本(本機兩面對照用:例 --pin=@radix-ui/react-popover@1.1.15)
@@ -55,11 +55,12 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync,
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawn, spawnSync } from 'node:child_process'
-import { GOVERNANCE_DEPENDENCY_REGISTRY } from '../../lib/governance-dependency-bootstrap.mjs'
+import { GOVERNANCE_DEPENDENCY_REGISTRY, isTransientAdvisoryEndpointFailure } from '../../lib/governance-dependency-bootstrap.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { scriptPathsByName } from '../../lib/script-placement.mjs'
 import { INSTRUMENT_FAIL_MARKER } from '../../lib/browser-gate-markers.mjs'
 import { sourceRowShards } from '../../lib/ds-source-rows.mjs'
+import { onlyNotMeasured, TAIL_LINES } from '../../lib/product-red-lines.mjs'
 import { createMemberTerminator } from '../../lib/member-process.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -120,7 +121,7 @@ export const RANGE_LATEST_LANE = [
   { gate: 'action-bar-toolbar-invariant.mjs', args: ['--source'], strict: true },
   { gate: 'datepicker-typeable-open.mjs', args: ['--source'], strict: true },
   { gate: 'drag-runtime-contract.mjs', args: ['--sortable-only'], strict: true },
-  { gate: 'overlay-shortcut-scope-invariant.mjs', args: ['--source'], strict: true },
+  { gate: 'overlay-shortcut-scope-invariant.mjs', args: ['--source', '--selftest', '--version-dependent'], strict: true }, // 版本相依突變只在 React 18 有(react18 那一格)
   { gate: 'people-picker-sole-person-parity-invariant.mjs', args: ['--source'], strict: true },
   // 原始碼段(G)量 ScrollArea 裡的層蓋不蓋得過右側面板、捲軸在不在黏頂列上面:捲動區與捲軸的定位樣式是 Radix 給的(2026-12-25)
   { gate: 'layer-order-invariant.mjs', args: ['--source'], strict: true },
@@ -138,6 +139,8 @@ export const NOT_IN_LANE = {
   'data-table-invariants.mjs': '主段量 storybook-static(要先 build-storybook);只有 I37 填滿高度那幾列用 ds-source-harness 打包本 repo 的原始碼,不認 --root',
   'overlay-story-contract-invariant.mjs': '主段量真建置(--build,預設 storybook-static);打包原始碼的只有 R29 的 alreadySaid 那一段,量的是 DS 自己的字串判斷,不經依賴的版本行為',
   'calendar-month-invariant.mjs': '主段量 storybook-static(要先 build-storybook),不認 --root;打包原始碼的只有自訂事件方塊那一段,量的是 Calendar 自己怎麼把方塊上看得到的字收進讀屏名稱,不經任何依賴的版本相依行為',
+  // 2026-12-30(0.1.0-beta.169 第八輪):NW17 加了現編夾具、沒歸類 → 五格紅
+  'calendar-toolbar-parts-invariant.mjs': '主段量 storybook-static(要先 build-storybook),不認 --root;打包原始碼的只有 NW17 那一段,量的是 DS 自己的 hooks/use-overflow-items 重畫幾次、停不停得下來,寬度由瀏覽器的 ResizeObserver 給,不經任何依賴的版本相依行為',
   'calendar-detail-viewport-invariant.mjs': '判定量 storybook-static(要先 build-storybook);只有 --selftest 用 ds-source-harness 把原始碼打包成對照組的基準頁,不認 --root',
   // 2026-12-10(0.1.0-beta.162 field 包,BL-364 / BL-381):Check 3 的 mode / size 判定表改成真的打包原始碼做 SSR 探針 → 開始 import ds-source-harness
   'check-field-cascade-resolve.mjs': '判的是 DS 自己的 Field context 解析順序(field-context.ts 的 useResolvedFieldMode / useResolvedFieldSize 與各控件有沒有呼叫它),不經任何依賴的版本相依行為;ds-source-harness 只用來把原始碼打包成 node SSR 探針,不開瀏覽器、不認 --root',
@@ -166,6 +169,8 @@ export const NOT_IN_LANE = {
   'test-gate-selftest-meta.mjs': '只借 onlyNotRunning 這個純函式驗紅字怎麼寫;不打包原始碼、不開瀏覽器,不經任何依賴的版本行為,也不認 --root',
   // 2026-12-28(BL-1472)
   'test-repo-scratch.mjs': '量的是 bundleDsHarness 自己:指定的地方沒裝那個大版號時講不講得清楚;套件是現做的假包,不經任何依賴的版本行為,也不認 --root',
+  // 2026-12-30(BL-1499):新閘歸類
+  'inline-edit-link-invariant.mjs': '量的是 InlineEdit 與 LinkInput 自己的連結、鉛筆與兩站焦點(DS 自己的標籤、class 與按鍵),不開浮層、不經任何第三方依賴的版本行為,也不認 --root',
 }
 
 /** 只跟「對照組怎麼跑」有關的參數:使用端開發模式那一趟不帶 */
@@ -196,10 +201,43 @@ export const measuredRows = (text) => /^ {2}[✓✗] \S/m.test(text)
 
 /** 這一格要跑的趟:part = normal(每支一趟)/ strict-1、strict-2(使用端開發模式那幾趟,照順序輪流分:長的不會擠在同一格);沒給 = 全部都跑。認不得回 null,不默默跑全部 */
 export function laneRuns(part = null, lane = RANGE_LATEST_LANE) {
+  if (part === 'react18') return react18Runs(lane)
+  if (part === 'react18-locked') return REACT18_LOCKED_RUNS
   const normal = splitRuns(lane), strict = splitRuns(strictRuns(lane))
   if (part === null) return [...normal, ...strict]
   const parts = { normal, 'strict-1': strict.filter((_, i) => i % 2 === 0), 'strict-2': strict.filter((_, i) => i % 2 === 1) }
   return Object.hasOwn(parts, part) ? parts[part] : null
+}
+
+/**
+ * React 18 抽驗(2026-12-30,BL-1142):DS 自己的鎖檔換到 React 19 之後,18(peer `>=18` 仍支援)改在這一格跑 —— 同一棵範圍內最新依賴的樹,
+ * react / react-dom 釘 18,只跑最抓得到版本差的幾支:浮層、焦點、表單、日期。不在「整條 lane = 三份合起來」裡,只由 `--part=react18` 跑。
+ */
+export const REACT18_PINS = { react: '18.3.1', 'react-dom': '18.3.1' }
+export const REACT18_GATES = [
+  'overlay-nested-dismiss-invariant.mjs', 'overlay-placement-invariant.mjs', 'escape-and-focus-contract-invariant.mjs',
+  'form-validation-contract-invariant.mjs', 'datepicker-typeable-open.mjs', 'calendar-outside-dismiss-invariant.mjs',
+  'overlay-shortcut-scope-invariant.mjs',
+]
+/** 只在這一格拆片的(整條 lane 那一格量的是 React 19,沒有這幾個案例):一趟本機 551 秒、每支上限 600(2026-12-30) */
+export const REACT18_SHARDS = { 'overlay-nested-dismiss-invariant.mjs': 2 }
+export const react18Runs = (lane = RANGE_LATEST_LANE) => splitRuns(lane.filter((g) => REACT18_GATES.includes(g.gate)).map((g) => ({ ...g, shards: REACT18_SHARDS[g.gate] ?? g.shards })))
+
+/**
+ * React 18 + 鎖檔依賴(BL-1396):有四個 Esc 重判的弄壞只在這個組合會紅 —— 19 不靠那一次重判,Radix dismissable-layer 1.3 起也不靠。
+ * 只由 `--part=react18-locked` 跑:樹 = 鎖檔的 node_modules 只把 react / react-dom 換成 18(取自同一趟造出、驗過簽章的範圍樹),不另加鎖檔相依。
+ */
+export const REACT18_LOCKED_RUNS = [
+  { gate: 'overlay-nested-dismiss-invariant.mjs', args: ['--selftest', '--react18-locked', '--lanes=2'] },
+  { gate: 'escape-and-focus-contract-invariant.mjs', args: ['--selftest', '--react18-locked', '--lanes=4'] },
+]
+/** 鎖檔依賴的樹:原始碼與 `rangeRoot` 相同;node_modules 是本 repo 鎖檔裝的那一份,只換掉 react / react-dom(含它自己的 scheduler) */
+export function makeLockedReact18Root(rangeRoot, out) {
+  // 路徑寫到真的複製的那一層(同下面造範圍樹那一段):寫成整個資料夾,依改動選 job 會把規則說明與變更帳本也當成這支讀的
+  for (const entry of ['packages/design-system/src', 'packages/design-system/tsconfig.json', 'src/globals.css', '.storybook/storybook.css', 'tsconfig.app.json', 'package.json']) cpSync(join(rangeRoot, entry), join(out, entry), { recursive: true })
+  cpSync(join(REPO_ROOT, 'node_modules'), join(out, 'node_modules'), { recursive: true, verbatimSymlinks: true, filter: (p) => !['react', 'react-dom'].some((name) => p === join(REPO_ROOT, 'node_modules', name)) && !p.includes('.local-browsers') })
+  for (const name of ['react', 'react-dom']) cpSync(join(rangeRoot, 'node_modules', name), join(out, 'node_modules', name), { recursive: true })
+  cpSync(join(rangeRoot, 'node_modules', 'scheduler'), join(out, 'node_modules', 'react-dom', 'node_modules', 'scheduler'), { recursive: true })
 }
 
 /** `--part` 收的名字;CI 一格一個(ci.yml verify-browser-range-latest) */
@@ -275,18 +313,29 @@ const repoRangeFloorProblems = () => rangeFloorProblems(readJson('packages/desig
 
 /** 產品範本的鎖檔可以跟根目錄鎖檔不同版的依賴(理由必填) */
 export const TEMPLATE_LOCK_EXEMPT = {
-  react: 'DS 自己的 CI 裝 React 18、產品範本裝 React 19,兩個主版都支援',
+  react: 'peer 範圍收 18 與 19;DS 自己的 CI 與產品範本裝 19,18 由 verify-browser-range-latest 的 react18 那一格抽驗',
   'react-dom': '同 react',
 }
 const lockedVersion = (packages, name) => (packages[`packages/design-system/node_modules/${name}`]
   ?? packages[`node_modules/@qijenchen/design-system/node_modules/${name}`] ?? packages[`node_modules/${name}`])?.version
-/** DS 直接依賴在兩份鎖檔裡版本不同的問題(空陣列 = 每一個都相等);任一邊找不到也算問題 */
+/**
+ * 產品裡 DS 實際解析到的版本。出貨的鎖檔拿掉了內部套件那幾層,安裝時 npm 才補:範本根那一筆是範本自己宣告的(例:typescript)而版本跟 DS 的
+ * 精確釘版不同,npm 就在 DS 底下另裝釘的那一版。其他情形(範圍寫法、範本沒宣告、鎖檔裡有 DS 自己那層、整個找不到)都照鎖檔 ——
+ * 範本沒宣告的那一筆只為 DS 而在,停在舊版 = 範本鎖檔沒重解。
+ */
+const templateResolvedVersion = (packages, name, range) => {
+  const locked = lockedVersion(packages, name)
+  const own = packages[`packages/design-system/node_modules/${name}`] ?? packages[`node_modules/@qijenchen/design-system/node_modules/${name}`]
+  const declared = ['', 'apps/template'].some((at) => packages[at]?.dependencies?.[name] || packages[at]?.devDependencies?.[name])
+  return locked && !own && declared && /^\d+\.\d+\.\d+$/.test(range) ? range : locked
+}
+/** DS 直接依賴在兩邊版本不同的問題(空陣列 = 每一個都相等);任一邊找不到也算問題 */
 export function templateLockProblems(dependencies, lockPackages, templatePackages, exempt = TEMPLATE_LOCK_EXEMPT) {
   const problems = []
   for (const name of Object.keys(dependencies)) {
     if (name in exempt) continue
     const ours = lockedVersion(lockPackages, name)
-    const theirs = lockedVersion(templatePackages, name)
+    const theirs = templateResolvedVersion(templatePackages, name, dependencies[name])
     if (!ours || !theirs) problems.push(`${name}:${ours ? '產品範本的鎖檔' : 'package-lock.json'}裡找不到`)
     else if (ours !== theirs) problems.push(`${name}:package-lock.json 是 ${ours}、產品範本的鎖檔是 ${theirs}`)
   }
@@ -350,6 +399,72 @@ export function auditSignaturesWithRetry(run, { wait = () => {} } = {}) {
   }
 }
 
+/**
+ * `npm audit`(弱點)的重試(2026-12-30:服務回 503 直接紅)。只有「弱點服務沒回答」重試:npm 自己說 audit endpoint 出錯,
+ * 而且那一行的原因是 502 / 503 / 504、逾時或連線斷(判定 = governance-dependency-bootstrap.mjs 的 isTransientAdvisoryEndpointFailure,不另寫一份)。
+ * 只看 stderr 的 `npm warn audit` 那一行:弱點報告印在 stdout,標題裡有「503」不算。拿到答案(有弱點、401、別的錯)一律照判、不重試。
+ * 最多 RETRY_WAIT_SECONDS.length + 1 = 3 次;都不通就印沒量到、照樣紅。npm 11.9.0 的實際輸出(假服務量的)當夾具,在 --selftest。
+ */
+export function advisoryServiceUnanswered({ status, stderr = '' }) {
+  if (status === 0 || !/^npm error audit endpoint returned an error$/m.test(stderr)) return false
+  const reason = stderr.split('\n').filter((line) => /^npm warn audit /.test(line)).join('\n')
+  return isTransientAdvisoryEndpointFailure({ message: `npm audit advisory endpoint failed:${reason}` })
+}
+export function auditVulnerabilitiesWithRetry(run, { wait = () => {}, unanswered = advisoryServiceUnanswered } = {}) {
+  for (let attempt = 1; ; attempt += 1) {
+    const result = run({ attempt })
+    if (result.status === 0) return { ok: true, attempts: attempt, message: attempt === 1 ? null : `⚠ npm audit(弱點)前 ${attempt - 1} 次服務沒有回答;第 ${attempt} 次拿到答案、通過` }
+    if (!unanswered(result)) return { ok: false, attempts: attempt, message: `✗ npm audit(弱點) 失敗(結束碼 ${result.status})` }
+    const seconds = RETRY_WAIT_SECONDS[attempt - 1]
+    if (seconds === undefined) return { ok: false, attempts: attempt, message: `✗ ${INSTRUMENT_FAIL_MARKER} npm audit(弱點)問了 ${attempt} 次,服務都沒有回答(結束碼 ${result.status})—— 沒量到,紅,不放行` }
+    wait(seconds)
+  }
+}
+/** --selftest:弱點查詢重試的兩面對照。回失敗清單。 */
+export function auditVulnerabilitiesSelftest() {
+  const endpoint = (reason) => ({ status: 1, stderr: `npm warn audit ${reason}\nnpm error audit endpoint returned an error\n` })
+  const url = 'https://registry.npmjs.org/-/npm/v1/security/advisories/bulk'
+  const down = endpoint(`503 Service Unavailable - POST ${url}`)
+  const found = { status: 1, stdout: 'left  *\nSeverity: high\n503 Service Unavailable bug - https://github.com/advisories/GHSA-x\n\n1 high severity vulnerability\n', stderr: '' }
+  const refused = endpoint(`401 Unauthorized - POST ${url}`)
+  const good = { status: 0, stderr: '' }
+  // [名稱, 各次的結果, 過不過, 問幾次, 最後那句帶不帶沒量到標記]
+  const cases = [
+    ['一次就過', [good], true, 1, false],
+    ['503 一次、再問就過', [down, good], true, 2, false],
+    ['502、逾時、再問就過', [endpoint(`502 Bad Gateway - POST ${url}`), endpoint(`network timeout at: ${url}`), good], true, 3, false],
+    ['504 之後拿到「有弱點」→ 照判', [endpoint(`504 Gateway Timeout - POST ${url}`), found], false, 2, false],
+    ['三次都 503 → 沒量到、照樣紅', [down, down, down], false, 3, true],
+    ['有弱點(標題裡有 503)→ 照判、不重試', [found, good], false, 1, false],
+    ['401 → 照判、不重試', [refused, good], false, 1, false],
+  ]
+  const judge = (options) => cases.flatMap(([label, results, ok, attempts, marked]) => {
+    const waits = []
+    const got = auditVulnerabilitiesWithRetry(({ attempt }) => results[attempt - 1] ?? results.at(-1), { ...options, wait: (seconds) => waits.push(seconds) })
+    const same = got.ok === ok && got.attempts === attempts && (got.message ?? '').includes(INSTRUMENT_FAIL_MARKER) === marked && waits.length === attempts - 1 && waits.every((s, i) => i === 0 || s > waits[i - 1])
+    return same ? [] : [`${label}:得 ${JSON.stringify({ ...got, waits })}`]
+  })
+  const problems = judge({})
+  // 對照:修前(從不重試)與「什麼錯都重試」都要被這張表抓到
+  if (judge({ unanswered: () => false }).length === 0) problems.push('對照組:從不重試也過了這張表')
+  if (!judge({ unanswered: () => true }).some((p) => p.startsWith('有弱點'))) problems.push('對照組:什麼錯都重試時,「有弱點」那一列要紅')
+  return problems
+}
+
+/** 一趟趟跑完之後怎麼講:每一趟紅的都只是沒量到才帶標記;有一趟是真的紅就不帶(帶了會被 ci-instrument-rerun 整格重跑、把產品紅放過) */
+export function laneFailureSummary(failed, total) {
+  const names = failed.map((r) => r.label).join(' / ')
+  const unmeasured = failed.filter((r) => onlyNotMeasured(r.text))
+  if (unmeasured.length === failed.length) return `✗ ${INSTRUMENT_FAIL_MARKER} 範圍內最新依賴:${failed.length} / ${total} 趟沒量到(${names})—— 不是產品裁決,也不算通過`
+  return `✗ 範圍內最新依賴:${failed.length} / ${total} 趟不過(${names})—— ${unmeasured.length ? `其中 ${unmeasured.length} 趟是沒量到,其餘` : ''}消費端照範圍裝到的版本上 DS 的行為不符規格`
+}
+/** 跑完一趟就印的那一行;只是沒量到的那一趟,拿帶標記的那一行當裁決行 */
+export function laneLine({ label, code, secs, text }) {
+  const verdicts = text.split('\n').filter((l) => /^(✓|✗|✅|❌)/.test(l.trim()))
+  const verdict = (onlyNotMeasured(text) ? `${INSTRUMENT_FAIL_MARKER} ${verdicts.pop()?.trim() ?? ''}` : verdicts.pop()?.trim()) || '(沒有裁決行)'
+  return `  ${code === 0 ? '✓' : '✗'} ${label}(${secs} 秒,結束碼 ${code})${code === 0 ? '' : `:${verdict.slice(0, 200)}`}`
+}
+
 /** --selftest:範圍下緣的兩面對照。回失敗清單。 */
 export function rangeFloorSelftest() {
   const lock = { 'node_modules/a': { version: '1.4.0' }, 'node_modules/b': { version: '2.0.1' }, 'packages/design-system/node_modules/b': { version: '3.0.0' }, 'node_modules/is': { version: '19.0.0' } }
@@ -379,6 +494,12 @@ export function templateLockSelftest() {
     ['只推根目錄鎖檔 → 紅', names, lock('1.5.0'), template('1.4.0'), 1],
     ['只推產品範本的鎖檔 → 紅', names, lock('1.4.0'), template('1.5.0'), 1],
     ['產品範本的鎖檔缺一個 → 紅', names, lock('1.4.0'), missing, 1],
+    ['精確釘版、範本根是別版(npm 另裝釘的那版在 DS 底下)→ 綠', { a: '1.5.0', react: '*' }, lock('1.5.0'), template('1.4.0', { '': { devDependencies: { a: '^1.0.0' } } }), 0],
+    ['精確釘版、根目錄鎖檔沒跟上 → 紅', { a: '1.5.0', react: '*' }, lock('1.4.0'), template('1.4.0', { 'apps/template': { dependencies: { a: '^1.0.0' } } }), 1],
+    ['精確釘版、範本自己沒宣告、範本鎖檔停在舊版 → 紅', { a: '1.5.0', react: '*' }, lock('1.5.0'), template('1.4.0'), 1],
+    ['精確釘版、範本鎖檔裡 DS 底下是舊版 → 紅', { a: '1.5.0', react: '*' }, lock('1.5.0'), template('1.5.0', { 'node_modules/@qijenchen/design-system/node_modules/a': { version: '1.4.0' } }), 1],
+    ['精確釘版、範本鎖檔整個沒有 → 紅', { a: '1.4.0', react: '*' }, lock('1.4.0'), missing, 1],
+    ['範圍寫法、範本根是舊版 → 紅', { a: '^1.5.0', react: '*' }, lock('1.5.0'), template('1.4.0'), 1],
     ['豁免的已不依賴 → 紅', { a: '^1.0.0' }, lock('1.4.0'), template('1.4.0'), 1],
   ]
   return cases.flatMap(([label, dependencies, ours, theirs, want]) => {
@@ -479,6 +600,9 @@ function shardSelftest() {
     ...[{ strictShards: 1 }, { strictShards: 2, strict: '理由' }, { strictShards: 2, shards: 2 }].filter((bad) => !laneClassificationProblems(undefined, [{ ...RANGE_LATEST_LANE[0], ...bad }]).some((p) => p.includes('的 strictShards 要是'))).map((bad) => `strictShards 寫成 ${JSON.stringify(bad)} 應該紅`),
     ...(splitRuns([{ gate: 'a', args: [], strictShards: 2 }]).length === 1 && splitRuns(strictRuns([{ gate: 'a', args: [], strict: true, strictShards: 2 }])).length === 2 ? [] : ['strictShards 只拆使用端開發模式那一趟']),
     ...bad.map((n) => `分列:切 ${n} 片時有列漏掉、重複,或有一片是空的`),
+    ...(react18Runs().filter((r) => REACT18_SHARDS[r.gate]).map((r) => r.args.at(-1)).join() === '--shard=0/2,--shard=1/2' ? [] : ['react18 那一格拆片的那一支要剛好 0/2、1/2 各一趟(少一片 = 那一段沒人量)']),
+    ...(REACT18_LOCKED_RUNS.every((r) => readFileSync(join(REPO_ROOT, scriptPathsByName(REPO_ROOT).get(r.gate)), 'utf8').includes("'--react18-locked'")) ? [] : ['react18-locked 那一格的閘要認得 --react18-locked(不認得 = 跑成整套或什麼都沒驗)']),
+    ...(/part: \[[^\]]*'react18-locked'/.test(readFileSync(join(REPO_ROOT, '.github/workflows/ci.yml'), 'utf8')) ? [] : ['ci.yml 的 verify-browser-range-latest 要有 react18-locked 那一格']),
     ...(refused ? [] : ['分列:秒數寫了不存在的列應該丟錯']),
     ...(JSON.stringify(redLines(['── 原始碼 ──', '  ✓ A-row 綠', '  ✗ B-row 紅', '      實得:{"open":1}', '  ✓ C-row 綠', '      實得:不該帶上', '  ✗ D-row 紅 | 開了 2 層', ...Array(60).fill('  ✓ 後面還很長'), '✗ 1 條不符'].join('\n'))) === JSON.stringify(['  ✗ B-row 紅', '      實得:{"open":1}', '  ✗ D-row 紅 | 開了 2 層', '✗ 1 條不符']) ? [] : ['紅的那幾行要原樣挑出來,不管後面還有多長']),
     ...(measuredRows('── 原始碼 ──\n  ✓ A-row   說明') && !measuredRows('· 分片 0/3 不跑\n✓ 沒有列') ? [] : ['一列都沒量的那一片要認得出來']),
@@ -506,6 +630,9 @@ if (isMain && process.argv.includes('--selftest')) {
   const templates = templateLockSelftest()
   if (templates.length) { console.error(`✗ 兩邊鎖檔判定的對照組失敗:\n  - ${templates.join('\n  - ')}`); process.exit(1) }
   console.log('✓ 兩邊鎖檔:同一版才綠;只推任一邊、缺一個、過期豁免都紅')
+  const vulnerabilities = auditVulnerabilitiesSelftest()
+  if (vulnerabilities.length) { console.error(`✗ npm audit(弱點)重試的對照組失敗:\n  - ${vulnerabilities.join('\n  - ')}`); process.exit(1) }
+  console.log('✓ npm audit(弱點)重試:只有服務沒回答(502 / 503 / 504 / 逾時)重試、最多 3 次;拿到答案一律照判;三次都沒回答 = 沒量到、照樣紅')
   console.log('✓ npm audit signatures 重試分類:只有拿不到金鑰(EMISSINGSIGNATUREKEY / 取金鑰網路錯)重試;簽章不符與其他錯照紅;對照組(什麼錯都重試)會放行簽章不符')
   process.exit(0)
 }
@@ -540,7 +667,7 @@ if (isMain) {
   const JOBS = Math.max(1, Number(arg('jobs') ?? 2) || 2)
   const PART = arg('part') ?? null
   const runs = laneRuns(PART)
-  if (!runs) { console.error(`✗ --part=${PART} 認不得(只收 ${LANE_PARTS.join(' / ')})`); process.exit(1) }
+  if (!runs) { console.error(`✗ --part=${PART} 認不得(只收 ${LANE_PARTS.join(' / ')} / react18 / react18-locked)`); process.exit(1) }
   const GATE_TIMEOUT_S = Math.max(1, Number(arg('gate-timeout') ?? 600) || 600)
   if (existsSync(resolve(process.cwd(), outArg)) && readdirSync(resolve(process.cwd(), outArg)).length) {
     console.error(`✗ ${resolve(process.cwd(), outArg)} 不是空的(怕蓋掉別的東西,請給新的目錄)`)
@@ -553,6 +680,7 @@ if (isMain) {
     if (at <= 0) { console.error(`✗ --pin 格式是 名稱@版本:${spec}`); process.exit(1) }
     return [spec.slice(0, at), spec.slice(at + 1)]
   }))
+  if (PART === 'react18' || PART === 'react18-locked') Object.assign(pins, { ...REACT18_PINS, ...pins })
   const dependencies = { ...pkg.peerDependencies, ...pkg.dependencies, ...pins }
 
   // 輸出樹裡 DS 的資料夾直接建到 src 那一層(下面 cpSync 複製進既有資料夾,結果與先建上一層相同);路徑寫到 src 為止,
@@ -569,6 +697,7 @@ if (isMain) {
 
   const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
   const registry = `--registry=${GOVERNANCE_DEPENDENCY_REGISTRY}`
+  const sleepSeconds = (seconds) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000)
   const npmStep = (label, args) => {
     const r = spawnSync(npm, args, { cwd: OUT, stdio: 'inherit' })
     if (r.status !== 0) { console.error(`✗ ${label} 失敗(結束碼 ${r.status ?? r.error?.message})`); process.exit(1) }
@@ -581,11 +710,22 @@ if (isMain) {
       process.stderr.write(r.stderr ?? '')
       return { status: r.status ?? 1, output: `${r.stdout ?? ''}${r.stderr ?? ''}${r.error ? r.error.message : ''}` }
     }
-    const result = auditSignaturesWithRetry(run, { wait: (seconds) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000) })
+    const result = auditSignaturesWithRetry(run, { wait: sleepSeconds })
     if (result.message) console.error(result.message)
     if (!result.ok) process.exit(1)
   }
-  npmStep('npm audit(弱點)', ['audit', '--audit-level=high', registry])
+  {
+    const run = () => {
+      // 服務掛住不回時一次最多等 60 秒(npm 預設 5 分鐘,三次會撞上這個 job 的時限,那就讀不到是哪一種紅)
+      const r = spawnSync(npm, ['audit', '--audit-level=high', '--fetch-timeout=60000', registry], { cwd: OUT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+      process.stdout.write(r.stdout ?? '')
+      process.stderr.write(r.stderr ?? '')
+      return { status: r.status ?? r.error?.message ?? 1, stderr: r.stderr ?? '' }
+    }
+    const result = auditVulnerabilitiesWithRetry(run, { wait: sleepSeconds })
+    if (result.message) console.error(result.message)
+    if (!result.ok) process.exit(1)
+  }
 
   const lock = JSON.parse(readFileSync(join(REPO_ROOT, 'package-lock.json'), 'utf8'))
   const lockVersion = (name) => lock.packages?.[`node_modules/${name}`]?.version ?? null
@@ -603,10 +743,16 @@ if (isMain) {
   if (RUN) {
     const logDir = join(OUT, 'lane-logs')
     mkdirSync(logDir, { recursive: true })
-    const verdictLine = (text) => text.split('\n').filter((l) => /^(✓|✗|✅|❌)/.test(l.trim())).pop()?.trim() ?? '(沒有裁決行)'
+    let gateRoot = OUT
+    if (PART === 'react18-locked') {
+      gateRoot = `${OUT}-locked`
+      mkdirSync(gateRoot, { recursive: true })
+      makeLockedReact18Root(OUT, gateRoot)
+      console.log(`鎖檔依賴 + React ${REACT18_PINS.react} 的樹:${gateRoot}`)
+    }
     const runGate = ({ gate, args }) => new Promise((done) => {
       const started = Date.now()
-      const child = spawn(process.execPath, [join(REPO_ROOT, scriptPathsByName(REPO_ROOT).get(gate) ?? join('scripts', gate)), ...args, `--root=${OUT}`], { cwd: REPO_ROOT, env: process.env })
+      const child = spawn(process.execPath, [join(REPO_ROOT, scriptPathsByName(REPO_ROOT).get(gate) ?? join('scripts', gate)), ...args, `--root=${gateRoot}`], { cwd: REPO_ROOT, env: process.env })
       let text = ''
       // 逾時 = 紅(不是略過):程序掛住不結束本身就是這棵樹上的問題,或量具的問題 —— 兩者都不准讀成綠
       let timedOut = false
@@ -633,16 +779,18 @@ if (isMain) {
       for (let i = next++; i < runs.length; i = next++) {
         const r = await runGate(runs[i])
         results.push(r)
-        console.log(`  ${r.code === 0 ? '✓' : '✗'} ${r.label}(${r.secs} 秒,結束碼 ${r.code})${r.code === 0 ? '' : `:${verdictLine(r.text).slice(0, 200)}`}`)
+        console.log(laneLine(r))
       }
     }))
     const failed = results.filter((r) => r.code !== 0)
     for (const r of failed) console.log(`\n──── ${r.label} 紅的行 ────\n${redLines(r.text).join('\n') || '(沒有 ✗ 行)'}`)
-    for (const r of failed) console.log(`\n──── ${r.label} 輸出最後 40 行 ────\n${r.text.split('\n').slice(-40).join('\n')}`)
+    for (const r of failed) console.log(`\n──── ${r.label} 輸出最後 ${TAIL_LINES} 行 ────\n${r.text.split('\n').slice(-TAIL_LINES).join('\n')}`)
     if (failed.length) {
-      console.log(`\n✗ 範圍內最新依賴:${failed.length} / ${results.length} 趟不過(${failed.map((r) => r.label).join(' / ')})—— 消費端照範圍裝到的版本上 DS 的行為不符規格`)
+      console.log(`\n${laneFailureSummary(failed, results.length)}`)
       process.exit(1)
     }
-    console.log(`\n✓ 範圍內最新依賴:${results.length} 趟全綠(${KEY_PACKAGES.map((n) => `${n.replace('@radix-ui/react-', '')} ${versions[n].rangeLatest}`).join('、')})`)
+    console.log(gateRoot !== OUT
+      ? `\n✓ React ${REACT18_PINS.react} + 鎖檔依賴:${results.length} 趟全綠`
+      : `\n✓ 範圍內最新依賴:${results.length} 趟全綠(${KEY_PACKAGES.map((n) => `${n.replace('@radix-ui/react-', '')} ${versions[n].rangeLatest}`).join('、')})`)
   }
 }

@@ -7,7 +7,7 @@
 // - 右側操作:../../patterns/action-bar/toolbar.tsx Toolbar(2026-12-19 BL-633:整條一個 Tab 停點、← → 換鈕;放不下時搜尋框先縮到下限,再依 排序 → 篩選 收進 ⋮,
 //   action-bar.spec.md 第七節「末端溢出的操作列」;⋮ = ToolbarOverflowMenu 放固定項目 = 常駐,圖示 MoreVertical、讀屏名稱 = I18nProvider 的 toolbar.more)
 // - ⋮ 的項目:../DropdownMenu/dropdown-menu.tsx(開關項 = CheckboxItem indicator="switch";停用說原因 = disabledReason)
-import { useState, type RefObject } from 'react'
+import { useState, type MutableRefObject } from 'react'
 import type { ColumnDef, SortingState } from '@tanstack/react-table'
 import type { DataTableFeatures } from '@/design-system/components/DataTable/data-table'
 import { ArrowUpDown, CircleX, Download, Filter as FilterIcon, Layers, Pencil, Search, Trash2 } from 'lucide-react'
@@ -84,7 +84,7 @@ export function BoardToolbar({
 }: {
   search: string
   setSearch: (value: string) => void
-  searchInputRef: RefObject<HTMLInputElement>
+  searchInputRef: MutableRefObject<HTMLInputElement | null>
   filterTree: FilterTree
   setFilterTree: (next: FilterTree) => void
   filterTypes: WorkItemType[]

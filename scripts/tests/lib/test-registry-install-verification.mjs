@@ -44,6 +44,9 @@ import {
   SCOPE_SKIP_REASON,
   UsageError,
   advanceProblems,
+  closedUpgradeProvenanceProblems,
+  productUpgradeProblems,
+  trustRegistryTestKey,
   upgradeAuditSummary,
   npmCacheHoldsIntegrity,
   advanceRuns,
@@ -57,6 +60,7 @@ import {
   judgeIsolationProbes,
   leafCertificateExtensions,
   lockDownloadReport,
+  lockRecordedThroughMirror,
   modeById,
   nodeVersionMatches,
   npmRunChain,
@@ -80,7 +84,7 @@ import {
   verifyChecksOf,
 } from '../../lib/registry-install-verification.mjs'
 import { CONSUMER_RELEASE_ADVISORY_CODE, consumerReleaseAdvisoryNotice } from '../../lib/governance-dependency-bootstrap.mjs'
-import { CONTROL_E_REGISTRY, accountForUpgrade, accountingProgram, assertLockThroughRegistry, controlVerifyConsumerViolation, verifyStarterNotices, withNoticesPlugin, withReadableTitles, withStarterMenuChecks } from '../../lib/registry-install-runner.mjs'
+import { CONTROL_E_REGISTRY, Cell, accountForUpgrade, accountingProgram, assertLockThroughRegistry, controlVerifyConsumerViolation, judgeCell, verifyStarterNotices, withNoticesPlugin, withReadableTitles, withStarterMenuChecks } from '../../lib/registry-install-runner.mjs'
 import { CANONICAL_NPM_REGISTRY } from '../../lib/npm-registry-mirror.mjs'
 import { NPM_RUNTIME_SECONDARY_OVERLAY_VERSION } from '../../lib/verified-exact-npm-runtime.mjs'
 import { captureGitVisibleWorktree } from '../../lib/worktree-fingerprint.mjs'
@@ -207,7 +211,7 @@ test('升級回合照升級說明補聲明外掛(BL-778):上一版範本的設�
   const runner = readFileSync(join(ROOT, 'scripts/lib/registry-install-runner.mjs'), 'utf8')
   const round = runner.slice(runner.indexOf('async function upgradeRound('), runner.indexOf('/** 在消費端跑升級交易本身'))
   const adopt = round.indexOf('applyUpgradeNotes(cell, base.dir, envs.base)')
-  assert.ok(adopt > round.indexOf('designSystemFullUpgrade(') && adopt < round.indexOf('runRepoCi('))
+  assert.ok(round.indexOf('verifyUpgradedRepo(') > round.indexOf('designSystemFullUpgrade(') && adopt < round.indexOf('runRepoCi('))
   const account = round.indexOf('commitUpgradeAccount(cell, ctx, base.dir, envs.base)')
   assert.ok(account > adopt && account < round.indexOf('runRepoCi('), '補完、交代完才跑 CI 步驟')
 })
@@ -281,6 +285,55 @@ test('逐條交代在產品的 repo 也跑得完:沒有設計系統原始碼就�
   assert.match(caller, /ctx\.candidates\.find\(\(item\) => item\.name === DESIGN_SYSTEM_PACKAGE\)/)
   assert.match(caller, /accountingProgram\(\{ tarball: candidate\.path, scratch: cell\.dir \}\)/)
   assert.match(caller, /record\.to !== ctx\.plan\.init\.version\) \{ cell\.fail\(/)
+})
+
+test('斷網升級跑產品自己的 sync-all(BL-1508):沒升上去要帶出它自己指名的原因;出處不是候選、測試金鑰加不進清單都要紅', () => {
+  const key = { expires: null, keyid: 'SHA256:test', keytype: 'ecdsa-sha2-nistp256', scheme: 'ecdsa-sha2-nistp256', key: 'QUJD' }
+  const version = '0.1.0-beta.169'
+  const registry = 'http://10.0.0.5:8081/'
+  const packed = ['@qijenchen/design-system', '@qijenchen/storybook-config'].map((name, index) => ({ name, version, integrity: `sha512-${index}` }))
+  const provenance = { lane: 'npm-registry-signature', registry, keyids: [key.keyid], packages: packed }
+  const expected = { from: '0.1.0-beta.168', version, registry, keyid: key.keyid, packed }
+  const step = (status, report) => ({ status, stdout: typeof report === 'string' ? report : JSON.stringify(report), output: '最後一行' })
+
+  assert.deepEqual(closedUpgradeProvenanceProblems(provenance, expected), [])
+  assert.deepEqual(productUpgradeProblems(step(0, { ready: true, provenance }), expected), [])
+  // 紅:原因是 sync-all 報告裡的那一句,不是只說結束碼;INFO 不算原因
+  const blocked = { ready: false, diagnostics: [{ ruleId: 'GOV-UPGRADE-005', severity: 'INFO', message: '去看文件' }, { ruleId: 'GOV-UPGRADE-008', severity: 'BLOCKER', message: 'npm lock differs' }] }
+  assert.deepEqual(productUpgradeProblems(step(1, blocked), expected), ['0.1.0-beta.168 建的產品自己的 npm run sync-all -- --apply --to 0.1.0-beta.169 沒有升上去(結束碼 1):GOV-UPGRADE-008 npm lock differs'])
+  assert.match(productUpgradeProblems(step(1, '不是 JSON'), expected)[0], /最後一行$/)
+  assert.equal(productUpgradeProblems(step(0, { ready: false, provenance }), expected).length, 1, '結束碼 0 但報告沒說升好 = 紅')
+  for (const [change, needle] of [
+    [{ lane: 'github-release' }, 'npm-registry-signature 車道'],
+    [{ registry: 'https://registry.npmjs.org/' }, '的 registry'],
+    [{ keyids: ['SHA256:other'] }, 'keyids'],
+    [{ packages: [packed[0], { ...packed[1], integrity: 'sha512-x' }] }, '@qijenchen/storybook-config'],
+    [{ packages: [packed[0]] }, '@qijenchen/storybook-config'],
+  ]) {
+    const problems = productUpgradeProblems(step(0, { ready: true, provenance: { ...provenance, ...change } }), expected)
+    assert.equal(problems.length, 1, needle)
+    assert.ok(problems[0].includes(needle), problems[0])
+  }
+
+  // 鎖檔換成記鏡像網址:只動官方網址那幾筆的主機,版本、integrity、別處下載的都不動
+  const locked = { lockfileVersion: 3, packages: { '': { name: 'p' }, 'node_modules/npm': { version: '11.9.0', resolved: 'https://registry.npmjs.org/npm/-/npm-11.9.0.tgz', integrity: 'sha512-n' }, 'node_modules/own': { resolved: 'https://elsewhere.test/own.tgz' }, 'apps/a': {} } }
+  assert.deepEqual(lockRecordedThroughMirror(locked, registry), { moved: 1, lock: { ...locked, packages: { ...locked.packages, 'node_modules/npm': { ...locked.packages['node_modules/npm'], resolved: `${registry}npm/-/npm-11.9.0.tgz` } } } })
+
+  // 測試金鑰加進真的那份清單:官方那幾把一把不少;清單改寫法就說加不進去
+  const source = readFileSync(join(ROOT, 'scripts/verify-upgrade-provenance.mjs'), 'utf8')
+  const trusted = trustRegistryTestKey(source, key)
+  assert.ok(trusted.includes(`Object.freeze([\n  Object.freeze(${JSON.stringify(key)}),\n`))
+  assert.equal(trusted.replace(`  Object.freeze(${JSON.stringify(key)}),\n`, ''), source)
+  assert.throws(() => trustRegistryTestKey('export const KEYS = []', key), InstrumentFailure)
+
+  // 呼叫端:真的跑產品 package.json 的 sync-all;本次程式升出來的另放一個分支,兩份不同就兩份都跑產品的 CI 步驟
+  const runner = readFileSync(join(ROOT, 'scripts/lib/registry-install-runner.mjs'), 'utf8')
+  const upgrade = runner.slice(runner.indexOf('async function designSystemFullUpgrade('), runner.indexOf('/** npm tarball(gzip 的 tar)解到 dir'))
+  assert.match(upgrade, /const productSha = productOwnUpgrade\(/)
+  assert.match(upgrade, /'diff', '--name-only', programSha, productSha\]/)
+  assert.match(upgrade, /\['npm', 'run', '--silent', 'sync-all', '--', '--apply', '--to', to, '--json'\]/)
+  const upgradeRoundSource = runner.slice(runner.indexOf('async function upgradeRound('), runner.indexOf('async function verifyUpgradedRepo('))
+  assert.match(upgradeRoundSource, /!state\.programUpgradeDiffers\) return\n[^\n]*PROGRAM_UPGRADE_BRANCH[^\n]*\n  await verifyUpgradedRepo\(/)
 })
 
 const TEMPLATE = join(ROOT, 'template/ds-product-template')
@@ -782,7 +835,7 @@ test('發布後讀回只留一支(BL-559):等傳播與 exit 3 分類留在第一
   // workflow:一個 job,先等(id verify,寫 version output)再跑共用驗證(讀同一步的 version);不再有第二個 job 重建一次
   const workflow = readFileSync(join(ROOT, '.github/workflows/verify-published-consumer.yml'), 'utf8')
   const jobIds = [...workflow.slice(workflow.indexOf('\njobs:\n')).matchAll(/^  ([a-z][a-z0-9-]*):\n/gm)].map((match) => match[1])
-  assert.deepEqual(jobIds, ['verify', 'published-template-deploy', 'report-scheduled-failure'])
+  assert.deepEqual(jobIds, ['verify', 'published-template-deploy', 'tool-advisories', 'report-scheduled-failure'])
   const verifyJob = workflow.slice(workflow.indexOf('\n  verify:\n'), workflow.indexOf('\n  published-template-deploy:'))
   const wait = verifyJob.indexOf('verify-fresh-consumer-from-packed-release.mjs --published="$REQUESTED_VERSION"')
   const shared = verifyJob.indexOf('node scripts/lib/registry-install-runner.mjs "${args[@]}"')
@@ -791,7 +844,23 @@ test('發布後讀回只留一支(BL-559):等傳播與 exit 3 分類留在第一
   assert.match(verifyJob, /PUBLISHED_VERSION: \$\{\{ steps\.verify\.outputs\.version \}\}/)
   assert.match(verifyJob, /outcome: \$\{\{ steps\.verify\.outputs\.outcome \}\}/)
   assert.ok(verifyJob.indexOf('--isolation-self-check --mode=https-open') > 0, '對照組 (offline) 的命名空間自檢在同一個 job')
-  assert.match(workflow, /needs: \[verify\]\n\s+if: failure\(\) && github\.event_name == 'schedule'/)
+  assert.match(workflow, /needs: \[verify, tool-advisories\]\n\s+if: failure\(\) && github\.event_name == 'schedule'/)
+  // 哪一個 job 紅就替哪一個開 issue(BL-1514:工具公告那個 job 紅了也要有人被通知)。取出那一步的 shell,gh 換成印參數
+  const reportStep = workflow.slice(workflow.indexOf('- name: Open or update the issue'))
+  const reportDir = mkdtempSync(join(tmpdir(), 'daily-report-step-'))
+  const reportFile = join(reportDir, 'step.sh')
+  writeFileSync(reportFile, `gh() { if [ "$2" = list ]; then echo "$EXISTING"; else echo "$2 $4" | head -1; fi; }\n${reportStep.slice(reportStep.indexOf('run: |\n') + 7).replace(/^ {10}/gm, '')}`)
+  const reported = (verify, tools, existing = '') => {
+    const result = spawnSync('bash', ['-eo', 'pipefail', '--', reportFile], { encoding: 'utf8', env: { PATH: process.env.PATH, VERIFY_RESULT: verify, TOOLS_RESULT: tools, RUN_URL: 'https://run.example', EXISTING: existing } })
+    assert.equal(result.status, 0, result.stderr)
+    return result.stdout.trim().split('\n').filter(Boolean)
+  }
+  const [TOOLS_ISSUE, VERIFY_ISSUE] = ['create 每日檢查:開發工具的安全公告要處理', 'create 每日檢查:npm 上最新發布版建不起全新專案']
+  assert.deepEqual(reported('success', 'failure'), [TOOLS_ISSUE])
+  assert.deepEqual(reported('failure', 'success'), [VERIFY_ISSUE])
+  assert.deepEqual(reported('failure', 'failure'), [TOOLS_ISSUE, VERIFY_ISSUE])
+  assert.deepEqual(reported('success', 'failure', '7').map((line) => line.split(' ')[0]), ['comment'], '已經有同一張就留言')
+  rmSync(reportDir, { recursive: true, force: true })
 })
 
 test('沒逐則認列的弱點通報:候選版與發布後的讀回只提醒並抄進紀錄,每日排程判失敗(開 issue)', () => {
@@ -1267,3 +1336,52 @@ test("升級回合的 base 先修產品自己的 critical(0.1.0-beta.168:上一�
   const remediate = runner.slice(runner.indexOf("function remediateBaseOwnCritical("), runner.indexOf("async function upgradeRound("))
   for (const call of ["ownCriticalRemediations(before, manifests, { candidates: ctx.expected.map((item) => item.name), lock })", "remediationCommands(fixes, { options: common })", "base.sha = sha", "還是 critical"]) assert.ok(remediate.includes(call), `remediateBaseOwnCritical 沒有 ${call}`)
 })
+
+// 單步逾時:沒量到,不是產品的判定
+const withTimeoutCell = async (work) => {
+  const scratch = mkdtempSync(join(tmpdir(), 'registry-install-timeout-'))
+  try { await work(new Cell({ mode: modeById('http-closed'), round: 'fresh', scratch }), scratch) } finally { rmSync(scratch, { recursive: true, force: true }) }
+}
+const timeoutStep = (cell, cwd, code, timeoutMs) => cell.consumer('步驟', [process.execPath, '-e', code], { cwd, env: { PATH: process.env.PATH }, timeoutMs })
+
+test('單步逾時是儀器失效,不是產品紅,也不會放行', () => withTimeoutCell(async (cell, cwd) => {
+  await assert.rejects(judgeCell(cell, [cell], () => timeoutStep(cell, cwd, 'setInterval(() => {}, 1000)', 300)),
+    (error) => error instanceof InstrumentFailure && /超過單步上限 0\.3 秒/.test(error.message))
+  assert.deepEqual(cell.failures, [])
+}))
+
+test('真的失敗、被訊號結束,都照舊是產品紅,不會被歸成逾時', () => withTimeoutCell(async (cell, cwd) => {
+  for (const code of ['process.exit(1)', 'process.kill(process.pid, "SIGTERM")', 'console.error("ETIMEDOUT"); process.exit(1)'])
+    assert.equal(cell.requireSuccess(timeoutStep(cell, cwd, code, 60_000), '步驟'), false)
+  assert.equal(cell.failures.length, 3)
+}))
+
+test('步驟自己結束了、留下的背景程序占住輸出到上限:訊息寫出它的結束碼', () => withTimeoutCell(async (cell, cwd) => {
+  const code = 'require("node:child_process").spawn("sleep", ["2"], { stdio: "inherit" }).unref(); process.exit(1)'
+  assert.throws(() => timeoutStep(cell, cwd, code, 700), (error) => error instanceof InstrumentFailure && /結束碼 1 結束/.test(error.message))
+}))
+
+// 斷網那一格的步驟都走命名空間:換成假的 sudo,不用 root 也走得到同一段
+test('走命名空間的步驟逾時,一樣是儀器失效', () => withTimeoutCell(async (cell, cwd) => {
+  writeFileSync(join(cwd, 'sudo'), '#!/bin/sh\nexec sleep 30\n', { mode: 0o755 })
+  cell.plan = { name: 'ri-timeout-test' }
+  const path = process.env.PATH
+  process.env.PATH = `${cwd}:${path}`
+  try { assert.throws(() => timeoutStep(cell, cwd, '', 300), InstrumentFailure) } finally { process.env.PATH = path }
+}))
+
+test('別格先有真的失敗、這一格才逾時:仍判產品紅;主迴圈每一格都經過 judgeCell', () => withTimeoutCell(async (cell, cwd) => {
+  await judgeCell(cell, [{ failures: ['別格的失敗'] }, cell], () => timeoutStep(cell, cwd, 'setInterval(() => {}, 1000)', 300))
+  assert.equal(cell.failures.length, 1)
+  const runner = readFileSync(join(ROOT, 'scripts/lib/registry-install-runner.mjs'), 'utf8')
+  assert.deepEqual(runner.match(/.*\brunCell\(cell, ctx\).*/g)?.filter((line) => !line.includes('function ')).map((line) => line.trim()), ['await judgeCell(cell, cells, () => runCell(cell, ctx))'])
+}))
+
+test('先有真的失敗、後來才逾時:仍判產品紅,兩件都列出來', () => withTimeoutCell(async (cell, cwd) => {
+  await judgeCell(cell, [cell], () => {
+    cell.requireSuccess(timeoutStep(cell, cwd, 'process.exit(1)', 60_000), '前一步')
+    timeoutStep(cell, cwd, 'setInterval(() => {}, 1000)', 300)
+  })
+  assert.equal(cell.failures.length, 2)
+  assert.match(cell.failures[1], /沒量到/)
+}))

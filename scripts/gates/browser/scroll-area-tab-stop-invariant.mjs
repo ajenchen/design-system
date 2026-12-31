@@ -757,6 +757,9 @@ await pg.addStyleTag({ content: hoverCss + '*{animation-duration:0s!important}' 
 const HOVER_ROOT = ':is([data-radix-popper-content-wrapper], [data-page])'
 for (const name of await pg.evaluate(() => window.__hovers ?? [])) {
   const page = name.startsWith('直接擺在頁上')
+  // 先放開焦點、等上一張卡收掉再換:停在觸發點上時整塊換掉 = 那一列不見了,焦點會接到新的觸發點(hover-card.spec.md「Focus」),再按 Tab 就走出頁面、卡跟著收
+  await pg.evaluate(() => document.activeElement?.blur())
+  await pg.waitForSelector('[data-radix-popper-content-wrapper]', { state: 'detached', timeout: 10000 }).catch(() => {})
   await pg.evaluate((n) => window.__mountHover(n), name)
   await settle()
   if (!page) await pg.keyboard.press('Tab')

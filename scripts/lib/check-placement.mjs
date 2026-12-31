@@ -402,12 +402,29 @@ export function mergePointSelection(lines, measurements, budget, { measure = fal
  * 回 { state, why, savedSeconds, costSeconds, prepSeconds, placement: Map(key → { place, why, seconds }) }。state:
  *   worth 有值得先跑的;none 沒有(不用先在本機跑);unmeasured 省多少或花多少量不到(沒量到 ≠ 不值得);no-ci 沒有可讀回的 CI → 全部本機。
  */
-export function localFirstSelection(lines, measurements, cap) {
+/** 純函式:首紅紀錄(scripts/data/first-red-lines.json)→ 要推前先跑的行 Map(原文行 → { count, seconds, noStorybook, scriptHash });寫了 notFixed 理由的不收,其餘不看秒數 */
+export function firstRedLines(data) {
+  const out = new Map()
+  for (const { line, localSeconds, notFixed, readsStorybook, scriptHash } of data?.reds ?? []) {
+    if (notFixed) continue
+    const prior = out.get(line)
+    out.set(line, { count: (prior?.count ?? 0) + 1, seconds: localSeconds, noStorybook: readsStorybook === false && prior?.noStorybook !== false, scriptHash: scriptHash ?? prior?.scriptHash ?? null })
+  }
+  return out
+}
+
+export function localFirstSelection(lines, measurements, cap, firstRed = new Map()) {
   const secondsOf = (key) => { const s = measurements?.local?.get(key)?.seconds; return Number.isFinite(s) ? s : null }
-  const result = (state, why, chosen = new Set(), { saved = null, cost = null, prep = null } = {}) => ({
-    state, why, savedSeconds: saved, costSeconds: cost, prepSeconds: prep,
-    placement: new Map(lines.map(({ key, step }) => [key, { place: state === 'no-ci' || chosen.has(step) ? LOCAL : GITHUB, why, seconds: secondsOf(key) }])),
-  })
+  // 第二個輸入:前幾輪在這一行先紅過幾次。省不省得到一輪只看時間;第一次讀回要綠,紅過的行一律先跑,要建置的由執行器先建(BL-1021)
+  const red = lines.filter((line) => firstRed.has(String(line.command).trim()))
+  const result = (state, why, chosen = new Set(), { saved = null, cost = null, prep = null } = {}) => {
+    const forced = state === 'no-ci' ? new Set() : new Set(red.map((line) => line.key))
+    const text = forced.size ? `首輪紅過的 ${forced.size} 行一律先跑(先把 origin/main 抓到最新);其餘:${why}` : why
+    return {
+      state: forced.size ? 'worth' : state, why: text, savedSeconds: saved, costSeconds: cost, prepSeconds: prep,
+      placement: new Map(lines.map(({ key, step }) => [key, { place: state === 'no-ci' || chosen.has(step) || forced.has(key) ? LOCAL : GITHUB, why: text, seconds: secondsOf(key) }])),
+    }
+  }
   if (!measurements?.ciReadable) return result('no-ci', NO_CI_REASON)
   if (cap?.state !== 'measured') return result('unmeasured', `先在本機跑能省多少沒量到(${cap?.why ?? '沒有算'})—— 交 CI`)
   const inStep = new Map()

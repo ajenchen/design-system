@@ -98,12 +98,12 @@ function build(fx) {
 }
 
 test('two unique stale workflows fan out to every authority binding they back and every consumer source is still read once', t => {
-  // 期望的綁定數從 desired 數出來,不寫死:ci.yml 兩個必過檢查(Verify、Full suite —— BL-340 選項 B 加第二筆)
-  // + release.yml 的 npm-release 環境與 tag source = 4。下一行把這次數出來的值釘住,desired 多 / 少一筆都要回來看這格。
+  // 期望的綁定數從 desired 數出來,不寫死:ci.yml 一個必過檢查(Verify)
+  // + release.yml 的 npm-release 環境與 tag source = 3。下一行把這次數出來的值釘住,desired 多 / 少一筆都要回來看這格。
   const expectedBindings = workflowBindings(DESIRED)
     .filter(binding => MUTATED.includes(binding.path) && INVENTORY.workflowIdentitySources[binding.profile].repositoryId === 'design-system')
     .length
-  assert.equal(expectedBindings, 4)
+  assert.equal(expectedBindings, 3)
   const fx = fixture(t)
   const counts = new Map()
   const result = synchronizeWorkflowIdentities(fx.desired(), {

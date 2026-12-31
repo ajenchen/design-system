@@ -1474,3 +1474,21 @@ test('audit:workflow-security runs the same judgment on this repository and turn
   const unrecognized = publishRepository(t, { '.github/workflows/release.yml': withoutVerification })
   assert.ok(auditRepository(unrecognized).some((finding) => finding.rule === 'WF-NPM-PUBLISH-VERIFY' && /no longer recognizes/.test(finding.message)))
 })
+
+test('WF-RUNNER-PIN:runs-on 只准寫死的 ubuntu-24.04,看不出開哪一台的寫法一律紅', () => {
+  const path = '.github/workflows/visual-regression.yml'
+  const pin = (runsOn) => auditWorkflowSources({ [path]: `on:\n  pull_request:\njobs:\n  one:\n${runsOn}\n    steps:\n      - run: true\n` })
+    .filter((finding) => finding.rule === 'WF-RUNNER-PIN')
+  for (const literal of ['    runs-on: ubuntu-24.04', "    runs-on: 'ubuntu-24.04'", '    runs-on: ubuntu-24.04 # 固定版本']) assert.deepEqual(pin(literal), [], literal)
+  for (const other of [
+    "    strategy:\n      matrix:\n        os: ['macos-15']\n    runs-on: ${{ matrix.os }}",
+    "    strategy:\n      matrix:\n        os: ['ubuntu-24.04']\n    runs-on: ${{ matrix.os }}",
+    '    runs-on: ${{ vars.RUNNER }}',
+    '    runs-on: macos-15',
+    '    runs-on: ubuntu-latest',
+    '    runs-on: [self-hosted, linux]',
+    '    runs-on: [ubuntu-24.04]',
+    '    runs-on:\n      - ubuntu-24.04',
+    '    runs-on:\n      group: big',
+  ]) assert.equal(pin(other).length, 1, other)
+})

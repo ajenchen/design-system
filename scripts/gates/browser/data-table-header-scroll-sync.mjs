@@ -95,6 +95,7 @@
  * 開 story 一律經 lib/launch-browser.mjs 的 openStory(開不起來 = 儀器失效,exit 2,`--selftest` 下也不算如預期紅)。
  *   node scripts/gates/browser/data-table-header-scroll-sync.mjs [--build=<storybook 建置目錄>] [--selftest]
  */
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, isAbsolute, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -130,6 +131,18 @@ const check = (name, pass, detail = '') => {
 const instrument = (name, detail) => {
   instrumentFail = true
   console.log(`✗ ${INSTRUMENT_FAIL_MARKER} ${name} | ${detail}`)
+}
+
+// B5 的收起時間(不靠時間的判定):下面「移開後收起」是輪詢到上限 5 秒(慢機不誤紅),量不出收得太慢 —— 值本身在這裡守。
+// `--selftest` 把宣告換成 3000 判同一支,必須紅
+{
+  const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../../packages/design-system/src/components/DataTable/data-table.tsx'), 'utf8')
+  const declared = /^const OVERLAY_SCROLL_ACTIVE_MS = ([\d+ ]+)$/m
+  if (!declared.test(source)) instrument('B5 收起時間', 'data-table.tsx 找不到 `const OVERLAY_SCROLL_ACTIVE_MS = <毫秒>`')
+  else {
+    const ms = (SELFTEST ? source.replace(declared, (line, ms) => line.replace(ms, '3000')) : source).match(declared)[1].split('+').reduce((sum, part) => sum + Number(part), 0)
+    check('B5:data-table.tsx 的 OVERLAY_SCROLL_ACTIVE_MS(捲軸收起時間)是 550ms', ms === 550, `讀到 ${ms}ms`)
+  }
 }
 
 const server = await startA11yStaticServer({ rootDirectory: STATIC, defaultFile: 'iframe.html', snapshot: true })
@@ -1134,12 +1147,15 @@ async function runProxyLane(page, name, { touch = false } = {}) {
     for (const [axis, sel, warm] of [['h', '[data-datatable-hscroll-proxy]', [60, 0]], ['v', '[data-datatable-vscroll-proxy]', [0, 60]]]) {
       const hit = () => page.evaluate(([x, y, sel]) => !!document.elementFromPoint(x, y)?.closest(sel), [at[axis].x, at[axis].y, sel])
       await boxTo(page, 0, 0)
-      await page.mouse.move(mid.x, mid.y); await page.mouse.wheel(...warm); await page.waitForTimeout(120) // 固定等待:同上,趕在收起之前移過去
+      await page.mouse.move(mid.x, mid.y); const wheeledAt = Date.now(); await page.mouse.wheel(...warm); await page.waitForTimeout(120) // 固定等待:同上,趕在收起之前移過去
       await page.mouse.move(at[axis].x, at[axis].y, { steps: 2 })
+      const arrivedMs = Date.now() - wheeledAt // 上限值:捲軸實際收到指標只會比這個早
       await page.waitForTimeout(1000) // 固定等待:收起時間是 550ms,量的就是「過了這段時間還在不在」
       const stay = await hit()
       await page.mouse.move(mid.x, mid.y)
-      await page.waitForTimeout(800) // 固定等待:同上,移開之後過了收起時間
+      // 移開之後等它收起:輪詢、上限 5 秒(固定等 800ms 只比 550ms 的收起時間多 250ms,慢機器會誤紅)
+      for (const until = Date.now() + 5000; (await hit()) && Date.now() < until;) await page.waitForTimeout(50) // 固定等待:輪詢間隔
+      if (!stay && arrivedMs >= 500) { instrument(`B5 ${lane} ${axis}`, `滾輪到指標停上捲軸花了 ${arrivedMs}ms,超過收起時間(550ms),這一次量不到`); continue }
       check(`B5 ${lane}:指標停在${axis === 'h' ? '橫' : '直'}捲軸上不收`, stay, stay ? '1 秒後仍打得到捲軸' : '1 秒後打到底下的格')
       if (!SELFTEST) check(`B5 ${lane}:移開${axis === 'h' ? '橫' : '直'}捲軸後收起`, !(await hit()), '邊緣打到的要是表格內容')
     }
@@ -1358,31 +1374,36 @@ async function runColumnCancelLane(page) {
   check('C2:之後點一下表頭照樣排序', (await sorted()) === 'ascending', `${after} → ${await sorted()}`)
 }
 
-let overlay, classic, coarse
+// 逐格量畫面的 H 段(rAF 與 screencast)單獨跑,跑完才讓不逐格量的兩組各開自己的瀏覽器同時跑:它們大半時間在等版面靜止。
+// 有上限的時間窗只有 B5(捲軸 550ms 收起,要趕在之前移過去),排在最後單獨跑,不跟別組搶。
+const opened = []
+const startLane = async (options = {}, extra) => {
+  const browser = await launchBrowserOrSkip(options, { cleanup: () => server.stop() })
+  opened.push(browser)
+  return lanePage(browser, extra)
+}
+const CLASSIC = { ignoreDefaultArgs: ['--hide-scrollbars'] }
+/** 每一組都跑完才往下走(一組丟錯也等別組收尾),再把第一個錯丟出去 */
+const together = async (...groups) => {
+  const failed = (await Promise.allSettled(groups.map((run) => run()))).find((r) => r.status === 'rejected')
+  if (failed) throw failed.reason
+}
 try {
-  overlay = await launchBrowserOrSkip({}, { cleanup: () => server.stop() })
-  const o = await lanePage(overlay)
+  const o = ONLY_PROXY ? null : await startLane()
+  const c = await startLane(CLASSIC)
   if (!ONLY_PROXY) {
     await runSyncLane(o.context, o.page, { name: 'overlay' })
-    await runNoFocusableHeaderLane(o.context, o.page)
-    await runKeyboardReachLane(o.page)
+    // 對照組的表頭破法只注入 overlay lane(證明儀器會紅一次就夠;classic lane 的對照由 7777b61c 建置實測:column-resize 也紅)
+    if (!SELFTEST) await runSyncLane(c.context, c.page, { name: 'classic' })
   }
-  await runProxyLane(o.page, 'overlay')
-  await overlay.close()
-  coarse = await launchBrowserOrSkip({}, { cleanup: () => server.stop() })
-  const m = await lanePage(coarse, { hasTouch: true, isMobile: true })
-  await runProxyLane(m.page, 'coarse', { touch: true })
-  await coarse.close()
-  classic = await launchBrowserOrSkip({ ignoreDefaultArgs: ['--hide-scrollbars'] }, { cleanup: () => server.stop() })
-  const c = await lanePage(classic)
-  // 對照組的表頭破法只注入 overlay lane(證明儀器會紅一次就夠;classic lane 的對照由 7777b61c 建置實測:column-resize 也紅)
-  await runProxyLane(c.page, 'classic')
-  if (!SELFTEST && !ONLY_PROXY) await runSyncLane(c.context, c.page, { name: 'classic' })
-  if (!ONLY_PROXY) { await runTransformLane(c.page); await runColumnCancelLane(c.page) }
+  await together(
+    async () => { if (!ONLY_PROXY) { await runNoFocusableHeaderLane(o.context, o.page); await runKeyboardReachLane(o.page) } },
+    async () => { await runProxyLane(c.page, 'classic'); if (!ONLY_PROXY) { await runTransformLane(c.page); await runColumnCancelLane(c.page) } },
+  )
+  await runProxyLane((await startLane()).page, 'overlay')
+  await runProxyLane((await startLane({}, { hasTouch: true, isMobile: true })).page, 'coarse', { touch: true })
 } finally {
-  await overlay?.close().catch(() => {})
-  await classic?.close().catch(() => {})
-  await coarse?.close().catch(() => {})
+  await Promise.all(opened.map((browser) => browser.close().catch(() => {})))
   if (server.notFound.length) console.error('同源 404:', [...new Set(server.notFound)].join(', '))
   await server.stop()
 }

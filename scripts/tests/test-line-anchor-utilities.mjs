@@ -342,3 +342,5 @@ check('對照組 (a):沒擴充的 tailwind-merge 兩個都留(是登記讓 (3) �
 
 if (failed) { console.log(`\n${failed} 項失敗`); process.exit(1) }
 console.log('\n全部通過')
+// 明寫結束碼:本程序裡跑過 react-dom/server,React 19 的那一份留著事件迴圈裡的東西,印完不結束(同 field-label-binding-invariant.mjs)
+process.exit(0)

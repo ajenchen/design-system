@@ -225,11 +225,14 @@ function workflowPermissionMap(source) {
   return permissions
 }
 
+/**
+ * null = 這個 job 沒有 runs-on(呼叫可重用 workflow)。runs-on 只准寫死的字:變數、矩陣、清單、群組一律 false ——
+ * 看不出實際開哪一台的寫法不能當成沒事(2026-12-30:`${{ matrix.os }}` 讓一台 macOS 繞過這條)。
+ */
 function exactRunnerLabel(block) {
-  const scalar = block.match(/^    runs-on:\s*([^\s#]+)\s*(?:#.*)?$/m)?.[1]
-  if (scalar) return scalar === 'ubuntu-24.04'
-  const list = block.match(/^    runs-on:\s*(?:#.*)?\n((?:      - [^\n]+\n?)+)/m)?.[1]
-  return list ? false : null
+  const value = block.match(/^    runs-on:(.*)$/m)?.[1]
+  if (value === undefined) return null
+  return value.replace(/(^|\s)#.*$/, '').trim().replace(/^(['"])(.*)\1$/, '$2') === 'ubuntu-24.04'
 }
 
 export function auditWorkflowSources(sources, {
@@ -361,7 +364,7 @@ export function auditWorkflowSources(sources, {
     for (const [job, block] of workflowJobBlocks(source)) {
       const runnerIsExact = exactRunnerLabel(block)
       if (runnerIsExact === false) {
-        add(file, 'WF-RUNNER-PIN', `job ${job}: runs-on must be the exact ubuntu-24.04 image`)
+        add(file, 'WF-RUNNER-PIN', `job ${job}: runs-on must be the literal ubuntu-24.04 image (variables, matrix, lists and other labels are rejected)`)
       }
       const permissions = jobPermissionMap(block) ?? workflowPermissionMap(source)
       const writeAll = permissions['*'] === 'write'

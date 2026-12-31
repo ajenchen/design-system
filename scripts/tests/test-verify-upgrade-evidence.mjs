@@ -8,6 +8,7 @@
  *   紅: 拿掉差集的 installedOverlayReceipt(或讓修補層口徑失效)→ 錨例(base 鎖檔記修補層版本)重現 workspace 回報的同兩筆 package-not-vulnerable-in-base 而紅;
  *       拿掉 base 的重算步驟 → 原始碼順序斷言紅;以提交的鎖檔當 base → BL-197 錨例重現外掛 package-not-vulnerable-in-base 而紅;
  *       受管清單多一個根目錄檔(0.1.0-beta.153 候選 e39ac6ea 的 .node-version 錨例)→ 對現行與上一版兩份清單都指名它而紅
+ *       runAuditFindingsJson 只稽核一次、或只取最後一次 → 前後鎖檔相同的升級被判成新增而紅;任何一次壞掉沒有跟著失敗 → 紅
  *   綠: 錨例、兩邊都記原裝、反方向都不擋;一般相依新增、修補層沒修到的通報、修補層範圍外的節點、非現行 receipt 照擋 —— 純函式,重跑恆等;
  *       現行受管清單全在兩份 TRANSACTION_PATHS 內才綠,讀不到上一個發布 tag 或它的 sync-all 一律紅(儀器失效,不當通過)
  */
@@ -40,6 +41,7 @@ import {
   assertNoIntroducedAuditFindings,
   diffAuditFindings,
   parseAuditFindings,
+  mergeAuditFindings, runAuditFindingsJson,
 } from '../lib/governance-dependency-bootstrap.mjs'
 import {
   NPM_RUNTIME_CERTIFIED_NPM_VERSIONS,
@@ -545,6 +547,66 @@ const recomputedLockAudit = (label) => upgradeAudit(label, [
   { name: DOCGEN_PLUGIN, severity: 'moderate', isDirect: true, range: '0.8.0 - 0.9.0', nodes: [`node_modules/${DOCGEN_PLUGIN}`], effects: [], via: ['glob'] },
   { name: 'glob', severity: 'moderate', isDirect: true, range: '13.0.5 - 14.0.5', nodes: ['node_modules/glob'], effects: [DOCGEN_PLUGIN], via: [GLOB_QXR8] },
 ])
+
+// 一次 npm audit 會少報(2026-12-30 實跑):全新快取的第一次沒有「經由 glob 受影響」的外掛;公告庫沒同步時,新公告時有時無。假 npm 照這兩種樣子回。
+test('each side is the union of several audits, so an unchanged tree introduces nothing and a real addition still blocks', () => {
+  const advisory = (source, ghsa, range) => ({ source, name: 'glob', url: `https://github.com/advisories/${ghsa}`, range })
+  const settled = advisory(1255205, 'GHSA-c2rc-mfgr-7g6v', '>=14.0.0 <14.0.9')
+  const fresh = advisory(1255212, 'GHSA-ph72-6qx5-m2gq', '>=10.4.0 <=15.0.4')
+  const glob = (...via) => ({ name: 'glob', severity: 'moderate', range: '14.0.6', nodes: ['node_modules/glob'], via })
+  const plugin = { name: DOCGEN_PLUGIN, severity: 'moderate', range: '', nodes: [`node_modules/${DOCGEN_PLUGIN}`], via: ['glob'] }
+  const extra = { name: 'fast-uri', severity: 'high', range: '<3.1.1', nodes: ['node_modules/fast-uri'], via: [{ source: 1240200, url: 'https://github.com/advisories/GHSA-hrr3-gc8f-f4qj' }] }
+  const answer = (...findings) => ({ status: findings.length ? 1 : 0, stdout: JSON.stringify({ auditReportVersion: 2, vulnerabilities: Object.fromEntries(findings.map((entry) => [entry.name, entry])) }) })
+  const options = { environment: {}, prefix: 'GOV-UPGRADE-DEPENDENCY-001', report: () => {}, sleep: () => {} }
+  const audit = (runner, root = '/base') => runAuditFindingsJson('/npm-cli.js', root, { ...options, runner, label: root }).findings
+  // 同一個 npm 先答升級前、再答升級後;answers(第幾次, 哪一邊)決定那一次回什麼
+  const introduced = (answers) => {
+    let calls = 0
+    const runner = (command, args, { cwd }) => answers(++calls, cwd)
+    const [base, candidate] = ['/base', '/candidate'].map((root) => audit(runner, root))
+    return diffAuditFindings(base, candidate).introduced.map(({ name }) => name)
+  }
+  const coldFirst = (call) => (call > 1 ? [plugin] : [])
+  assert.deepEqual(introduced((call) => answer(glob(settled), ...coldFirst(call))), [], '全新快取的第一次少報')
+  assert.deepEqual(introduced((call) => answer(glob(settled, ...(call % 2 ? [] : [fresh])))), [], '公告庫沒同步')
+  assert.deepEqual(introduced((call, cwd) => answer(glob(settled), ...coldFirst(call), ...(cwd === '/candidate' ? [extra] : []))), ['fast-uri'])
+  assert.deepEqual(introduced((call, cwd) => answer(glob(settled), ...(cwd === '/candidate' && call % 4 === 0 ? [extra] : []))), ['fast-uri'], '升級後只要有一次問到就算')
+
+  const merged = audit((() => { let call = 0; return () => (++call === 2 ? answer({ ...glob(fresh), severity: 'high' }) : answer(glob(settled))) })())
+  assert.equal(merged.get('glob').severity, 'high')
+  assert.equal(merged.get('glob').advisories.size, 2)
+
+  // 任何一次壞掉都不得被其他次蓋過去
+  for (const at of [1, 2, 4]) {
+    for (const [broken, pattern] of [
+      [{ status: 1, stdout: 'not json' }, /did not produce JSON/],
+      [{ status: 7, stdout: '' }, /invalid exit status:7/],
+      [{ error: new Error('spawn failed') }, /spawn failed/],
+    ]) {
+      let calls = 0
+      assert.throws(() => audit(() => (++calls === at ? broken : answer(glob(settled)))), pattern)
+      assert.equal(calls, at)
+    }
+  }
+
+  // 公告端點暫時沒答:只重問那一次,答過的不重來;三次都沒答照樣紅
+  const down = { status: 1, stdout: JSON.stringify({ message: '503 Service Unavailable' }) }
+  let asked = 0
+  assert.equal(audit(() => ([2, 3, 5].includes(++asked) ? down : answer(glob(settled)))).size, 1)
+  assert.equal(asked, 4 + 3)
+  asked = 0
+  assert.throws(() => audit(() => (++asked >= 2 ? down : answer(glob(settled)))), /advisory endpoint failed:503/)
+  assert.equal(asked, 1 + 3)
+})
+
+test('merging audit passes keeps an identical advisory range verbatim and joins a rewritten one', () => {
+  const key = 'https://github.com/advisories/GHSA-c2rc-mfgr-7g6v'
+  const pass = (range) => new Map([['glob', { severity: 'moderate', range, advisories: new Set([key]), advisoryRanges: new Map([[key, range]]), nodes: ['node_modules/glob'], viaNames: [] }]])
+  const ranges = (...passes) => { const glob = mergeAuditFindings(passes.map(pass)).get('glob'); return [glob.range, glob.advisoryRanges.get(key)] }
+  assert.deepEqual(ranges('>=14.0.0 <14.0.9', '>=14.0.0 <14.0.9', '>=14.0.0 <14.0.9'), ['>=14.0.0 <14.0.9', '>=14.0.0 <14.0.9'])
+  assert.deepEqual(ranges('>=9 <10 || >=14 <14.0.9', '>=9 <10 || >=14 <14.0.9'), ['>=9 <10 || >=14 <14.0.9', '>=9 <10 || >=14 <14.0.9'])
+  assert.deepEqual(ranges('>=14.0.0 <14.0.9', '>=10.4.0 <=15.0.4', '>=14.0.0 <14.0.9'), ['>=14.0.0 <14.0.9 || >=10.4.0 <=15.0.4', '>=14.0.0 <14.0.9 || >=10.4.0 <=15.0.4'])
+})
 
 test('BL-197: base and candidate are audited on the same basis — a stale committed lock no longer turns an inherited finding into an introduced one', () => {
   const lines = []

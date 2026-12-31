@@ -87,6 +87,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol
 // 各輪之間換路由攔截,不換分頁。
 const page = await browser.newPage({ viewport: { width: DESKTOP[0], height: DESKTOP[1] }, reducedMotion: 'reduce' })
 
+/** 現況那一趟判過的每一格;途中以「沒量到」停下時,已經有的產品紅從這裡印 */
+let judged = []
 /** 跑一輪全部格;mutation 有給時改寫夾具打包檔。回傳每格判定與改寫數。儀器失效直接丟 StoryRenderInstrumentError。 */
 async function runAll(mutation = null) {
   await page.unrouteAll({ behavior: 'wait' })
@@ -101,6 +103,7 @@ async function runAll(mutation = null) {
     })
   }
   const rows = []
+  if (!mutation) judged = rows
   {
     for (const c of CASES) {
       await page.setViewportSize({ width: c.vp[0], height: c.vp[1] })
@@ -160,6 +163,7 @@ try {
 } catch (error) {
   if (!(error instanceof StoryRenderInstrumentError)) throw error
   console.error(`✗ ${error.message}`)
+  for (const r of judged.filter((x) => !x.ok)) console.error(`✗ ${r.id} ${r.what} | ${r.detail}`)
   exitCode = 1
 } finally {
   await browser.close()

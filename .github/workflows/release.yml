@@ -226,6 +226,8 @@ jobs:
         with:
           ref: ${{ needs.resolve-release-request.outputs.release_commit }}
           persist-credentials: false
+          # 發版前全新專案那一關要比 main 的鎖檔(BL-1514);淺層取不到就一則開發工具公告都不放
+          fetch-depth: 0
 
       # Node 取版本檔:DS 的 workflow 只准讀根的 .node-version(scripts/gates/static/node-version-ssot-invariant.mjs N3);
       # 全新專案讀的是範本帶出去的 scripts/.node-version,N2 守它與根逐位元組相同 —— 所以這裡的 node 就是建出來那個 repo 的 setup-node 那一版,
@@ -332,7 +334,7 @@ jobs:
       # refs/heads/release-source/<tag> 指向 tag commit。main 之後改了 workflow 檔,Release Recover 仍建得了 GitHub Release ——
       # 不然 tag 上的舊 workflow 檔不在任何分支,建 Release 要 workflow 權限,GITHUB_TOKEN 拿不到(131 / 162 的 403)。
       # 自動化分支,不是 chat 的工作分支:infra/governance/release-workflow.json automation.automationBranchNamespaces;
-      # 禁刪、禁強推、禁一般前進(不擋新建,本步要建):infra/governance/desired/github.json fleet/release-source-integrity。
+      # GitHub 上沒有另加保護規則(使用者 2026-12-30 定,BL-486)。
       # 已存在 → 必須指向同一個 commit,否則停(先被建成指錯的也在這裡擋下)。
       - name: Pin release-source branch to the exact release commit
         env:

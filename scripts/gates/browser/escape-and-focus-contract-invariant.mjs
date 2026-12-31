@@ -96,7 +96,8 @@
  * @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「focus 只認看得見的焦點(`:focus-visible`):滑鼠關掉對話框後由程式還回來的焦點、滑鼠點下去的焦點都不開卡;卡片已經開著時點觸發點,卡片留著(中間也不收;按右鍵、觸發點自己或包著它的欄位會打開選單、清單、對話框的照收,不讓兩個疊在一起【AI 推導 2026-12-28】);手指點一下拿到的焦點照開」
  * @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「卡片一收起(`Esc`、滑鼠移開)就還給 trigger,剛收起的卡片不因此再打開」
  * @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「收起之前排的「打開」不算數(滑進卡片、滑回 trigger 都會再排一次),0.7 秒內不自己再打開;正在淡出時滑進去也不算。移開再滑過、或鍵盤走開再回來,照樣打開」
- * @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「trigger 自己不見了(名片裡按「移出」、別人刪掉那一列;卡片一起不見、正在收起,或從卡片開的對話框還開著)→ 它原來位置的下一站」
+ * @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「trigger 自己不見了(名片裡按「移出」、別人刪掉那一列;卡片一起不見、正在收起,或從卡片開的對話框還開著;焦點在卡片裡或用鍵盤停在 trigger 上都算)→ 它原來位置的下一站」
+ * @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「虛擬列表把那一列捲走才拿掉的不搬」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#關了之後焦點去哪 「焦點不在任何一個停點上,而剛用指標按過的按鈕、連結、勾選框、`<summary>` 沒有拿到焦點、還在畫面上 → 就是那一顆:Safari 按按鈕不給焦點」
  * @implements packages/design-system/src/components/HoverCard/hover-card.spec.md#A11y 預設 「trigger 停不住焦點(沒補 `tabIndex` 的字)→ 往外第一個停得住的(對話框裡 = 對話框本身),都沒有就不搬」
  * @implements packages/design-system/ds-canonical/references/keyboard-model-canonical.md#關了之後焦點去哪 「滑過才開的卡片(`HoverCard`):用滑鼠按過裡面的按鈕之後收起 | 打開它的那一顆(卡片不自己再打開)」
@@ -440,12 +441,13 @@
  *                      多選(Combobox 兩種搜尋框位置)→ 不收、關鍵字清空(select-menu.spec.md「搜尋關鍵字何時保留、何時清空」;2026-12-22 產品端回報)
  *   F-breadcrumb-no-href Dialog 標題列的麵包屑第一層沒有 href → 焦點在最後一格按 Tab 繞回第一個連結、Shift+Tab 回最後一格(breadcrumb.spec.md「邊界案例」;
  *                      2026-12-22 產品端回報:修前輸出沒有 href 的 <a>,焦點鎖把它當第一格、放不上去,Tab 停住)
- *   V-virtual-keys / V-virtual-typeahead / V-virtual-scroll / V-virtual-position / V-virtual-data / V-virtual-place / V-virtual-moved / V-virtual-grown
+ *   V-virtual-keys / V-virtual-typeahead / V-virtual-scroll / V-virtual-position / V-virtual-data / V-virtual-place / V-virtual-moved / V-virtual-grown / V-virtual-submenu
  *                      長清單開 `virtualScroll`(DropdownMenu 與 Select 各 600 項、頭尾停用):DOM 裡不到 200 列,而 End / Home / ↑ 走到真正的頭尾與前一項、
  *                      打字跳得到沒畫的項目、捲到中間沒有空白、每一列標得出第幾項與共幾項(select-menu.spec.md「長清單只畫看得到的列」;BL-505);
  *                      開著時前面多出 30 筆,焦點留在同一筆、↑ 走到它的前一筆(2026-12-25 修前選單的焦點掉到 body);
  *                      捲到中間(選單那一趟是先走到最後一筆再跳回來),前面多出 30 筆、再多 1 筆、少 1 筆、少 30 筆,看到的第一筆每次都在原處(2026-12-26 修前 Select 換成別筆);
  *                      只有看到的第一筆被移到最後,其餘幾筆在原處;50 筆變 80 筆(從全部都畫改成只畫看得到的)也在原處。
+ *                      上層與子選單都開時,上層前面多出 60 筆 → 子選單照樣開著、焦點留在同一筆(修前子選單關掉、焦點跳到上層別的項目)。
  *                      CTRL-virtual-off 對照:不開 → 600 列全在 DOM、同一組按鍵成立
  *   F-folded-tag       多選的標籤、人員的頭像放不下收進「+N」:焦點停在被收的那一顆 → 交給「+N」;停在沒被收的那一顆 → 不動(2026-12-25 修前掉到 body)
  *   F-unfolded-tag     反過來:焦點停在「+N」、變寬到全部放得下 → 交給這次放回來的第一顆(標籤、頭像;唯讀的純文字標籤沒有停點 → 交給欄位),不掉到 body(BL-1223)
@@ -556,7 +558,7 @@
  *   單選選建立列不收起 → F-create-single;多選選建立列也收起 → F-create-multi;沒有 href 的麵包屑照樣輸出 <a> → F-breadcrumb-no-href
  *
  * 用法:
- *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs                  判定(現行原始碼;段分給 --lanes=<n> 個瀏覽器同時走,預設 4)
+ *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs                  判定(現行原始碼;段分給 --lanes=<n> 個瀏覽器同時走,預設 12)
  *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs --selftest       對照組(全部單一根因突變,個數見 MUTANTS)
  *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs --selftest --shard=<k>/<n>   只跑第 k 片突變(CI matrix 平行;覆蓋率靜態驗)
  *   … --selftest --neighbours   突變連「鄰居」該紅的列一起量(見 rowsFor)
@@ -573,7 +575,7 @@
  *   每週(escape-focus-neighbours.yml):全部突變連鄰居一起量。紅一次,沒有未結待辦點名就停在合併前(rule-placement.md「觸發層級」T3)。
  *   所以該紅的列少寫一列、或改壞 A 會連帶紅到不在名單上的列:改的是名單或列 → 合併前紅;改的是元件 → 最晚七天。
  *   合併前認不出來、一樣最晚七天的:改到用展開寫出來的那幾個、名單檔裡突變以外的程式、這支檔裡一段以外的共用函式,
- *     還有加量以後最長一片會超過 15 分的那些(先加量快的;放不下幾個會印出來)。
+ *     還有加量以後最長一片會超過 EXTRA_TARGET_MIN 的那些(先加量快的;放不下幾個會印出來;連 EXTRA_FLOOR 都放不下就放寬,到 15 分還不夠 = 紅)。
  *     → 改突變的 expectRed 之後,交出去之前先用 --neighbours --only= 跑一次。
  *   node scripts/gates/browser/escape-and-focus-contract-invariant.mjs --root=<dir>     改量另一棵原始碼(例:git archive 出來的修改前基準樹)
  */
@@ -600,6 +602,7 @@ import {
   shardFromArgs,
 } from '../../lib/ds-source-harness.mjs'
 import { MUTANTS } from '../../lib/escape-and-focus-mutants.mjs'
+import { radixOverlayVersions } from '../../lib/ds-source-harness.mjs'
 import { spreadBySeconds } from '../../lib/spread-by-seconds.mjs'
 
 /** T-truncated-link 的那一段字(harness 裡的 LONG_LINK 同一句) */
@@ -608,12 +611,17 @@ const LONG_LINK_TEXT = '二〇二六年第三季供應商對帳明細與差異�
 const LONG_NAME_TEXT = '歐陽亞歷山卓克里斯多福二世'
 const SELFTEST = process.argv.includes('--selftest')
 const SOURCE_ROOT = resolveSourceRoot()
+const REACT_MAJOR = Number.parseInt(radixOverlayVersions(SOURCE_ROOT).react ?? '0', 10)
 /**
- * 同時走幾條 lane:完整判定分段(runWhole)、selftest 分突變。每條 lane 一個瀏覽器、一個分頁 —— 同 story-demo-focus:焦點與鍵盤事件不跨 lane 共用。
+ * 同時走幾條 lane(runJobs):每一趟判定照段拆開,發給空出來的 lane。每條 lane 一個瀏覽器、一個分頁 —— 同 story-demo-focus:焦點與鍵盤事件不跨 lane 共用。
+ * 預設 12(2026-12-30,本機 4 核):時間幾乎都在等版面與焦點靜止,4 條時 CPU 只用 18%;12 條時每一次等待的平均時間不變。
  * 2026-12-22 前:單一突變要把全部列整趟走完(大多是等版面 / 焦點靜止,CPU 約 20%;2026-10-21 加 B-leave / N-esc-tab 之後每趟多約 33 秒),全部變體循序跑要半小時以上;
  * `--lanes=1` = 循序(除錯用)。
  */
-const LANES = Math.max(1, Number(process.argv.find((a) => a.startsWith('--lanes='))?.slice('--lanes='.length) ?? 4) || 4)
+const LANES = Math.max(1, Number(process.argv.find((a) => a.startsWith('--lanes='))?.slice('--lanes='.length) ?? 12) || 12)
+const LOCKED18 = process.argv.includes('--react18-locked')
+if (LOCKED18 && !(REACT_MAJOR === 18 && /^1\.2\./.test(radixOverlayVersions(SOURCE_ROOT).layer ?? ''))) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:--react18-locked 要 React 18 + @radix-ui/react-dismissable-layer 1.2.x,這棵樹是 React ${radixOverlayVersions(SOURCE_ROOT).react} + ${radixOverlayVersions(SOURCE_ROOT).layer}`); process.exit(1) }
+if (SELFTEST && REACT_MAJOR >= 19) console.log('\nℹ coexist-child-escape-swallowed 在 React 19 驗不到,由 verify-browser-range-latest 的 react18-locked 那一格驗(React 18 + 鎖檔的 Radix)')
 /** 除錯用:`--only=<突變 id>[,<id>…]` 只跑這幾個突變(不檢查覆蓋率 —— 這一趟不算 selftest 通過,結尾會明說) */
 const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.length).split(',').filter(Boolean) ?? null
 /**
@@ -3105,6 +3113,8 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Tab' && window.__ta
 // 選單那 600 項放在單選群組裡、帶標題與分隔線:群組要往裡面分、標題與分隔線不算第幾項。
 const BIN_COUNT = 600
 const BINS = Array.from({ length: BIN_COUNT }, (_, i) => ({ value: 'b' + (i + 1), label: 'ABCDE'[i % 5] + (i + 1) + ' 貨位', disabled: i === 0 || i === BIN_COUNT - 1 }))
+// 產品在一列外面包自己的元素:E 開頭的都這樣,V-virtual-data 停的 E590 就是其中一筆
+const BoxedItem = (props) => <div><DropdownMenuItem {...props} /></div>
 function LongListScene({ virtual }) {
   const [bin, setBin] = React.useState(null)
   // 開著的時候前面多出幾筆(V-virtual-data)
@@ -3118,11 +3128,27 @@ function LongListScene({ virtual }) {
     <div>
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild><button type="button" data-long="menu">移到貨位</button></DropdownMenuTrigger>
-        <DropdownMenuContent virtualScroll={virtual}><DropdownMenuRadioGroup><DropdownMenuLabel>全部貨位</DropdownMenuLabel>{bins.map((b) => <DropdownMenuItem key={b.value} disabled={b.disabled}>{b.label}</DropdownMenuItem>)}<DropdownMenuSeparator /></DropdownMenuRadioGroup></DropdownMenuContent>
+        <DropdownMenuContent virtualScroll={virtual}><DropdownMenuRadioGroup><DropdownMenuLabel>全部貨位</DropdownMenuLabel>{bins.map((b) => React.createElement(b.label[0] === 'E' ? BoxedItem : DropdownMenuItem, { key: b.value, disabled: b.disabled }, b.label))}<DropdownMenuSeparator /></DropdownMenuRadioGroup></DropdownMenuContent>
       </DropdownMenu>
       <div data-long="select" style={{ width: 240 }}><Select aria-label="貨位" options={bins} value={bin} onChange={setBin} virtualScroll={virtual} /></div>
       <React.Suspense><LateContent job={job} /></React.Suspense>
     </div>
+  )
+}
+
+// V-virtual-submenu:上層 100 項、第 5 項開子選單(80 項),兩層都只畫看得到的列;__addAbove = 上層前面多出幾筆
+function LongSubmenuScene({ virtual }) {
+  const [added, setAdded] = React.useState(0)
+  React.useEffect(() => { window.__addAbove = setAdded }, [])
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild><button type="button" data-long="menu">移到貨位</button></DropdownMenuTrigger>
+      <DropdownMenuContent virtualScroll={virtual}>
+        {[...Array.from({ length: added }, (_, i) => 'N' + (i + 1)), ...Array.from({ length: 100 }, (_, i) => 'A' + (i + 1))].map((name) => (name === 'A5'
+          ? <DropdownMenuSub key={name}><DropdownMenuSubTrigger data-long="sub">{name + ' 倉庫'}</DropdownMenuSubTrigger><DropdownMenuSubContent virtualScroll={virtual}>{Array.from({ length: 80 }, (_, i) => <DropdownMenuItem key={i}>{'S' + (i + 1) + ' 貨位'}</DropdownMenuItem>)}</DropdownMenuSubContent></DropdownMenuSub>
+          : <DropdownMenuItem key={name}>{name + ' 倉庫'}</DropdownMenuItem>))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
@@ -3510,7 +3536,7 @@ function LeaveGroupScene({ kind, stop, bar }) {
     <button type="button" data-twice="after">匯出</button></div>
 }
 // F-tab-press-once:每次通知記進 window.__tabHeard;kept = 產品收到了但不肯換
-// action = 分頁尾的動作鈕(畫在分頁列外面):⋯ 選單的「刪除」,或直接刪的 ✕;late = 等伺服器回應才拿掉(hold = 由 window.__tabDrop() 放行);window.__tabReload() = 整排清空、下一輪再填回來;window.__tabSwap() = 整批換成另一組;follow = 產品在自己的 effect 裡才改選「時程」;picks = 拿掉的同時產品自己改選「時程」;quiet = 產品沒有叫 focusAfterCollectionRemoval
+// action = 分頁尾的動作鈕(畫在分頁列外面):⋯ 選單的「刪除」,或直接刪的 ✕;late = 等伺服器回應才拿掉(hold = 由 window.__tabDrop() 放行);window.__tabReload() = 整排清空、window.__tabRefill() 才填回來;window.__tabSwap() = 整批換成另一組;follow = 產品在自己的 effect 裡才改選「時程」;picks = 拿掉的同時產品自己改選「時程」;quiet = 產品沒有叫 focusAfterCollectionRemoval
 function TabContextScene({ uncontrolled, kept, action, late, picks, quiet, follow }) {
   const [views, setViews] = React.useState([['list', '清單'], ['board', '看板'], ['calendar', '行事曆'], ['timeline', '時程']])
   const [view, setView] = React.useState('list')
@@ -3522,7 +3548,7 @@ function TabContextScene({ uncontrolled, kept, action, late, picks, quiet, follo
     if (late === 'hold') window.__tabDrop = drop; else if (late) setTimeout(drop, 100); else drop()
   }
   const changed = (next) => { window.__tabHeard.push(next); if (!uncontrolled && !kept) setView(next) }
-  React.useEffect(() => { window.__tabHeard = []; window.__dropTab = (value) => setViews((all) => all.filter(([v]) => v !== value)); window.__tabReload = () => { const all = views; setViews([]); setTimeout(() => setViews(all), 50) }; window.__tabSwap = () => setViews([['year', '年度'], ['quarter', '季度']]) }, []) // __dropTab = 別人刪掉的,不經過這裡的「刪除」
+  React.useEffect(() => { window.__tabHeard = []; window.__dropTab = (value) => setViews((all) => all.filter(([v]) => v !== value)); window.__tabReload = () => { const all = views; setViews([]); window.__tabRefill = () => setViews(all) }; window.__tabSwap = () => setViews([['year', '年度'], ['quarter', '季度']]) }, []) // __dropTab = 別人刪掉的,不經過這裡的「刪除」
   React.useEffect(() => { if (follow && !views.some(([v]) => v === view)) setView('timeline') }, [follow, views, view])
   const more = (value, name) => action === 'dots'
     ? <DropdownMenu><DropdownMenuTrigger asChild><button type="button" data-tab-action={value} aria-label={name + '的更多動作'}>⋯</button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem data-act="remove" onSelect={() => remove(value)}>刪除</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
@@ -3611,6 +3637,14 @@ function HoverCardRowsScene({ plain = false }) {
     </Dialog></div>
   )
 }
+// F-hovercard-row-gone 的虛擬清單:只畫捲得到的那幾列
+function HoverCardVirtualScene() {
+  const [first, setFirst] = React.useState(0)
+  return <div id="card-scroll" style={{ height: 160, overflow: 'auto' }} onScroll={(event) => setFirst(Math.floor(event.currentTarget.scrollTop / 40))}><div style={{ height: 8000, position: 'relative' }}>
+    {Array.from({ length: 5 }, (_, i) => '成員 ' + (first + i + 1)).map((who, i) => <div key={who} style={{ position: 'absolute', top: (first + i) * 40 }}>
+      <HoverCard><HoverCardTrigger asChild><span tabIndex={0} data-person={who}>{who}</span></HoverCardTrigger><HoverCardContent className={HOVER_CARD_SURFACE_CLASS} data-person-card={who}>設計部</HoverCardContent></HoverCard></div>)}
+  </div></div>
+}
 // F-press-no-focus:一般按鈕的 onClick 打開各種浮層(沒有觸發點)
 function PressNoFocusScene({ kind }) {
   const [open, setOpen] = React.useState(false), [host, setHost] = React.useState(true)
@@ -3674,6 +3708,7 @@ const SCENES = {
   hoverCardFocus: () => <HoverCardFocusScene />,
   hoverCardRows: () => <HoverCardRowsScene />,
   hoverCardRowsPlain: () => <HoverCardRowsScene plain />,
+  hoverCardVirtual: () => <HoverCardVirtualScene />,
   pressDialog: () => <PressNoFocusScene kind="dialog" />,
   pressLate: () => <PressNoFocusScene kind="late" />,
   pressPopover: () => <PressNoFocusScene kind="popover" />,
@@ -3956,6 +3991,8 @@ const SCENES = {
   inlineDisabled: () => <InlineDisabledScene />,
   longList: () => <LongListScene virtual />,
   longListOff: () => <LongListScene virtual={false} />,
+  longSubmenu: () => <LongSubmenuScene virtual />,
+  longSubmenuOff: () => <LongSubmenuScene virtual={false} />,
   countedList: () => <CountedListScene />,
   foldedTag: () => <FoldedTagScene />,
   foldedRows: () => <FoldedRowsScene />,
@@ -4093,15 +4130,31 @@ const NEIGHBOURS = process.argv.includes('--neighbours')
 const EXTRA = new Map()
 const rowsFor = (m) => FULL ? null : new Set([...SAMPLE_ROWS, ...(NEIGHBOURS ? neighboursOf(m) : [m]).flatMap((o) => o.expectRed), ...(EXTRA.get(m) ?? [])])
 /**
- * 一段大約幾秒(2026-12-29 本機 4 條 lane 量的;鍵 = 那一段的第一列,沒寫的平均約 2.5 秒)。只給分片排時間用,不影響判定;秒數舊了只是分得不夠平均。
+ * 一段大約幾秒(2026-12-29 本機 4 條 lane 量的,2026-12-30 重量、改了差最多的四段;鍵 = 那一段的第一列,沒寫的平均約 2.5 秒)。只給分片排時間用,不影響判定;秒數舊了只是分得不夠平均。
  * 拿它回頭算四十四格那一輪,每片跟實測差一分以內(相關 0.99)。
  */
-const PART_SECS = { 'E-link-edit': 7, 'E-calendar-tile': 11, 'E-combobox-popup': 12, 'F-datatable-person-card-still': 28, 'E-drag-table': 42, 'E-inline-edit-late': 73, 'T-truncated-host-own': 7, 'T-truncated-stops': 23, 'F-self-focus-return': 48, 'T-truncated-mode': 12, 'T-truncated-tag': 26, 'T-hint-inside': 12, 'T-truncated-cell-live': 18, 'F-remove-outside': 13, 'F-renewed-list': 13, 'T-truncated-gap': 80, 'F-fold-accordion': 16, 'F-remove-late': 7, 'F-remove-confirm': 7, 'F-table-fold': 7, 'F-opener-gone': 152, 'F-remove-asked': 84, 'F-remove-same-dialog': 15, 'F-remove-table-dialog': 16, 'F-remove-ring-key': 12, 'F-scroll-away': 64, 'F-remove-direct': 20, 'F-alert-return': 30, 'F-covered-landing': 24, 'B-leave-blank': 22, 'F-bulk-return': 54, 'N-esc-tab-modal': 20, 'N-esc-tab': 22, 'F-opener-gone-closing': 8, 'N-esc-tab-in-dialog': 26, 'F-open-landing': 7, 'F-confirm-close-parent': 25, 'F-open-landing-info-only': 10, 'F-look': 24, 'F-open-landing-fields': 7, 'F-open-landing-own': 19, 'F-own-id-linked': 15, 'F-open-landing-quiet': 14, 'F-open-no-css-object': 8, 'F-open-landing-field-first': 32, 'F-leave-page-back': 10, 'F-open-landing-list': 17, 'F-open-held-key': 48, 'F-open-landing-roving': 6, 'F-open-landing-no-option': 31, 'F-inner-still-open': 24, 'F-select-pick-in-dialog': 24, 'F-outside-button': 6, 'V-virtual-keys': 32, 'F-folded-tag': 35, 'F-toast-leave': 7, 'F-toast-action': 16, 'F-menu-opened-side': 78, 'F-toast-outside': 8, 'F-entered-from-layer': 19, 'F-toast-resume': 44, 'F-toast-layer': 23, 'F-toast-shortcut': 9, 'F-create-single': 13, 'F-toast-modal-key': 12, 'F-toast-modal-esc': 18, 'E-coexist-aside-esc': 15, 'F-hovercard-press': 18, 'E-hovercard-stays-closed': 18, 'F-press-no-focus': 18, 'F-hovercard-row-gone': 30, 'F-hovercard-focus': 38, 'F-tab-context-return': 14, 'F-roving-leave': 15, 'F-tab-removed': 31, 'F-roving-press-twice': 26, 'S-breadcrumb-collapsed': 15, 'F-aside-return': 12, 'F-unfavorite-page': 9, 'L-menu-dialog': 29 }
+const PART_SECS = { 'F-locked-value-swap': 60, 'E-link-edit': 7, 'E-calendar-tile': 11, 'E-combobox-popup': 12, 'F-datatable-person-card-still': 28, 'E-drag-table': 49, 'E-inline-edit-late': 73, 'T-truncated-host-own': 7, 'T-truncated-stops': 23, 'F-self-focus-return': 48, 'T-truncated-mode': 12, 'T-truncated-tag': 26, 'T-hint-inside': 12, 'T-truncated-cell-live': 18, 'F-remove-outside': 13, 'F-renewed-list': 15, 'T-truncated-gap': 80, 'F-fold-accordion': 16, 'F-remove-late': 7, 'F-remove-confirm': 7, 'F-table-fold': 7, 'F-opener-gone': 152, 'F-remove-asked': 84, 'F-remove-same-dialog': 15, 'F-remove-table-dialog': 16, 'F-remove-ring-key': 12, 'F-scroll-away': 64, 'F-remove-direct': 20, 'F-alert-return': 30, 'F-covered-landing': 37, 'B-leave-blank': 22, 'F-bulk-return': 54, 'N-esc-tab-modal': 20, 'N-esc-tab': 22, 'F-opener-gone-closing': 8, 'N-esc-tab-in-dialog': 26, 'F-open-landing': 7, 'F-confirm-close-parent': 25, 'F-open-landing-info-only': 10, 'F-look': 24, 'F-open-landing-fields': 7, 'F-open-landing-own': 19, 'F-own-id-linked': 15, 'F-open-landing-quiet': 14, 'F-open-no-css-object': 8, 'F-open-landing-field-first': 32, 'F-leave-page-back': 10, 'F-open-landing-list': 17, 'F-open-held-key': 48, 'F-open-landing-roving': 6, 'F-open-landing-no-option': 31, 'F-inner-still-open': 24, 'F-select-pick-in-dialog': 24, 'F-outside-button': 6, 'V-virtual-keys': 32, 'F-folded-tag': 35, 'F-toast-leave': 7, 'F-toast-action': 16, 'F-menu-opened-side': 78, 'F-toast-outside': 8, 'F-entered-from-layer': 19, 'F-toast-resume': 44, 'F-toast-layer': 23, 'F-toast-shortcut': 9, 'F-create-single': 13, 'F-toast-modal-key': 12, 'F-toast-modal-esc': 18, 'E-coexist-aside-esc': 15, 'F-hovercard-press': 18, 'E-hovercard-stays-closed': 18, 'F-press-no-focus': 18, 'F-hovercard-row-gone': 30, 'F-hovercard-focus': 38, 'F-tab-context-return': 14, 'F-roving-leave': 15, 'F-tab-removed': 31, 'F-roving-press-twice': 26, 'S-breadcrumb-collapsed': 15, 'F-aside-return': 12, 'F-unfavorite-page': 9, 'L-menu-dialog': 29 }
 /** 這幾列要走哪幾段、各幾秒(照段的順序);`rows` = null 走全部 */
 const partSecs = (rows) => PARTS.filter((part) => !rows || part.some((row) => rows.has(row))).map((part) => PART_SECS[part[0]] ?? 2.5)
 const total = (list) => list.reduce((sum, secs) => sum + secs, 0)
 /** 照順序發給空出來的 lane,全部走完要幾秒 */
 const lanesTime = (list) => { const ends = new Array(LANES).fill(0); for (const secs of list) ends[ends.indexOf(Math.min(...ends))] += secs; return Math.max(...ends) }
+/** 每一份另外要開頁(同一個弄壞的打包各份共用) */
+const MOUNT_SECS = 0.8
+/** 短的段併成一份,到這個秒數為止:一份一次開頁,拆太細時間都花在開頁 */
+const UNIT_SECS = 20
+/** 這幾列要走的段拆成幾份(每份 = 段的序號 + 估幾秒);久的段自己一份。段與段互不相依,見 runChecks 的 part */
+const unitsOf = (rows) => {
+  const units = []
+  const wanted = PARTS.map((part, no) => ({ no, secs: PART_SECS[part[0]] ?? 2.5 })).filter(({ no }) => !rows || PARTS[no].some((row) => rows.has(row)))
+  for (const { no, secs } of wanted.sort((a, b) => b.secs - a.secs || a.no - b.no)) {
+    const room = units.find((unit) => unit.secs + secs <= UNIT_SECS)
+    if (room) { room.nos.add(no); room.secs += secs } else units.push({ nos: new Set([no]), secs })
+  }
+  return units
+}
+/** 這幾趟(每一趟 = 要量的列)全部拆開、久的先發,走完要幾秒 */
+const jobsTime = (rowSets) => lanesTime(rowSets.flatMap(unitsOf).map((unit) => unit.secs + MOUNT_SECS).sort((a, b) => b - a))
 const SECS = new Map()
 /** 一個突變自己走完要幾秒(加打包約 1 秒) */
 const secsOf = (m) => { if (!SECS.has(m)) SECS.set(m, 1 + total(partSecs(rowsFor(m)))); return SECS.get(m) }
@@ -4136,30 +4189,28 @@ const verdictShard = ({ k, n }) => {
   if (shares.some((share) => !share.size) || shares.reduce((sum, share) => sum + share.size, 0) !== all.size) throw new InstrumentError(`判定切 ${n} 份時有列漏掉、重複,或有一份是空的`)
   return shares[k]
 }
-/**
- * 久的先跑(`run` 已照秒數排好);最久的那幾個要不要由全部 lane 分著走 —— 0 到 3 個,挑估起來最快的。
- * 全部各自走:最久的一條 lane 要走十五分鐘,別條都在等它;全部分著走:每一個都有 lane 在等最長的那一段。
- */
-const sharedCount = (run) => [0, 1, 2, 3].filter((count) => count <= run.length)
-  .map((count) => ({ count, secs: total(run.slice(0, count).map((m) => 1 + lanesTime(partSecs(rowsFor(m))))) + lanesTime(run.slice(count).map(secsOf)) }))
-  .reduce((best, one) => (one.secs < best.secs ? one : best)).count
 /** 切 n 片,每片估幾分(不含準備) */
 const shardMins = (n, pool) => {
   const picked = shardOf(n, pool)
-  const whole = lanesTime(partSecs(null))
   return Array.from({ length: n }, (_, k) => {
-    const run = pool.filter((m) => picked.get(m) === k).sort((a, b) => secsOf(b) - secsOf(a))
-    const count = sharedCount(run)
-    return ((k === 0 ? 1 : 0) + new Set(run.map((m) => m.env).filter(Boolean)).size) * whole
-      + total(run.slice(0, count).map((m) => 1 + lanesTime(partSecs(rowsFor(m))))) + lanesTime(run.slice(count).map(secsOf))
-  }).map((secs) => secs / 60)
+    const run = pool.filter((m) => picked.get(m) === k)
+    const whole = (k === 0 ? 1 : 0) + new Set(run.map((m) => m.env).filter(Boolean)).size
+    return jobsTime([...new Array(whole).fill(null), ...run.map(rowsFor)]) / 60
+  })
 }
+/** 加量以後,最長一片(CI 的時間)先以這個分數為目標 */
+// @value-source: .github/workflows/ci.yml 「先以最長一片 7 分為目標」
+const EXTRA_TARGET_MIN = 7
 // @value-source: .github/workflows/ci.yml 「加量以後最長一片不超過 15 分」
 const EXTRA_LIMIT_MIN = 15
+/** 要加量的至少量到幾成:目標分數放不下就放寬到放得下(到 EXTRA_LIMIT_MIN 為止),還是放不下 = 紅,不得安靜地少量 */
+const EXTRA_FLOOR = 0.5
+/** 本機估時 → CI 分鐘(實測約 1.1 倍,再加準備 1 分) */
+const ciMin = (mins) => Math.max(...mins) * 1.1 + 1
 /**
  * 加量:定義剛改過的突變(--changed / --wide)連鄰居該紅的列一起量,新加或改過的列(--rows)讓鄰居突變也量 —— 少寫一列時,只量名單上的列看不出來。
- * 照估時放,先放快的,放到最長一片換算成 CI 的時間(乘 1.1 加準備 1 分)到上限為止;本機不分片時全放。每一片各自算,輸入一樣、結果就一樣。
- * 回 { asked: 要加量的突變數, taken: 放得下的 }。
+ * 照估時放,先放快的,放到最長一片到 EXTRA_TARGET_MIN 為止;不到 EXTRA_FLOOR 就再放寬。本機不分片時全放。每一片各自算,輸入一樣、結果就一樣。
+ * 回 { asked: 要加量的突變數, taken: 放得下的, limit: 這一輪用的上限(分) }。
  */
 const planExtra = (n, pool) => {
   const wanted = new Set([...(CHANGED ?? []), ...WIDE])
@@ -4171,22 +4222,31 @@ const planExtra = (n, pool) => {
     return { m, rows, secs: total(partSecs(new Set([...SAMPLE_ROWS, ...m.expectRed, ...rows]))) - total(partSecs(rowsFor(m))) }
   }).filter((one) => one.rows.length).sort((a, b) => a.secs - b.secs)
   const take = (count) => { EXTRA.clear(); SECS.clear(); for (const { m, rows } of asked.slice(0, count)) EXTRA.set(m, rows) }
-  let [low, high] = [0, asked.length]
-  while (n && low < high) {
-    const middle = Math.ceil((low + high) / 2)
-    take(middle)
-    if (Math.max(...shardMins(n, pool)) * 1.1 + 1 <= EXTRA_LIMIT_MIN) low = middle
-    else high = middle - 1
+  /** 最長一片不超過 limit 分時放得下幾個 */
+  const fits = (limit) => {
+    let [low, high] = [0, asked.length]
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2)
+      take(middle)
+      if (ciMin(shardMins(n, pool)) <= limit) low = middle
+      else high = middle - 1
+    }
+    return low
   }
-  take(n ? low : high)
-  return { asked: asked.length, taken: EXTRA.size }
+  if (!n) { take(asked.length); return { asked: asked.length, taken: EXTRA.size, limit: null } }
+  const floor = Math.ceil(asked.length * EXTRA_FLOOR)
+  let limit = EXTRA_TARGET_MIN, count = fits(limit)
+  while (count < floor && limit < EXTRA_LIMIT_MIN) count = fits(limit += 1)
+  if (count < floor) throw new InstrumentError(`要加量的 ${asked.length} 個突變,最長一片放寬到 ${EXTRA_LIMIT_MIN} 分也只放得下 ${count} 個(至少要 ${floor} 個)—— 多分幾格(ci.yml),不要少量`)
+  take(count)
+  return { asked: asked.length, taken: EXTRA.size, limit }
 }
 /** `part` 的第一個參數:這一段要真的 DS 樣式(量長相、版面、收起動畫),量完拿掉 */
 const STYLED = { styled: true }
 
 /**
  * @param only 只走含這些列的段(rowsFor);null = 全部
- * @param claim 第幾段由不由這一條 lane 走(runWhole);沒給 = 全部自己走
+ * @param claim 第幾段由不由這一條 lane 走(runJobs);沒給 = 全部自己走
  */
 async function runChecks(page, only, claim = () => true) {
   const out = []
@@ -4211,6 +4271,61 @@ async function runChecks(page, only, claim = () => true) {
     await page.waitForSelector(selector, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${what}(等不到 ${selector})`) })
     await d.settle(); await d.focusStable()
   }
+  // ── 要在「時間到之前」按下去的情境:時間由量具給,不靠機器夠快(2026-12-30 CI:Esc 晚到 826 毫秒,量不到)──
+  /**
+   * 從現在起,頁面排的 `ms` 毫秒計時先扣住;`fire()` 照排的先後放一個(或 `fire('all')` 全放),放的當下頁面讀到的時間就是它到的那一刻(排的時間 + ms)。
+   * 產品自己取消的(clearTimeout)照樣取消,不會被放。`end()` 還原,還扣著的照原本的毫秒數交還瀏覽器。
+   */
+  const holdTimers = async (ms) => {
+    await page.evaluate((ms) => {
+      if (window.__heldTimers) throw new Error('holdTimers:上一次沒有還原')
+      const set = window.setTimeout, clear = window.clearTimeout, list = []
+      let id = -1, asked = 0
+      window.setTimeout = (run, delay, ...args) => {
+        if (delay !== ms || typeof run !== 'function') return set.call(window, run, delay, ...args)
+        asked += 1
+        list.push({ id: --id, at: performance.now(), run: () => run(...args) })
+        return id
+      }
+      window.clearTimeout = (which) => { const at = list.findIndex((one) => one.id === which); if (at < 0) clear.call(window, which); else list.splice(at, 1) }
+      window.__heldTimers = {
+        count: () => list.length,
+        asked: () => asked,
+        fire: (all) => {
+          for (const one of list.splice(0, all ? list.length : 1)) {
+            const now = performance.now
+            performance.now = () => one.at + ms
+            try { one.run() } finally { performance.now = now }
+          }
+        },
+        end: () => { window.setTimeout = set; window.clearTimeout = clear; delete window.__heldTimers; for (const one of list.splice(0)) set.call(window, one.run, ms) },
+      }
+    }, ms)
+    return {
+      count: () => page.evaluate(() => window.__heldTimers.count()),
+      asked: () => page.evaluate(() => window.__heldTimers.asked()), // 一共排過幾次(含產品自己取消的)
+      fire: async (all) => { await page.evaluate((all) => window.__heldTimers.fire(all), all === 'all'); await d.settle() },
+      end: () => page.evaluate(() => window.__heldTimers?.end()),
+    }
+  }
+  /** 固定等待,在頁面裡計時:產品在這之前排的、不比它長的計時一定先到,機器多慢都一樣(從外面等,頁面卡住時會先等完) */
+  const outwait = (ms) => page.evaluate((ms) => new Promise((done) => { setTimeout(done, ms) }), ms) // 固定等待:這就是「等滿 ms」那支本身;為什麼要等滿,寫在每個呼叫的地方
+  /** `selector` 的收起動畫停在第一格,`go()` 才往下播(照產品自己的長度):要在「還在收」的時候做的事做完再放,機器多慢都落在裡面 */
+  const holdExit = async (selector) => {
+    const style = await page.addStyleTag({ content: `${selector} { animation-play-state: paused !important }` })
+    return { go: () => style.evaluate((el) => el.remove()) }
+  }
+  /** 按 Esc 收起 `selector` 那一層(記在 `window.__node`),收起動畫停在第 `ms` 毫秒(要在「收到一半」時又打開)。先掛好才按:按完再另一次來回去停,慢的機器上動畫已經播完、節點拆了(2026-12-30 CI)。回真的停在那一格沒有 */
+  const escapeHalfway = async (selector, ms) => {
+    await page.evaluate((sel) => { window.__node = document.querySelector(sel) }, selector)
+    const exit = await holdExit(`${selector}[data-state="closed"]`)
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => window.__node.dataset.state === 'closed', null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('按 Esc 沒有開始收起') })
+    const halfway = await page.evaluate((at) => { const going = window.__node.getAnimations(); going.forEach((a) => { a.pause(); a.currentTime = at }); return window.__node.isConnected && going.length > 0 }, ms)
+    await exit.go() // 已經各自停住,不靠這條樣式了
+    return halfway
+  }
+
   const closeOverlay = async () => {
     await page.evaluate(() => { window.__closeScene?.() })
     await page.waitForFunction(() => !document.querySelector('#scene-dialog[data-state="open"]') && !document.querySelector('#scene-popover[data-state="open"]') && document.body.style.pointerEvents !== 'none', null, { timeout: WAIT_CAP_MS })
@@ -4591,7 +4706,7 @@ async function runChecks(page, only, claim = () => true) {
     else if (end === '外面') await d.click('[data-time-out]')
     else if (end === '走到確定') { for (let i = 0; i < 6 && !(await page.evaluate(() => document.activeElement?.textContent.trim() === '確定')); i += 1) await page.keyboard.press('Tab'); await page.keyboard.press('Enter') }
     else await page.keyboard.press(end)
-    await d.settle(); if (lag) { await page.waitForTimeout(lag + 100); await d.settle() } // 固定等待:晚存的時間就是這一格要驗的條件,等滿它,每一筆都存回來了才讀值
+    await d.settle(); if (lag) { await outwait(lag + 100); await d.settle() } // 固定等待:晚存的時間就是這一格要驗的條件,等滿它,每一筆都存回來了才讀值
     const where = await page.evaluate((sel) => { const c = document.querySelector(sel), a = document.activeElement; return a === c ? '格' : a?.getAttribute('role') === 'grid' ? '表格' : a === document.body ? 'body' : `${a?.tagName}` }, cell)
     return [kept, await editing(), where, ...(await page.evaluate(() => [window.__calls.cellTime ?? 0, window.__timeCell.at]))]
   }
@@ -5599,9 +5714,14 @@ async function runChecks(page, only, claim = () => true) {
       return { left: r.left + 4, icon: icon.left + icon.width / 2, avatar: avatar && avatar.left + avatar.width / 2, clear: clear && clear.left + clear.width / 2, text: texts[0].getBoundingClientRect().left + (input ? 30 : 10), middle: r.left + r.width / 2, right: r.right - 4, y: r.top + r.height / 2, cut: texts.some((el) => el.scrollWidth > el.clientWidth || (!input && wide(el) > el.clientWidth + 1)) }
     }, name)
     needs(at.cut === cut && at[spot], `滑過外框:input-${name} 的字${cut ? '放得下' : '放不下'},或沒有 ${spot} 那一處`, at)
-    if (early) await page.waitForTimeout(400) // 固定等待:剛收掉一個的 300 毫秒內,下一個不等 500 就出:那樣按下去時已經出了
+    if (early) await outwait(400) // 固定等待:剛收掉一個的 300 毫秒內,下一個不等 500 就出:那樣按下去時已經出了
+    const wait = early ? await holdTimers(500) : null
     await page.mouse.move(at[spot], at.y)
-    if (early) { await page.mouse.down(); await page.mouse.up() }
+    if (early) {
+      const waiting = await wait.count()
+      await page.mouse.down(); await page.mouse.up(); await wait.fire('all'); await wait.end() // 按完時間才到:沒取消的這時候跳出來
+      if (waiting !== 1) return `(按下去之前排著 ${waiting} 個提示)` // 滑過沒排 = 外框收不到滑過,是產品的事,由判定判紅,不是量不到
+    }
     await page.waitForFunction(() => document.querySelector('[role="tooltip"]'), null, { timeout: tip ? 2500 : 900 }).catch(() => {}) // 滑過停 500 才出;不該出的等滿才算
     await d.settle()
     if (then) {
@@ -5899,7 +6019,7 @@ async function runChecks(page, only, claim = () => true) {
   const switched = {}
   for (const from of ['disabled', 'readonly', 'view']) {
     await scene('truncatedModes'); await page.evaluate((mode) => window.__fieldMode(mode), from); await d.settle()
-    await page.waitForTimeout(200) // 固定等待:掛上 100 毫秒後會再量一次,等它量完才換
+    await outwait(200) // 固定等待:掛上 100 毫秒後會再量一次,等它量完才換
     await page.evaluate(() => window.__fieldMode('edit')); await d.settle(); await d.focus('[data-host-before]')
     for (let i = 0; i < 12; i++) {
       await d.press('Tab')
@@ -6863,6 +6983,8 @@ async function runChecks(page, only, claim = () => true) {
     }
     if (popover) { if (act === 'own') await d.press('Escape'); else await page.click('[data-own]'); await page.waitForSelector('[role="dialog"]', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('浮出面板收不掉') }) }
     else if (dialog) { await page.evaluate((hold) => window.__dropOpener(hold), act === 'busy'); await page.waitForSelector(DIALOG, { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('對話框收不掉') }) } else {
+      // 產品晚 `late` 毫秒才關面板:計時扣住,該按的都按完、也真的過了那麼久才放;不扣住,機器忙時還沒按完就關了,量不到
+      const closing = late > 0 ? await holdTimers(late) : null
       await d.focus('[data-nav]'); await page.keyboard.press('Enter')
       if (act === 'press') { await page.keyboard.press('Tab'); await page.mouse.click(VIEWPORT.width - 10, VIEWPORT.height - 10) }
       if (act === 'taken') await page.click('[data-stay]')
@@ -6880,6 +7002,7 @@ async function runChecks(page, only, claim = () => true) {
       if (act === 'wide' || act === 'asked') { await page.evaluate(() => { window.__late = 0 }); await page.mouse.click(VIEWPORT.width - 10, VIEWPORT.height - 10) }
       if (act === 'kept') { await page.focus('[data-covering] textarea'); await page.keyboard.press('a') }
       if (late > 0 && !(await page.evaluate(() => !!document.querySelector('#app-shell-main').closest('[inert]')))) throw new InstrumentError('還沒按完,產品就關掉面板了')
+      if (closing) { await page.waitForTimeout(late); await closing.fire('all'); await closing.end() } // 固定等待:修前試 10 格就放棄,要等過它放棄的時候才關
       if (act === 'kept') await page.evaluate(() => window.__narrow(false))
       await page.waitForFunction(() => !document.querySelector('#app-shell-main').closest('[inert]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('產品關掉面板之後主內容還停用著') })
     }
@@ -7019,22 +7142,20 @@ async function runChecks(page, only, claim = () => true) {
 
   await part(STYLED, async () => {
   const escTab = {}
-  // 量這一列時把收起動畫放慢到 1200ms(同 select-tab-leave 的注入):Esc → 確認收起已開始 → Tab 三步都經 CDP 來回,
-  // 產品的 150ms 空窗在慢的 runner 上會被整段跨過 —— 2026-10-21 selftest 四條 lane 並行時實測 Tab 晚到 8ms、或連「收起已開始」都沒看到
-  // 就已卸載,兩次都成了儀器失效(M32 第四題:機器慢的時候還會綠嗎)。放慢不改變被量的事:修前焦點要等內容卸載才還(Tab 落在
-  // 空窗裡照樣被吃掉),修後在收起開始那一刻就還,與動畫多長無關。
-  const EXIT_SLOW_CSS = '[data-radix-popper-content-wrapper] [data-state="closed"] { animation-duration: 1200ms !important; transition-duration: 1200ms !important }'
+  // 量這一列時把收起動畫停住,按完 Tab 才放(holdExit):Esc → 確認收起已開始 → Tab 三步都經 CDP 來回,產品的 150ms 空窗在慢的 runner 上會被整段跨過
+  // (2026-10-21 四條 lane 並行時實測 Tab 晚到 8ms;之後放慢到 1200ms,仍是賭機器夠快,2026-12-30 改成停住)。停住不改變被量的事:
+  // 修前焦點要等內容卸載才還(Tab 落在空窗裡照樣被吃掉),修後在收起開始那一刻就還,與動畫多長無關。
   const escTabRun = async (key, open, contentSel, next, inside) => {
     await scene('leave')
     await open()
-    const slow = await page.addStyleTag({ content: EXIT_SLOW_CSS })
+    const exit = await holdExit('[data-radix-popper-content-wrapper] [data-state="closed"]')
     try {
       await page.evaluate(() => window.__exitWatch())
       await page.keyboard.press('Escape')
       // 收起動畫已經開始、內容還在(Radix 等內容卸載才還焦點的那段空窗)才按 Tab
       await page.waitForFunction((sel) => !!document.querySelector(`${sel}[data-state="closed"]`), contentSel, { timeout: WAIT_CAP_MS })
         .catch(() => { throw new InstrumentError(`${key}:Esc 之後等不到收起動畫開始(${contentSel})`) })
-      await page.keyboard.press('Tab')
+      await page.keyboard.press('Tab'); await exit.go()
       // 等內容真的卸載(修前的焦點歸還發生在這一刻)再讀焦點,不靠「版面靜止」剛好等得夠久
       await page.waitForFunction(() => window.__exitEndAt != null, null, { timeout: WAIT_CAP_MS })
         .catch(() => { throw new InstrumentError(`${key}:收起動畫播不完(浮層內容一直沒卸載)`) })
@@ -7045,7 +7166,7 @@ async function runChecks(page, only, claim = () => true) {
       if (inside) await d.press('Tab')
       escTab[key] = { ...(await snap('leave')), next, ...(inside && { first, stayed: first.active === inside && !first.blur[key] }) }
     } finally {
-      await slow.evaluate((n) => n.remove()).catch(() => {})
+      await exit.go().catch(() => {})
     }
   }
   for (const c of LEAVE) {
@@ -7058,7 +7179,7 @@ async function runChecks(page, only, claim = () => true) {
   })
 
   await part(STYLED, async () => {
-  // N-esc-tab-modal(2026-10-27,待辦總帳 R1b-FN1b):Dialog / Sheet 的收起動畫 250ms,同上放慢到 1200ms(理由同上 —— 被量的事與動畫多長無關)
+  // N-esc-tab-modal(2026-10-27,待辦總帳 R1b-FN1b):Dialog / Sheet 的收起動畫 250ms,同上停住、按完才放(理由同上 —— 被量的事與動畫多長無關)
   const MODAL_EXIT = [
     { key: 'dialog', next: 'BUTTON:之後一', close: async () => { await page.keyboard.press('Escape') } },
     { key: 'sheet', next: 'BUTTON:之後二', close: async () => { await page.keyboard.press('Escape') } },
@@ -7082,7 +7203,7 @@ async function runChecks(page, only, claim = () => true) {
       await page.evaluate(({ key, hold }) => window.__openByCode[key](hold), { key: c.key, hold: !!c.hold })
     } else { await d.focus(`[data-exit-trigger="${c.key}"]`); await d.press('Enter') }
     await waitSel(`${probe}[data-state="open"]`, `${c.key} 沒開`)
-    const slow = await page.addStyleTag({ content: `${probe}[data-state="closed"] { animation-duration: 1200ms !important; transition-duration: 1200ms !important }` })
+    const exit = await holdExit(`${probe}[data-state="closed"]`)
     try {
       await page.evaluate((sel) => window.__exitWatchFor(sel), probe)
       await c.close()
@@ -7090,7 +7211,7 @@ async function runChecks(page, only, claim = () => true) {
         .catch(() => { throw new InstrumentError(`${c.key}:關閉之後等不到收起動畫開始`) })
       // 收起動畫期間(內容還在)量:觸發鈕的祖先鏈有沒有 aria-hidden、內容 inert 了沒
       const during = await page.evaluate(({ sel, trig }) => ({ hidden: window.__hiddenPath(trig), inert: document.querySelector(sel)?.inert ?? null, present: !!document.querySelector(sel) }), { sel: probe, trig: `[data-exit-trigger="${c.key}"]` })
-      await page.keyboard.press('Tab')
+      await page.keyboard.press('Tab'); await exit.go()
       await page.waitForFunction(() => window.__exitEndAt != null, null, { timeout: WAIT_CAP_MS })
         .catch(() => { throw new InstrumentError(`${c.key}:收起動畫播不完(內容一直沒卸載)`) })
       await d.settle(); await d.focusStable()
@@ -7098,14 +7219,14 @@ async function runChecks(page, only, claim = () => true) {
       needs(during.present && t.tabAt != null && t.exitEndAt != null && t.tabAt < t.exitEndAt, `${c.key}:Tab 沒落在收起動畫期間(量不到那段空窗)`, { during, ...t })
       modalExit[nameOf(c)] = { ...(await snap()), during, next: c.next }
     } finally {
-      await slow.evaluate((n) => n.remove()).catch(() => {})
+      await exit.go().catch(() => {})
     }
   }
   check('N-esc-tab-modal', 'contract', 'Dialog / Sheet 由觸發鈕開、FileViewer 由一般按鈕受控開:Esc 收起後、收起動畫還在播時按 Tab → 焦點走到觸發鈕的下一格;同一段空窗裡觸發鈕的祖先鏈沒有 aria-hidden、淡出中的內容 inert;對話框裡的「儲存」非同步關閉、程式打開(打開時焦點不在任何一顆上)也一樣(修前 Tab 被吃掉:焦點等內容卸載才回觸發鈕,期間觸發鈕在 aria-hidden 底下)',
     MODAL_EXIT.every((c) => { const got = modalExit[nameOf(c)]; return got.active === c.next && got.during.hidden.length === 0 && got.during.inert === true }), modalExit)
   })
 
-  // ── N-esc-tab-in-dialog(2026-12-28,BL-1464):同上放慢到 1200ms;每一下都要落在裡層還沒卸載的時候,否則量不到 ──
+  // ── N-esc-tab-in-dialog(2026-12-28,BL-1464):收起動畫同上停住;每一下都要落在裡層還沒卸載的時候,否則量不到 ──
   await part(STYLED, async () => {
   const nested = {}
   for (const key of [...['dialog', 'sheet'].flatMap((host) => ['menu', 'popover', 'confirm'].map((kind) => `${host}-${kind}`)), 'dialog-menu-lines']) {
@@ -7114,7 +7235,7 @@ async function runChecks(page, only, claim = () => true) {
     await waitSel('[data-nest-host][data-state="open"]', `${key}:外層沒開`)
     await d.focus('[data-nest-more]'); await d.press('Enter')
     await waitSel('[data-nest-probe][data-state="open"]', `${key}:裡層沒開`)
-    const slow = await page.addStyleTag({ content: '[data-nest-probe][data-state="closed"] { animation-duration: 1200ms !important; transition-duration: 1200ms !important }' })
+    const exit = await holdExit('[data-nest-probe][data-state="closed"]')
     // 裡層離開畫面的那一刻(同一個微任務)再按一下 Tab:外層的焦點圈要等後面的計時器才恢復,真的按鍵打不準這段,用送出的事件
     await page.evaluate(() => {
       const probe = document.querySelector('[data-nest-probe]')
@@ -7131,7 +7252,7 @@ async function runChecks(page, only, claim = () => true) {
       await page.keyboard.press('Escape')
       await page.waitForFunction(() => !!document.querySelector('[data-nest-probe][data-state="closed"]'), null, { timeout: WAIT_CAP_MS })
         .catch(() => { throw new InstrumentError(`${key}:Esc 之後等不到裡層開始收`) })
-      // 焦點在收起那一刻就回「更多」;沒回來是產品的事,照樣往下按、由落點判紅(等在淡出的 1200ms 裡)
+      // 焦點在收起那一刻就回「更多」;沒回來是產品的事,照樣往下按、由落點判紅
       await page.waitForFunction(() => document.activeElement?.matches('[data-nest-more]'), null, { timeout: 300 }).catch(() => {})
       const stops = []
       // End 把第一下 Tab 的反白收掉:輸入框自己會留著反白,不收掉就看不出繞回來那一下有沒有重新反白
@@ -7144,11 +7265,12 @@ async function runChecks(page, only, claim = () => true) {
         }))
       }
       needs(await page.evaluate(() => !!document.querySelector('[data-nest-probe]')), `${key}:按完時裡層已經卸載(量不到淡出那段)`, stops)
+      await exit.go()
       await page.waitForFunction(() => window.__nestGone !== null, null, { timeout: WAIT_CAP_MS })
         .catch(() => { throw new InstrumentError(`${key}:裡層一直沒離開畫面`) })
       nested[key] = [...stops, `離開畫面那一刻:${await page.evaluate(() => window.__nestGone)}`].join(' → ')
     } finally {
-      await slow.evaluate((n) => n.remove()).catch(() => {})
+      await exit.go().catch(() => {})
     }
   }
   await scene('nestedExit-corner')
@@ -7186,7 +7308,7 @@ async function runChecks(page, only, claim = () => true) {
     maskPress.dialog.active === 'BUTTON:新增成員' && maskPress.sheet.active === 'BUTTON:編輯成員' && Object.values(maskPress).every((got) => got.offPage.length === 0), maskPress)
   })
 
-  // ── F-opener-gone-closing(2026-12-28,BL-1450):存完那一列移走,落在收起動畫裡;放慢到 1200ms 的理由同 N-esc-tab-modal ──
+  // ── F-opener-gone-closing(2026-12-28,BL-1450):存完那一列移走,落在收起動畫裡;停住的理由同 N-esc-tab-modal ──
   await part(STYLED, async () => {
   const goneClosing = {}
   for (const key of ['dialog', 'sheet', 'fileviewer']) {
@@ -7194,19 +7316,20 @@ async function runChecks(page, only, claim = () => true) {
     await scene('modalExit')
     await d.focus(opener); await d.press('Enter')
     await waitSel(`${probe}[data-state="open"]`, `${key} 沒開`)
-    const slow = await page.addStyleTag({ content: `${probe}[data-state="closed"] { animation-duration: 1200ms !important; transition-duration: 1200ms !important }` })
+    const exit = await holdExit(`${probe}[data-state="closed"]`)
     try {
       await page.evaluate((sel) => window.__exitWatchFor(sel), probe)
       await page.keyboard.press('Escape')
       await page.waitForFunction((sel) => !!document.querySelector(`${sel}[data-state="closed"]`), probe, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${key}:關閉之後等不到收起動畫開始`) })
       const { back, goneAt } = await page.evaluate(({ sel, k }) => { const back = !!document.activeElement?.matches(sel); window.__goneOpener(k); return { back, goneAt: performance.now() } }, { sel: opener, k: key })
+      await exit.go()
       await page.waitForFunction(() => window.__exitEndAt != null, null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${key}:收起動畫播不完(內容一直沒卸載)`) })
       await d.settle(); await d.focusStable()
       const t = await page.evaluate((sel) => ({ exitEndAt: window.__exitEndAt, left: !!document.querySelector(sel) }), opener)
       needs(goneAt < t.exitEndAt && !t.left, `${key}:打開它的那一顆不是在收起動畫裡不見的`, { goneAt, ...t })
       goneClosing[key] = { active: (await snap()).active, back } // back = 收起那一刻有沒有先還給它(由 N-esc-tab-modal 判,這裡只留紀錄)
     } finally {
-      await slow.evaluate((n) => n.remove()).catch(() => {})
+      await exit.go().catch(() => {})
     }
   }
   check('F-opener-gone-closing', 'contract', '焦點已還給打開它的那一顆,收起動畫還在播時那一顆不見了(存完那一列移走;Dialog / Sheet / FileViewer)→ 收完後焦點到它原來位置的下一站,不掉到頁面',
@@ -7439,9 +7562,7 @@ async function runChecks(page, only, claim = () => true) {
   for (const { kind, ms, row } of halfways) {
     await scene('heldKey_' + kind)
     await d.focus('[data-open]'); await d.press('Enter'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開'); await now()
-    await page.evaluate((sel) => { window.__node = document.querySelector(sel) }, DIALOG)
-    await page.keyboard.press('Escape')
-    const halfway = await page.evaluate((at) => { const going = window.__node.getAnimations(); going.forEach((a) => { a.pause(); a.currentTime = at }); return going.length > 0 && window.__node.dataset.state === 'closed' }, ms)
+    const halfway = await escapeHalfway(DIALOG, ms)
     await d.focus('[data-open]'); await hold('Enter'); held[row] = await now()
     needs(halfway && await page.evaluate((sel) => document.querySelector(sel) === window.__node, DIALOG), `${kind} 收起動畫播到 ${ms} 毫秒再打開:沒有沿用同一個節點,量不到`, { halfway, ...held[row] })
     await closeOverlay()
@@ -7518,9 +7639,7 @@ async function runChecks(page, only, claim = () => true) {
   linked.loading = await link(); await own('change'); linked.loaded = await link(); await closeOverlay()
   // 收起動畫播到一半就再打開:Radix 沿用同一個節點,把按鈕寫回它自己產的 id
   await scene('ownId_popover'); await show('popover')
-  await page.evaluate(() => { window.__node = document.querySelector('#own-popover') })
-  await page.keyboard.press('Escape')
-  const halfClosed = await page.evaluate(() => { const going = window.__node.getAnimations(); going.forEach((a) => { a.pause(); a.currentTime = 30 }); return going.length > 0 && window.__node.dataset.state === 'closed' })
+  const halfClosed = await escapeHalfway('#own-popover', 30)
   await d.focus('[data-open]'); await d.press('Enter'); await waitSel('#own-popover[data-state="open"]', '收起到一半沒有再打開'); linked.reopened = await link()
   needs(halfClosed && await page.evaluate(() => document.querySelector('#own-popover') === window.__node), '收起到一半再打開:沒有沿用同一個節點,量不到', linked)
   await closeOverlay()
@@ -8184,6 +8303,29 @@ async function runChecks(page, only, claim = () => true) {
   const keepsWhenGrown = (mode) => everyLong(mode, ({ few, grown }) => grown.first === few.first && Math.abs(grown.firstAt - few.firstAt) < 1.5 && grown.blank <= 8)
   check('V-virtual-grown', 'contract', '開了 virtualScroll、50 筆(全部都畫)捲到中間時,前面多 30 筆變成 80 筆(只畫看得到的):看到的第一筆在原處;再變回 600 多筆,DOM 裡照樣不到 200 列',
     keepsWhenGrown('on') && everyLong('on', ({ refilled }) => refilled.drawn < 200), Object.fromEntries(['on-menu', 'on-select'].map((key) => [key, [long[key].few, long[key].grown, long[key].refilled].map((s) => `${s.first} ${s.firstAt} 共畫 ${s.drawn}`)])))
+  // 子選單在 DOM 裡就在上層選單裡面:它的列不得算成上層的列
+  const submenu = {}
+  const subStyle = await page.addStyleTag({ content: STYLE })
+  try {
+    for (const [mode, sceneName] of [['on', 'longSubmenu'], ['off', 'longSubmenuOff']]) {
+      await scene(sceneName)
+      await d.focus('[data-long="menu"]'); await d.press('Enter')
+      await waitSel('[data-long="sub"]', `${sceneName}:選單沒開`)
+      for (let i = 0; i < 4; i += 1) await d.press('ArrowDown')
+      await d.press('ArrowRight')
+      await page.waitForFunction(() => document.activeElement?.textContent.trim() === 'S1 貨位', null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${sceneName}:子選單沒開`) })
+      const at = () => page.evaluate(() => ({ active: document.activeElement?.textContent.trim().slice(0, 20) ?? null, menus: document.querySelectorAll('[role="menu"][data-state="open"]').length, opener: !!document.querySelector('[data-long="sub"]') }))
+      await d.press('End'); const end = await at()
+      await page.evaluate(() => window.__addAbove(60)); await d.settle(); const added = await at()
+      await d.press('ArrowUp'); const up = await at()
+      submenu[mode] = { end, added, up }
+    }
+  } finally {
+    await subStyle.evaluate((n) => n.remove()).catch(() => {})
+  }
+  const keepsSubmenu = ({ end, added, up }) => end.active === 'S80 貨位' && added.active === 'S80 貨位' && up.active === 'S79 貨位' && [end, added, up].every((s) => s.menus === 2 && s.opener)
+  check('V-virtual-submenu', 'contract', '上層與子選單都開了 virtualScroll,焦點在子選單裡時上層前面多出 60 筆:子選單照樣開著、焦點留在同一筆,↑ 走到它的前一筆,跟不開時一樣',
+    keepsSubmenu(submenu.on) && keepsSubmenu(submenu.off), submenu)
   check('CTRL-virtual-off', 'control', '對照:不開 → 600 列都在 DOM、沒有 aria-posinset / aria-setsize,同一組按鍵與捲動同樣成立(量具認得出兩種)',
     everyLong('off', (g) => g.opened.drawn === 600 && g.middle.drawn === 600 && g.opened.unplaced && realEnds(g) && noBlank(g)) && long['off-menu'].typed.active === 'E590 貨位' && keepsRow('off') && keepsPlace('off') && keepsRest('off') && keepsWhenGrown('off'), long)
   })
@@ -8478,10 +8620,14 @@ async function runChecks(page, only, claim = () => true) {
   const tabOut = async () => { for (let i = 0; i < 8; i += 1) { await d.press('Tab'); if (!(await onToast())) return } throw new InstrumentError('按了 8 下 Tab 還在通知裡') }
   const resume = {}
   for (const how of ['tab', 'click', 'close', 'hover', 'window']) {
+    // 三則的倒數先扣住:不扣,機器忙時還沒全部跳出來、還沒進去,第一則就收走了。進去(或滑鼠停上去)時產品自己停掉倒數
+    const countdown = await holdTimers(shortMs)
     await toasts([short('已儲存'), short('已複製'), short('已移動')])
     if (how === 'hover') { const box = await page.locator(`${TOAST}[data-front="true"]`).boundingBox(); await page.mouse.move(box.x + 20, box.y + box.height / 2) } else await away()
     await d.press('Alt+t'); await d.press('Tab')
     needs(await onToast(), '按 Alt+T 後焦點沒進通知', how)
+    if (await countdown.count()) throw new InstrumentError(`${how}:焦點在通知裡,倒數沒有停`)
+    await countdown.end()
     if (how === 'click') await page.locator('input[name="search"]').click()
     else if (how === 'close') { for (let i = 0; i < 4 && (await snap('toast')).active !== 'BUTTON:關閉通知'; i += 1) await d.press('Tab'); await d.press('Enter') }
     // 切到別的視窗:瀏覽器也送 focusout,但焦點還在原本那一格(無畫面的瀏覽器切不了視窗,補送同一個事件)
@@ -8574,7 +8720,10 @@ async function runChecks(page, only, claim = () => true) {
   const wants = { panel: 'BUTTON:篩選', kept: 'BUTTON:套用', menu: 'BUTTON:更多', page: 'INPUT:search' }
   for (const [kind, hows] of [['panel', ['mouse', 'key', 'gone']], ['kept', ['mouse', 'key']], ['menu', ['mouse']], ['page', ['gone']]]) for (const how of hows) {
     await showToast('toastLayer')
+    let expiry = null
     if (how === 'gone') {
+      // 自己收走的計時先扣住:不扣,機器忙時還沒按到它就收走了。滑鼠移上去時產品自己取消這個計時,移開才從剩下的時間接著數
+      expiry = await holdTimers(1500)
       await page.evaluate(() => window.__toast({ title: '已儲存', duration: 1500 }))
       await page.waitForFunction(() => window.__snap('toast').toasts === 2, null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('第二則通知沒跳出來') })
     }
@@ -8585,7 +8734,8 @@ async function runChecks(page, only, claim = () => true) {
     else {
       await d.click(`${TOAST}[data-front="true"] >> text=已儲存`)
       needs((await snap('toast')).onToast, `${kind}:點通知本體後焦點不在通知裡(量不到自己消失那一格)`, how)
-      await away()
+      if (await expiry.count()) throw new InstrumentError(`${kind}:滑鼠在通知上,自己收走的計時沒有停`)
+      await expiry.end(); await away()
       await page.waitForFunction(() => window.__snap('toast').toasts === 1, null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('那一則通知沒有自己消失') })
     }
     await d.settle()
@@ -8877,19 +9027,19 @@ async function runChecks(page, only, claim = () => true) {
   await page.hover('[data-plain]'); await waitSel('[data-card-plain]', '滑過沒開卡')
   // 記下它有沒有收過:只看最後在不在,會漏掉「先收、過一下又打開」
   await page.evaluate(() => { const card = document.querySelector('[data-card-plain]').closest('[data-state]'); window.__cardLeft = false; new MutationObserver(() => { window.__cardLeft ||= card.dataset.state !== 'open' }).observe(card, { attributeFilter: ['data-state'] }) })
-  await d.click('[data-plain]'); await page.waitForTimeout(1500) // 固定等待:要證明卡片「沒有關掉」,只能等滿關卡延遲再看
+  await d.click('[data-plain]'); await outwait(1500) // 固定等待:要證明卡片「沒有關掉」,只能等滿關卡延遲再看
   const plain = await page.evaluate(() => !!document.querySelector('[data-card-plain]') && !window.__cardLeft)
   await page.click('[data-plain]', { button: 'right' })
   const rightCloses = await page.evaluate(() => window.__cardLeft)
   await page.mouse.move(2, 700)
   await scene('hoverCardReturn')
   await page.hover('[data-menu]'); await waitSel('[data-card-menu]', '滑過沒開卡')
-  await d.click('[data-menu]'); await waitSel('[role="menu"][data-state="open"]', '選單沒開'); await page.waitForTimeout(1500) // 固定等待:要證明卡片「沒有疊在選單上」,只能等滿開關卡的延遲再看
+  await d.click('[data-menu]'); await waitSel('[role="menu"][data-state="open"]', '選單沒開'); await outwait(1500) // 固定等待:要證明卡片「沒有疊在選單上」,只能等滿開關卡的延遲再看
   const overMenu = await page.evaluate(() => !!document.querySelector('[data-card-menu]'))
   await page.mouse.move(2, 700)
   await scene('hoverCardReturn')
   await page.hover('[data-open]'); await waitSel('[data-card]', '滑過沒開卡')
-  await d.click('[data-open]'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開'); await page.waitForTimeout(1500) // 固定等待:要證明卡片「沒有蓋在對話框上」,只能等滿開關卡的延遲再看
+  await d.click('[data-open]'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開'); await outwait(1500) // 固定等待:要證明卡片「沒有蓋在對話框上」,只能等滿開關卡的延遲再看
   const overDialog = await page.evaluate(() => !!document.querySelector('[data-card]'))
   await scene('hoverCardReturn')
   const at = await page.locator('[data-plain]').boundingBox()
@@ -8899,7 +9049,7 @@ async function runChecks(page, only, claim = () => true) {
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   await page.waitForFunction(() => !!document.activeElement?.matches('[data-plain]'), null, { timeout: 1500 }).catch(() => {})
   const tapFocused = await page.evaluate(() => !!document.activeElement?.matches('[data-plain]'))
-  await page.waitForTimeout(1500) // 固定等待:卡片可能先開又關,等滿開關卡的延遲後才算數
+  await outwait(1500) // 固定等待:卡片可能先開又關,等滿開關卡的延遲後才算數
   const tapped = await page.evaluate(() => !!document.querySelector('[data-card-plain]'))
   await touch.send('Emulation.setTouchEmulationEnabled', { enabled: false })
   await touch.detach()
@@ -8908,7 +9058,7 @@ async function runChecks(page, only, claim = () => true) {
     plain && rightCloses && !overMenu && !overDialog && tapped, { plain, rightCloses, overMenu, overDialog, tapped })
 
   // ── F-hovercard-return(不是鍵盤給的焦點不開卡;hover-card.spec.md「A11y 預設」)──
-  // 「沒有跳出來」要等過開啟延遲才算數:等 1.5 秒(卡片延遲的兩倍以上);同一場的鍵盤那一輪證明這個等法等得到卡
+  // 「沒有跳出來」要等過開啟延遲才算數:等 1.5 秒(卡片延遲的兩倍以上)
   const CARD = '[data-card]'
   const cardWithin = () => page.waitForSelector(CARD, { timeout: 1500 }).then(() => true, () => false)
   await scene('hoverCardReturn')
@@ -8918,10 +9068,15 @@ async function runChecks(page, only, claim = () => true) {
   await page.mouse.move(2, 700)
   const mouse = { whileOpen, ...await page.evaluate(() => ({ closed: !document.querySelector('#scene-dialog[data-state="open"]'), onTrigger: !!document.activeElement?.matches('[data-open]'), focusVisible: !!document.activeElement?.matches(':focus-visible') })), after: await cardWithin() }
   needs(mouse.closed && mouse.onTrigger && !mouse.focusVisible, '滑鼠關掉後焦點沒回觸發點,或那是看得見的焦點(量不到這一條)', mouse)
+  await page.evaluate(() => document.activeElement?.blur()) // 卡片還開著就換場景(弄壞時)= 觸發點連同卡片不見,焦點會接到新場景第一站,下面的 Tab 就多走一格
   await scene('hoverCardReturn')
   await d.press('Tab'); await d.press('Enter'); await waitSel(`${DIALOG}[data-state="open"]`, '鍵盤打不開對話框')
+  // 「要跳出來」不等固定幾秒(慢的機器沒壞也會紅):焦點還回來時排的 0.7 秒計時扣住再放,到了就要開著
+  const opening = await holdTimers(700)
   await d.press('Escape')
-  const keyboard = { ...await page.evaluate(() => ({ onTrigger: !!document.activeElement?.matches('[data-open]'), focusVisible: !!document.activeElement?.matches(':focus-visible') })), after: await cardWithin() }
+  const keyboard = { ...await page.evaluate(() => ({ onTrigger: !!document.activeElement?.matches('[data-open]'), focusVisible: !!document.activeElement?.matches(':focus-visible') })) }
+  await opening.fire('all'); await opening.end()
+  keyboard.after = !!(await page.$(CARD))
   check('F-hovercard-return', 'contract', '人員卡的觸發點同時是對話框的開啟鈕:滑鼠開、滑鼠點 × 關 → 對話框開著時與關掉後都不跳卡;鍵盤 Esc 關、焦點還回來 → 卡照開',
     !mouse.whileOpen && !mouse.after && keyboard.onTrigger && keyboard.focusVisible && keyboard.after, { mouse, keyboard })
 
@@ -8943,16 +9098,16 @@ async function runChecks(page, only, claim = () => true) {
       const el = document.activeElement
       return { at: el === document.body ? 'body' : el?.getAttribute('data-person') ?? (el?.matches('[data-search]') ? '搜尋框' : el?.matches('#scene-dialog') ? '對話框' : el?.outerHTML.slice(0, 60)), ring: !!el?.matches(':focus-visible'), dialog: !!document.querySelector('#scene-dialog[data-state="open"]') }
     })
-    await page.waitForTimeout(1500) // 固定等待:要證明名片「沒有自己再打開」,只能等滿開啟延遲再看
+    await outwait(1500) // 固定等待:要證明名片「沒有自己再打開」,只能等滿開啟延遲再看
     return { ...now, again: await page.evaluate((card) => !!document.querySelector(card), PERSON_CARD) }
   }
   const away = () => page.mouse.move(2, 700)
   // 滑進名片會重新起算開啟延遲:等過了再按 Esc,量的才是焦點還回去會不會打開它
-  const esc = async () => { await page.waitForTimeout(1000); await d.press('Escape') } // 固定等待:等過名片的開啟延遲(700 毫秒)
+  const esc = async () => { await outwait(1000); await d.press('Escape') } // 固定等待:等過名片的開啟延遲(700 毫秒)
   const personCard = {
     away: await afterPersonCard('name', 'data-card-act', away),
     esc: await afterPersonCard('name', 'data-card-act', esc),
-    detail: await afterPersonCard('name', 'data-card-open', async () => { await waitSel('[data-detail][data-state="open"]', '名片裡的按鈕沒開對話框'); await away(); await page.waitForTimeout(600); await d.click('[data-detail] button[aria-label="關閉"]') }), // 固定等待:名片先收完(關閉延遲加淡出),對話框才關
+    detail: await afterPersonCard('name', 'data-card-open', async () => { await waitSel('[data-detail][data-state="open"]', '名片裡的按鈕沒開對話框'); await away(); await outwait(600); await d.click('[data-detail] button[aria-label="關閉"]') }), // 固定等待:名片先收完(關閉延遲加淡出),對話框才關
     menu: await afterPersonCard('name', 'data-card-more', async () => { await waitSel('[role="menu"][data-state="open"]', '名片裡的選單沒開'); await d.press('Escape'); await esc() }),
     deadName: await afterPersonCard('plain', 'data-card-act', away),
     hoverOnly: await afterPersonCard('name', null, away),
@@ -8982,45 +9137,90 @@ async function runChecks(page, only, claim = () => true) {
     return nowAt()
   }
   const away = async () => { await page.mouse.move(2, 700) }
-  const inConfirm = async (then) => { await waitSel('[data-out][data-state="open"]', '名片裡的按鈕沒開確認框'); await away(); await page.waitForTimeout(600); await then() } // 固定等待:名片先收完(關閉延遲加淡出)
+  const inConfirm = async (then) => { await waitSel('[data-out][data-state="open"]', '名片裡的按鈕沒開確認框'); await away(); await outwait(600); await then() } // 固定等待:名片先收完(關閉延遲加淡出)
   const drop = (who) => page.evaluate((p) => window.__removePerson(p), who)
   const rowGone = {
     card: await afterRowGone('李美玲', 'data-card-remove'),
     last: await afterRowGone('陳大文', 'data-card-remove'),
     plain: await afterRowGone('李美玲', 'data-card-remove', null, 'hoverCardRowsPlain'),
     others: await afterRowGone('李美玲', 'data-card-act', () => drop('李美玲')),
-    fading: await afterRowGone('李美玲', 'data-card-act', async () => { await away(); await page.waitForSelector('[data-person-card][data-state="closed"]', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => needs(false, '名片沒有淡出')); await drop('李美玲') }),
+    fading: await afterRowGone('李美玲', 'data-card-act', async () => { const exit = await holdExit('[data-person-card][data-state="closed"]'); await away(); await page.waitForSelector('[data-person-card][data-state="closed"]', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => needs(false, '名片沒有淡出')); await drop('李美玲'); await exit.go() }),
     menu: await afterRowGone('李美玲', 'data-card-more', async () => { await waitSel('[role="menu"][data-state="open"]', '名片裡的選單沒開'); await d.click('[data-menu-remove]'); await away() }),
     dialog: await afterRowGone('李美玲', 'data-card-out', () => inConfirm(() => d.click('[data-out-yes]'))),
     dialogOthers: await afterRowGone('李美玲', 'data-card-out', () => inConfirm(async () => { await drop('李美玲'); await d.click('[data-out] button[aria-label="關閉"]') })),
+    // 用鍵盤停在人名上看名片:焦點在人名、不在名片裡
+    keyed: await (async () => {
+      await scene('hoverCardRows'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開'); await away()
+      await page.focus('[data-role-of="王小明"]'); await page.keyboard.press('Tab'); await waitSel('[data-person-card="李美玲"][data-state="open"]', 'Tab 到人名沒開名片')
+      await drop('李美玲'); await page.waitForFunction(() => !document.querySelector('[data-person-card="李美玲"]'), null, { timeout: 3000 }).catch(() => needs(false, '名片沒有跟著那一列不見'))
+      await d.settle()
+      return nowAt()
+    })(),
+    // 虛擬清單一次捲遠:那一列是捲走的、不是被刪掉 → 不搬
+    scrolled: await (async () => {
+      await scene('hoverCardVirtual'); await away(); await page.focus('[data-person="成員 1"]'); await page.keyboard.press('Tab')
+      await waitSel('[data-person-card="成員 2"][data-state="open"]', 'Tab 到人名沒開名片')
+      await page.evaluate(() => { document.querySelector('#card-scroll').scrollTop = 4000 })
+      await waitSel('[data-person="成員 101"]', '清單沒捲過去'); await outwait(1500) // 固定等待:要證明別人的名片「沒有打開」,只能等滿開啟延遲
+      return `${await nowAt()} ${await page.locator('[data-person-card]').count()}`
+    })(),
     dialogKept: await afterRowGone('李美玲', 'data-card-out', () => inConfirm(() => d.click('[data-out] button[aria-label="關閉"]')), 'hoverCardRowsPlain'),
   }
-  check('F-hovercard-row-gone', 'contract', '對話框裡的人員清單:名片連同那一列一起不見(名片裡、名片的選單、名片開的確認框按「移出」;別人刪掉;正在淡出)→ 焦點到下一個人名,最後一列 → 清單後面那一顆;人名停不住焦點 → 它後面那一站,只是關掉確認框 → 對話框本身',
-    ['card', 'others', 'fading', 'menu', 'dialog', 'dialogOthers'].every((k) => rowGone[k] === '陳大文') && rowGone.last === '邀請成員' && rowGone.plain === '陳大文的權限' && rowGone.dialogKept === '對話框', rowGone)
+  check('F-hovercard-row-gone', 'contract', '對話框裡的人員清單:名片連同那一列一起不見(名片裡、名片的選單、名片開的確認框按「移出」;別人刪掉,鍵盤停在人名上時也一樣;正在淡出)→ 焦點到下一個人名,最後一列 → 清單後面那一顆;人名停不住焦點 → 它後面那一站,只是關掉確認框 → 對話框本身;虛擬清單捲走的 → 不搬、別人的名片不打開',
+    ['card', 'others', 'fading', 'menu', 'dialog', 'dialogOthers', 'keyed'].every((k) => rowGone[k] === '陳大文') && rowGone.last === '邀請成員' && rowGone.plain === '陳大文的權限' && rowGone.scrolled === 'body(對話框關了) 0' && rowGone.dialogKept === '對話框', rowGone)
   })
 
   await part(STYLED, async () => {
   // ── E-hovercard-stays-closed(hover-card.spec.md「A11y 預設」Esc)──
   const cardOpen = () => page.evaluate(() => !!document.querySelector('[data-person-card][data-state="open"]'))
   const WHO = '[data-person="李美玲"]', SHOWN = '[data-person-card][data-state="open"]'
-  /** 出名片 → `then`(收起它)→ 1 秒後(被驗的時間窗:打開要等 0.7 秒)還關著嗎;再移開、滑過,要打得開 */
+  /**
+   * 出名片 → `then`(收起它;0.7 秒的計時從這裡起扣住,見 holdTimers)→ 收好了才讓還排著的那幾個到 → 1 秒後還關著嗎;再移開、滑過,要打得開。
+   */
   const reopens = async (then, start) => {
     await scene('hoverCardRows'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開')
-    await page.mouse.move(2, 700); await (start ?? (() => page.hover(WHO)))(); await waitSel(SHOWN, '名片沒開')
-    await then()
+    await page.mouse.move(2, 700)
+    if (!start) { await page.hover(WHO); await waitSel(SHOWN, '名片沒開') }
+    const timers = await holdTimers(OPEN_DELAY)
+    if (start) await start(timers)
+    await then(timers)
     needs(!(await cardOpen()), '名片沒有收起', { dialog: !!(await page.$(`${DIALOG}[data-state="open"]`)) })
-    await page.waitForTimeout(1000) // 固定等待:被驗的時間窗
+    await timers.fire('all'); await timers.end()
+    await outwait(1000) // 固定等待:被驗的時間窗
     const again = await cardOpen()
-    await page.mouse.move(2, 700); await d.settle(); await page.hover(WHO)
-    return { again, later: await page.waitForSelector(SHOWN, { timeout: 3000 }).then(() => true, () => false) }
+    // 移開再滑過:這一次排的 0.7 秒一到就要開著。同樣扣住再放,不等固定幾秒(慢的機器光是滑過就超過 3 秒,沒壞也會紅)
+    await page.mouse.move(2, 700); await d.settle()
+    const next = await holdTimers(OPEN_DELAY)
+    await page.hover(WHO); await next.fire('all'); await next.end()
+    return { again, later: await cardOpen() }
   }
-  const esc = () => d.press('Escape')
+  const OPEN_DELAY = 700
+  /** 按 Esc;沒有剛好排著一次「打開」,就量不到「收起之前排的打開不算數」 */
+  const esc = async (timers) => {
+    const queued = await timers.count()
+    needs(queued === 1, '按 Esc 之前應該剛好排著一次「打開」', { queued })
+    await d.press('Escape')
+  }
   const closed = {
-    card: await reopens(async () => { await page.hover('[data-card-act]'); await esc() }),
-    back: await reopens(async () => { await page.hover('[data-card-act]'); await page.hover(WHO); await esc() }),
-    // 兩次計時疊在一起:Tab 到人名,過一會又滑過去;第一次到了、第二次還沒到就按 Esc
-    twice: await reopens(async () => { await page.keyboard.press('Escape') }, async () => { await d.focus('[data-role-of="王小明"]'); await page.keyboard.press('Tab'); await page.waitForTimeout(400); await page.hover(WHO); await page.waitForSelector(SHOWN, { timeout: 3000 }).catch(() => {}) }), // 固定等待:Tab 到人名排的那次打開還沒到(0.7 秒),滑鼠再進來
-    fading: await reopens(async () => { const at = await page.locator('[data-card-act]').boundingBox(); await page.mouse.move(2, 700); await page.waitForSelector('[data-person-card][data-state="closed"]', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => needs(false, '名片沒有淡出')); await page.mouse.move(at.x + 4, at.y + 4); needs(await page.evaluate(() => !!document.querySelector('[data-person-card][data-state="closed"]')), '滑進去時名片已經收完') }),
+    card: await reopens(async (timers) => { await page.hover('[data-card-act]'); await esc(timers) }),
+    back: await reopens(async (timers) => { await page.hover('[data-card-act]'); await page.hover(WHO); await esc(timers) }),
+    // 兩次計時疊在一起:Tab 到人名,又滑過去;第一次到了(名片出來)、第二次還沒到就按 Esc。
+    // @radix-ui/react-hover-card 1.3.3 起,排新的之前自己取消舊的:一共排過兩次、只剩一次,到了之後就沒有還排著的,Esc 照按、照樣不能再打開
+    twice: await reopens(() => d.press('Escape'), async (timers) => {
+      await d.focus('[data-role-of="王小明"]'); await page.keyboard.press('Tab'); await page.hover(WHO)
+      const asked = await timers.asked(), queued = await timers.count()
+      needs(asked === 2 && queued >= 1, 'Tab 到人名又滑過去,應該一共排過兩次「打開」', { asked, queued })
+      await timers.fire(); await waitSel(SHOWN, 'Tab 到人名沒開名片')
+      const left = await timers.count()
+      needs(left === queued - 1, '第一次到了之後,還排著的次數不對', { asked, queued, left })
+    }),
+    // 淡出停在第一格才滑進去,滑完才讓它收完
+    fading: await reopens(async () => {
+      const at = await page.locator('[data-card-act]').boundingBox(), exit = await holdExit('[data-person-card][data-state="closed"]')
+      await page.mouse.move(2, 700); await page.waitForSelector('[data-person-card][data-state="closed"]', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => needs(false, '名片沒有淡出'))
+      await page.mouse.move(at.x + 4, at.y + 4); needs(await page.evaluate(() => !!document.querySelector('[data-person-card][data-state="closed"]')), '滑進去時名片已經收完')
+      await exit.go(); await page.waitForSelector('[data-person-card]', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => needs(false, '名片一直沒收完'))
+    }),
   }
   check('E-hovercard-stays-closed', 'contract', '滑進名片後、又滑回人名後、Tab 到人名又滑過時按 Esc,以及名片淡出中滑進去 → 名片都不自己再打開(修前 0.7 秒後又打開);移開再滑過 → 照樣打開',
     Object.values(closed).every(({ again, later }) => !again && later), closed)
@@ -9081,7 +9281,7 @@ async function runChecks(page, only, claim = () => true) {
     scroll: await afterTabMenu(async () => { await page.mouse.move(700, 500); await page.mouse.wheel(0, 40) }, ['ArrowRight']),
     // 右鍵沒有 click,放開後滿 1 秒才算放手(lib/pointer-focus-guard.ts):那 1 秒內「按著」就會擋住切換,滿了才輪到「焦點是還回來的」擋
     scrollLate: await afterTabMenu(async () => {
-      await page.evaluate(() => new Promise((done) => setTimeout(done, 1000))) // 固定等待:在頁面裡用同樣的 1000 毫秒,排在那一個之後,機器多慢都是它先到
+      await outwait(1000) // 固定等待:同樣的 1000 毫秒,排在那一個之後
       await page.mouse.move(700, 500); await page.mouse.wheel(0, 40)
     }, ['ArrowRight']),
   }
@@ -9123,7 +9323,9 @@ async function runChecks(page, only, claim = () => true) {
   const tabLeft = { tab: await leftWhileRemoving('tabContextHold', onward), tabOwn: await leftWhileRemoving('tabContextHoldOwn', onward), blank: await leftWhileRemoving('tabContextHold', blank), blankQuiet: await leftWhileRemoving('tabContextHoldQuiet', blank), kept: await leftWhileRemoving('tabContextHoldKept', async () => {}), follow: await leftWhileRemoving('tabContextHoldFollow', blank) }
   // 整排清空、再填回來(重新載入):不是刪掉選中的那一顆
   await scene('tabContext'); await page.evaluate(() => window.__tabReload())
-  await page.waitForSelector('[data-view="list"]', { state: 'detached', timeout: WAIT_CAP_MS }); await page.waitForSelector('[data-view="list"]', { timeout: WAIT_CAP_MS }); await d.settle()
+  // 看到清空了才填回來:原本 50 毫秒後自己填回來,機器忙時那一瞬間沒看到,就一直等下去
+  await page.waitForSelector('[data-view="list"]', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('F-tab-removed:整排沒有清空') })
+  await page.evaluate(() => window.__tabRefill()); await waitSel('[data-view="list"]', 'F-tab-removed:整排沒有填回來')
   tabLeft.reload = await tabsSeen(true)
   await scene('tabContext'); await page.evaluate(() => window.__tabSwap()); await page.waitForSelector('[data-view="year"]', { timeout: WAIT_CAP_MS }); await d.settle()
   tabLeft.swap = await tabsSeen(true)
@@ -9609,7 +9811,7 @@ const PLAN = Number(process.argv.find((a) => a.startsWith('--plan='))?.slice('--
 if (PLAN) {
   const extra = planExtra(PLAN, MUTANTS)
   const mins = shardMins(PLAN, MUTANTS)
-  console.log(`切 ${PLAN} 片、${MUTANTS.length} 個突變${NEIGHBOURS ? '(連鄰居)' : ''}:每片估 ${mins.map((m) => m.toFixed(1)).join(' / ')} 分;最長 ${Math.max(...mins).toFixed(1)}、合計 ${total(mins).toFixed(0)}(不含準備;基準一趟 ${(lanesTime(partSecs(null)) / 60).toFixed(1)})${extra.asked ? `;要加量的突變 ${extra.asked} 個,放得下 ${extra.taken} 個` : ''}`)
+  console.log(`切 ${PLAN} 片、${MUTANTS.length} 個突變${NEIGHBOURS ? '(連鄰居)' : ''}:每片估 ${mins.map((m) => m.toFixed(1)).join(' / ')} 分;最長 ${Math.max(...mins).toFixed(1)}、合計 ${total(mins).toFixed(0)}(不含準備;基準一趟 ${(jobsTime([null]) / 60).toFixed(1)})${extra.asked ? `;要加量的突變 ${extra.asked} 個,放得下 ${extra.taken} 個(最長一片 ${extra.limit} 分以內)` : ''}`)
   process.exit(0)
 }
 
@@ -9619,42 +9821,76 @@ const VIEWPORT = { width: 1100, height: 800 }
 
 const bundle = (mutate, depEnv) => bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'escape-and-focus-contract-harness.tsx', mutate, depEnv })
 
-async function walk(page, code, only, claim) {
+/** 頁面現在跑的是哪一趟的程式:打包時蓋在最後一行,每一份走之前、走之後各核對一次。前一趟(別的弄壞)留在分頁上 = 儀器失效,不得算成這一趟的紅或綠 */
+const stampOf = (job) => job.id
+async function needStamp(page, want, when) {
+  const got = await page.evaluate(() => window.__variant ?? null)
+  if (got !== want) throw new InstrumentError(`${when},頁面上是「${got}」的程式,應是「${want}」—— 前一趟留了下來`)
+}
+
+/** 走一份:開乾淨的頁、只走這幾段 */
+async function walk(page, code, want, only, nos) {
   const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene="ctrl"]')
   try {
-    const walked = await runChecks(page, only, claim)
+    await needStamp(page, want, '開頁之後')
+    const { checks } = await runChecks(page, only, (no) => nos.has(no))
+    await needStamp(page, want, '走完之後')
     if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
-    return walked
+    return checks
   } finally {
     dispose()
   }
 }
 
-async function runVariant(page, label, mutate, depEnv, only = null) {
-  const code = await bundle(mutate, depEnv)
-  mutate?.assertApplied?.()
-  const { checks } = await walk(page, code, only)
-  return { label, checks }
-}
-
 /**
- * 完整判定那一趟(判定模式;selftest 的基準與依賴環境的乾淨基準):每條 lane 掛同一份原始碼,照順序走,別條已經領走的段跳過(段與段互不相依,突變那幾趟本來就只挑幾段走)。判的列與判準跟一條走到底相同,
- * 合回來照段的順序報;任何一列沒有人量到 = 儀器失效。
- * 為什麼:一條走到底在 CI 從 455 秒(2026-12-23)長到超過 600 秒,撞到範圍內最新依賴那條 lane 的每支上限,兩格都被砍(run 51565263133)。
- * 突變也能這樣走(mutate、only = 它要量的列):這一片最久的那幾個用,見 sharedCount。
+ * 每一趟判定(判定模式、selftest 的基準、依賴環境的乾淨基準、每一個突變)都照段拆成幾份,全部放同一個佇列、久的先發給空出來的 lane。
+ * 判的列與判準跟一條走到底相同:同一趟的各份跑同一份打包,合回來照段的順序報;有列沒量到、或同一段量了兩次 = 儀器失效。
+ * 為什麼照段拆:一趟綁在一條 lane 上時,最久的那個突變(本機 368 秒)就是整片的下限,多開 lane 也不會短(2026-12-30 量:8 / 12 / 16 條 = 376 / 354 / 345 秒)。
+ * @param jobs { id, title, m, env, only } —— only = 要量的列,null = 全部
  */
-async function runWhole(pages, label, depEnv, mutate = null, only = null) {
-  const code = await bundle(mutate, depEnv)
-  mutate?.assertApplied?.()
-  const taken = new Set()
+async function runJobs(pages, jobs, say = () => {}) {
+  const ids = new Set(jobs.map((job) => job.id))
+  if (ids.size !== jobs.length) throw new InstrumentError('有兩趟判定用同一個編號 —— 分不出頁面上是哪一趟')
+  const code = new Map()
+  /** 同一趟的各份共用一次打包(鍵 = 這一趟自己,不是檔名:兩個突變改同一支檔也各打各的) */
+  const codeOf = (job) => {
+    if (!code.has(job)) {
+      const mutate = job.m && mutantFor(SOURCE_ROOT, job.m.file, job.m.apply)
+      code.set(job, bundle(mutate, job.env).then((text) => { mutate?.assertApplied?.(); return `${text}\n;window.__variant = ${JSON.stringify(stampOf(job))}` }))
+    }
+    return code.get(job)
+  }
+  const got = new Map(jobs.map((job) => [job, []]))
+  const left = new Map()
+  const queue = jobs.flatMap((job) => { const units = unitsOf(job.only); left.set(job, units.length); return units.map((unit) => ({ job, ...unit })) }).sort((a, b) => b.secs - a.secs)
+  let next = 0
   let failure = null
-  const claim = (no) => !failure && !taken.has(no) && Boolean(taken.add(no))
-  const lanes = (await Promise.allSettled(pages.map((page) => walk(page, code, only, claim).catch((error) => { failure ??= error; throw error })))).map((r) => r.value)
+  // 任一條 lane 儀器失效就不再領新的(整趟本來就不能算通過),其他 lane 把手上那一份跑完再收
+  await Promise.all(pages.map(async (page) => {
+    for (let unit = queue[next++]; unit && !failure; unit = queue[next++]) {
+      const { job, nos } = unit
+      try {
+        if (!got.get(job).length && !job.started) { job.started = true; say('開始', job.id) }
+        got.get(job).push(...await walk(page, await codeOf(job), stampOf(job), job.only, nos))
+        left.set(job, left.get(job) - 1)
+        if (!left.get(job)) { code.delete(job); say('結束', job.id) }
+      } catch (error) {
+        // 儀器失效要說出是哪一趟(lane 並行,只印第一個失效;沒有編號就無從判斷是突變弄壞了場景還是機器慢)
+        if (error instanceof InstrumentError) error.message = `${job.m ? `突變 ${job.id}` : job.title}:${error.message}`
+        failure ??= error
+      }
+    }
+  }))
   if (failure) throw failure
-  const checks = lanes.flatMap((lane) => lane.checks).sort((a, b) => a.part - b.part)
-  const missing = [...(only ?? lanes[0].rows)].filter((row) => !checks.some((c) => c.id === row))
-  if (missing.length) throw new InstrumentError(`分給 ${pages.length} 條 lane 之後,沒有人量到 ${missing.join(' / ')}`)
-  return { label, checks }
+  return jobs.map((job) => ({ label: job.title, checks: merged(job, got.get(job)) }))
+}
+/** 一趟的各份合回來:照段的順序;該量的列一列不少,同一段不得量兩次 */
+function merged(job, checks) {
+  const want = PARTS.flatMap((part, no) => (!job.only || part.some((row) => job.only.has(row)) ? part.map((row) => `${no}:${row}`) : []))
+  const have = checks.map((c) => `${c.part}:${c.id}`)
+  const missing = [...new Set(want)].filter((key) => !have.includes(key)), extra = have.filter((key, i) => !want.includes(key) || have.indexOf(key) !== i)
+  if (missing.length || extra.length) throw new InstrumentError(`${job.title}:照段拆開之後${missing.length ? `,沒有人量到 ${missing.join(' / ')}` : ''}${extra.length ? `,多量了 ${extra.join(' / ')}` : ''}`)
+  return [...checks].sort((a, b) => a.part - b.part)
 }
 
 function report({ label, checks }) {
@@ -9667,6 +9903,28 @@ function report({ label, checks }) {
 const redIds = (checks) => checks.filter((c) => !c.pass).map((c) => c.id).sort()
 /** 判定紅的那一行 —— 判定模式與 selftest 基準共用(CI 只跑 --selftest,基準紅就是產品裁決,不能只印「量具不可信」) */
 const verdictRedLine = (red) => `\n✗ escape-and-focus 契約:${red.length} 條不符(${red.join(' / ')})—— SSOT keyboard-model-canonical.md「焦點所在的控件自己那一層也算一層」「按了之後自己變停用」「關了之後焦點去哪」`
+
+/**
+ * 「前一個弄壞殘留到下一個」的對照(每一片都跑):同一個分頁先後開兩趟,第二趟故意換成前一趟的程式 → 核對編號那一步必須講得出來。
+ * 另故意讓一趟少量一段、多量一段 → 合回來那一步必須講得出來。講不出來 = 這兩道防線壞了,整片不能算通過。
+ */
+async function residueControl(page) {
+  const text = await bundle()
+  const stamped = (id) => `${text}\n;window.__variant = ${JSON.stringify(id)}`
+  const nos = unitsOf(new Set(['CTRL-clean']))[0].nos, only = new Set(['CTRL-clean'])
+  const caught = async (run) => { try { await run(); return null } catch (error) { if (error instanceof InstrumentError) return error.message; throw error } }
+  const checks = await walk(page, stamped('前一趟'), '前一趟', only, nos)
+  const job = { title: '對照', only }
+  const cases = [
+    ['前一趟的程式留在分頁上', await caught(() => walk(page, stamped('前一趟'), '這一趟', only, nos)), '前一趟留了下來'],
+    ['少量一段', await caught(async () => merged(job, [])), '沒有人量到'],
+    ['同一段量兩次', await caught(async () => merged(job, [...checks, ...checks])), '多量了'],
+  ]
+  merged(job, checks)
+  const silent = cases.filter(([, message, want]) => !message?.includes(want))
+  if (silent.length) throw new InstrumentError(`照段拆開的防線抓不到:${silent.map(([what]) => what).join(' / ')}`)
+  console.log(`· 照段拆開的對照:${cases.map(([what]) => what).join('、')},都抓得到`)
+}
 
 let browser
 const laneBrowsers = []
@@ -9687,7 +9945,7 @@ try {
   if (!SELFTEST) {
     const mine = SHARD && verdictShard(SHARD)
     if (mine) console.log(`· 第 ${SHARD.k}/${SHARD.n} 份:${mine.size} 列,其餘在別份`)
-    const result = await runWhole(await openLanes(LANES), `原始碼 = ${rootLabel}`, undefined, null, mine)
+    const [result] = await runJobs(await openLanes(LANES), [{ id: '判定', title: `原始碼 = ${rootLabel}`, only: mine || null }])
     report(result)
     const red = redIds(result.checks)
     if (red.length) {
@@ -9707,9 +9965,9 @@ try {
     const pool = CHANGED ? MUTANTS.filter((m) => m.expectRed.some((row) => changedRows.has(row))) : MUTANTS
     if (CHANGED) console.log(`\n· 只改了突變名單:定義有變的 ${CHANGED.length} 個,加上跟它們共用該紅列的,共 ${pool.length} / ${MUTANTS.length} 個;合併前與 main 照跑全部`)
     const extra = planExtra(SHARD?.n, pool)
-    if (extra.asked) console.log(`\n· 名單或列有改:${extra.asked} 個突變要加量,這一輪加了 ${extra.taken} 個${extra.taken < extra.asked ? `;其餘 ${extra.asked - extra.taken} 個放進去最長一片會超過 ${EXTRA_LIMIT_MIN} 分,由每週那一輪量` : ''}`)
+    if (extra.asked) console.log(`\n· 名單或列有改:${extra.asked} 個突變要加量,這一輪加了 ${extra.taken} 個${extra.taken < extra.asked ? `;其餘 ${extra.asked - extra.taken} 個放進去最長一片會超過 ${extra.limit} 分,由每週那一輪量` : ''}`)
     const picked = SHARD && shardOf(SHARD.n, pool)
-    const RUN = (ONLY ? pool.filter((m) => ONLY.includes(m.id)) : pool)
+    const RUN = (LOCKED18 ? pool.filter((m) => m.redOnReact19) : ONLY ? pool.filter((m) => ONLY.includes(m.id)) : pool)
       .filter((m) => !picked || picked.get(m) === SHARD.k)
       // 久的先跑,免得最長的那一個留到最後、其他 lane 空等
       .sort((a, b) => secsOf(b) - secsOf(a))
@@ -9719,52 +9977,16 @@ try {
     if (!RUN.length && !CHANGED && SHARD?.k !== 0) throw new InstrumentError(`這一片沒有任何突變可跑(--shard=${SHARD ? `${SHARD.k}/${SHARD.n}` : '—'}${ONLY ? ` --only=${ONLY.join(',')}` : ''})—— 不得讀成通過`)
     // 在依賴環境裡做的突變(m.env)要配一趟「同環境、不突變」的乾淨基準:必須全綠,否則紅可能是環境本身造成的(這一片有用到哪個環境就跑哪個)
     const envs = [...new Set(RUN.map((m) => m.env).filter(Boolean))]
-    // 要走全部段的(基準、依賴環境的乾淨基準)先跑,每一趟都由全部 lane 分著走;走完再各自領突變,照佇列的順序回報。
-    // 基準兩次都卡在只用一條 lane:單獨先跑(run 51017998333)、跟突變排同一個佇列(2026-12-26 一趟長到 1,223 秒,帶基準的第 0–2 片因此最少 20.4 分,再多分幾片也不會短)。
-    const whole = [
-      ...(withBaseline ? [{ title: '現行原始碼(selftest 基準,必須全綠)' }] : []),
-      ...envs.map((env) => ({ title: `乾淨基準(依賴環境:${env.title};現行原始碼、不突變 —— 必須全綠)`, env })),
-    ]
     const queue = [
-      ...whole,
-      ...RUN.map((m) => ({ title: `突變 ${m.id}:${m.what}${m.env ? `(依賴環境:${m.env.title})` : ''}`, m, env: m.env })),
+      ...(withBaseline ? [{ id: '基準', title: '現行原始碼(selftest 基準,必須全綠)', only: LOCKED18 ? new Set(RUN.flatMap((m) => [...(rowsFor(m) ?? [])])) : null }] : []),
+      ...envs.map((env) => ({ id: `乾淨基準 ${env.id}`, title: `乾淨基準(依賴環境:${env.title};現行原始碼、不突變 —— 必須全綠)`, env, only: null })),
+      ...RUN.map((m) => ({ id: m.id, title: `突變 ${m.id}:${m.what}${m.env ? `(依賴環境:${m.env.title})` : ''}`, m, env: m.env, only: rowsFor(m) })),
     ]
-    const results = new Array(queue.length)
     // 每一趟開始、結束各印一行:結果要等全部走完才印,被時限砍掉時,少了這兩行就看不出停在哪一道
-    const timed = async (name, run) => {
-      const stamp = (word) => console.log(`· ${new Date().toISOString().slice(11, 19)} ${word} ${name}`)
-      stamp('開始')
-      const result = await run()
-      stamp('結束')
-      return result
-    }
-    // 排在最前面、最久的那幾個也由全部 lane 分著走(sharedCount)
-    const shared = whole.length + sharedCount(RUN)
+    const say = (word, id) => console.log(`· ${new Date().toISOString().slice(11, 19)} ${word} ${id}`)
     const lanePages = await openLanes(queue.length ? LANES : 1)
-    for (const [i, { title, m, env }] of queue.slice(0, shared).entries()) {
-      results[i] = await timed(m?.id ?? title, () => runWhole(lanePages, title, env, m && mutantFor(SOURCE_ROOT, m.file, m.apply), m && rowsFor(m))).catch((error) => {
-        if (error instanceof InstrumentError) error.message = `${m ? `突變 ${m.id}` : title}:${error.message}`
-        throw error
-      })
-    }
-    let next = shared
-    let laneFailure = null
-    const settled = await Promise.allSettled(lanePages.map(async (lanePage) => {
-      // 任一條 lane 儀器失效就不再領新的突變(整趟本來就不能算通過),其他 lane 把手上那一個跑完再收
-      for (let i = next++; i < queue.length && !laneFailure; i = next++) {
-        const { title, m, env } = queue[i]
-        try {
-          results[i] = await timed(m.id, () => runVariant(lanePage, title, mutantFor(SOURCE_ROOT, m.file, m.apply), env, rowsFor(m)))
-        } catch (error) {
-          // 儀器失效要說出是哪一個突變那一趟(lane 並行,結尾只印第一個失效;沒有 id 就無從判斷是突變弄壞了場景還是機器慢)
-          if (error instanceof InstrumentError) error.message = `突變 ${m.id}:${error.message}`
-          laneFailure ??= error
-          throw error
-        }
-      }
-    }))
-    const rejected = settled.find((r) => r.status === 'rejected')
-    if (rejected) throw rejected.reason
+    const results = await runJobs(lanePages, queue, say)
+    await residueControl(lanePages[0])
     for (const [i, { m, env }] of queue.entries()) {
       const result = results[i]
       report(result)
@@ -9780,20 +10002,20 @@ try {
         continue
       }
       const red = redIds(result.checks)
-      const want = [...m.expectRed].sort()
+      const want = [...(REACT_MAJOR >= 19 && m.redOnReact19 ? m.redOnReact19 : m.expectRed)].sort()
       const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
       if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
       if (JSON.stringify(red) !== JSON.stringify(want)) problems.push(`${m.id}:紅的是 [${red.join(', ')}],應剛好是 [${want.join(', ')}]`)
       for (const id of red) covered.add(id)
     }
     // 靜態覆蓋:每一條契約列都要有突變宣告會讓它紅(分片時各片只看得到自己那幾個突變,動態覆蓋要所有片合起來才完整)
-    if (contractIds) {
+    if (contractIds && !LOCKED18) {
       const claimed = new Set(MUTANTS.flatMap((m) => m.expectRed))
       const unclaimed = contractIds.filter((id) => !claimed.has(id))
       if (unclaimed.length) problems.push(`契約列 ${unclaimed.join(' / ')} 不在任何突變的 expectRed —— 它的綠燈是零證據`)
     }
     if (ONLY) problems.push(`只跑了 --only 指名的 ${RUN.length} 個突變(除錯用):這一趟不算 selftest 通過`)
-    else if (!SHARD && !CHANGED) {
+    else if (!SHARD && !CHANGED && !LOCKED18) {
       const uncovered = contractIds.filter((id) => !covered.has(id))
       if (uncovered.length) problems.push(`契約列 ${uncovered.join(' / ')} 沒有任何突變能讓它紅 —— 它的綠燈是零證據`)
     }
@@ -9802,7 +10024,9 @@ try {
       for (const p of problems) console.log(`  - ${p}`)
       process.exitCode = 1
     } else {
-      console.log(SHARD
+      console.log(LOCKED18
+        ? `\n✓ React 18 + 鎖檔依賴:基準(這幾個突變量的列)全綠,${RUN.map((m) => `${m.id} 剛好紅了 ${m.expectRed.length} 列`).join(';')}`
+        : SHARD
         ? `\n✓ selftest 第 ${SHARD.k + 1} / ${SHARD.n} 片:${RUN.length} 個根因突變各自剛好紅了該紅的列,對照列全程綠(${contractIds ? `全部 ${MUTANTS.length} 個突變的 expectRed 涵蓋契約 ${contractIds.length} 條` : '基準與契約覆蓋在第 0 片驗'};其餘片在 CI 同一個 matrix 的另一格跑)`
         : `\n✓ selftest:${RUN.length} 個根因突變各自剛好紅了該紅的列(契約 ${contractIds.length} 條${CHANGED ? '都有突變宣告' : '全被覆蓋'}),對照列全程綠 —— 量具會紅`)
     }

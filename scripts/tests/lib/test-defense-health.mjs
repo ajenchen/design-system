@@ -7,6 +7,7 @@
 // @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -22,7 +23,7 @@ import {
   checkLedger, formatCheckLedgerLines, governanceShare, STOP_REWORD_SAMPLE_MIN, ZERO_TRUE_BLOCK_VERSIONS, GOAL_REVIEW_PACKAGE, countLedgerReadings, versionStops, versionSkills,
   CHECK_TOTAL_GROWTH_MIN, checkTotalGrowth, countCiJobs, countRuleSections, declaredListGrowth, countScriptsMjs, formatCheckTotalLines, readCheckTotal,
   formatHandinLines, formatHookDebtLines, handinsAwaitingReview, HOOK_REPLAY_BASELINE_FILE, hookDebtCounts, readHandinFolders,
-  contextCostTrend, formatContextCostLines, formatMainFolderLagLines, mainFolderLag, readMainFolderLag, adapterFailureGitDir, mainFolderGitDir,
+  contextCostTrend, formatContextCostLines, formatMainFolderLagLines, mainFolderLag, readMainFolderLag, adapterFailureGitDir, mainFolderGitDir, batchWithPendingRounds,
 } from '../../lib/defense-health.mjs'
 import { recordCompletedAudit } from '../../tools/verify-deep-audit-coverage.mjs'
 import {
@@ -34,7 +35,8 @@ import {
   applyDefenseVerdicts, formatPreToolStopLine, preToolStopReading, ciJobFingerprint, DEFENSE_VERDICTS_FILE, formatVerdictLines, judgeByVerdicts, recordDefenseVerdict, verdictFingerprint, verdictRecordProblems,
 } from '../../lib/defense-health.mjs'
 import { ensureRuntimeEvidenceDirectory, resolveRuntimeEvidencePath } from '../../lib/governance-runtime-evidence.mjs'
-import { readBranchProtections, skillRunGitDirectories } from '../../tools/release-orchestrator.mjs'
+import { defenseHealthForReport, readBranchProtections, shimCheckRows, skillRunGitDirectories, withGitHubReadBudget } from '../../tools/release-orchestrator.mjs'
+import { settledReadStore, settledReads } from '../../lib/settled-github-reads.mjs'
 
 const items = [
   { id: 'BL-1', status: 'open', title: '修 governance-harnesses.yml 的預算' },
@@ -446,6 +448,169 @@ test('合併前停點的停點登記在機器正本:release-workflow.json 合併
   assert.equal(workflow.steps.filter((step) => step.stops).length, 1, '只有合併那一步有停點')
   const orchestrator = readFileSync(new URL('../../tools/release-orchestrator.mjs', import.meta.url), 'utf8')
   assert.match(orchestrator, /defenseMergeStop\(report\.defenseHealth\)/)
+})
+
+test('推送前預看(BL-1513):還在跑的輪與要開的那一輪先算進窗,最舊的被擠出去 → 看得到跑完才會冒出來的重疊候選', async () => {
+  const { measureOverlap } = await import('../../lib/defense-overlap.mjs')
+  const at = (n) => new Date(Date.UTC(2026, 11, 1) + n * 3600e3).toISOString()
+  const make = (id, over = {}) => ({ id, workflow_id: 1, event: 'pull_request', status: 'completed', conclusion: 'success', run_attempt: 1, head_branch: 'p', head_sha: 's', created_at: at(id), ...over })
+  // 300 次剛好滿窗;最舊那一次 A 單獨紅(= 反例),後面兩次 A、B 一起紅
+  const reds = { 1: ['failure', 'success'], 100: ['failure', 'failure'], 200: ['failure', 'failure'] }
+  const runs = Array.from({ length: 300 }, (_, i) => make(300 - i, reds[300 - i] ? { conclusion: 'failure' } : {}))
+  const jobsBody = (id, [a, b], over = {}) => ({ total_count: 2, jobs: [['A', a], ['B', b]].map(([name, conclusion], i) => ({ id: id * 10 + i, run_id: id, name, status: 'completed', conclusion, steps: [{ name: `${name} check`, conclusion }], ...over })) })
+  const extra = {}
+  const raw = (paths) => paths.map((path) => {
+    const page = /&page=(\d+)$/.exec(path)
+    const id = Number(/runs\/(\d+)\/jobs/.exec(path)?.[1])
+    const body = id ? extra[id] ?? jobsBody(id, reds[id]) : { workflow_runs: runs.slice((page[1] - 1) * 100, page[1] * 100) }
+    return { ok: true, code: 200, text: JSON.stringify(body) }
+  })
+  const list = (n) => `repos/o/r/actions/workflows/ci.yml/runs?event=pull_request&status=completed&per_page=100&page=${n}`
+  const doc = { jobs: { a: { name: 'A', steps: [{ name: 'A check', run: 'x' }] }, b: { name: 'B', steps: [{ name: 'B check', run: 'y' }] } } }
+  const measure = (batch) => {
+    const seen = [1, 2, 3].flatMap((n) => JSON.parse(batch([list(n)])[0].text).workflow_runs)
+    const jobsByRun = new Map(seen.filter((run) => run.conclusion !== 'success').map((run) => {
+      const response = batch([`repos/o/r/actions/runs/${run.id}/jobs?filter=latest&per_page=100`])[0]
+      assert.equal(jobListProblem(response, run.id), null, '還沒跑完的 job 也要讀得進來')
+      return [String(run.id), JSON.parse(response.text).jobs]
+    }))
+    return { seen, result: measureOverlap({ history: { ok: true, window: seen.length, runs: seen, jobsByRun }, doc }) }
+  }
+  const candidates = (batch) => measure(batch).result.candidates.map((pair) => pair.a).sort()
+  const upcoming = make(999, { head_branch: 'p' })
+  assert.deepEqual(candidates(raw), ['B › B check'], '修前(照現在的讀數):A 還有一次單獨紅,不是候選')
+  assert.deepEqual(candidates(batchWithPendingRounds(raw, { upcoming })), ['A › A check', 'B › B check'], '這一推跑完、最舊那次被擠掉 → A 會變成沒人點名的候選,推之前就看得到')
+  const { seen } = measure(batchWithPendingRounds(raw, { upcoming }))
+  assert.deepEqual([seen.length, new Set(seen.map((run) => run.id)).size, seen[0].id, seen.at(-1).id], [300, 300, 999, 2], '跨頁不重複、不漏')
+  // 還在跑的那一輪:已經紅的步驟算數(A 單獨紅 = 反例回來了),還沒跑到的不猜
+  extra[500] = jobsBody(500, ['failure', 'success'])
+  const live = [make(500, { status: 'in_progress', conclusion: null, head_branch: 'q' })]
+  assert.deepEqual(candidates(batchWithPendingRounds(raw, { live, upcoming })), ['B › B check'])
+  extra[500] = jobsBody(500, [null, null], { status: 'in_progress', steps: [{ name: 'A check', conclusion: null }] })
+  assert.deepEqual(candidates(batchWithPendingRounds(raw, { live, upcoming })), ['A › A check', 'B › B check'], '還沒有結果的步驟不當成反例')
+  const down = () => [{ ok: false, code: 502, text: '' }]
+  assert.equal(batchWithPendingRounds(down, { upcoming })([list(1)])[0].ok, false, '讀不到照舊是讀不到')
+})
+
+test('跑完的那幾輪讀過就沿用(settledReads):第二次不重讀;讀不到、還在跑、不完整、重跑過的都不沿用;讀不到照實回、同一段只試一遍', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'settled-reads-'))
+  try {
+    const listPath = 'repos/o/r/actions/workflows/ci.yml/runs?event=pull_request&status=completed&per_page=100&page=1'
+    const jobsPath = (id) => `repos/o/r/actions/runs/${id}/jobs?filter=latest&per_page=100`
+    const runs = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 } // id → 第幾次嘗試
+    const unfinished = new Set()
+    const short = new Set()
+    const broken = new Map() // id → 一頁最多幾筆才讀得到(0 = 怎麼讀都 502)
+    let asked = []
+    const github = (paths) => paths.map((path) => {
+      asked.push(path)
+      const ok = (body) => ({ ok: true, code: 200, text: JSON.stringify(body) })
+      if (path === listPath) return ok({ workflow_runs: Object.entries(runs).map(([id, attempt]) => ({ id: Number(id), status: unfinished.has(id) ? 'in_progress' : 'completed', run_attempt: attempt })) })
+      const [, id, size, page = 1] = /runs\/(\d+)\/.*per_page=(\d+)(?:&page=(\d+))?/.exec(path)
+      if (broken.has(id) && Number(size) > broken.get(id)) return { ok: false, code: 502, text: '' }
+      const jobs = Array.from({ length: 60 }, (_, at) => ({ id: at, run_id: Number(id), run_attempt: runs[id], name: `j${at}`, status: 'completed', conclusion: 'success' }))
+      return ok({ total_count: short.has(id) ? 61 : 60, jobs: jobs.slice((page - 1) * size, page * size) })
+    })
+    const store = settledReadStore(dir)
+    // 一次 = 一段新的讀(像再推一次);回每一輪的問題(null = 讀全)
+    const once = (ids, make = () => settledReads(github, { store })) => {
+      const reader = make()
+      asked = []
+      reader.read([listPath])
+      const problems = reader.read(ids.map(jobsPath)).map((response, at) => jobListProblem(response, ids[at]))
+      return { reader, problems, jobs: asked.filter((path) => path.includes('/jobs')) }
+    }
+    broken.set('2', 50)
+    broken.set('3', 0)
+    const first = once(['1', '2', '3'])
+    assert.deepEqual(first.problems, [null, null, 'HTTP 502'], '一頁太大才 502 的,換小一點的頁讀得到;怎麼讀都 502 → 照實讀不到')
+    assert.deepEqual(first.jobs.filter((path) => path.includes('/runs/3/')).map((path) => /per_page=(\d+)/.exec(path)[1]), ['100', '50', '25'], '同一個網址不重讀,三種頁各一次就定論')
+    assert.deepEqual(first.reader.unread(), [{ runId: '3', problem: 'HTTP 502' }], '指名是哪一輪')
+    // 別的段落再問同一輪:直接照實回,不再等一遍
+    asked = []
+    assert.equal(jobListProblem(first.reader.read([jobsPath('3')])[0], '3'), 'HTTP 502')
+    assert.deepEqual(asked, [])
+    // 再推一次:讀過的兩輪一個請求都不送,只重讀上次讀不到的;好了就讀得到
+    broken.delete('3')
+    const second = once(['1', '2', '3'])
+    assert.deepEqual([second.problems, [...new Set(second.jobs.map((path) => /runs\/(\d+)/.exec(path)[1]))]], [[null, null, null], ['3']])
+    assert.deepEqual(once(['1', '2', '3']).jobs, [])
+    // 重跑過 = 另一次嘗試:不拿舊的那一次
+    runs[1] = 2
+    const rerun = once(['1'])
+    assert.equal(rerun.jobs.length, 1)
+    assert.equal(JSON.parse(rerun.reader.read([jobsPath('1')])[0].text).jobs[0].run_attempt, 2)
+    // 清單說還在跑、讀回不完整:每次都重讀
+    unfinished.add('4')
+    short.add('5')
+    for (const round of [1, 2]) {
+      const again = once(['4', '5'])
+      assert.deepEqual(again.problems.map((problem) => problem === null), [true, false], `第 ${round} 次`)
+      assert.ok(['4', '5'].every((id) => again.jobs.some((path) => path.includes(`/runs/${id}/`))), `第 ${round} 次都要重讀`)
+    }
+    // 沒讀過 run 清單 = 不知道跑完沒有 → 不沿用
+    asked = []
+    settledReads(github, { store }).read([jobsPath('2')])
+    assert.equal(asked.length, 1)
+    // 存檔壞掉 = 沒存過
+    for (const name of readdirSync(dir)) writeFileSync(join(dir, name), 'x')
+    assert.deepEqual([once(['2']).problems, once(['2']).jobs.length], [[null], 0], '壞檔重讀、讀到就補好')
+    // 只留最近用到的幾份
+    settledReadStore(dir, { keep: 1 }).prune()
+    assert.equal(readdirSync(dir).length, 1)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('某個 commit 的檔案內容不會變:讀過就沿用;收到一半的(對不上 git blob)不存', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'settled-files-'))
+  try {
+    const sha = 'a'.repeat(40)
+    const content = Buffer.from('jobs: {}\n')
+    const blob = createHash('sha1').update(`blob ${content.length}\0`).update(content).digest('hex')
+    const path = `repos/o/r/contents/.github/workflows/ci.yml?ref=${sha}`
+    let asked = 0
+    let body = { encoding: 'base64', content: content.subarray(0, 4).toString('base64'), sha: blob }
+    const read = (of = path) => settledReads((paths) => paths.map(() => { asked += 1; return { ok: true, code: 200, text: JSON.stringify(body) } }), { store: settledReadStore(dir) }).read([of])[0]
+    read()
+    body = { ...body, content: content.toString('base64') }
+    read()
+    assert.equal(asked, 2, '收到一半的那次沒有存')
+    assert.equal(Buffer.from(JSON.parse(read().text).content, 'base64').toString(), 'jobs: {}\n')
+    assert.equal(asked, 2)
+    read(path.replace(sha, 'main'))
+    read(path.replace(sha, 'main'))
+    assert.equal(asked, 4, '分支名會動,不沿用')
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('讀 GitHub 有總時限(withGitHubReadBudget):時間到 → 防線健康量不到、指名哪幾輪、合併前照樣停;開始就印;巢狀沿用外層', () => {
+  const ids = [11, 12, 13]
+  let clock = 0
+  const printed = []
+  const fetched = []
+  const answer = (body) => ({ ok: true, code: 200, text: JSON.stringify(body) })
+  const jobs = (id) => ({ total_count: 1, jobs: [{ id: 1, run_id: id, run_attempt: 1, name: 'A', status: 'completed', conclusion: 'failure', steps: [] }] })
+  // 每個 job 清單 60 秒;job 清單的時限一到就照傳輸端的樣子回 timedOut
+  const fetch = (paths, { deadline = Infinity } = {}) => paths.map((path) => {
+    assert.match(printed[0] ?? '', /^⏳ 測試:讀 GitHub/, '送出第一個請求之前就印')
+    fetched.push(path)
+    const id = Number(/runs\/(\d+)\/jobs/.exec(path)?.[1])
+    if (!id) return path.includes('event=pull_request') ? answer({ workflow_runs: ids.map((run) => ({ id: run, event: 'pull_request', status: 'completed', conclusion: 'failure', run_attempt: 1, head_sha: 'a'.repeat(40), head_branch: 'p' })) }) : { ok: false, code: 404, text: '' }
+    if (clock + 60_000 > deadline) return { ok: false, code: 0, text: '', timedOut: true }
+    clock += 60_000
+    return answer(jobs(id))
+  })
+  const options = { ms: 100_000, now: () => clock, print: (line) => printed.push(line), store: { get: () => null, set() {}, prune() {} }, fetch }
+  const health = withGitHubReadBudget('測試', () => {
+    assert.deepEqual(printed, [], '一個請求都還沒送')
+    assert.equal(withGitHubReadBudget('裡面', () => 'x', { print: () => assert.fail('巢狀不另開一段') }), 'x')
+    return defenseHealthForReport('o/settled-budget', null, { ciHeadroom: { ok: false, reason: 'x' } })
+  }, options)
+  assert.equal(health.zeroCatch.ok, false)
+  assert.match(health.zeroCatch.reason, /run 12 時限內沒讀到、run 13 時限內沒讀到/)
+  assert.ok(stopOf(health).findings.some((item) => item.key === 'defense-health/unmeasured/zero-catch'), '讀不到照樣停')
+  assert.ok(printed.some((line) => /讀不到 2 輪.*12\(時限內沒讀到\)、13\(時限內沒讀到\)/.test(line)), printed.join('\n'))
+  assert.equal(fetched.filter((path) => /runs\/1[23]\/jobs/.test(path)).length, 2, '時間到就不換頁再試')
 })
 
 test('假紅歸族:同一個 job 名歸一族;matrix 的 (i/n) 後綴不影響點名;沒人點名 = 未歸族', () => {
@@ -2111,6 +2276,23 @@ test('BL-538 兩次事故重播:改前(沒有這個讀數)findings 列不出;改
   }
 })
 
+test('BL-1513 上一輪紅、修好要推:推送前預看把要開的那一輪算進去 → 這一項不停;別的停點、別條分支、現在的讀數照停', () => {
+  const fix = 'f'.repeat(40)
+  const gh = (paths) => paths.map((path) => ok(/\/jobs\?/.test(path)
+    ? { total_count: 1, jobs: [{ id: 1, run_id: INCIDENT_1.id, name: 'Verify', status: 'completed', conclusion: 'failure', steps: [] }] }
+    : { workflow_runs: [INCIDENT_1] }))
+  const git = (args) => ({ ok: true, stdout: args.includes('--abbrev-ref') ? 'pkg/b163' : fix })
+  const upcoming = { ...INCIDENT_1, id: 999, head_sha: fix, conclusion: 'success', created_at: '2026-12-14T09:00:00Z' }
+  const keys = (githubBatch) => defenseFindings({ ...fullHealth(), ciRedUnread: readCiRedUnread({ repository: 'o/r', githubBatch, git, ledger: { merges: [] } }) }, items).map((item) => item.key)
+  const red = `defense-health/ci-red-unread/${INCIDENT_1.id}`
+  const now = keys(gh)
+  assert.ok(now.includes(red), '現在的讀數(開整輪前、合併那一步)照停')
+  assert.deepEqual(keys(batchWithPendingRounds(gh, { upcoming })), now.filter((key) => key !== red), '只少這一項,別的停點一項不少')
+  assert.ok(keys(batchWithPendingRounds(gh, { upcoming: { ...upcoming, head_branch: 'q' } })).includes(red), '推的是別條分支 → 清不掉這一項')
+  const down = () => [{ ok: false, code: 502, text: '' }]
+  assert.ok(keys(batchWithPendingRounds(down, { upcoming })).includes('defense-health/unmeasured/ci-red-unread'), '讀不到照舊是讀不到')
+})
+
 test('BL-538 readCiRedUnread:不在分支上 → skipped(不出發現);查詢回別條分支的 run → 量不到;沒有 run → none(不出發現)', () => {
   const gitOn = (branch) => (args) => (args.join(' ') === 'rev-parse --abbrev-ref HEAD' ? { ok: true, stdout: `${branch}\n` } : { ok: true, stdout: 'a'.repeat(40) })
   assert.equal(readCiRedUnread({ repository: 'o/r', githubBatch: () => [], git: gitOn('HEAD') }).state, 'skipped')
@@ -2123,12 +2305,12 @@ test('BL-538 readCiRedUnread:不在分支上 → skipped(不出發現);查詢回
 })
 
 // 0.1.0-beta.167 合回點實際事故:pkg/b166 run 49730870440(d2e5f391)97 個 job 只有提示性的 verify-authority-candidate 紅
-// (ci-full-suite.mjs:必過那一組以外,結論不擋)。改前照 red-unread 點名 → 記讀回要推新 commit → 新一輪同一支又紅、換 run id → 自鎖
-test('0.1.0-beta.167 readCiRedUnread:紅的只有必過那一組以外的提示性 job → advisory-red 不點名;名單讀不到 / 必過的紅 / 本機往前走 → 照舊點名', () => {
+// (ci-full-suite.mjs:放行要看的那一組以外,結論不擋)。改前照 red-unread 點名 → 記讀回要推新 commit → 新一輪同一支又紅、換 run id → 自鎖
+test('0.1.0-beta.167 readCiRedUnread:紅的只有放行要看的那一組以外的提示性 job → advisory-red 不點名;名單讀不到 / 必過的紅 / 本機往前走 → 照舊點名', () => {
   const ADVISORY = 'Verify authority candidate without credentials'
   const GATING = ['CI scope', 'Verify static(tsc + tests + build) (b)', 'Verify', 'Full suite(合併前 exact head 全套)']
   assert.equal(onlyAdvisoryRed([ADVISORY], GATING), true)
-  assert.equal(onlyAdvisoryRed([ADVISORY, 'Verify'], GATING), false, '必過那一組有一個紅 → 照舊')
+  assert.equal(onlyAdvisoryRed([ADVISORY, 'Verify'], GATING), false, '放行要看的那一組有一個紅 → 照舊')
   assert.equal(onlyAdvisoryRed([ADVISORY], null), false, '名單讀不到 → 從嚴')
   assert.equal(onlyAdvisoryRed([ADVISORY], []), false, '名單空的 → 從嚴')
   assert.equal(onlyAdvisoryRed([], GATING), false, '紅的清單空的 → 從嚴')
@@ -2149,7 +2331,7 @@ test('0.1.0-beta.167 readCiRedUnread:紅的只有必過那一組以外的提示�
   assert.deepEqual(after.failedJobs, [ADVISORY])
   assert.deepEqual(keyOf(after), [], '提示性 job 紅不點名')
   assert.match(formatCiRedUnreadLines(after).join('\n'), /ⓘ 推送後的 CI 讀到終局.*提示性 job.*Verify authority candidate/)
-  // 對照組:必過那一組也紅 → 照舊點名;本機 HEAD 往前走(名單可能不是那一輪的)→ 照舊點名
+  // 對照組:放行要看的那一組也紅 → 照舊點名;本機 HEAD 往前走(名單可能不是那一輪的)→ 照舊點名
   assert.equal(read([ADVISORY, 'Verify'], GATING).state, 'red-unread')
   assert.deepEqual(keyOf(read([ADVISORY, 'Verify'], GATING)), ['defense-health/ci-red-unread/49730870440'])
   const ahead = read([ADVISORY], GATING, 'f'.repeat(40))
@@ -2827,4 +3009,19 @@ test('G-09 說好的時間快到了或過了就提醒先告訴使用者(兩面):
   assert.ok(soon.includes('還沒做完') && !soon.includes('--done-at='), '還沒到:照舊')
   for (const part of ['協調者先告訴使用者新的時間與原因', '--promise=a … --reason=', '先不做哪幾項只能由使用者決定']) assert.ok(text.includes(part), `要寫出該做的事:${part}`)
   assert.ok(summarizeReleaseReport([text, '   ⓘ 一般資訊']).lines.includes(text), '本機預設只印要處理的行:這一行要留著')
+})
+
+test('合併前讀 check 清單:沒讀齊 = 讀不到(null),不得拿讀到的那幾個當全部', () => {
+  const answer = (body) => ({ ok: true, code: 200, text: JSON.stringify(body) })
+  const run = (name) => ({ name, status: 'completed', conclusion: 'success', app: { name: 'GitHub Actions' } })
+  assert.equal(shimCheckRows('o/r', 'sha', () => answer({ total_count: 150, check_runs: [run('a'), run('b')] })), null, '總數 150、只回 2 筆')
+  assert.equal(shimCheckRows('o/r', 'sha', () => answer({ message: 'x' })), null, '回應沒有清單')
+  assert.equal(shimCheckRows('o/r', 'sha', () => answer({ total_count: 1, check_runs: [run('a')] })).length, 1, '讀齊就照列')
+  const forbidden = (runs) => (method, path) => {
+    if (path.includes('check-runs')) return { ok: false, code: 403, text: '' }
+    if (path.includes('/jobs')) return answer({ total_count: 1, jobs: [run('Verify consumer')] })
+    return answer(runs)
+  }
+  assert.equal(shimCheckRows('o/r', 'sha', forbidden({ total_count: 25, workflow_runs: [{ id: 1 }] })), null, '403 退路:輪次沒讀齊')
+  assert.equal(shimCheckRows('o/r', 'sha', forbidden({ total_count: 1, workflow_runs: [{ id: 1, name: 'ci' }] })).length, 1, '403 退路:讀齊就照列')
 })

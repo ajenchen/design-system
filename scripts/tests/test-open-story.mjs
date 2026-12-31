@@ -493,7 +493,7 @@ try {
   // 取代「點開浮層後固定睡 N 毫秒」。兩面都要成立才算這支 helper 有用(M32:對照組要打在真的判準上):
   //   (a) 點了之後浮層要**好幾個影格**才出現(每格都在改 DOM,模擬慢機器上一格一格推進的更新):固定睡 260ms 看不到浮層
   //       —— 這正是 overlay-footer-gutter / dialog-height 把「還沒開」讀成「不適用」的形狀;helper 等得到。
-  //   (b) 浮層出現後跑 400ms 開啟過渡:固定睡 260ms 量到過渡中途的值;helper 等到過渡跑完。
+  //   (b) 浮層出現後跑 3 秒開啟過渡:固定睡 260ms 量到過渡中途的值;helper 等到過渡跑完。
   //   (c) 點了什麼都沒發生:helper 很快回來、ok,頁面上沒有浮層(「這一下沒開出東西」是可靠結論)。
   //   (d) 版面永遠不靜止:helper 回 ok:false(呼叫端當儀器失效),不得回 ok。
   //   (e) 寫錯參數 → TypeError。
@@ -501,7 +501,7 @@ try {
     // 沿用同一個分頁(--single-process 下不開第二個 context / 分頁,見 lib/launch-browser.mjs);setContent 不走網路
     const interactionPage = page
     const INTERACTION_HTML = `<!doctype html><html><head><style>
-      #ov { transition: opacity 400ms linear; opacity: 0 } #ov.on { opacity: 1 }
+      #ov { transition: opacity 3000ms linear; opacity: 0 } #ov.on { opacity: 1 }
     </style></head><body>
       <button id="late">慢慢開</button><button id="fade">淡入</button><button id="noop">沒反應</button><button id="busy">一直變</button>
       <div id="progress"></div>
@@ -509,7 +509,7 @@ try {
       // IIFE:setContent 以 document.write 換內容、全域物件沿用,頂層 const 第二次宣告會讓整段腳本拋錯(按鈕全沒反應)
       (() => {
         const mount = () => { const d = document.createElement('div'); d.id = 'ov'; d.textContent = 'overlay'; document.body.appendChild(d); requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('on'))) }
-        document.getElementById('late').onclick = () => { let n = 0; const step = () => { document.getElementById('progress').textContent = String(++n); if (n < 45) requestAnimationFrame(step); else mount() }; requestAnimationFrame(step) }
+        document.getElementById('late').onclick = () => { let n = 0; const step = () => { document.getElementById('progress').textContent = String(++n); if (n < 300) requestAnimationFrame(step); else mount() }; requestAnimationFrame(step) }
         document.getElementById('fade').onclick = mount
         document.getElementById('busy').onclick = () => { const tick = () => { document.body.dataset.t = String(performance.now()); requestAnimationFrame(tick) }; tick() }
       })()
@@ -705,6 +705,19 @@ try {
     check('prepareStableScreenshot:轉圈相隔 350ms 各拍一次 —— 沒先準備的兩張不同(5 次內可達);先準備的兩張逐位元組相同(停在第 0 毫秒)',
       bareDiffer && stableA === stableB && prepA.frozenAnimations >= 1 && prepB.frozenAnimations >= 1,
       `沒準備:${bareDiffer ? '不同' : '相同(對照組失效)'};準備後:${stableA === stableB ? '相同' : '不同'}(停住 ${prepA.frozenAnimations} / ${prepB.frozenAnimations} 個無限動畫)`)
+    // (a'') 跟著捲動位置走的動畫(表格的捲軸把手)跟轉圈同頁:照樣拍得到,轉圈照停在第 0 毫秒,捲動那一個不碰(它的時間是百分比,寫 0 毫秒會丟錯)
+    await page.goto('about:blank'); await page.setContent(SPIN_HTML.replace('</body>', '<div id="rows" style="height:80px;overflow:auto"><div style="height:400px">Invoices</div></div><div id="thumb">Scroll position</div></body>'))
+    await page.evaluate(() => {
+      const source = document.getElementById('rows')
+      document.getElementById('thumb').animate({ opacity: [0, 1] }, { timeline: new window.ScrollTimeline({ source, axis: 'y' }), fill: 'both' })
+      source.scrollTop = 160 // 捲到一半
+    })
+    await page.waitForFunction(() => getComputedStyle(document.getElementById('thumb')).opacity === '0.5')
+    const scrollPrep = await prepareStableScreenshot(page, { label: 'scroll-linked' }).catch((error) => ({ error: short(error.message) }))
+    const linked = await page.evaluate(() => ({ state: document.getElementById('thumb').getAnimations()[0].playState, opacity: getComputedStyle(document.getElementById('thumb')).opacity,
+      spinner: document.getElementById('spinner').getAnimations().map((a) => `${a.playState} ${a.currentTime}`).join() }))
+    check('prepareStableScreenshot:頁上有跟著捲動位置走的動畫 → 照樣準備好,那個動畫不停、留在捲到的位置;同頁的轉圈停在第 0 毫秒',
+      scrollPrep.frozenAnimations === 1 && linked.state === 'running' && linked.opacity === '0.5' && linked.spinner === 'paused 0', JSON.stringify({ ...scrollPrep, ...linked }))
     // (a') SVG 的 SMIL 動畫(<animate>,不在 document.getAnimations() 裡;AgentPanel 標誌類 story 就是這種,MASTER-TODO 3k / SH-x4):
     //      沒先準備的兩張相隔 350ms 不同(5 次內可達);先準備的兩張逐位元組相同(停在第 0 秒),frozenSvgTimelines ≥ 1
     const SMIL_HTML = `<!doctype html><html><body style="margin:0;background:#fff"><svg width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Assistant is thinking">

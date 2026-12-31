@@ -38,7 +38,8 @@
  *   P6b 指標再動 → 把手回來、中心 = 列中心(證明 P6 不是把手從沒出現過)。修前建置 P6 必紅
  *   P7  滑到甲列(把手排了、還沒畫)→ 捲動 → 滑到乙列 → 指標再動 → 只有乙列一顆把手。補「收起來」時若看的是「已經畫上去沒有」,
  *       甲列會被略過,它的把手隨後畫出來就再也沒人收(平常速度連續移動、捲動,16 次約 2 次;0.1.0-beta.167 就有)。
- *       整串在同一個工作裡送完,React 一定還沒畫,快慢機器同一個順序。修前建置 P7 必紅
+ *       整串在同一個工作裡送完,捲動的那一刻甲列一定還沒畫(捲動之前數,不是 0 就報儀器失效),快慢機器同一個順序。之後不能再數:
+ *       React 19 在捲動事件的同步重畫裡會把排著的把手一起畫出來,React 18 不會 —— 兩版都要只剩乙列那一顆。修前建置 P7 必紅
  *   P8  滑鼠停在把手上捲表格 → 再移到別列 → 只有那一列一顆把手。把手收起 = 滑鼠離開把手 → 重設監聽時若把排著的補量丟掉,
  *       舊把手就再也沒人收(平常速度 24 次 9 次;0.1.0-beta.167 停在把手上捲不動表格,碰不到)。修前建置 P8 必紅
  *   P9  捲動與滑鼠移動落在同一個工作裡(收起來、馬上又放開)→ 把手還在、可以點,在同一列再動也在。收起是直接改 DOM,放開太快時 React
@@ -347,19 +348,19 @@ document.body.insertAdjacentHTML('beforeend', '<i data-watching>.</i>')
   await reopen()
   g = await geometry()
   const [from, to] = [fullyVisibleRow(g, 1), fullyVisibleRow(g, 3)]
-  const drawnAtRelease = await page.evaluate(async ({ sel, from, to }) => {
+  const drawnAtScroll = await page.evaluate(async ({ sel, from, to }) => {
     // 每步之後讓一次微任務:列的 hover 標記由 MutationObserver 讀,跟真的滑過去一樣
     const hover = async (p) => { document.elementFromPoint(p.x, p.cy).dispatchEvent(new MouseEvent('mouseover', { bubbles: true, clientX: p.x, clientY: p.cy })); await null }
     await hover(from)
+    const drawn = document.querySelectorAll(sel).length
     document.querySelector('[data-datatable-hscroll]').dispatchEvent(new Event('scroll'))
     await hover(to)
-    const drawn = document.querySelectorAll(sel).length
     window.dispatchEvent(new PointerEvent('pointermove', { clientX: to.x + 2, clientY: to.cy }))
     return drawn
   }, { sel: handleSel, from, to })
   await untilSettled(page)
   hs = await painted()
-  if (drawnAtRelease !== 0) check('P7:儀器', false, `INSTRUMENT-FAIL 指標再動之前已經畫出 ${drawnAtRelease} 顆把手(應為 0;不然量到的不是「排了還沒畫」)`)
+  if (drawnAtScroll !== 0) check('P7:儀器', false, `INSTRUMENT-FAIL 捲動之前已經畫出 ${drawnAtScroll} 顆把手(應為 0;不然量到的不是「排了還沒畫」)`)
   expect('P7 把手還沒畫就捲動並換列 → 只有新的那一列有把手', hs.length === 1 && Math.abs(hs[0].cy - to.cy) <= 1, true, JSON.stringify({ hs, to: to.cy, from: from.cy }))
 
   // ── P8 滑鼠停在把手上捲表格,再移到別列 ──

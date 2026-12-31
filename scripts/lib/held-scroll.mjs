@@ -4,13 +4,14 @@
  *   1. 每張畫面的「收到」開頭就先回:瀏覽器同時只讓兩三張在等回覆,一張一張回的話,量具回得慢時整段只拍到兩三張。
  *   2. 從頁面收到第一個捲動事件起算才卡住,不從送手勢起算:捲動的第一步要主執行緒點頭,還沒開始就卡住的話整段都不會有新畫面。
  *   3. 看不到才重量,最多 TRIES 次,每次都印;看到了(不論紅綠)就照那一次判。
+ * 沒有動要一次都不准動的那一種(S0i)另外用 lateHalf:剛卡住時晚到的畫面不算數。
  */
 /** 卡住期間至少要拍到幾張,才能說「沒有動」 */
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「不到 10 張就當成沒看到(位置是 AI 推導)」
 export const MIN_SHOTS = 10
 /** 看不到時最多量幾次 */
 export const TRIES = 3
-/** 先回幾張的「收到」:卡住的 600ms 最多約 36 張,給足就跟來回多快無關 */
+/** 先回幾張的「收到」:卡住最久的那一種 1.2 秒最多約 72 張,給足就跟來回多快無關 */
 const ACKS_AHEAD = 200
 
 /** 看不到才重量。回 [最後一次的結果, 量了幾次] */
@@ -21,6 +22,16 @@ export const untilSeen = async (name, run, seen, log = console.log) => {
     log(`· ${name}:第 ${n} 次看不到(${JSON.stringify(got)}),重量`)
   }
 }
+
+/** 卡住期間的畫面,照畫面自己的時間排:瀏覽器不保證照順序送到(機器忙時約一到兩成的相鄰兩張是反的),照送到的順序比會把一次變化數成好幾次 */
+export const framesWithin = (frames, after, before) => frames.filter((f) => f.at > after && f.at < before).sort((a, b) => a.at - b.at)
+
+/**
+ * 後半段拍到幾張、畫面變了幾次。卡住之前已經交出去的畫面會晚一點才送到,那不是自己在動;它只會在最前面,但晚多久跟機器快慢有關
+ *(閒的時候 7ms,機器忙時量到 51ms,雲端超過 50ms),所以不訂毫秒,只看後一半的張數。自己在動的話整段都在變,後一半照樣數得到。
+ * 「拍夠了沒有」(MIN_SHOTS)也是比後一半,不拿被丟掉的前半充數。
+ */
+export const lateHalf = (shots, same) => { const late = shots.slice(shots.length >> 1); return { shots: late.length, moved: late.filter((shot, i) => i && !same(shot, late[i - 1])).length } }
 
 /** 收下之後送來的每一張畫面:[{ at: 毫秒, data: base64 }]。`lateAck` = 每張晚幾毫秒才回「收到」(只給對照組) */
 export const collectFrames = (cdp, { lateAck = 0 } = {}) => {

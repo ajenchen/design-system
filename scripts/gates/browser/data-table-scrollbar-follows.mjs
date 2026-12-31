@@ -9,9 +9,11 @@
  *   保證: 手勢捲 1.2 秒,真的捲起來之後 0.3 秒把主執行緒卡住 600ms;卡住期間瀏覽器送出的畫面,看的那一塊跟前一張不一樣至少 MIN_MOVES 次(= 瀏覽器自己帶著走)。
  *         五格:佔版面的直捲軸、橫捲軸、浮動的直捲軸(Mac 預設;無頭瀏覽器不畫它的把手,塗一段色塊代替)、墊底的骨架(把列藏起來只看它)、沒有捲動時間軸的瀏覽器的骨架(拿掉 ScrollTimeline 再開表格)。
  *         卡住是自己造的,數次數不比毫秒,跟機器快慢無關。怎麼卡、怎麼拍、看不到時怎麼重量:lib/held-scroll.mjs。
+ *         Mac 上佔版面的兩條捲軸不保證跟著走(同一節「已知限制」③:照舊抄位置),那兩格改看:不掛底片、停下來代理的位置等於內容的位置(差 ≤ MAX_OFF);印「沒有保證」與實際動了幾次。
  *         另外滾輪、觸控、鍵盤、拖把手、程式捲各捲一次,每一張畫面骨架都要跟內容對齊(差 ≤ MAX_OFF px);沒有捲動時間軸的瀏覽器也一樣。停著不捲、滑鼠移開時,或手指點一下沒有捲、離開後,頁面上不准留著捲動時間軸的動畫(按著時那一列被換掉、程式捲到別處、另一指按在表格外、兩指按在同一格裡外兩層,放開後也一樣);沒有 scrollend 的瀏覽器(Safari 26.0、26.1)也一樣。
  *   紅: 位置由程式寫,主執行緒一忙就停在原地(0.1.0-beta.168 收這顆之前就是:0 次);`--selftest` 讓捲動時間軸不能用、沒有它的那一格藏掉跟著內容捲的那一條,五格都必須量到沒動;把帶著骨架的動畫拿掉,五種捲法都必須量到沒對齊;瀏覽器說有 scrollend 卻收不到時,停下來必須還留著動畫;手指離開改聽捲動盒、、分不出離開的是哪一指、或裡面放開就拿掉外面的監聽,放開後必須還留著。
  *   綠: 五格都至少動 MIN_MOVES 次、五種捲法都對齊。
+ *         Mac 那兩格的對照:代理的位置寫不進去,必須紅(`--selftest` 在別的平台把 navigator.platform 換成 Mac 量同一件事)。
  *   缺前置: 沒有 Chromium → 略過(launchBrowserOrSkip;CI 一定有)。不需要 storybook 建置。
  *   儀器失效(exit 2): 量了 TRIES 次都看不到(卡住期間拍到的畫面不到 MIN_SHOTS 張、沒捲到、按著時沒有動畫)、對照組量到有在動、
  *         重量的規則不成立(`--selftest`:前兩次卡在捲動之前,第三次要量得到;一樣的情況加上真的不動,仍要量到沒動;「收到」回得很慢時一次就要拍得到)。
@@ -19,7 +21,7 @@
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { bundleDsHarness, compileDsCss } from '../../lib/ds-source-harness.mjs'
-import { MIN_SHOTS, TRIES, blockOnceScrolling, collectFrames, untilSeen } from '../../lib/held-scroll.mjs'
+import { MIN_SHOTS, TRIES, blockOnceScrolling, collectFrames, framesWithin, untilSeen } from '../../lib/held-scroll.mjs'
 import { installPendingTimerLedger, launchBrowserOrSkip, untilSettled } from '../../lib/launch-browser.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -46,8 +48,8 @@ createRoot(document.getElementById('root')!).render(<App />)
 `
 const NO_ROWS = '[data-datatable-rows] [data-row-index],[data-row-shell-cover],[data-row-shell-plate]{visibility:hidden}'
 const CELLS = [
-  { name: '佔版面的直捲軸', look: '[data-datatable-vscroll-proxy]', axis: 'y' },
-  { name: '佔版面的橫捲軸', look: '[data-datatable-hscroll-proxy]', axis: 'x' },
+  { name: '佔版面的直捲軸', look: '[data-datatable-vscroll-proxy]', axis: 'y', classic: true },
+  { name: '佔版面的橫捲軸', look: '[data-datatable-hscroll-proxy]', axis: 'x', classic: true },
   { name: '浮動的直捲軸', look: '[data-datatable-vscroll-proxy]', axis: 'y', floating: true, css: `${NO_ROWS}[data-row-shell-band]{visibility:hidden}[data-datatable-vscroll-proxy]{background:linear-gradient(#777 40px,transparent 0)}` },
   { name: '墊底的骨架', look: '[data-datatable-hscroll]', axis: 'y', css: NO_ROWS, body: true },
   { name: '沒有捲動時間軸的瀏覽器:骨架', look: '[data-datatable-hscroll]', axis: 'y', css: NO_ROWS, body: true, old: true },
@@ -55,13 +57,20 @@ const CELLS = [
 const css = await compileDsCss({ root: ROOT, extraSources: [HARNESS] })
 const code = await bundleDsHarness({ root: ROOT, harness: HARNESS, harnessName: 'data-table-scrollbar-follows.tsx' })
 
-/** 對照組才用:`early` = 手勢還沒送就卡住(一定拍不到)、`lateAck` = 每張畫面晚幾毫秒才回「收到」 */
-const measure = async (cell, broken, { early = false, lateAck = 0 } = {}) => {
+/** 佔版面捲軸此刻的狀態:是不是 Mac、捲軸多厚、疊著幾支底片動畫、內容捲了多遠、代理離內容多遠 */
+const barState = (page, cell) => page.evaluate(([look, axis]) => {
+  const bar = document.querySelector(look), film = bar.nextElementSibling, at = axis === 'y' ? 'scrollTop' : 'scrollLeft', box = document.querySelector('[data-datatable-hscroll]')
+  return { mac: /Mac/.test(navigator.platform), thick: axis === 'y' ? bar.offsetWidth - bar.clientWidth : bar.offsetHeight - bar.clientHeight, film: film.getAnimations({ subtree: true }).length, scrolled: box[at], off: Math.abs(bar[at] - box[at]) }
+}, [cell.look, cell.axis])
+
+/** 對照組才用:`fakeMac` = 表格以為自己在 Mac 上、`early` = 手勢還沒送就卡住(一定拍不到)、`lateAck` = 每張畫面晚幾毫秒才回「收到」 */
+const measure = async (cell, broken, { early = false, lateAck = 0, fakeMac = false } = {}) => {
   const browser = await launchBrowserOrSkip(cell.floating ? {} : { ignoreDefaultArgs: ['--hide-scrollbars'] }, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
   try {
     const page = await browser.newPage({ viewport: { width: 1000, height: 700 } })
     await page.setContent('<!doctype html><html data-theme="light"><body style="margin:0;padding:20px"><div id="root"></div></body></html>')
     await installPendingTimerLedger(page, { currentDocument: true })
+    if (fakeMac) await page.evaluate(() => Object.defineProperty(Navigator.prototype, 'platform', { get: () => 'MacIntel', configurable: true }))
     await page.addStyleTag({ content: css + (cell.css ?? '') + (broken && cell.old ? '[data-row-shell-band="all"]{visibility:hidden}' : '') })
     // 對照組:捲動時間軸還在、但不能用(名字留著,表格才不會改走沒有它的那條路)。沒有它的那一格:真的拿掉,對照組改成把跟著內容捲的那一條藏起來
     if (cell.old) await page.evaluate(() => { delete window.ScrollTimeline })
@@ -69,6 +78,12 @@ const measure = async (cell, broken, { early = false, lateAck = 0 } = {}) => {
     await page.addScriptTag({ content: code })
     await page.waitForSelector('[data-row-index]', { state: 'attached' })
     await untilSettled(page, '打開表格')
+    // Mac 那兩格的對照組:代理收不到抄來的位置(那裡本來就沒有底片可以拿掉)
+    const before = cell.classic ? await barState(page, cell) : null
+    if (broken && before?.mac && before.thick) await page.evaluate(([look, axis]) => {
+      const bar = document.querySelector(look), at = axis === 'y' ? 'scrollTop' : 'scrollLeft', own = Object.getOwnPropertyDescriptor(Element.prototype, at)
+      Object.defineProperty(bar, at, { get: () => own.get.call(bar), set() {}, configurable: true })
+    }, [cell.look, cell.axis])
     const at = await page.evaluate((look) => { const r = document.querySelector(look).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } }, cell.look)
     // 整個表身太大:骨架只看中間一條(避開黏頂的表頭)
     const clip = cell.body ? { x: at.x + 100, y: at.y + 60, w: 60, h: at.h - 80 } : at
@@ -82,7 +97,7 @@ const measure = async (cell, broken, { early = false, lateAck = 0 } = {}) => {
     await cdp.send('Page.stopScreencast')
     const [from, to] = await page.evaluate(() => window.__held ?? [0, 0])
     // 卡住前送進去的那一張可能晚一點才送出:開頭讓 40ms
-    const held = frames.filter((f) => f.at > from + 40 && f.at < to).map((f) => f.data)
+    const held = framesWithin(frames, from + 40, to).map((f) => f.data)
     const moves = await page.evaluate(async ([shots, clip]) => {
       let last = null, moved = 0
       for (const data of shots) {
@@ -95,7 +110,7 @@ const measure = async (cell, broken, { early = false, lateAck = 0 } = {}) => {
       }
       return moved
     }, [held, clip])
-    return { shots: held.length, moves }
+    return { shots: held.length, moves, ...(cell.classic ? await barState(page, cell) : {}) }
   } finally { await browser.close() }
 }
 
@@ -218,11 +233,25 @@ const alignSeen = async (mode) => {
   return [...kept.values()]
 }
 const enough = ({ shots }) => shots >= MIN_SHOTS
+/** Mac 上佔版面的捲軸:規格不保證跟著手走(data-table-scroll-performance.spec.md「捲軸把手不等主執行緒」已知限制 ③) */
+const unguaranteed = (r) => Boolean(r.mac && r.thick)
+const copied = (r) => r.film === 0 && r.off <= MAX_OFF
+/** 回 rc:0 = 合乎預期、1 = 不合、2 = 量不到 */
+const judgeUnguaranteed = (name, r, broken) => {
+  const seen = enough(r) && r.scrolled > 100, ok = copied(r)
+  console.log(`${!seen || ok === broken ? '✗' : '–'} ${broken ? '[對照:代理抄不到位置] ' : ''}${name}:沒有保證(Mac 佔版面的捲軸照舊抄位置;卡住期間拍到 ${r.shots} 張、動了 ${r.moves} 次);底片 ${r.film} 支(要 0)、停下來代理差 ${r.off}px(${broken ? '必須超過' : '要在'} ${MAX_OFF}px${broken ? '' : ' 以內'})${seen ? '' : ' —— 量不到'}`)
+  return !seen ? 2 : ok !== broken ? 0 : broken ? 2 : 1
+}
 
 const selftest = process.argv.includes('--selftest')
 let rc = 0
 for (const cell of CELLS) {
-  const [{ shots, moves }] = await untilSeen(cell.name, () => measure(cell, selftest), enough)
+  const [result] = await untilSeen(cell.name, () => measure(cell, selftest), enough), { shots, moves } = result
+  if (unguaranteed(result)) {
+    const code = judgeUnguaranteed(cell.name, result, selftest)
+    rc = code === 2 ? 2 : rc || code
+    continue
+  }
   const follows = moves >= MIN_MOVES
   const seen = enough({ shots })
   if (!seen) rc = 2
@@ -256,6 +285,11 @@ if (selftest) {
   const ok = ways.filter((w) => ['觸控', '鍵盤', '程式捲'].includes(w.name) && scrolled(w) && w.stays).length === 3
   if (!ok) rc = 2
   console.log(`${ok ? '✓' : '✗'} [對照:收不到 scrollend] 停下來還留著動畫的捲法:${ways.filter((w) => w.stays).map((w) => `${w.name} ${w.stays} 支`).join('、') || '沒有'}(觸控、鍵盤、程式捲必須都在)`)
+  // Mac 那一條路在哪個平台都跑一次:照常要抄得到、抄不到要紅
+  for (const cell of CELLS.filter((c) => c.classic)) for (const broken of [false, true]) {
+    const [r] = await untilSeen(`[對照:當成 Mac] ${cell.name}`, () => measure(cell, broken, { fakeMac: true }), enough)
+    if (!unguaranteed(r) || judgeUnguaranteed(`[對照:當成 Mac] ${cell.name}`, r, broken)) rc = 2
+  }
   // 重量的規則:前兩次卡在捲動之前(一定拍不到),第三次照常。照常的要量得到、有跟著走;真的不動的要量到沒動,不會被重量救回來
   const floating = CELLS.find((cell) => cell.floating)
   for (const still of [false, true]) {

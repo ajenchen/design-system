@@ -204,7 +204,7 @@ export const Overview = {
                 ['Item / CheckboxItem / RadioItem', 'disabled', 'boolean', 'false', '不能選。沒有寫原因時，方向鍵會跳過'],
                 ['Item / CheckboxItem / RadioItem', 'disabledReason', 'string', '—', '停用的原因。滑過或用方向鍵停到該項時顯示，按 Enter 不會執行'],
                 ['Item', 'asChild', 'boolean', 'false', <>選單項本身是連結時用，把 <code>{'<a href="/settings">設定</a>'}</code> 包進來。長相和一般選單項相同</>],
-                ['Item', 'selected', 'boolean', '—', '標示目前的選項，選完就關。要讓選單開著繼續改選，用 RadioItem'],
+                ['Item', 'selected', 'boolean', '—', '標示目前的選項，選完就關'],
                 ['SubTrigger', 'value', 'string', '—', '子選單目前狀態文字（如 "深色"）'],
                 ['SubTrigger', 'badge', 'ReactNode', '—', '子選單狀態 badge'],
                 ['CheckboxItem', 'indicator', "'checkbox' | 'switch'", "'checkbox'", '前置勾選框或列尾開關'],
@@ -213,6 +213,7 @@ export const Overview = {
                 ['RadioGroup', 'value', 'string', '—', '目前選中的選項值'],
                 ['RadioGroup', 'onValueChange', '(value: string) => void', '—', '改選另一項時通知'],
                 ['RadioItem', 'value', 'string', '—', '這一項的值，必填'],
+                ['RadioItem', 'onSelect', '(event: Event) => void', '—', <>選完就關。要留著繼續調，傳 <code>{'(e) => e.preventDefault()'}</code></>],
               ].map(([comp, p, t, d, desc], i) => (
                 <tr key={i}><Td>{comp}</Td><Td mono>{p}</Td><Td mono>{t}</Td><Td mono>{d}</Td><Td>{desc}</Td></tr>
               ))}
@@ -631,7 +632,7 @@ export const StateBehavior = {
       <ExampleSection title="開啟與收起" description={<>開啟時淡入，從 95% 放大至原尺寸，依方向滑入 8 px。收起時淡出並縮至 95%。兩者都用 <code>--motion-duration-overlay</code>（150 ms），縮放原點為 <code className="max-md:whitespace-normal">--radix-dropdown-menu-content-transform-origin</code>。實際開關見展示的<StoryLink kind="Design System/Components/DropdownMenu/展示" name="基本">基本</StoryLink>。</>} />
 
       <ExampleSection title="選完是否收起" paragraph>
-        <DocText>執行一般動作後收起選單。<StoryLink kind="Design System/Components/DropdownMenu/展示" name="勾選項">勾選</StoryLink>、開關和單選都立即生效，選單維持開啟。滑過<StoryLink kind="Design System/Components/DropdownMenu/展示" name="子選單">子選單入口</StoryLink>約 100 ms 後展開，上一層保持開啟。</DocText>
+        <DocText>執行一般動作、選了單選項之後收起選單。<StoryLink kind="Design System/Components/DropdownMenu/展示" name="勾選項">勾選</StoryLink>和開關立即生效，選單維持開啟。單選要留著繼續調（例如列密度），在每一項傳 <code>{'onSelect={(e) => e.preventDefault()}'}</code>。滑過<StoryLink kind="Design System/Components/DropdownMenu/展示" name="子選單">子選單入口</StoryLink>約 100 ms 後展開，上一層保持開啟。</DocText>
         <DocText>各種關閉方式的焦點移動見<StoryLink kind="Design System/Components/DropdownMenu/設計規格" name="無障礙與鍵盤">鍵盤操作</StoryLink>。</DocText>
       </ExampleSection>
     </ExampleStack>

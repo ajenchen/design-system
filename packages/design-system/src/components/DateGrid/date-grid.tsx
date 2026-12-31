@@ -51,6 +51,11 @@ export type DateGridProps = DistributiveOmit<DayPickerProps, 'locale'> & {
    * 月份標題與星期列的字、讀屏名稱裡的日期、週起始日都跟這個語系(date-grid.spec.md「Locale」「週起始日」)。
    */
   locale?: string | DateGridDateFnsLocale
+  /**
+   * 那一天在讀屏名稱裡念什麼:收到日期與完整日期的字,回傳的字取代它(今天前綴、已選取後綴照舊接上);回 undefined = 照舊念完整日期。
+   * 要在日子上加看得見的點時不單獨傳,用 `markedDays()`(marked-days.ts,date-grid.spec.md「標記點」)。
+   */
+  dayName?: (date: Date, fullDate: string) => string | undefined
 }
 
 // ── Range 視覺的唯一住所(2026-09-23)──
@@ -300,6 +305,15 @@ function MonthNav({ 'aria-label': _ariaLabel, ...props }: React.ComponentProps<t
   return <Nav {...props} role="none" />
 }
 
+/** 換掉 DayPicker 的零件:都只能指到模組層元件(見 AnchoredMonthGrid、PreviousMonthNavButton 上方註解)。只換其中一個的,把這一份展開再蓋(行事曆年檢視的日期鈕) */
+export const DATE_GRID_COMPONENTS = {
+  MonthGrid: AnchoredMonthGrid,
+  PreviousMonthButton: PreviousMonthNavButton,
+  NextMonthButton: NextMonthNavButton,
+  Nav: MonthNav,
+  DayButton: ModifierSafeDayButton,
+}
+
 // ── 格陣的 class:唯一住處(2026-12-11 從 DayPicker 的 `classNames` 抽到模組層)──
 // DayPicker 的 `classNames` 只從這裡拿(下方 DateGrid);DatePicker anatomy「月曆與日期格配色」的對照表直接 import 這一份顯示,
 // 不另抄 class 字串(先前對照表手抄的 「h-7」 / 「p-3」 在這裡改掉後沒跟著改)。數值與為什麼的正本 = date-grid.spec.md「Spacing canonical」與狀態表。
@@ -346,11 +360,8 @@ export const DATE_GRID_CLASSNAMES = Object.freeze({
     // 縫或角裡點下去會確認停留日時(GAP_CONFIRMS_ATTR,由下方 DateGrid 元件裡的 syncGapCursor 掛),游標跟日期一樣是手形。
     // td 沒有自己的 cursor,角會繼承這一條;button 自己的 pointer / disabled 的 not-allowed 不受影響。
     'data-[gap-confirms]:cursor-pointer',
-    '[&_tr>td:first-child]:before:!left-0',
-    '[&_tr>td:last-child]:before:!right-0',
     // 預覽框(td ::after)在列首 / 列尾同樣不得溢出面板留白;換列處框是開口的,與 track 同款
-    '[&_tr>td:first-child]:after:!left-0',
-    '[&_tr>td:last-child]:after:!right-0',
+    'day-row-ends',
   ),
   weekdays: '',  // thead default
   weekday: cn(
@@ -391,17 +402,7 @@ export const DATE_GRID_CLASSNAMES = Object.freeze({
     // 2026-09-26「縫或角裡點下去 = 點停留日」**不是**把這個盒外擴:滑過(enter)仍只從這顆圓開始,沒有框時縫與角點了照樣沒反應;
     // 只有框亮著、停留端就是那一天時,縫與角那一下點擊交給那一天(下方 DateGrid 元件裡的 handleGridClick)。
   ),
-  // today:藍色 underline bar 貼近數字
-  today: cn(
-    "[&>button]:after:content-['']",
-    '[&>button]:after:absolute',
-    '[&>button]:after:bottom-[5px] [&>button]:after:left-1/2 [&>button]:after:-translate-x-1/2',
-    '[&>button]:after:w-[40%] [&>button]:after:h-[1.5px] [&>button]:after:rounded-full',
-    '[&>button]:after:bg-primary',
-    // today + selected:bar 切 on-emphasis(白)— 只為「藍底白字圓」的選中日/端點設計;
-    // range 中段(淺灰底)由 range_middle 的 「!bg-primary」 覆寫回藍(2026-07-07 user 拍板)。
-    '[&[data-selected=true]>button]:after:bg-on-emphasis',
-  ),
+  today: 'day-today' as string, // 對外型別維持 string
   // 2026-09-07 修 M24 違反(user 抓圖:「明明都是disabled的日期,有些日期的文字比較深有些比較淺」):
   // outside 與 disabled 是兩個獨立 modifier,RDP 會把兩個 className 都串上同一格。
   // 兩條 utility 特異性相同 → 由 stylesheet 順序決勝,實測 `text-fg-muted`(neutral-7,45%)
@@ -486,6 +487,7 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
     onDayFocus,
     locale,
     weekStartsOn,
+    dayName,
     ...props
   },
   _ref,
@@ -671,6 +673,10 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
   const formatters = textFormatters || props.formatters ? { ...textFormatters, ...props.formatters } : undefined
   // 讀屏名稱裡 DS 自己的字:I18nProvider `date-grid.<鍵>` → 預設中文(見上方 DEFAULT_DATE_GRID_TEXT)
   const srText = useI18nLabels('date-grid', DEFAULT_DATE_GRID_TEXT)
+  const dayLabel = (date: Date, modifiers?: { today?: boolean }) => {
+    const fullDate = srDates.fullDate.format(date)
+    return (modifiers?.today ? srText.todayPrefix : '') + (dayName?.(date, fullDate) ?? fullDate)
+  }
   // react-day-picker 每次掛上都把月份設回 defaultMonth(10.0.3 useCalendar.js),整塊藏起再打開(React `Activity`)也算 → 交回正在看的那個月:翻過就是翻到的,沒翻過就是第一次看得到時的(產品常把 defaultMonth 接到選的日期,選了別的月份也不跳)
   const [turnedTo, setTurnedTo] = React.useState<Date>()
   const startRef = React.useRef<{ month?: Date; shown?: boolean }>({})
@@ -699,7 +705,7 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
       // 預覽框就被畫兩次(user 圖一:4/26 在四月與五月面板各一顆藍圓)。
       // react-day-picker 自家預設也不顯示;consumer 傳 showOutsideDays 也不放行。單月照舊(預設顯示、淡字)。
       // 一條原則(2026-09-24 user 拍板):鄰月日子只在「同一天不會被畫兩次」時顯示;八家對照 → date-grid.spec.md「鄰月日子:一條原則」。
-      showOutsideDays={(numberOfMonths ?? 1) > 1 ? false : showOutsideDays}
+      showOutsideDays={singleMonth && showOutsideDays}
       numberOfMonths={numberOfMonths}
       // 標頭排法(date-grid.spec.md「Nav button canonical」;2026-12-04 D16):
       // - 單月 navLayout="after":年月標題靠左、‹ › 包在同一個容器裡排在標題之後、一起靠右 —— 鍵盤 Tab 順序 = 看到的順序(標題 → ‹ → ›)。
@@ -727,18 +733,9 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
         labelPrevious: () => srText.previous,
         labelNext: () => srText.next,
         // 鏡射 RDP default 結構(labels/labelDayButton.js:today 前綴 / selected 後綴),文案中文化
-        labelDayButton: (date, modifiers) => {
-          let label = srDates.fullDate.format(date)
-          if (modifiers.today) label = `${srText.todayPrefix}${label}`
-          if (modifiers.selected) label = `${label}${srText.selectedSuffix}`
-          return label
-        },
+        labelDayButton: (date, modifiers) => dayLabel(date, modifiers) + (modifiers.selected ? srText.selectedSuffix : ''),
         // 未傳 mode 的非互動 grid(spec「mode 無預設值」段)day cell 走 labelGridcell
-        labelGridcell: (date, modifiers) => {
-          let label = srDates.fullDate.format(date)
-          if (modifiers?.today) label = `${srText.todayPrefix}${label}`
-          return label
-        },
+        labelGridcell: dayLabel,
         labelGrid: (date) => srDates.monthYear.format(date),
         labelWeekday: (date) => srDates.weekday.format(date),
         // 以下非 default 渲染面(captionLayout dropdown / showWeekNumber 由 consumer 經
@@ -749,15 +746,7 @@ const DateGrid = React.forwardRef<HTMLDivElement, DateGridProps>(function DateGr
         labelWeekNumberHeader: () => srText.weekNumberHeader,
         ...labels,
       }}
-      components={{
-        // 月曆格陣的錨點(module 層 AnchoredMonthGrid,不可寫成 inline —— 見該處註解)
-        MonthGrid: AnchoredMonthGrid,
-        // ‹ › 與它們的容器:同樣只能指到模組層元件(見 PreviousMonthNavButton 上方註解)
-        PreviousMonthButton: PreviousMonthNavButton,
-        NextMonthButton: NextMonthNavButton,
-        Nav: MonthNav,
-        DayButton: ModifierSafeDayButton,
-      }}
+      components={DATE_GRID_COMPONENTS}
       {...props}
       defaultMonth={turnedTo ?? startRef.current.month} onMonthChange={(month) => { setTurnedTo(month); props.onMonthChange?.(month) }}
       // 根的 lang = 實際用的語系:字串語系不交給 RDP(見上方 locale),它會自己填 en-US,讀屏就用英文語音念中文日期

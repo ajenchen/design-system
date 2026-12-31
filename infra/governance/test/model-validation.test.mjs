@@ -651,22 +651,10 @@ test('canonical GitHub profile minima reject required-check, environment, releas
     value.profiles['design-system-authority'].requiredChecks
       .find(check => check.context === 'Verify(tsc + tests + compile + build)').context = 'Renamed verify'
   })
-  // BL-340 選項 B:必過檢查恰好是 Verify 與 Full suite —— 拿掉 Full suite、改它的名字、改它的 workflow / 事件都紅
+  // 使用者 2026-12-30 定:必過檢查只有 Verify;把 Full suite 放回來要紅(BL-340)
   expectDesiredPoison(value => {
-    const checks = value.profiles['design-system-authority'].requiredChecks
-    checks.splice(checks.findIndex(check => check.context === 'Full suite(合併前 exact head 全套)'), 1)
-  })
-  expectDesiredPoison(value => {
-    value.profiles['design-system-authority'].requiredChecks
-      .find(check => check.context === 'Full suite(合併前 exact head 全套)').context = 'Full suite(依改動那一輪,不是全套)'
-  })
-  expectDesiredPoison(value => {
-    value.profiles['design-system-authority'].requiredChecks
-      .find(check => check.context === 'Full suite(合併前 exact head 全套)').workflow = '.github/workflows/a11y-and-size.yml'
-  })
-  expectDesiredPoison(value => {
-    value.profiles['design-system-authority'].requiredChecks
-      .find(check => check.context === 'Full suite(合併前 exact head 全套)').requiredEvents = ['push']
+    const [verify] = value.profiles['design-system-authority'].requiredChecks
+    value.profiles['design-system-authority'].requiredChecks.push({ ...structuredClone(verify), context: 'Full suite(合併前 exact head 全套)' })
   })
   expectDesiredPoison(value => {
     value.profiles['design-system-authority'].requiredChecks[0].workflow = '.github/workflows/a11y-and-size.yml'
@@ -945,25 +933,20 @@ test('canonical GitHub profile minima reject required-check, environment, releas
     value.ownershipPolicies.attacker = { defaultMode: 'consumer-owned', rules: [] }
   }, /ownershipPolicies must exactly cover/)
 
-  // BL-486:發版 repo 的 release-source/<tag>(Recover 補建 Release 靠它)禁刪、禁強推、禁一般前進(BL-533 B#2);只在 design-system-authority,其餘 profile 不准多一條
-  const releaseSourcePoison = (mutate, pattern) => {
+  // 使用者 2026-12-30 定:release-source/<tag> 不加保護規則(BL-486);任何一種 repo 多這一條都要紅
+  for (const profile of ['design-system-authority', 'product-consumer']) {
     const poisoned = structuredClone(liveDesired)
-    mutate(poisoned)
-    assert.throws(() => validateDesiredGithub(liveInventory, poisoned), pattern)
+    poisoned.profiles[profile].rulesets.push({
+      bypass_actors: [],
+      conditions: { ref_name: { exclude: [], include: ['refs/heads/release-source/*'] } },
+      enforcement: 'active',
+      name: 'fleet/release-source-integrity',
+      rollout: 'always',
+      rules: [{ type: 'deletion' }, { type: 'non_fast_forward' }, { type: 'update' }],
+      target: 'branch',
+    })
+    assert.throws(() => validateDesiredGithub(liveInventory, poisoned), new RegExp(`${profile} must contain exactly the canonical rulesets`))
   }
-  const releaseSource = value => value.profiles['design-system-authority'].rulesets.find(ruleset => ruleset.name === 'fleet/release-source-integrity')
-  assert.ok(releaseSource(liveDesired), 'design-system-authority 要有 fleet/release-source-integrity')
-  releaseSourcePoison(value => {
-    value.profiles['design-system-authority'].rulesets = value.profiles['design-system-authority'].rulesets.filter(ruleset => ruleset !== releaseSource(value))
-  }, /design-system-authority must contain exactly the canonical rulesets/)
-  releaseSourcePoison(value => { releaseSource(value).rules = [{ type: 'deletion' }] }, /release-source-integrity must contain the exact required rule types/)
-  releaseSourcePoison(value => { releaseSource(value).rules = releaseSource(value).rules.filter(rule => rule.type !== 'update') }, /release-source-integrity must contain the exact required rule types/)
-  // 擋新建(creation)連 schema 都不收:managed ruleset 不准 bypass_actors,擋新建會連 release.yml 用 GITHUB_TOKEN 建這條分支也擋掉
-  releaseSourcePoison(value => { releaseSource(value).rules.push({ type: 'creation' }) }, /desired schema validation failed: .*rulesets\/3\/rules\/3\/type must be equal to one of the allowed values/)
-  releaseSourcePoison(value => { releaseSource(value).conditions.ref_name.include = ['refs/heads/release/*'] }, /release-source-integrity has a weakened target, rollout, or ref condition/)
-  releaseSourcePoison(value => {
-    value.profiles['product-consumer'].rulesets.push(structuredClone(releaseSource(value)))
-  }, /product-consumer must contain exactly the canonical rulesets/)
 })
 
 test('managed release-tag rulesets cannot restore offline-signature gates', () => {

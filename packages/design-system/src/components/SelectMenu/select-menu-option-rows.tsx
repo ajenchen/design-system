@@ -33,9 +33,13 @@ export interface SelectMenuOptionRowsProps extends OptionRowShared {
   setSize: number
 }
 
-export function SelectMenuOptionRows({ options, size, virtualScroll, positionOffset, setSize, ...shared }: SelectMenuOptionRowsProps) {
-  if (!virtualScroll) return <>{options.map((option) => <OptionRow key={option.value} option={option} {...shared} />)}</>
-  return <VirtualOptionRows options={options} size={size} positionOffset={positionOffset} setSize={setSize} {...shared} />
+export function SelectMenuOptionRows(rows: SelectMenuOptionRowsProps) {
+  return rows.virtualScroll ? <VirtualOptionRows {...rows} /> : AllOptionRows(rows)
+}
+
+/** 每一列都畫。從不開 `virtualScroll` 的清單直接用這支,不帶「只畫看得到的」那一套 */
+export function AllOptionRows({ options, ...shared }: SelectMenuOptionRowsProps) {
+  return <>{options.map((option) => <OptionRow key={option.value} option={option} {...shared} />)}</>
 }
 
 function OptionRow({ Item, option, multiple, isSelected, onSelect, renderLabel }: OptionRowShared & { option: SelectMenuOption }) {
@@ -66,7 +70,7 @@ function OptionRow({ Item, option, multiple, isSelected, onSelect, renderLabel }
 /** 量到之前先用的列高(`--field-height-*` 的 md 密度值)。畫出第一列之後就換成實量。 */
 const ROW_HEIGHT_ESTIMATE = { sm: 28, md: 32, lg: 36 } as const
 
-function VirtualOptionRows({ options, size, positionOffset, setSize, ...shared }: Omit<SelectMenuOptionRowsProps, 'virtualScroll'>) {
+function VirtualOptionRows({ options, size, positionOffset, setSize, ...shared }: SelectMenuOptionRowsProps) {
   const active = useCommandState((state) => state.value)
   const indexByValue = React.useMemo(() => new Map(options.map((option, index) => [option.value.trim(), index])), [options])
   const alwaysDrawn = React.useMemo(() => [widestTextIndex(options.length, (i) => options[i].label)], [options])

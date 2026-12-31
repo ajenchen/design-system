@@ -267,7 +267,7 @@ const MUTANTS = [
   ['rating', 'components/Rating/rating.tsx', gone(/ \|\| hasModifier\(e\)/)],
   ['month', 'components/Calendar/calendar-month-keyboard.ts', gone(/if \(hasModifier\(event\)\) return\n/)],
   ['slots', 'components/Calendar/calendar-time-grid.tsx', gone(/ \|\| hasModifier\(event\)/)],
-  ['days', 'components/DateGrid/date-grid.tsx', gone(/\n {8}DayButton: ModifierSafeDayButton,/)],
+  ['days', 'components/DateGrid/date-grid.tsx', gone(/\n {2}DayButton: ModifierSafeDayButton,/)],
   ['time', 'components/TimePicker/time-columns.tsx', gone(/if \(hasModifier\(e\)\) return\n/)],
   ['slider', 'components/Slider/slider.tsx', bare(/skipModified\((pointerFocusGuard\.onKeyDown)\)/)],
   ['accordion', 'components/Accordion/accordion.tsx', bare(/skipModified\((onKeyDown)\)/)],

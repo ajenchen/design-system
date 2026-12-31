@@ -27,7 +27,19 @@ import {
   type LayerCommand,
   type PickMode,
 } from './constants'
-import { adjacent, elementPath, hasLayer, isLayer, label, layerContext, layerKey, pick } from './utils/layers'
+import {
+  adjacent,
+  elementPath,
+  hasLayer,
+  isLayer,
+  isStretched,
+  label,
+  layerAt,
+  layerContext,
+  layerFromPoint,
+  layerKey,
+  pick,
+} from './utils/layers'
 
 let mode: DevmodeMode = 'off'
 let pinnedEl: Element | null = null
@@ -487,11 +499,32 @@ function pin(el: Element, root = entry) {
   refresh()
 }
 
+// Moving inside a stretched control crosses other layers without a new mouseover.
+let stretched: EventTarget | null = null
+let lastMove: MouseEvent | null = null
 function onMouseOver(e: MouseEvent) {
-  let target = isLayer(e.target) ? pick(e.target, pickMode, e) : null
+  stretched = isLayer(e.target) && isStretched(e.target) ? e.target : null
+  hoverAt(e)
+}
+
+function onMouseMove(e: MouseEvent) {
+  if (!stretched || e.target !== stretched) return
+  if (!lastMove) {
+    requestAnimationFrame(() => {
+      const move = lastMove
+      lastMove = null
+      if (move && move.target === stretched && mode !== 'off') hoverAt(move)
+    })
+  }
+  lastMove = e
+}
+
+function hoverAt(e: MouseEvent) {
+  const hit = isLayer(e.target) ? layerAt(e.target, e.clientX, e.clientY) : null
+  let target = hit && pick(hit, pickMode, e)
   // Within the same control measure the label against its icon, not against the control.
-  if (pinnedEl && target?.contains(pinnedEl) && target !== pinnedEl && isLayer(e.target)) {
-    target = e.target.closest('svg') ?? e.target
+  if (pinnedEl && target?.contains(pinnedEl) && target !== pinnedEl && hit) {
+    target = hit.closest('svg') ?? hit
   }
   if (mode === 'live') {
     if (!target || hoverEl === target) return
@@ -545,8 +578,9 @@ function guard(e: Event) {
 
 function selectAt(el: Element, e: MouseEvent) {
   channel.emit(EVENTS.REVEAL)
-  const selected = pick(el, pickMode, e)
-  const host = pick(el, 'component')
+  const hit = layerAt(el, e.clientX, e.clientY)
+  const selected = pick(hit, pickMode, e)
+  const host = pick(hit, 'component')
   pin(selected, host)
 }
 
@@ -628,12 +662,13 @@ function setMode(next: DevmodeMode) {
   if (next === 'off') {
     clearHover?.()
     mutations.disconnect()
-    pressed = null
+    pressed = stretched = null
     if (pickMode !== 'component') channel.emit(EVENTS.PICK_MODE, 'component')
     pickMode = 'component'
     for (const name of guardEvents) document.removeEventListener(name, guard, true)
     for (const name of motionEvents) document.removeEventListener(name, onMotion, true)
     document.removeEventListener('mouseover', onMouseOver, true)
+    document.removeEventListener('mousemove', onMouseMove, true)
     document.removeEventListener('mouseout', onMouseOut, true)
     document.removeEventListener('click', onClick, true)
     window.removeEventListener('scroll', onScroll, true)
@@ -644,6 +679,7 @@ function setMode(next: DevmodeMode) {
   namesAsked = false
   for (const name of guardEvents) document.addEventListener(name, guard, true)
   document.addEventListener('mouseover', onMouseOver, true)
+  document.addEventListener('mousemove', onMouseMove, true)
   document.addEventListener('mouseout', onMouseOut, true)
   document.addEventListener('click', onClick, true)
   window.addEventListener('scroll', onScroll, true)
@@ -680,13 +716,15 @@ type CanvasPick = {
   ancestor?: { tag: string; rect: InspectPayload['rect']; index: number; count: number }
 }
 
+const layerAtPoint = (point: { x: number; y: number }) => layerFromPoint(point.x * innerWidth, point.y * innerHeight)
+
 channel.on(EVENTS.PICK_POINT, (point: CanvasPick) => {
   const { x, y, deep, expectedName, repeatFrom } = point
   if (mode === 'off' || !Number.isFinite(x) || !Number.isFinite(y)) return
-  const hit = document.elementFromPoint(x * window.innerWidth, y * window.innerHeight)
+  const hit = layerAtPoint(point)
   if (!isLayer(hit) || !hasLayer(hit)) return
   const host = pick(hit, 'component')
-  const first = repeatFrom && document.elementFromPoint(repeatFrom.x * innerWidth, repeatFrom.y * innerHeight)
+  const first = repeatFrom && layerAtPoint(repeatFrom)
   const sameHost = first && isLayer(first) && pick(first, 'component') === host
   // A repeated component tap selects the icon as a unit. Explicit DOM
   // picking can still address a vector path within that icon.
@@ -711,7 +749,7 @@ channel.on(EVENTS.PICK_POINT, (point: CanvasPick) => {
 // The outer canvas retains pointer ownership so a drag cannot click the product.
 channel.on(EVENTS.COMPARE_POINT, (point: { x: number; y: number; deep: boolean } | null) => {
   if (mode !== 'pin' || !pinnedEl) return
-  const hit = point && document.elementFromPoint(point.x * innerWidth, point.y * innerHeight)
+  const hit = point && layerAtPoint(point)
   if (!isLayer(hit)) return compareWith(null)
   const host = pick(hit, point?.deep ? 'dom' : pickMode)
   compareWith(host.contains(pinnedEl) && host !== pinnedEl ? (hit.closest('svg') ?? hit) : host)

@@ -8,17 +8,17 @@
 import * as React from 'react'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { Pencil, type LucideIcon } from 'lucide-react'
-import type { VariantProps } from 'class-variance-authority'
 import { cn, lineClampClass } from '@/lib/utils'
-import type { FieldMode, FieldVariant, FieldVariantInternal, FieldWidth, DisabledPlaceholderProps } from '@/design-system/components/Field/field-types'
+import type { FieldMode, FieldVariantInternal } from '@/design-system/components/Field/field-types'
 import { readonlyFieldAria, fieldWrapperStyles, fieldWidthVariant, fieldWidthStyle, bareInputStyles, fieldDisplayTextClass, FIELD_TEXT_ENTRY_CURSOR, focusFieldInputFromChrome, nakedCellRowModeAlign, nakedCellViewBorderY } from '@/design-system/components/Field/field-wrapper'
-import { disabledPlaceholder, useHeldStop, useStopFollows, useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass } from '@/design-system/components/Field/field-context'
-import { ItemInlineAction, ItemPrefix, ItemSuffix, type ItemSuffixHoverGroup } from '@/design-system/patterns/element-anatomy/item-anatomy'
+import { disabledPlaceholder, useHeldStop, useStopFollows, useFieldContext, useFieldControlIdentity, useResolvedFieldSize, useResolvedFieldDisabled, useResolvedFieldMode, useResolvedFieldVariant, useResolvedFieldInvalid, useFieldEmptyDisplay, fieldEmptyColorClass, useFieldSurfaceEditEntry } from '@/design-system/components/Field/field-context'
+import { ItemInlineAction, ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { ICON_SIZE } from '@/design-system/tokens/uiSize/icon-size'
 import { Button } from '@/design-system/components/Button/button'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { useLinkDraftSync } from './use-link-draft-sync'
 import { toWebUrl } from './link-url'
+import type { LinkInputProps, LinkInputViewOpenAction } from './link-input-types'
 import { editSettleKeyProps } from '@/design-system/components/Field/field-edit-keys'
 import { FieldClearButton } from '@/design-system/components/Field/field-clear-button'
 import { FieldError } from '@/design-system/components/Field/field'
@@ -31,6 +31,8 @@ import { isWithinCompositeField } from '@/design-system/lib/composite-field-focu
 import { cancelAfterPress, isPointerPressed, retainPressTracking, runAfterPress } from '@/design-system/lib/press-settle'
 import { escapeLayerProps, isEscapeTakenElsewhere } from '@/design-system/lib/overlay-escape'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
+
+export type { LinkInputProps, LinkInputViewEditAction, LinkInputViewOpenAction } from './link-input-types'
 
 /**
  * 網址不合法時框下那一行的預設字(2026-11-22,user 11-22 確認頁拍板丙;link-input.spec.md「驗證」「錯誤說明」)。
@@ -186,13 +188,13 @@ export function isLinkInputValueLinkable(value: unknown): boolean {
 
 /**
  * 一個網址值在畫面上顯示的字 —— 連結、一般文字、停用的灰字**同一份**(2026-10-21,r1b fields F2 收成一支):
- * 有 `label` 用 label;能點的顯示主機名(`formatHostname`);其他顯示原字串 —— 不走 formatHostname:`mailto:` / `tel:` / `javascript:` / `data:`
+ * 能點的有 `label` 用 label、沒有就顯示主機名(`formatHostname`);不能點的一律顯示原字串(套 label 會變成點不開的「加入會議」,BL-1499)—— 不走 formatHostname:`mailto:` / `tel:` / `javascript:` / `data:`
  * 解析得動、hostname 卻是空的,會整格空白(2026-10-13 探針實測)。2026-10-21 前停用那一支另寫 `label || formatHostname(value)`,
  * 這幾種值在停用時被畫成「-」(看起來像沒填;唯讀 / 檢視顯示原字串,link-input.spec.md「readonly / disabled」)。
  */
 function linkDisplayText(value: string, label?: string): string {
-  if (label) return label
-  return isLinkable(value) ? formatHostname(toWebUrl(value) ?? value) : value
+  if (!isLinkable(value)) return value
+  return label || formatHostname(toWebUrl(value) ?? value)
 }
 
 /**
@@ -212,113 +214,7 @@ const LINK_HOST_CLASS = 'min-w-0'
  */
 export const LINK_INPUT_EDIT_ENTRY_ATTR = 'data-link-edit-entry'
 
-/**
- * @internal — 檢視態(view × 外殼)的編輯入口,只給 DataTable 連結格(跟 naked variant 同一條 cell 通道)。2026-10-28 user「Q4用乙'」:表格網址格滑過才出現的鉛筆是 Button text xs(24、無框),
- * 由 LinkInput 依模式自己換(欄位編輯態 = 行內小按鈕,這裡 = Button xs),宿主只管出現時機與按下去做什麼。
- * 依據 `patterns/element-anatomy/inline-action.spec.md` 實例表「DataTable body cell internal — 檢視態滑過才出現的動作」。
- */
-export interface LinkInputViewEditAction {
-  /** 按下「編輯連結」:宿主決定怎麼進編輯(DataTable 連結格 = `onRequestEdit`)。鈕帶 `data-link-edit`、不擋冒泡(BL-214);宿主的點擊規則認它略過、不再處理一次 */
-  onClick: () => void
-  /** 只在這個群組滑過 / 鍵盤焦點時出現(宿主元素要帶 `group/<名>`;瞬間出現不淡入)。不給 = 一直顯示 */
-  revealGroup?: ItemSuffixHoverGroup
-  /** 鉛筆的讀屏名稱。不給 = 「編輯連結」(網址格);可開啟的文字欄由表格傳「編輯 + 這一格的名字」 */
-  ariaLabel?: string
-}
-
-/**
- * @internal — 檢視態把值畫成「開這一筆的詳情」(DataTable `type: 'title'`;`../DataTable/data-table.spec.md`「Navigate-valued cell 通用類別」):
- * 值是標題字(不用 `label` / `icon`);外殼、延伸點擊範圍、鉛筆與網址格同一套。`href` = 這一筆的網址(有 = 真連結),`onClick` = 一般左鍵改呼叫它
- * (產品決定怎麼開);只有 `onClick` = 按鈕。兩個至少給一個(DataTable 由 `cellHasOpenTarget` 保證)。
- * `onClick` 名同 `LinkInputViewEditAction.onClick`;155 規格核對前叫 `onOpen`,同字不同義,改掉(理由見 `../DataTable/data-table.spec.md` 命名表 `meta.onRowOpen` 那一列)。`startContent`(BL-201,title 欄 `meta.getRowStartContent`)= 值前面的前置節點;`wrap` / `maxLines` = 換行與截行數(title 欄 `meta.wrap` / `meta.maxLines`)(見 renderOpenValue)。
- */
-export interface LinkInputViewOpenAction { onClick?: () => void; href?: string; startContent?: React.ReactNode; wrap?: boolean; maxLines?: number }
-
 // ── Component ───────────────────────────────────────────────────────────────
-
-export interface LinkInputProps
-  // `defaultValue` 一併 Omit(2026-07-05 deep-audit A.1b):spec.md「controlled-only,不支援
-  // defaultValue」宣稱的型別面機械封鎖 — 原本仍在型別 surface 且經 {...props} spread 到已
-  // controlled 的 input(React dev warning)。
-  // 原生 `width` / `height` 一併 Omit(2026-11-15「尺寸:甲」;理由同 input.tsx InputProps 上方註解):寫了不報錯也不生效。
-  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size' | 'value' | 'defaultValue' | 'onChange' | 'width' | 'height'>,
-    Omit<VariantProps<typeof fieldWrapperStyles>, 'mode' | 'variant' | 'width'>, DisabledPlaceholderProps {
-  mode?: FieldMode
-  /**
-   * 寬度軸(field-controls.spec.md「寬度軸」):`'fill'`(預設)撐滿容器 / 數字 = 固定寬(px;窄容器裡不超出容器)。
-   * 套在有外框的那幾態(編輯 / 唯讀 / 停用,以及 `showDisplayEndIcon` 的檢視外殼);純文字的檢視態沒有外框,寬度跟著文字。
-   */
-  width?: Exclude<FieldWidth, 'hug'>
-  /**
-   * Visual chrome(2026-05-05 Phase B3)。對齊 FieldContext.variant 透傳。
-   * - `'default'`(預設)— Field wrapper 完整 chrome(form / Field 內嵌)。
-   * (2026-07-09 `bare` variant 退役;naked = cell-as-input substrate,@internal)
-   *
-   * mode='view' 時 chrome 無視覺意義(view 完全無 wrapper);chrome 僅作用於 edit / readonly / disabled。
-   */
-  variant?: FieldVariant
-  error?: boolean
-  value?: string | null
-  onChange?: (value: string) => void
-  placeholder?: string
-  className?: string
-  disabled?: boolean
-  /** 自訂顯示文字（非編輯時） */
-  label?: string
-  /**
-   * 值的前綴圖示(2026-11-27 user 定案;link-input.spec.md「值的前綴圖示」):畫在顯示的字前面、**在連結裡**,
-   * 跟字同為連結色(滑過一起變色)、一起算點擊與滑過範圍;排法同「一般值加圖示」(Select 欄位上的值圖示:圖示 + 間距 8 + 字),
-   * 截斷時圖示不縮、字截斷;停用時跟字一起變停用色。值不是網址時跟一般文字同色照畫;空值與打字狀態不畫【後三者 AI 推導】。
-   * 讀屏略過圖示,連結的名字仍是顯示的字。
-   * **不是 `startIcon`**(field-controls.spec.md「startIcon」= 提示欄位用途的灰色圖示、不屬於值):這個圖示是值的一部分,由使用端依值傳入,
-   * DS 不依網址自動判類型。與 `label` 一對(值的顯示字 / 值的圖示,同 `SelectOption` 的 `label` / `icon`)。表格網址欄用 `meta.linkIcon`。
-   */
-  icon?: LucideIcon
-  /**
-   * View 態是否包 Field naked wrapper(D-path opt-in,2026-05-08)
-   * — DataTable cell view↔edit 像素級對齊用。預設 false(檢視態只畫值:裸 anchor;理由:檢視態只顯示值,跟表格 2026-07-08 A 案同一方向,
-   *   見 field-controls.spec.md「LinkInput / PeoplePicker 預設 view 路徑不包 wrapper」)。
-   * 設 true 時 view 走 fieldWrapperStyles(naked variant)包覆 anchor,
-   * 與 cell edit (`<Input naked>`) 同 DOM 結構,消除 Layer-B padding mismatch。
-   * **本元件沒有型別 icon**(edit 無 endIcon,UrlCell 用 plain Input edit;`icon` 是值的圖示、畫在連結裡,不是型別 icon)→ 這個開關只給 wrapper;
-   * 可編輯時的編輯入口另由 `viewEditAction` 畫(那是 action,不是型別 icon)。
-   */
-  showDisplayEndIcon?: boolean
-  /**
-   * @internal — view 態的編輯入口(2026-10-28 user「Q4用乙'」):給了才在外殼裡畫右側槽 + Button text xs「編輯連結」(24、無框),
-   * view 一律走外殼(同 `showDisplayEndIcon=true`)。目前只有 DataTable 可編輯的連結格傳。見 `LinkInputViewEditAction`。
-   */
-  viewEditAction?: LinkInputViewEditAction
-  /** @internal — 值畫成「開這一筆的詳情」的按鈕(只有 DataTable `type: 'title'` 的格傳;見 `LinkInputViewOpenAction`) */
-  viewOpenAction?: LinkInputViewOpenAction
-  /**
-   * @internal — 「框裡 Pencil 以外點了開連結」的範圍交給宿主(2026-11-06,user「照①乙②b」):預設延伸範圍 = LinkInput
-   * 自己的框(外殼 / 檢視那一行);設 true 時改成最近的定位祖先,宿主自己負責 `position: relative`。
-   * 目前只有 DataTable 網址格傳(能不能編輯都延伸到整格;格本來就是 `relative`)。
-   */
-  linkHitAreaFromHost?: boolean
-  /**
-   * 打字狀態可一鍵清空(2026-11-21,user 2026-11-19 拍板提案 A;link-input.spec.md「可清除(clearable)」)。與 Select / Combobox /
-   * DatePicker / TimePicker 的 `clearable` 同名同語意、預設關:只在編輯模式的**打字狀態**、框裡有字時,右側出現清除 ×
-   *(Field 共用的那一顆 `Field/field-clear-button.tsx`)。按 × = 清掉打的字(草稿)、焦點留在輸入框,**不**當場提交;
-   * 跟原生輸入框清空一樣送出 `input` 事件(使用端接的 `onInput` 收得到,例:清掉自己給的錯);
-   * 之後照既有規則結算(離開 / Enter:空白 = 清值、合法 = 提交、不合法 = 紅框),Esc 還原原值。連結狀態沒有 ×(照舊只有 Pencil)。
-   * 何時開照 select.spec.md「何時開 clearable」:「沒有網址」是有效值(選填)才開。
-   */
-  clearable?: boolean
-  /**
-   * 網址不合法時框下那一行說明的字(2026-11-22,user 11-22 確認頁拍板丙;link-input.spec.md「驗證」「錯誤說明」)。
-   * 不給(或空字串)= 預設「請輸入網址，例如 acme.com」。只能換字、不能關掉:紅框之外一定要有字(form-validation.spec.md「A11y 預設」)。
-   * 包在 `<Field>` 裡時這行出在 Field 的錯誤區(FieldError 同位置同長相);使用端自己的 `<FieldError>` 有字時以使用端為準,不出兩行。
-   */
-  errorText?: string
-  /**
-   * LinkInput 自己的驗證結果有變時呼叫(link-input.spec.md「驗證」「錯誤說明」):`invalid` = 現在是不是「網址不合法」那一態(紅框 + 說明),
-   * `draft` = 當下框裡的字。結算(離開 / Enter)出不合法 → true;開始打字、按 ×、Esc、結算成合法或空白 → false。
-   * 不合法的字不會經 `onChange` 送出來(onChange 只送合法網址或空白)—— 要自己寫說明、或在表單層擋送出,用這一支。
-   */
-  onInvalidChange?: (invalid: boolean, draft: string) => void
-}
 
 // code-quality-allow: long-function — foundational composite main body — 拆 sub-fn 會複雜化 local state / ref / context binding
 const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
@@ -381,6 +277,7 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     // 2026-07-04 Rules-of-Hooks 修:hooks 必在 view early return 之前宣告,
     // 否則 mode 於 render 間切換 view↔edit 會改變 hook 呼叫數 → React #310 crash
     // (同 beta.76 Combobox 同款修法;僅搬位置,hook 邏輯不變)。
+    const inlineEditEntry = useFieldSurfaceEditEntry()
     const [editing, setEditing] = React.useState(false)
     const [typing, setTyping] = React.useState(false) // 打了字還沒結算:這時產品換成網址,輸入框也不換成連結
     const [leaving, setLeaving] = React.useState(false) // 送出後等焦點落定的那一下:輸入框先不卸載
@@ -468,6 +365,30 @@ const LinkInput = React.forwardRef<HTMLInputElement, LinkInputProps>(
     if (resolvedMode === 'view') {
       // 值:網址連結(renderLinkValue),或宿主給 viewOpenAction 時「開這一筆的詳情」的按鈕(renderOpenValue;盒子與延伸範圍同一套)
       const renderViewValue = (v: string) => viewOpenAction ? renderOpenValue(v, viewOpenAction, openNameId) : renderLinkValue(v, label, valueIcon)
+      // 就地編輯(InlineEdit 可編輯的檢視態)裡、值是連結:連結鋪滿整格(定位祖先 = InlineEdit 的外殼,連它的透明框一起蓋),疊在 InlineEdit
+      // 整格的編輯鈕上面;後綴位置畫鉛筆 = 滑鼠的編輯入口(link-input.spec.md「Link 狀態」)。值不是連結 → 往下走,點了照 InlineEdit 直接編輯。
+      // `z-1`:編輯鈕在樹上排後面,不墊高會蓋住連結;這一層自己不定位(定位了延伸區就只到這裡),靠 flex 子項的 z-index 生效。
+      if (inlineEditEntry && value && isLinkable(value) && !viewOpenAction && !showDisplayEndIcon) {
+        return (
+          <div className={cn(fieldDisplayTextClass(size), 'z-1 flex flex-1 min-w-0 items-center gap-2 -mr-1')} data-field-mode="view">
+            <span className={cn('flex-1 hover-reveal-overlay-content', LINK_HOST_CLASS)}>{renderLinkAnchor(value, label, true, valueIcon)}</span>
+            {/* 鍵盤與讀屏用 InlineEdit 自己的編輯鈕(同一件事不停兩次 Tab、不唸兩次),這顆只給滑鼠。外層 -mr-1 = Button xs 圖示兩側的 4,圖示右緣對齊欄位鉛筆 */}
+            <ItemSuffix {...{ [LINK_INPUT_EDIT_ENTRY_ATTR]: '' }} hoverReveal hoverGroup="cell" className="relative">
+              <Button
+                variant="text"
+                size="xs"
+                iconOnly
+                startIcon={Pencil}
+                aria-label={t('link-input', 'editLink', '編輯連結')} // i18n-allow: DS default inline-action label(同一個鍵)
+                aria-hidden
+                tabIndex={-1}
+                data-link-edit=""
+                onClick={inlineEditEntry}
+              />
+            </ItemSuffix>
+          </div>
+        )
+      }
       if (!showDisplayEndIcon && !viewEditAction) {
         // 2026-05-14 I2 fix(spec contract (e) view typography canonical):非 D-path bare anchor / span 必套 `fieldDisplayTextClass(size)`(sm/md→text-body,lg→text-body-lg)
         // — 對齊跨 Field family view 視覺尺寸統一。原無 font-size class → 用 browser default 字體 → 跟其他 Field view 不一致(user 抓 I2)。truncate 同需,長 URL ellipsis(I1)。

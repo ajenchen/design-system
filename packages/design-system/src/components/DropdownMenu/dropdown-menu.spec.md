@@ -115,14 +115,21 @@ DropdownMenu                    ← Radix Root，管理開關狀態
 
 | 類型 | 用途 | 選中行為 |
 |---|---|---|
-| **Item** | 執行一次性動作（複製、刪除、開啟連結）;互斥單選、選了就完成的(切分頁、設定狀態)加 `selected` 標出目前這一項 | 執行後關閉選單 |
+| **Item** | 執行一次性動作（複製、刪除、開啟連結）;既有的切分頁、單選的 Chip 溢出選單、設定狀態加 `selected` 標出目前這一項;新做的互斥單選照 `../Checkbox/checkbox.spec.md`「與 Switch 的分界」的「選單裡」(d) | 執行後關閉選單 |
 | **CheckboxItem** | 切換一個布林:預設勾選外觀 = 從一組裡挑幾個(顯示/隱藏欄位);`indicator="switch"` 開關外觀 = 單獨一個即時生效的設定(全寬顯示)。選哪個外觀的判準只住 `../Checkbox/checkbox.spec.md`「與 Switch 的分界」的「選單裡」 | 整列點了就切換，選單保持開啟(兩種外觀同一套行為) |
-| **RadioItem** | 從互斥選項中選一、選完還要留在選單裡看結果（排序方式） | 選中後選單保持開啟 |
+| **RadioItem** | 從互斥選項中選一,讀屏念得出選中哪一項（檢視、段落樣式、排序方式） | 選完就關，焦點回觸發鈕(出處見下)。屬於 `../Checkbox/checkbox.spec.md`「與 Switch 的分界」的「選單裡」(d) 那兩種才留著:每一項明寫 `onSelect={(e) => e.preventDefault()}`【AI 推導】 |
 | **SubTrigger** | 展開下一層選單 | 不執行動作，展開子選單 |
 | **Label** | 群組標題，提供語義分類 | 不可互動 |
 | **Separator** | 視覺分隔，劃分邏輯群組 | 不可互動 |
 
-CheckboxItem 和 RadioItem 雖然涉及「選擇」，但它們控制的是**即時生效的設定**（toggle），不是「選一個值填回 field」。互斥單選用 RadioItem 還是 Item + `selected`,只看選了之後要不要留在選單裡(判準住 `../Checkbox/checkbox.spec.md`「與 Switch 的分界」的「選單裡」(d))。
+CheckboxItem 和 RadioItem 雖然涉及「選擇」，但它們控制的是**即時生效的設定**（toggle），不是「選一個值填回 field」。互斥單選用哪一種、選完關不關,判準住 `../Checkbox/checkbox.spec.md`「與 Switch 的分界」的「選單裡」(d)。
+
+**單選項的預設為什麼是「選完就關」**(2026-12-30):2026-05-22 本檔寫的就是「選中後關閉選單」,同一天的程式卻照勾選項的寫法擋掉關閉;2026-06-05 一次文件對齊程式,把這一格改成「保持開啟」,沒有人拍板過。之後選完該關的地方要逐一傳 `onSelect`,漏一處就要按兩次才打開。改回原本的規格:預設關,要留著的才明寫。用滑鼠、`Enter`、空白鍵選都一樣關,跟本 DS 其他單選一致(`../SelectMenu/select-menu.spec.md`「單選 vs 多選」與「A11y 預設」的 `Space`;DatePicker 選日;分頁與單選 Chip 的溢出選單)。user 2026-12-30 對「預設改成選完就收」同意(逐字)「確保符合我們ds一致的設計語言且不違背世界級的設計就可以」。
+
+各家(讀發佈的原始碼):
+- **選完就關**:[Radix 2.3.1](https://unpkg.com/@radix-ui/react-menu@2.3.1/dist/index.mjs)(沒擋就關)、[Carbon 1.123.0](https://unpkg.com/@carbon/react@1.123.0/es/components/Menu/MenuItem.js)(單選項與一般項目同一條,`requestCloseRoot`)、[Primer 38.50.0](https://unpkg.com/@primer/react@38.50.0/dist/ActionList/Item.js)(`Enter`、空白鍵也關)、[Fluent 9.25.10](https://unpkg.com/@fluentui/react-menu@9.25.10/lib-commonjs/components/MenuItem/useMenuItemBase.cjs)(`persistOnItemClick` 預設 false)、[React Aria 3.54.0](https://unpkg.com/react-aria@3.54.0/dist/private/menu/useMenuItem.mjs)(滑鼠與 `Enter` 關,空白鍵不關)。
+- **留著**:[Atlassian 22.2.16](https://unpkg.com/@atlaskit/dropdown-menu@22.2.16/dist/es2019/internal/components/menu-wrapper.js)、[Base UI 1.10.0](https://unpkg.com/@base-ui/react@1.10.0/menu/radio-item/MenuRadioItem.d.ts)(`closeOnClick` 預設 false)、[Ariakit 0.4.26](https://unpkg.com/@ariakit/react-core@0.4.26/esm/menu/menu-item-radio.d.ts)(`hideOnClick` 預設 false)。
+- **[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/)**:`Enter` 選了就關;空白鍵另有一條「選用」(Optional)的做法是選了不關。本 DS 沒採用那條選用的:空白鍵在本 DS 不可打字的單選清單等於 `Enter`【AI 推導】。
 
 **選單項是連結(`asChild`)**:`<DropdownMenuItem asChild><a href="/settings">設定</a></DropdownMenuItem>`,選單項就是包進來的那個元素(連結、router Link、按鈕)。列高、留白、整列寬與停用時按了不做事都跟一般項目一樣,不論那個元素原本怎麼排字。裝不下這一列的元素(自己畫字、不收 `children`,或沒有接 `ref` 的元件)照一般項目畫、放在字的位置,點這一列或按 `Enter` 時替使用者按它。
 

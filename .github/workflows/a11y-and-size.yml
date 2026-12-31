@@ -83,4 +83,4 @@ jobs:
       - name: Build production app(for aggregate budget)
         run: npm run build 2>&1 | tail -10
       - name: Run size-limit
-        run: npx --no-install size-limit 2>&1 | tail -60
+        run: npm run build:size 2>&1 | tail -10 && npx --no-install size-limit 2>&1 | tail -60

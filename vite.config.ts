@@ -3,7 +3,12 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'path'
 
-export default defineConfig({
+// `--mode size`:只給打包大小檢查用的第二次建置。react / react-dom / scheduler 不打進去(跟其他元件格同一個口徑:
+// 使用端自己帶 React,換版不該動到本 repo 自己的上限);輸出在 dist/size,正式的 app 建置不受影響,要排在它後面。
+const SIZE_EXTERNAL = [/^react($|\/)/, /^react-dom($|\/)/, /^scheduler($|\/)/]
+
+export default defineConfig(({ mode }) => ({
+  build: mode === 'size' ? { outDir: 'dist/size', rollupOptions: { external: SIZE_EXTERNAL } } : {},
   plugins: [
     react(),
     tailwindcss(),
@@ -18,4 +23,4 @@ export default defineConfig({
       { find: '@', replacement: path.resolve(__dirname, './src') },
     ],
   },
-})
+}))

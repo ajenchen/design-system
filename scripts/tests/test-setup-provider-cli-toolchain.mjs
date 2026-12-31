@@ -30,6 +30,7 @@ import {
   verifyProviderCliRuntimeForCertification,
   verifyProviderCliToolchainStatic,
 } from '../setup-provider-cli-toolchain.mjs'
+import { DIFFERENTIAL_AUDIT_PASSES } from '../lib/governance-dependency-bootstrap.mjs'
 import { resolveExactNpmRuntimeContract, verifiedNodeTrustArgs } from '../lib/verified-exact-npm-runtime.mjs'
 import { captureGitVisibleWorktree } from '../lib/worktree-fingerprint.mjs'
 
@@ -364,6 +365,7 @@ function harness(root, {
   claudeVersion,
   codexVersion,
   mutateTrackedOnCi = false,
+  audit = {},
   platformId = TEST_PLATFORM_ID,
 } = {}) {
   const calls = []
@@ -379,6 +381,10 @@ function harness(root, {
         ].find(path => lstatSync(path, { throwIfNoEntry: false })?.isFile())
         materializeFakeInstall(options.cwd, JSON.parse(readFileSync(manifestPath, 'utf8')), { platformId })
         if (mutateTrackedOnCi) write(join(root, 'tracked.txt'), 'mutated by subprocess\n')
+      }
+      if (npmArgsOf(args)[1] === '--audit-level=high') {
+        const { vulnerabilities = {}, text = JSON.stringify({ auditReportVersion: 2, vulnerabilities }) } = audit
+        return { status: Object.values(vulnerabilities).some((item) => ['high', 'critical'].includes(item.severity)) ? 1 : 0, stdout: text, stderr: '' }
       }
       return { status: 0, stdout: npmArgsOf(args)[1] === 'signatures' ? '{"invalid":[],"missing":[],"verified":[]}' : '', stderr: '' }
     }
@@ -480,6 +486,9 @@ function assertNoStageDirectories(root) {
 function expectedRuntimeTarget(root, authorityDigest, platform = TEST_PLATFORM_ID) {
   return join(root, 'node_modules/.provider-cli-toolchain/content-v2', platform, authorityDigest)
 }
+
+// 裝一次的 npm 呼叫:安裝、簽章、弱點稽核(同一份鎖檔問幾次,次數住 governance-dependency-bootstrap.mjs)
+const NPM_CALLS_PER_INSTALL = 2 + DIFFERENTIAL_AUDIT_PASSES
 
 test('filesystem authority accepts trusted owners and root-owned sticky runtime bases but rejects unsafe writable entries', () => {
   assert.equal(typeof process.getuid, 'function')
@@ -623,11 +632,11 @@ test('installs locked provider CLIs atomically, probes real shims, and is idempo
   assert.equal(testHarness.cleanupCount, 1)
 
   const npmCalls = testHarness.npmCalls()
-  assert.equal(npmCalls.length, 3)
+  assert.equal(npmCalls.length, NPM_CALLS_PER_INSTALL)
   assert.deepEqual(npmCalls.map(call => npmArgsOf(call.args).slice(0, 2)), [
     ['ci', '--ignore-scripts'],
     ['audit', 'signatures'],
-    ['audit', '--audit-level=high'],
+    ...Array(DIFFERENTIAL_AUDIT_PASSES).fill(['audit', '--audit-level=high']),
   ])
   for (const call of npmCalls) {
     assert.equal(call.options.shell, false)
@@ -703,6 +712,29 @@ test('installs locked provider CLIs atomically, probes real shims, and is idempo
   assert.equal(lstatSync(isolated.NPM_CONFIG_USERCONFIG, { throwIfNoEntry: false }), undefined)
 })
 
+test('AI 命令列工具的公告:設計系統自己 high 只提醒並印出;使用端 high、critical、讀不到照擋,而且不留裝到一半的東西(BL-1514)', async (t) => {
+  const url = 'https://github.com/advisories/GHSA-aaaa-bbbb-cccc'
+  const found = (severity) => ({ vulnerabilities: { '@openai/codex': { name: '@openai/codex', severity, isDirect: true, range: '*', effects: [], nodes: ['node_modules/@openai/codex'], via: [{ source: 1, name: '@openai/codex', url, severity, range: '*' }] } } })
+  const install = async (audit, role = 'authority') => {
+    const root = fixture(t, { role })
+    const printed = []
+    const spy = t.mock.method(console, 'error', (line) => printed.push(String(line)))
+    try { return { root, result: await setupProviderCliToolchain(setupOptions(root, harness(root, { audit }))), printed: printed.join('\n') } } catch (error) { return { root, error } } finally { spy.mock.restore() }
+  }
+  const high = await install(found('high'))
+  assert.equal(high.result?.status, 'installed', String(high.error))
+  assert.match(high.printed, new RegExp(`GOV-TOOL-ADVISORY[\\s\\S]*@openai/codex high ← ${url}`))
+  for (const [audit, pattern, role] of [
+    [found('critical'), /blocking finding:@openai\/codex critical/], [found('high'), /blocking finding:@openai\/codex high/, 'consumer'],
+    [{ text: 'not json' }, /did not produce JSON/], [{ text: '{"error":{}}' }, /unrecognised audit payload/],
+  ]) {
+    const { root, error } = await install(audit, role)
+    assert.match(String(error), pattern)
+    assertNoStageDirectories(root)
+    assert.equal(lstatSync(join(root, 'node_modules/.bin/codex'), { throwIfNoEntry: false }), undefined, '沒過就不裝')
+  }
+})
+
 test('writer-safe setup installs and statically verifies runtime and shims without executing provider binaries', async (t) => {
   const root = fixture(t)
   const testHarness = harness(root)
@@ -711,8 +743,8 @@ test('writer-safe setup installs and statically verifies runtime and shims witho
   assert.equal(result.staticVerified, true)
   assert.equal(result.executablesProbed, false)
   assert.equal(result.versions, null)
-  assert.equal(testHarness.calls.length, 3)
-  assert.equal(testHarness.npmCalls().length, 3)
+  assert.equal(testHarness.calls.length, NPM_CALLS_PER_INSTALL)
+  assert.equal(testHarness.npmCalls().length, NPM_CALLS_PER_INSTALL)
   assert.ok(testHarness.calls.every(call => isVerifiedNpmCall(call.command, call.args)))
 
   const verified = verifyProviderCliToolchainStatic({
@@ -725,7 +757,7 @@ test('writer-safe setup installs and statically verifies runtime and shims witho
   assert.equal(verified.executablesProbed, false)
   assert.equal(verified.versions, null)
   assert.equal(verified.target, result.target)
-  assert.equal(testHarness.calls.length, 3, 'zero-spawn static verification called the injected runner')
+  assert.equal(testHarness.calls.length, NPM_CALLS_PER_INSTALL, 'zero-spawn static verification called the injected runner')
 })
 
 test('rejects missing and stale verified npm security overlays before the first npm call', async (t) => {
@@ -990,7 +1022,7 @@ test('--check rejects a poisoned controlled shim without rewriting it', async (t
     /provider CLI codex shim differs from authority/,
   )
   assert.equal(readFileSync(shim).equals(poisoned), true)
-  assert.equal(testHarness.npmCalls().length, 3)
+  assert.equal(testHarness.npmCalls().length, NPM_CALLS_PER_INSTALL)
 })
 
 test('rejects same-version poison in an installed runtime before it can return ready', async (t) => {
@@ -1018,7 +1050,7 @@ test('rejects same-version poison in an installed runtime before it can return r
     /installed package content differs from authority:node_modules\/@openai\/codex/,
   )
   assert.equal(testHarness.calls.length, callsBeforeReuse)
-  assert.equal(testHarness.npmCalls().length, 3)
+  assert.equal(testHarness.npmCalls().length, NPM_CALLS_PER_INSTALL)
   assert.equal(readFileSync(runtimeExecutable).equals(poisoned), true)
 })
 
@@ -1152,7 +1184,7 @@ test('content-v1 and legacy digest-only runtimes remain inert during content-v2 
   const ready = await setupProviderCliToolchain(setupOptions(root, testHarness, { check: true }))
   assert.equal(ready.status, 'ready')
   assert.equal(ready.target, migrated.target)
-  assert.equal(testHarness.npmCalls().length, 6)
+  assert.equal(testHarness.npmCalls().length, 2 * NPM_CALLS_PER_INSTALL)
 })
 
 test('fails closed for Linux runtimes that are not verified glibc', async (t) => {

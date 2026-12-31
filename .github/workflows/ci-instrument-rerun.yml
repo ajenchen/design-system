@@ -17,7 +17,7 @@ name: CI instrument-fail rerun
 # 全部成立才重跑,其餘一律不動:
 #   1. 觸發的是 ci.yml(比 path,不信 workflow 名稱)、事件是 pull_request 或 main 的 push、結論是 failure、而且是第 1 次嘗試(run_attempt == 1)。
 #   2. 這次嘗試裡每一個沒過的 job 都是 failure —— cancelled / timed_out / 其他結論一律不重跑(逾時與取消不是「量具說它沒量到」);
-#      而且每一個失敗步驟**自己的輸出**裡有 INSTRUMENT-FAIL。GitHub 回顯的腳本在 ##[group]…##[endgroup] 裡,不算 ——
+#      而且每一個失敗步驟**自己的輸出**裡有 INSTRUMENT-FAIL、沒有任何一行別的紅(有一行產品紅 = 有裁決,不重跑)。GitHub 回顯的腳本在 ##[group]…##[endgroup] 裡,不算 ——
 #      ci.yml 的腳本本身就寫著 echo "✗ INSTRUMENT-FAIL…" 這種字面,算進去就會把產品紅燈也重跑。
 #      唯一例外是 fan-in(FAN_IN_JOB,= ci.yml 的 `verify`;FULL_SUITE_JOB / FULL_SUITE_SELECTIVE_JOB,= ci.yml 的 `full-suite` 依 ci-scope
 #      的 mode 分流的兩個名字(scripts/lib/ci-full-suite.mjs),BL-340 選項 B、BL-403):它們只彙整上游的 result,上游都符合時它們的紅是衍生的;
@@ -67,7 +67,7 @@ jobs:
     env:
       # = ci.yml `verify` 的 name(required check 的 context);改名時 ci-workflow-scope 測試會紅。「讀」「判」兩步共用這一份
       FAN_IN_JOB: Verify(tsc + tests + compile + build)
-      # = ci.yml `full-suite` 全套那一輪的 name(第二個 required check 的 context;scripts/lib/ci-full-suite.mjs FULL_SUITE_CHECK_NAME);
+      # = ci.yml `full-suite` 全套那一輪的 name(scripts/lib/ci-full-suite.mjs FULL_SUITE_CHECK_NAME;GitHub 沒有把它設成必過);
       # 依改動那一輪它叫別的名字、而且不會紅。改名時 ci-workflow-scope 測試會紅
       FULL_SUITE_JOB: Full suite(合併前 exact head 全套)
       # = 同一個 job 在依改動那一輪的名字(scripts/lib/ci-full-suite.mjs FULL_SUITE_SELECTIVE_NAME;BL-403:名字依 mode 分流,兩個都只彙整上游)
@@ -117,15 +117,28 @@ jobs:
           # 只是在描述對照組,不算 —— 真實資料試跑(2026-12-06,38 個失敗的 PR run)抓到 46650663010 / 46623005978 兩次:
           # Verify static 紅在缺 @gate-contract(產品裁決),同一步前面通過的自測行寫著「→ INSTRUMENT-FAIL exit 2」,舊規則會判成該重跑
           # 同一步自己的宣告行(不是通過行)帶 SELFTEST-STALE = 突變錨點對不上原始碼,每次都紅:這一步不算可重跑(BL-403)
+          # 同時跑多支指令的步驟(scripts/lib/ci-parallel-lines.mjs 逐支印「▶ 指令 … ⏱ N 秒,結束碼 C:指令」):每一支紅的都要自己宣告過 ——
+          # 一支沒量到、另一支是產品紅時,整步的輸出裡有標記,以前會被當成可重跑,第二次綠就放行(BL-1506)
+          # 有標記還不夠:失敗步驟裡只要有任何一行紅(✗ / ❌ / ✖ / not ok / FAIL / AssertionError 開頭)沒說自己是沒量到,就是有裁決,不重跑 ——
+          # 一支閘自己開好幾支(ds-range-latest-root 的十幾趟)、或同一支裡先印產品紅再印 INSTRUMENT-FAIL,逐支看也分不出來(2026-12-30)。
+          # 不算紅的只有:過了的那一支(⏱ 結束碼 0)印的對照組、「▶▶ 前面的指令都過了」之前的、「✗ 結束碼 N:」代印行與步驟結尾代印的最後幾行。
+          # 「▶▶」那一行只放掉前面印過的 ✗ 與標記;SELFTEST-STALE 與「⏱ 結束碼非 0、沒宣告」是有一支真的沒過,走得到這一行也不放掉
+          # 分不清是不是對照組在示範的一律算紅(寧可不重跑)。同一套規則的 JS 版:scripts/lib/product-red-lines.mjs(測試拿同一張表驗兩邊)
           cat > "$work/failing-steps.awk" <<'AWK'
           BEGIN { esc = sprintf("%c", 27) }
           { gsub(esc "\\[[0-9;?]*[ -/]*[@-~]", ""); gsub(esc, "") }
-          /##\[group\]/ { grouped = 1; if ($0 ~ /##\[group\]Run /) { hit = 0; stale = 0 }; next }
+          /##\[group\]/ { grouped = 1; if ($0 ~ /##\[group\]Run /) { hit = 0; stale = 0; part = 0; unmarked = 0; red = 0; open = 0; parts = 0; tail = 0 }; next }
           /##\[endgroup\]/ { grouped = 0; next }
           grouped { next }
-          /##\[error\]Process completed with exit code [0-9]+\./ { failing++; if (!hit || stale) bare++; hit = 0; stale = 0; next }
+          /##\[error\]Process completed with exit code [0-9]+\./ { failing++; if (!hit || stale || unmarked || red + open) bare++; hit = 0; stale = 0; part = 0; unmarked = 0; red = 0; open = 0; parts = 0; tail = 0; next }
+          /##\[error\]結束碼 [0-9]+;以下是/ { tail = 1 }
+          { body = $0; sub(/^[0-9T:.Z-]+ /, "", body) }
+          body == "▶▶ 前面的指令都過了" { hit = 0; part = 0; red = 0; open = 0; next }
+          body ~ /^▶ [a-z]+ / { part = 0; if (parts) red += open; parts = 1; open = 0 }
+          body ~ /^⏱ [0-9]+ 秒,結束碼 [0-9]+:/ { if (body !~ /^⏱ [0-9]+ 秒,結束碼 0:/ && !part) unmarked = 1; part = 0; if (body !~ /^⏱ [0-9]+ 秒,結束碼 0:/) red += open; open = 0 }
+          !tail { line = body; sub(/^##\[error\]/, "", line); gsub(/^[ \t]+|[ \t\r]+$/, "", line); if (line ~ /^(✗|❌|✖|✘|not ok |FAIL([: ]|$)|AssertionError)/ && line !~ /^✗ 結束碼 [0-9]+:/ && line !~ /INSTRUMENT-FAIL|儀器失效/) open++ }
           /SELFTEST-STALE/ { body = $0; sub(/^[0-9T:.Z-]+ /, "", body); sub(/^[ \t]+/, "", body); if (body !~ /^(✓|✅|✔|ok )/) stale = 1 }
-          /INSTRUMENT-FAIL/ { body = $0; sub(/^[0-9T:.Z-]+ /, "", body); sub(/^[ \t]+/, "", body); if (body !~ /^(✓|✅|✔|ok )/) hit = 1 }
+          /INSTRUMENT-FAIL/ { body = $0; sub(/^[0-9T:.Z-]+ /, "", body); sub(/^[ \t]+/, "", body); if (body !~ /^(✓|✅|✔|ok )/) hit = part = 1 }
           END { exit !(failing > 0 && bare == 0) }
           AWK
           [ -s "$work/jobs.tsv" ] || { echo "✗ 沒有 job 清單 —— 「讀」那一步沒跑完,判不了" >&2; exit 1; }

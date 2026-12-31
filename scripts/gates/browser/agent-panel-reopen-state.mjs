@@ -64,6 +64,7 @@
 import { join } from 'node:path'
 import { PNG } from 'pngjs'
 import { EXPECTED_CHANGE_CAP_MS, FOCUS_FRAMES, InstrumentError, WAIT_CAP_MS, replaceOnce } from '../../lib/ds-source-harness.mjs'
+import { lanesFromArgs } from '../../lib/browser-lanes.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 import { holdForKey, listenNow, mustBeHeld } from '../../lib/key-in-gap.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
@@ -121,7 +122,8 @@ function LogCase({ hidden = false }: { hidden?: boolean }) { // hidden:放面板
 }
 const w = window as any
 const root = createRoot(document.getElementById('root')!)
-w.__show = (id: string) => { w.__n = (w.__n ?? 0) + 1; root.render(<TooltipProvider key={w.__n}><div data-case={id}>{id.startsWith('log') ? <LogCase hidden={id === 'log-hidden'} /> : id === 'shell' ? <div data-t="outer" style={{ height: 480 }}><div data-t="host" style={{ position: 'relative', display: 'none', width: 700, height: 480 }}><AgentFabDock /></div></div> : id.startsWith('dock') ? <DockCase defaultOpen={id === 'dock-open' || id === 'dock-loaded'} loaded={id === 'dock-loaded'} /> : <Case />}</div></TooltipProvider>) }
+// 先清空、等兩格再掛下一列:上一列還在收起的對話框,卸載時會把焦點交給畫面上的下一站;直接換上新的一列,那一站就落在新的一列裡
+w.__show = async (id: string) => { root.render(null); await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); w.__n = (w.__n ?? 0) + 1; root.render(<TooltipProvider key={w.__n}><div data-case={id}>{id.startsWith('log') ? <LogCase hidden={id === 'log-hidden'} /> : id === 'shell' ? <div data-t="outer" style={{ height: 480 }}><div data-t="host" style={{ position: 'relative', display: 'none', width: 700, height: 480 }}><AgentFabDock /></div></div> : id.startsWith('dock') ? <DockCase defaultOpen={id === 'dock-open' || id === 'dock-loaded'} loaded={id === 'dock-loaded'} /> : <Case />}</div></TooltipProvider>) }
 root.render(<p data-harness-ready="">ready</p>)
 `
 const dragWidth = async ({ page }) => {
@@ -549,6 +551,7 @@ const FOCUS_MUTANTS = [
 
 const widthExit = await runSourceRows({
   name: 'agent-panel-reopen-state', harness: WIDTH_HARNESS, selftest: process.argv.includes('--selftest'), viewport: { width: 1240, height: 700 },
+  lanes: lanesFromArgs(process.argv), // 大半在等動畫與版面停下來(一個瀏覽器時整機 CPU 約一成),各列各自重新載入
   rows: ['no-preference', 'reduce'].map((motion) => ({ id: `width-${motion}`, group: 'width', show: `width-${motion}`, motion, what: `W 拖曳調寬(${motion === 'reduce' ? '減少動態' : '一般設定'}):邊緣兩格內到指標`, run: dragWidth })).concat(FOCUS_ROWS, LOG_ROWS, SEND_ROWS, HOST_ROWS),
   mutants: [{ id: 'width-slides', group: 'width', what: '進場時長寫成 duration-*(連帶開了寬度過渡)', file: 'components/AgentPanel/agent-panel.tsx', red: ['width-no-preference', 'width-reduce'],
     apply: (s) => replaceOnce(s, /(slide-in-from-right-4 )\[--tw-duration:var\(--motion-duration-surface\)\]/, '$1duration-[var(--motion-duration-surface)]') }, ...FOCUS_MUTANTS, ...LOG_MUTANTS, ...SEND_MUTANTS, ...HOST_MUTANTS],
@@ -730,6 +733,10 @@ try {
   await br.close(); await sv.stop(); process.exit(2)
 }
 const out=[]; let fail=0
+// 逐條結果到最後才印;中途以「沒量到」停下的每一條路也要先印已經判過的(產品紅不得被蓋掉)
+let printed = false
+const printOut = () => { if (printed) return; printed = true; if (out.length) console.log(out.join('\n')) }
+process.once('exit', printOut)
 const ck=(t,p,d='')=>{out.push(`${p?'✓':'✗'} ${t}${d?' | '+d:''}`); if(!p)fail++}
 const state = () => pg.evaluate(()=>{
   const panel=document.querySelector('[role="complementary"]')
@@ -865,5 +872,5 @@ for (const density of ['md', 'lg']) {
   }
 }
 
-console.log(out.join('\n')); console.log(fail?`\n✗ ${fail} 項未通過`:'\n✓ 全部通過')
+printOut(); console.log(fail?`\n✗ ${fail} 項未通過`:'\n✓ 全部通過')
 await br.close(); await sv.stop(); process.exit(fail?1:0)

@@ -31,6 +31,10 @@ try {
     mkdirSync(dir, { recursive: true })
     writeFileSync(join(dir, 'package.json'), JSON.stringify({ name, scripts }))
   }
+  // 鎖檔那一段的乾淨基準:沒有 overrides
+  const json = (file, value) => writeFileSync(join(root, file), JSON.stringify(value))
+  json('package.json', {})
+  json('package-lock.json', { packages: {} })
   setTrain(names)
   for (const hook of ['preinstall', 'install', 'postinstall']) {
     for (const name of names) manifest(name, { [hook]: 'probe' })
@@ -45,6 +49,22 @@ try {
   manifest(next, { prepare: 'pack' })
   const green = run(root)
   assert.equal(green.status, 0, green.stderr)
+  // overrides 壓掉工作區自己的範圍:鎖檔沒有那一筆 → 紅;有 → 綠(npm 10 的 npm ci 要它)
+  json('package.json', { overrides: { dep: '~6.0.3' } })
+  const lock = (nested) => json('package-lock.json', { packages: {
+    'apps/x': { devDependencies: { dep: '^5.7.0' } }, 'node_modules/dep': { version: '6.0.3' },
+    ...(nested && { 'apps/x/node_modules/dep': { version: nested } }),
+  } })
+  for (const nested of [null, '5.6.0']) {
+    lock(nested)
+    const red = run(root)
+    assert.equal(red.status, 1, red.stdout)
+    assert.ok(red.stderr.includes('apps/x 宣告 dep@^5.7.0'), red.stderr)
+  }
+  lock('5.9.3')
+  const locked = run(root)
+  assert.equal(locked.status, 0, locked.stderr)
+  console.log('✓ clean-install-safety 鎖檔缺工作區那一筆或版本不在範圍內會紅,補上即綠')
   console.log('✓ clean-install-safety 出貨套件及新增套件均抓到三種安裝腳本，清單外與打包腳本不誤擋')
 } finally {
   rmSync(root, { recursive: true, force: true })

@@ -536,4 +536,5 @@ console.log(JSON.stringify(report.summary, null, 2))
 console.log(`Full report: ${reportPath}`)
 
 if (instrumentFailCount) console.log(`\n✗ ${instrumentFailCount} 個 mapping 沒有量到(儀器失效,不是產品差異)—— 這次不能算通過(exit 2)`)
+if (instrumentFailCount && failCount) console.log(`❌ 同時有 ${failCount} 個 mapping 是產品差異(逐個見上)`)
 process.exit(instrumentFailCount ? 2 : failCount === 0 ? 0 : 1)

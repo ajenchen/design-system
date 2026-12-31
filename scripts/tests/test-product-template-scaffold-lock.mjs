@@ -211,13 +211,10 @@ test('BL-582: the scaffold lock names the npm that actually produces package-loc
   })
   assert.deepEqual(asked, [PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_VERSION], 'the runner is told to run the declared npm')
   assert.equal(result.result.npm, PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_VERSION)
-  // 對照組:runner 實際跑的是另一版認證 npm(167 第一版的做法 = 治理版替宣告 11.19.0 的範本產;168 起契約 = 治理版,
-  // 改拿認證清單裡另一版)→ 字串與做法不一致,紅。清單只剩一版時這格量不到,寧可在這裡紅也不默默略過。
-  const otherCertifiedNpm = NPM_RUNTIME_CERTIFIED_NPM_VERSIONS.find((npmVersion) => npmVersion !== PRODUCT_TEMPLATE_PACKAGE_LOCK_NPM_VERSION)
-  assert.ok(otherCertifiedNpm, 'the control needs a second certified npm')
+  // 對照組:runner 實際跑的是另一版 npm(167 第一版的做法 = 治理版替宣告 11.19.0 的範本產)→ 字串與做法不一致,紅。
   await assert.rejects(
-    generateProductTemplatePackageLock({ prefix, seedLock: false, npmRunner: async () => ({ status: 'passed', npm: otherCertifiedNpm }) }),
-    new RegExp(`was produced by npm ${otherCertifiedNpm.replaceAll('.', '\\.')}, not the npm the scaffold lock declares`),
+    generateProductTemplatePackageLock({ prefix, seedLock: false, npmRunner: async () => ({ status: 'passed', npm: '11.19.0' }) }),
+    /was produced by npm 11\.19\.0, not the npm the scaffold lock declares/,
   )
   await assert.rejects(
     generateProductTemplatePackageLock({ prefix, seedLock: false, npmRunner: async () => ({ status: 'passed' }) }),
@@ -225,7 +222,7 @@ test('BL-582: the scaffold lock names the npm that actually produces package-loc
   )
 })
 
-// 驗證收整份認證清單(其餘欄位照舊逐字):167 出貨 11.19.0,168 換成 11.21.3 時,下游用 167 的這支驗才收得下。
+// 驗證收整份認證清單(其餘欄位照舊逐字);清單外(含 BL-591 拿掉的 11.19.0)一律擋。
 test('BL-582: scaffold lock validation accepts the generator of every certified npm and nothing else', () => {
   const { root } = fixture()
   const lock = buildProductTemplateScaffoldLock({ root, releaseVersion: version })
@@ -238,7 +235,7 @@ test('BL-582: scaffold lock validation accepts the generator of every certified 
   for (const npmVersion of NPM_RUNTIME_CERTIFIED_NPM_VERSIONS) {
     assert.equal(validateProductTemplateScaffoldLock(withNpm(npmVersion)).generatedEntries[0].generator.split(' ')[0], `npm@${npmVersion}`)
   }
-  for (const npmVersion of ['11.20.0', '12.2.3', '11.19.0 ']) {
+  for (const npmVersion of ['11.20.0', '12.2.3', '11.19.0', '11.21.3 ']) {
     assert.throws(() => validateProductTemplateScaffoldLock(withNpm(npmVersion)), /SCAFFOLD-LOCK-003/, `uncertified npm ${JSON.stringify(npmVersion)} must stay closed`)
   }
   const flags = structuredClone(lock)
@@ -484,9 +481,12 @@ test('actual clean-room mirror closes every generated provider/fork scaffold fil
     // 2026-12-01:GHSA-ghv9-86vm-4v8m(cross-spawn critical,>=7.0.0 <7.1.0)→ cross-spawn 7.1.2。
     // 2026-12-05:GHSA-3924-r96c-gp9w(minimatch low,>=11.0.6 <=11.0.9,修在 11.0.10)→ minimatch 11.0.10。
     // 2026-12-30:GHSA-p9q2-3w37-w9wr(minimatch moderate,>=11.0.0 <11.0.25,修在 11.0.25)打到 11.0.10 → minimatch 11.0.25。
+    // 2026-12-30:GHSA-c2rc-mfgr-7g6v(glob >=14.0.0 <14.0.9)、GHSA-hp5p-9wvv-f553(>=14.0.6 <14.0.8)打到 14.0.6 → glob 14.0.9;
+    // 同日 GHSA-ph72-6qx5-m2gq(>=10.4.0 <=15.0.4)又蓋到 14.0.9 → glob 15.0.5(要 minimatch ^11.0.13、path-scurry ^4.1.2)。
+    // 2026-12-31:GHSA-w4g8-mp59-hhc3(glob low,>=9.2.0 <15.0.14)打到 15.0.5 → glob 15.0.20(要 minimatch ^11.0.31、path-scurry ^4.1.8)→ minimatch 11.0.31。
     'cross-spawn': '7.1.2',
-    glob: '14.0.6',
-    minimatch: '11.0.25',
+    glob: '15.0.20',
+    minimatch: '11.0.31',
     postcss: '8.5.23',
   })
   assert.deepEqual(

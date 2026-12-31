@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type MutableRefObject } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Archive, ChevronUp, ChevronDown, MoreVertical, Pencil, Plus, User, Bell, BellOff, Palette, Globe, Search, SearchX, Trash2, Users, Webhook, X } from 'lucide-react'
 import {
@@ -943,7 +943,7 @@ const WORKFLOW_STATUS_COLUMNS: DataTableColumnDef<WorkflowStatus>[] = [
 function WorkflowStatusPanel({ status, statuses, titleRef, deleteConsequence, onSave, onDelete, onClose, onDirtyChange }: {
   status: WorkflowStatus
   statuses: WorkflowStatus[]
-  titleRef: RefObject<HTMLHeadingElement>
+  titleRef: MutableRefObject<HTMLHeadingElement | null>
   /** 刪除的後果句;null = 只剩這一個狀態,不能刪 */
   deleteConsequence: string | null
   onSave: (next: WorkflowStatus) => void

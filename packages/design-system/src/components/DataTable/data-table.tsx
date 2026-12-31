@@ -43,7 +43,7 @@ import { cellDrawsNavigateShell, cellHasOpenTarget, cellStartContent, isNavigate
 import { resolveCellComponent, CELL_EDIT_ENTRY_ATTR, DATA_TABLE_CELL_DEFAULT_LABELS, DataTableCellLabelsContext, type CellComponentProps, type DataTableCellLabels } from './cell-registry'
 import { RadioGroupItem } from '@/design-system/components/RadioGroup/radio-group'
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/design-system/components/DropdownMenu/dropdown-menu'
+import { DropdownMenu, DropdownMenuTrigger, PlainDropdownMenuContent as DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { DataTableInteractionLayer } from './data-table-interaction-layer'
 import { holdFocusAcrossRegions, relayFocusFromDetachingBar, relayFocusFromDetachingRow } from './data-table-removal-focus'
 import { smoothUnlessReduced } from '@/design-system/lib/scroll-behavior'
@@ -3906,7 +3906,7 @@ function DataTableInner<TData extends RowData>(
         body.style.maxHeight = `${left}px`
         body.style.maxHeight = `${Math.max(left, table.clientHeight)}px`
       } else if (paged || column || lifted) {
-        // 產品改了外框的 display(`hidden md:block`):外框不是直排,裡面那一層不會自己縮 → 同一種量法(撐這一層的內距、讀外框真的拿到多少)直接壓在它身上
+        // 產品改了外框的 display(「hidden md:block」):外框不是直排,裡面那一層不會自己縮 → 同一種量法(撐這一層的內距、讀外框真的拿到多少)直接壓在它身上
         // 抽離版面的也量:不寫的話,換回一般、重量的那一下捲動盒整個攤開,捲動位置被夾回最上面
         const loose = lifted || own.display !== 'flex'
         // 上限先壓成 0:清掉的話捲動盒整個攤開,捲動位置被夾回最上面。撐的是框線不是內距:直捲軸絕對定位在這一層裡,內距變高它也變高、位置歸 0
@@ -6557,7 +6557,7 @@ function DataTableInner<TData extends RowData>(
     // 原因:`--muted` 是半透明(light `oklch(0 0 0 / 4%)` / dark `oklch(1 0 0 / …)`),
     // panel 與 row 各畫一層會在重疊處疊成兩層 → 讓給捲軸的那條 strip(只有 panel)比欄位區
     // 淺一階,深色模式則反過來偏暗(2026-09-03 user 抓到)。只留一層,兩邊才會同色。
-    // 下內距 = 線寬 `--table-row-divider-width`(data-table.css;跟列的下分隔線、表頭偽元素的高同一個值,2026-12-12 BL-447 前寫死 `pb-px`):
+    // 下內距 = 線寬 `--table-row-divider-width`(data-table.css;跟列的下分隔線、表頭偽元素的高同一個值,2026-12-12 BL-447 前寫死 「pb-px」):
     // 分隔線改由偽元素畫(不佔盒模型)之後,若 row 不留這一條線寬,內容盒會從 39 變 40,`items-center` 的文字中心跟著下移 0.5px ——
     // body row 的線是含在自己 border-box 內的(39 看得到的區域 + 1 線),留同一條線寬才是同一條規則:表頭格在看得到的區域置中。
     // 整列仍是 headerRowHeight(border-box)40,不影響對齊。
@@ -7131,7 +7131,7 @@ function DataTableInner<TData extends RowData>(
     // 已掛載的那一段用一塊不透明的底(mounted)蓋住。瀏覽器沒有捲動時間軸(Firefox、舊 Safari)時,上面再鋪一條跟著內容捲的(`all`):
     // 那裡 `under` 只能由捲動事件帶,頁面一忙就停住;多畫的磚換它照樣跟著手走
     const pitch = Math.max(1, Math.round(resolvedEstimate))
-    const bands: { key: string; top: number; height: number | string }[] = []
+    const bands: { key: string; top: number; height: number | string; short?: boolean }[] = []
     // 一段連續的列一塊:分批補列(BL-905)與捲出範圍還留著的編輯列會讓中間空一截,整條蓋到底會把那一截的骨架也蓋掉、變成全空
     const mounted: { top: number; height: number | '100%'; rows: '' | [from: number, to: number] }[] = []
     // 目前看得到的那幾列底下再墊一塊不透明的板,自己一層:瀏覽器就跳過底下被擋住的骨架,每一張畫面少疊一層。
@@ -7156,8 +7156,9 @@ function DataTableInner<TData extends RowData>(
     const shortScrolls = !useVirtual && hasVOverflow && hasHeightConstraint && rows.length > 0
     if (shortScrolls) {
       mounted.push({ top: 0, height: '100%', rows: '' })
-      bands.push({ key: 'under', top: agHeaderH, height: scrollGeomRef.current.height })
-      if (!('ScrollTimeline' in window)) bands.push({ key: 'all', top: 0, height: '100%' })
+      // `short`:短表的骨架帶多帶一個記號,WebKit 上由 data-table.css 整塊收掉(BL-1530)
+      bands.push({ key: 'under', top: agHeaderH, height: scrollGeomRef.current.height, short: true })
+      if (!('ScrollTimeline' in window)) bands.push({ key: 'all', top: 0, height: '100%', short: true })
     }
     // 載入中(loadingBody,BL-723):整個列區一條骨架帶,高度照 data-table.spec.md「十三、狀態處理職責邊界」的列數規則 ——
     // 有分頁 = 每頁筆數(有高度上限時不超過上限);有高度上限 = 剛好填滿上限(捲動盒的上限扣掉表頭與佔版面的橫向捲軸,同下方捲動盒 maxHeight 的算式);
@@ -7170,13 +7171,14 @@ function DataTableInner<TData extends RowData>(
     if (loadingBody) bands.push({ key: 'loading', top: 0, height: loadingHeight })
     // 這一區的骨架帶:每帶一個 <svg> = 列底線 + 每種對齊一個群組(資料欄靠左 / 置右 / 置中、系統欄;靠左與系統欄兩組恆畫,置右 / 置中只在有那種欄時畫)。為什麼是這個結構 → unmountedSkeletonStyle 檔頭「結構上有三件事不能改」
     // 載入中照 Skeleton 脈動(skeleton.tsx 同一組 class;只有一個元素、動的是透明度,合成器做,不重畫);捲動時的那一塊不脈動(skeleton.spec.md「A11y 預設」「動畫」的例外:一次很多格、只活幾十到幾百毫秒的佔位)
-    const skeletonBands = (cols: typeof leftCols) => bands.map(({ key, top, height, under = key === 'under', loading = key === 'loading' }: { key: string; top: number; height: number | string; under?: boolean; loading?: boolean }) => {
+    const skeletonBands = (cols: typeof leftCols) => bands.map(({ key, top, height, short, under = key === 'under', loading = key === 'loading' }: { key: string; top: number; height: number | string; short?: boolean; under?: boolean; loading?: boolean }) => {
       const { divider, groups } = unmountedSkeletonStyle(cols, resolvedWidths, pitch, !loading)
       return (
         <div
           key={key}
           aria-hidden="true"
           data-row-shell-band={key}
+          data-row-shell-short={short ? '' : undefined}
           className={cn(under ? 'w-full overflow-clip' : 'absolute left-0 w-full', loading && 'animate-pulse motion-reduce:animate-none')}
           style={{ top, height, pointerEvents: 'none', overflowAnchor: 'none', containerType: 'inline-size' as React.CSSProperties['containerType'], ...(under && { position: 'sticky', marginBottom: `-${height}px` }) }}
         >
@@ -7417,52 +7419,51 @@ function DataTableInner<TData extends RowData>(
     if (root && !hasTabStopBetween(root, e.currentTarget)) root.focus({ preventScroll: true })
   }
   // 2026-12-13 BL-011 第 2 步:捲動盒是 overflow-x: hidden(橫向由 applyScrollX 寫),瀏覽器不會替聚焦的捲動盒做
-  // ←/→ 橫捲 —— 這裡補上,與聚焦捲動區按方向鍵的原生行為一致(直向 ↑/↓、PageUp/PageDown、Home/End 仍是瀏覽器原生)。
+  // ←/→ 橫捲 —— 這裡補上,與聚焦捲動區按方向鍵的原生行為一致(直向的鍵在聚焦捲動區時也由這裡代捲,見下)。
   // 只處理捲動盒自己有焦點的時候;格子裡的方向鍵(試算表移格、控件)不經過這裡。
   // 單盒結構:Tab 停點(scrollStopRef)不是捲動盒本身(捲動盒裡還有表頭與列勾選框,停點放在它們之後才能維持 main 的 Tab 順序),
   // 所以聚焦捲動區時的方向鍵 / PageUp / PageDown / Home / End / 空白鍵由這裡代為捲動盒 —— 步距取瀏覽器原生的量級
   // (直向一格 = 一列高的量級 KEYBOARD_HSCROLL_PX;一頁 = 可視列區高扣一列,同瀏覽器「保留一點重疊」的翻頁)。
-  const onScrollerKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.target !== e.currentTarget) return
-    jumpToEdge(e)
-    if (hasModifier(e)) return
-    const cb = centerBodyRef.current
-    if (!cb) return
-    const [down, dir] = CELL_STEP[e.key] ?? [0, 0]
-    if (dir) {
-      const x = Math.min(maxScrollXRef.current, Math.max(0, scrollXRef.current + dir * KEYBOARD_HSCROLL_PX))
-      if (Math.abs(x - scrollXRef.current) < 1) return
-      e.preventDefault()
-      applyScrollX(x)
-      return
-    }
-    const page = Math.max(KEYBOARD_HSCROLL_PX, cb.clientHeight - agHeaderH - KEYBOARD_HSCROLL_PX)
-    const dy = down * KEYBOARD_HSCROLL_PX || ({ PageDown: page, PageUp: -page, ' ': e.shiftKey ? -page : page }[e.key] ?? 0)
-    // 已經到底(頂、最左、最右)就不攔:交給瀏覽器接著捲外面的頁面,跟聚焦在原生捲動區上一樣(beta.167)
-    if (!dy || scrollerFrom(cb, 'y', dy) !== cb) return
-    e.preventDefault()
-    noteDriven(shellRef)
-    cb.scrollTop += dy
-  }
+  // 虛擬捲動、焦點在列裡(剛勾完的勾選框、連結)按住 PageUp / PageDown:重複鍵也由這裡捲。瀏覽器自己捲會跑動畫,位置走在換列前面,按住時整片只剩骨架底(2026-12-30)。
+  // AG Grid 37.0.0 不管焦點在哪一格都由表格翻頁
+  // (`navigationService.ts` onPageDown,https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/navigation/navigationService.ts)。
+  // 按一次不接:照舊由瀏覽器滑,馬上就動;自己捲要等整頁的列畫完。打字的地方、格裡自己還捲得動的盒子照舊是它們自己的。
   // 列高不一的虛擬捲動,往最上面、最下面的鍵直接到、不跑動畫。瀏覽器自己捲的話,一路經過的列第一次量到真高、位置跟著補,動畫停在半路;往下寫一次 `scrollTop`
   // 也不夠,底下那幾列量到真高後底又往下移 → 用虛擬化器捲到第一列、最後一列(focusCell 同一支):每一格照新的高再對一次,到位才停,使用者自己捲就停手。
   // 之後載入更多不會跟著往下跑(認的是按的當下那一列)。打字的地方、選單、格裡自己還捲得動的盒子各用自己的 Home / End
   // 焦點在停點或表格最外層(`own`)時瀏覽器捲的不是這個盒子,每一種表都由這裡接;每列標準高的不必對第二次
   const rowsJump = useVirtual && rowsMayGrow
-  const jumpToEdge = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const from = e.target as Element, down = e.key === 'End' || (e.metaKey && e.key === 'ArrowDown')
-    // 讀原生的那一份:選單鈕按著 Ctrl / ⌘ 時只把 React 那一份標成處理過(lib/modifier-keys.ts),瀏覽器照樣會捲
-    const box = centerBodyRef.current, own = from === e.currentTarget
+  const onScrollerKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const from = e.target as Element, box = centerBodyRef.current, own = from === e.currentTarget
+    const end = e.key === 'End' || (e.metaKey && e.key === 'ArrowDown'), edge = end || e.key === 'Home' || (e.metaKey && e.key === 'ArrowUp')
     // 焦點在列裡、減少動態:瀏覽器自己捲也是一次到位。跑動畫時位置一直在走,照樣分批;不捲動的鍵、打字不算(2026-12-29)
     if (/^(Page|Home|End)/.test(e.key) && !isTextEntryElement(from) && smoothUnlessReduced() === 'auto') noteDriven(shellRef)
-    if (!box || !(rowsJump || own) || e.nativeEvent.defaultPrevented || e.shiftKey || e.altKey || !(down || e.key === 'Home' || (e.metaKey && e.key === 'ArrowUp')) || isTextEntryElement(from) || from.matches('[type="range"]')
-      || scrollerFrom(own ? box : from, 'y', down ? 1 : -1) !== box) return
+    // 讀原生的那一份:選單鈕按著 Ctrl / ⌘ 時只把 React 那一份標成處理過(lib/modifier-keys.ts),瀏覽器照樣會捲
+    const off = e.nativeEvent.defaultPrevented || e.shiftKey
+    if (!box || (!own && (off || isTextEntryElement(from) || from.matches('[type="range"]')))) return
+    let dy = 0
+    if (edge) {
+      // 一次捲一整份內容的高 = 一定到底(頂)
+      if ((rowsJump || own) && !off && !e.altKey) dy = end ? box.scrollHeight : -box.scrollHeight
+    } else if (!hasModifier(e) && (own || (useVirtual && e.repeat && /^Page/.test(e.key)))) {
+      const [down, dir] = CELL_STEP[e.key] ?? [0, 0]
+      if (dir) {
+        const x = Math.min(maxScrollXRef.current, Math.max(0, scrollXRef.current + dir * KEYBOARD_HSCROLL_PX))
+        if (Math.abs(x - scrollXRef.current) < 1) return
+        e.preventDefault()
+        applyScrollX(x)
+        return
+      }
+      const page = Math.max(KEYBOARD_HSCROLL_PX, box.clientHeight - agHeaderH - KEYBOARD_HSCROLL_PX)
+      dy = down * KEYBOARD_HSCROLL_PX || ({ PageDown: page, PageUp: -page, ' ': e.shiftKey ? -page : page }[e.key] ?? 0)
+    }
+    // 已經到底(頂、最左、最右)就不攔:交給瀏覽器接著捲外面的頁面,跟聚焦在原生捲動區上一樣(beta.167)
+    if (!dy || scrollerFrom(own ? box : from, 'y', dy) !== box) return
     e.preventDefault()
     noteDriven(shellRef)
-    if (rowsJump) virtualizer.scrollToIndex(down ? rows.length - 1 : 0, { align: down ? 'end' : 'start' })
-    else box.scrollTop = down ? box.scrollHeight : 0
+    if (edge && rowsJump) virtualizer.scrollToIndex(end ? rows.length - 1 : 0, { align: end ? 'end' : 'start' })
+    else box.scrollTop += dy
   }
-
   // 這一格能打開編輯框:寫了 type、不是勾選框(boolean),能不能編輯只問 isCellEditable
   const cellOpensEditor = (rowId: string, colId: string): boolean => {
     const meta = columnMetaOf(table, colId)
@@ -7710,7 +7711,7 @@ function DataTableInner<TData extends RowData>(
             ...(editingLane && { [editingLane]: 0 }),
           }}
           onScroll={onCenterBodyScroll}
-          onKeyDown={(e) => { onBodyTabKey(e); jumpToEdge(e) }}
+          onKeyDown={(e) => { onBodyTabKey(e); onScrollerKeyDown(e) }}
         >
           {/* 缺陷 S 的寬度觀測點 —— 0 高、不佔版面、不進無障礙樹。欄間線判準已改吃
               `data-dt-last-col` attribute(缺陷 M),不再依 DOM 位置,放哪裡都不會影響它。 */}

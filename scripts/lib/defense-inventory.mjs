@@ -213,6 +213,7 @@ export function preToolStopsOf(ledger, version) {
     for (const [hook, r] of Object.entries(table)) {
       const acc = out.get(hook) ?? { blocks: 0, acted: 0, retried: 0, switched: 0, rewordOnly: 0, noReply: 0, fresh: 0, merges: new Set() }
       for (const f of ['blocks', 'acted', 'retried', 'switched', 'rewordOnly', 'noReply', 'fresh']) if (Number.isFinite(r?.[f])) acc[f] += r[f]
+      for (const f of ['warranted', 'unwarranted']) if (Number.isFinite(r?.[f])) acc[f] = (acc[f] ?? 0) + r[f]
       acc.merges.add(id)
       out.set(hook, acc)
     }
@@ -277,9 +278,9 @@ export function readingsOf(row, env) {
         const ledgerNote = env.preToolStops === null || env.preToolStops === undefined
           ? `${LEDGER} 這一版(${env.version ?? '?'})沒有任何一筆帶 preToolStops(舊筆沒有 = 量不到)`
           : env.preToolStops.has(stopKey)
-            ? (() => { const r = env.preToolStops.get(stopKey); return `${LEDGER} 這一版 preToolStops.${stopKey} 記了擋下 ${r.blocks} 次(acted ${r.acted} / retried ${r.retried} / switched ${r.switched} / rewordOnly ${r.rewordOnly} / noReply ${r.noReply}、被擋多出 ${r.fresh} token;${[...r.merges].join('、')} 逐筆相加、沒去重)` })()
+            ? (() => { const r = env.preToolStops.get(stopKey); return `${LEDGER} 這一版 preToolStops.${stopKey} 記了擋下 ${r.blocks} 次(acted ${r.acted} / retried ${r.retried} / switched ${r.switched} / rewordOnly ${r.rewordOnly} / noReply ${r.noReply}、該擋 ${r.warranted ?? '量不到'} / 不該擋 ${r.unwarranted ?? '量不到'}、被擋多出 ${r.fresh} token;${[...r.merges].join('、')} 逐筆相加、沒去重)` })()
             : `${LEDGER} 這一版的 preToolStops 沒有 ${stopKey}(沒觀察到擋下 ≠ 量到 0:記帳只認得出擋下文字寫了登記名、或第一行對得上恰好一支 hook 原始碼的那幾次)`
-        const notRead = `${ledgerNote};去重後每支擋下後做了什麼看 release:status 防線健康「寫入前 hook 擋下帳」;帳本只認得下一步做了什麼,分不出那一次該不該擋`
+        const notRead = `${ledgerNote};去重後每支擋下後做了什麼看 release:status 防線健康「寫入前 hook 擋下帳」;帳本只判得出一部分,其餘分不出那一次該不該擋;又沒去重,本表不當讀數`
         return { cost: cost ?? unmeasured(`registry 沒寫 costSeconds、${UIUX_DATA_PATH} costs.hooks 沒量這支;${notRead}`), catches: unmeasured(notRead), falseBlocks: unmeasured(notRead) }
       }
       const noLedger = `${LEDGER} 沒有 ${prefix} 這一種的擋下紀錄(合回點帳本記的擋下只有結束前檢查 stops 與寫入前 hook preToolStops)`

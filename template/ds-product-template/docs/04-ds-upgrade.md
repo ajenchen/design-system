@@ -3,6 +3,17 @@
 Every consumer snapshot uses exact versions. An upgrade is a reviewed change to code, package lock,
 governance material, provider adapters, and skills—not an install-time lookup of “latest”.
 
+An upgrade does not replace your copy of this file. From 0.1.0-beta.169 on, print the copy shipped with
+the release you are upgrading to, before you upgrade. npm does not read `governance/npm-registry.json`: behind a
+company mirror, add `--registry=<your mirror>` after `--yes` unless your own npm settings already use it.
+Releases before 0.1.0-beta.169 do not have this command: when you are upgrading to one of them, name
+0.1.0-beta.169 or later here instead of your target. It only prints the file; it needs npm (or your mirror)
+but not GitHub, and changes nothing in your repository.
+
+```text
+npm exec --yes --package=@qijenchen/design-system@X.Y.Z -- qijenchen-ds-codemod guide
+```
+
 ## Automated proposal
 
 The design-system authority owns the five-step release SSOT. Its last step (`consumer`) reaches two
@@ -189,6 +200,35 @@ Review all generated changes, run product CI, then open a PR. Mutable values suc
 
 A release may also change protected control-plane paths (`.github/**`, `.npmrc`, `governance/bin/**`, `scripts/**`) or `package.json#scripts`. That no longer stops the ordinary flow: `GOV-UPGRADE-BOOTSTRAP-001/002` were retired on 2026-08-12 and now only print an `INFO` line. During the transaction only the scripts already on your protected `main` execute (the provider module loads from the protected-base sandbox); the incoming `scripts/**` and package scripts enter the PR diff as data, are reviewed with it, and run only in runs after the merge. The two IDs stay as stable compatibility names; they do not mean an established v2 consumer should repeat the one-time legacy bootstrap.
 
+### Changes your product makes for 0.1.0-beta.169
+
+The upgrade transaction does not edit product files. Make these changes in the upgrade PR.
+
+1. **Decide for each single-choice menu whether it stays open.** Choosing a `DropdownMenuRadioItem` now closes the menu. Where people change several groups in one menu, or try options and watch the result (row density, sort order), keep it open with `onSelect={(event) => event.preventDefault()}` on every item. Where one choice finishes the task (language, status, permission, view), change nothing; an empty `onSelect={() => {}}` that you added only to close the menu can go. An end-to-end test that picks several options in one open menu has to open the menu again before each pick.
+2. **Remove your own link or pencil from inline-edited links.** When `InlineEdit` shows a `<LinkInput mode="view">` that holds a URL, clicking the value now opens the link, and a pencil on the right starts editing. Delete any `<a>`, button, or pencil that you added for this. A test that clicked the link to start editing has to click the pencil instead.
+3. **Do not use the `LinkInput` label for text that is not a URL.** The label now replaces the value only when the value can be opened as a link; any other value appears as it was typed. Use plain text if you relied on the label there.
+4. **Add 8 labels if you maintain a complete label catalog**, that is, an object that ends with `satisfies I18nLabelCatalog`, or a complete `CalendarLabels` object. Products that use `EN_US_LABELS`, the built-in Traditional Chinese, or only a few labels (`I18nLabels`) change nothing. Copy your language from the block below into `calendar`.
+5. **Update tests that read the Calendar agenda by its visible text.** Each day now shows its date above its weekday, and each event shows its title above its time and place. Find a day or an event by its accessible name instead.
+6. **Turn on the year view if you want it.** Calendar has a new `year` view: twelve small months on one page, with a dot on each day that has events. It does not appear by itself; add `'year'` to `views`. If your code maps every `CalendarView` to a value, for example `Record<CalendarView, string>`, add a `year` entry, or type checking fails.
+
+```ts
+export const zhHant = {
+  calendar: { agendaDayOf: (day, total) => `第 ${day} 天，共 ${total} 天`, agendaFrom: (time) => `${time} 起`, agendaUntil: (time) => `至 ${time}`, goToMonth: (monthTitle) => `${monthTitle}，切到月檢視`, viewYear: '年', year: (title) => `年行事曆，${title}`, yearNext: '下一年', yearPrev: '上一年' },
+}
+
+export const zhHans = {
+  calendar: { agendaDayOf: (day, total) => `第 ${day} 天，共 ${total} 天`, agendaFrom: (time) => `${time} 起`, agendaUntil: (time) => `至 ${time}`, goToMonth: (monthTitle) => `${monthTitle}，切换到月视图`, viewYear: '年', year: (title) => `年日历，${title}`, yearNext: '下一年', yearPrev: '上一年' },
+}
+
+export const ja = {
+  calendar: { agendaDayOf: (day, total) => `${day} 日目（全 ${total} 日）`, agendaFrom: (time) => `${time} から`, agendaUntil: (time) => `${time} まで`, goToMonth: (monthTitle) => `${monthTitle}、月表示に切り替え`, viewYear: '年', year: (title) => `年カレンダー、${title}`, yearNext: '翌年', yearPrev: '前年' },
+}
+
+export const de = {
+  calendar: { agendaDayOf: (day, total) => `Tag ${day} von ${total}`, agendaFrom: (time) => `Ab ${time}`, agendaUntil: (time) => `Bis ${time}`, goToMonth: (monthTitle) => `${monthTitle}, zur Monatsansicht`, viewYear: 'Jahr', year: (title) => `Jahreskalender, ${title}`, yearNext: 'Nächstes Jahr', yearPrev: 'Vorheriges Jahr' },
+}
+```
+
 ### Changes your product makes for 0.1.0-beta.168
 
 The upgrade transaction does not edit product files. Make these changes in the upgrade PR. A product created from the 0.1.0-beta.167 template needs the first three.
@@ -288,7 +328,7 @@ A release can be withdrawn from the upgrade chain: the scripts of the release be
 To get out, upgrade; nothing on the old release can be changed:
 
 1. On a clean upgrade branch (`git checkout -b governance/upgrade-<next>`), install the committed tree the way `Verify consumer` does: `npm ci --legacy-peer-deps --ignore-scripts`. The flags are the committed `.npmrc` values and the ones `setup:all` uses for its own locked install; npm checks every package against the `integrity` in `package-lock.json` and runs no install scripts. What this install leaves out, compared with `setup:all`, is the exact verified npm, the registry signature and attestation check, the vulnerability audit, the Playwright Chromium browser, the Git hooks, and the provider CLI. `sync-all --apply` does not rely on any of them from your machine: it downloads and verifies the exact npm itself, rebuilds the target in a disposable copy, checks signatures, provenance, and the release BOM there, and compares the audit of your tree with the target's (only advisories the target adds stop it).
-2. `npm run sync-all -- --apply --to <the release right after yours>` ("One release at a time"; on 0.1.0-beta.163 that is 0.1.0-beta.165, "Withdrawn releases"), then open, check, and merge the PR as usual. Repeat both steps from the merged `main` for each release. If `governance/npm-registry.json` names a company mirror, use "Behind a company npm mirror, up to 0.1.0-beta.167" below instead of this command.
+2. `npm run sync-all -- --apply --to <the release right after yours>` ("One release at a time"; on 0.1.0-beta.163 that is 0.1.0-beta.165, "Withdrawn releases"), then open, check, and merge the PR as usual. Repeat both steps from the merged `main` for each release. If `governance/npm-registry.json` names a company mirror and this command stops with `npm lock differs`, continue with "Behind a company npm mirror, up to 0.1.0-beta.167" below.
 3. Go on to 0.1.0-beta.168 or later, not only to 0.1.0-beta.167. 0.1.0-beta.167 still runs the governance npm 11.19.0 and accepts GHSA-rfgr-cjwv-66j6 only until 2027-01-06; after that date its `setup:all` stops on it on purpose. The upgrade to 0.1.0-beta.168 moves `devDependencies.npm` to 11.21.3, whose bundled semver is already fixed ("Security pins in `package.json`").
 4. From 0.1.0-beta.168 on, an advisory that the release did not review (usually published after it) and that sits only inside the governance npm (its bundled packages or the template's `npm-runtime-*-patch` pins) no longer stops `setup:all`: setup finishes and prints `GOV-CONSUMER-RELEASE-ADVISORY` with each advisory's severity and URL and the upgrade command. A change to the severity or range of an advisory the release already reviewed, advisories on your own dependencies, critical advisories, an accepted risk past its date, or an install that differs from the verified npm still stop it.
 
@@ -296,9 +336,22 @@ While you are on an affected release, the install from step 1 is enough for `npm
 
 #### Behind a company npm mirror, up to 0.1.0-beta.167
 
-With `governance/npm-registry.json` committed and the `npm` entry of `package-lock.json` pointing at the mirror, `sync-all --apply` of 0.1.0-beta.167 and earlier verifies the target and then stops with `consumer package engines/npm lock differs from the installed execution runtime contract`: its last comparison copy leaves the registry file out. Upgrading to 0.1.0-beta.168 always meets this, because that release moves `npm` and the mirror's address is written for it. The stop changes nothing in your repository. From 0.1.0-beta.168 on, `sync-all` carries the file.
+With `governance/npm-registry.json` committed, run `sync-all` as in step 2. In 0.1.0-beta.167 and earlier it can verify the target and then stop with `consumer package engines/npm lock differs from the installed execution runtime contract`: its last comparison copy leaves the registry file out, so it refuses an `npm` entry in `package-lock.json` (`node_modules/npm`, `resolved`) that points at the mirror. The stop changes nothing in your repository. When you see that message, run the command below. It is only for that message.
 
-Do not remove the registry file and do not edit the managed scripts. After step 1, run the same verified upgrade from your own 0.1.0-beta.167 scripts and apply its result yourself. It makes the same checks as `sync-all` (exact npm, disposable rebuild, signatures, release origin, and the audit comparison) and writes nothing when one fails. Commit first: it refuses a checkout with uncommitted changes. Measured on 2026-12-30 from 0.1.0-beta.167 to the 0.1.0-beta.168 packages before they were published, through a local mirror with a test signing key. The signatures of the published release behind a real company mirror, and upgrades that start before 0.1.0-beta.167, were not measured.
+Expect the stop when that entry already points at the mirror, and when you move from 0.1.0-beta.167 to 0.1.0-beta.168 even if it does not: that release moves `npm`, and the new entry gets the download address your mirror gives. From 0.1.0-beta.168 on, `sync-all` carries the file.
+
+Do not remove the registry file and do not edit the managed scripts. After step 1, run the same verified upgrade from the scripts already in your repository and apply its result yourself. It makes the same checks as `sync-all` (exact npm, disposable rebuild, signatures, release origin, and the audit comparison) and writes nothing when one fails. Commit first: it refuses a checkout with uncommitted changes.
+
+Releases 0.1.0-beta.163, 0.1.0-beta.165, 0.1.0-beta.166, and 0.1.0-beta.167 all carry the script that the command below uses. Move one release at a time, and use your own row:
+
+| You have | Target in the command | `--from` afterwards | Where it can run |
+|---|---|---|---|
+| 0.1.0-beta.163 | 0.1.0-beta.165 | 0.1.0-beta.163 | Only where GitHub and Sigstore are reachable: 0.1.0-beta.163 scripts cannot upgrade in a network that reaches only npm |
+| 0.1.0-beta.165 | 0.1.0-beta.166 | 0.1.0-beta.165 | Also in a network that reaches only npm |
+| 0.1.0-beta.166 | 0.1.0-beta.167 | 0.1.0-beta.166 | Also in a network that reaches only npm |
+| 0.1.0-beta.167 | 0.1.0-beta.168 | 0.1.0-beta.167 | Also in a network that reaches only npm |
+
+Measured on 2026-12-30 with the published releases, through a local mirror of the public npm registry, with `closedNetwork` declared and GitHub, Sigstore, and `registry.npmjs.org` unreachable: from 0.1.0-beta.165, 0.1.0-beta.166, and 0.1.0-beta.167 with the `npm` entry on the mirror, `sync-all` stopped as above and the command below completed. npm's registry signatures were checked, attestations were not (a closed network cannot reach Sigstore). From 0.1.0-beta.163 the upgrade stopped at the npm signature check because Sigstore was unreachable; running it where Sigstore and GitHub are reachable was not measured behind a mirror. With the entry still on `https://registry.npmjs.org/`, the upgrade from 0.1.0-beta.167 stopped the same way behind a mirror that rewrites download addresses to its own, and the command completed. A real company mirror was not measured.
 
 ```text
 node --input-type=module -e '
@@ -315,7 +368,7 @@ console.log(`verified upgrade written: ${paths.length} files`)
   && npm ci --legacy-peer-deps --ignore-scripts
 ```
 
-The last line replaces the old release in `node_modules`; add `--registry=<your mirror>` to both `npm ci` commands when your own npm settings do not already use it. Then continue with "Manual proposal" from `ds:migrate`, passing `--from 0.1.0-beta.167`.
+The command shows the 0.1.0-beta.167 row; replace `0.1.0-beta.168` with your own target. The last line replaces the old release in `node_modules`; add `--registry=<your mirror>` to both `npm ci` commands when your own npm settings do not already use it. Then continue with "Manual proposal" from `ds:migrate`, passing the `--from` of your row.
 
 ## Where to run an upgrade
 

@@ -501,9 +501,17 @@
     /* 畫在偽元素上的線(表頭的落點線、日期的今天底線、日期區間的預覽框):換主色,不換全域的 `--primary` —— 那會讓主要按鈕也長得像選中 */
     [class*='before:bg-primary'],
     [class*='after:bg-primary'],
+    .day-today,
     td[class*='after:'] {
       --primary: Highlight;
       --primary-hover: Highlight;
+    }
+    /* 日期的標記點:跟那一格的數字同一個系統色(選中的那一格已經跟著填色的字色) */
+    .day-marked:not([data-selected]) > button::before {
+      background: CanvasText !important;
+    }
+    .day-marked:not([data-selected]) > button:is(:disabled, [aria-disabled='true'])::before {
+      background: GrayText !important;
     }
     /* 預覽框是陰影,不關掉強制換色就整個不畫;沒有內容的色塊,顏色本身就是要說的事:
        行內寫了底色(圖表圖例)、底色放在變數裡(圖表提示)、類別色的圓(選顏色的選單的色票;行事曆的色條不是圓的,照規格不留) */

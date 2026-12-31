@@ -17,7 +17,7 @@ import { named } from "@/design-system/lib/named-component"
 import { useOverlayCoexistence, useKeptOverlayShard, CoexistenceMask, createPersistentGuard, focusInLaterFloat, useCoexistOpen } from "@/design-system/lib/overlay-coexistence"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { ModalDescription, ModalOverlay } from "@/design-system/lib/modal-parts"
-import { withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
+import { closeAfterPress, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
 import { outsidePressGuard } from "@/design-system/lib/press-run"
 import { withToastInteraction } from "@/design-system/lib/toast-focus"
 import { outsideWhileOpen } from "@/design-system/lib/outside-while-open"
@@ -60,7 +60,7 @@ import { dsDevWarn } from '@/design-system/lib/dev-warnings'
 // Content 也要知道自己是不是 modal(關閉後還焦點:modal 按遮罩收起也還、非 modal 點外面不搶;lib/overlay-focus-return.ts)。
 // Radix 沒有把 modal 暴露給 Content,由 Root 經 context 交下去(並存 persistentElements 時為 false,同下方 Root 的推導;
 // 有傳卻還是 modal = 打開時底下已經有照一般開著的對話框、側板、檢視器,這一次照一般對話框開,lib/overlay-coexistence.ts `useCoexistOpen`)。
-const DialogRootContext = React.createContext<Partial<ReturnType<typeof useCoexistOpen>> & { open?: boolean; modal?: boolean; modalProp?: boolean }>({})
+const DialogRootContext = React.createContext<Partial<ReturnType<typeof useCoexistOpen>> & { open?: boolean; modal?: boolean; modalProp?: boolean; close?: () => void }>({})
 type DialogRootProps = React.ComponentProps<typeof DialogPrimitive.Root> & {
   /** 並存區域(中性契約):這個對話框開著時仍然可用的節點。傳了就自動非模態。 */
   persistentElements?: () => Element[]
@@ -71,7 +71,7 @@ const Dialog = ({ persistentElements, modal: modalProp, open: openProp, defaultO
   // 照一般對話框開(`forced`)的那一次一律 modal:並存區域只傳給 `DialogContent`、這裡寫 `modal={false}` 的也是,不然沒有遮罩
   const seen = useCoexistOpen(open, persistentElements), modal = !seen.keep && (seen.forced || (modalProp ?? true))
   return (
-    <DialogRootContext.Provider value={{ ...seen, open, modal, modalProp }}>
+    <DialogRootContext.Provider value={{ ...seen, open, modal, modalProp, close: () => setOpen(false) }}>
       <DialogPrimitive.Root modal={modal} {...props} open={open} onOpenChange={setOpen} />
     </DialogRootContext.Provider>
   )
@@ -222,7 +222,7 @@ const createDialogContent = (useCoexist: UseCoexist, Mask: typeof CoexistenceMas
   React.ElementRef<typeof DialogPrimitive.Content>,
   DialogContentProps
 >(({ className, width, height = 'fill', maxHeight, persistentElements: persistentElementsProp, portalContainer, maskContainer, children, style, onEscapeKeyDown, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
-  const { keep, forced, raised, onLayer, opening, open, modal: modalCtx, modalProp } = React.useContext(DialogRootContext)
+  const { keep, forced, raised, onLayer, opening, open, modal: modalCtx, modalProp, close } = React.useContext(DialogRootContext)
   const persistentElements = forced ? undefined : persistentElementsProp ?? keep
   const modal = !!modalCtx && !persistentElements
   // 關閉後焦點還給開啟者(2026-10-01 預設,待辦總帳 OE29):受控 `open`、沒有 DialogTrigger 開的對話框,Radix 沒有東西可還 → 焦點掉到 body。
@@ -359,7 +359,7 @@ const createDialogContent = (useCoexist: UseCoexist, Mask: typeof CoexistenceMas
       // modal:按在畫在遮罩上面的東西(Toast、使用端疊在遮罩上的元素)不算點外面、不關(lib/overlay-modal-mask.ts);使用端的 onPointerDownOutside 先跑。
       // 並存與 modal={false} 不經這裡(沒有這個遮罩,使用端的先跑、常駐區接著由上方 keepOpen 判);通知(Toast)同一條規則由 withToastInteraction 接(lib/toast-focus.ts):點它、焦點進去都不關
       onPointerDownOutside={(modal ? withModalMaskOutsidePress : keepOpen)(props.onPointerDownOutside)}
-      onInteractOutside={modal ? props.onInteractOutside : withToastInteraction(keepOpen(props.onInteractOutside))}
+      onInteractOutside={modal ? closeAfterPress(props.onInteractOutside, close) : withToastInteraction(keepOpen(props.onInteractOutside))}
       // 這一下 Esc 由誰處理(全 DS 一支,判準與出處住 lib/overlay-escape.ts withOverlayEscape):輸入法組字中不關;焦點所在控件宣告了自己還有一層
       //(改過的欄位 / 就地編輯中 / 格游標 / 拖曳中)且在這一層裡面 → 留給控件、不關;並存時焦點在常駐區(第三個參數)→ 不是這一層的、不關;其餘照舊關閉
       {...withOverlayEscape(onEscapeKeyDown, () => contentEl, insidePersistent)}

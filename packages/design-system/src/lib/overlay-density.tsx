@@ -106,7 +106,7 @@ export function useRegisterOverlayNode<T extends HTMLElement>(
   family: OverlayFamily,
   kind: "trigger" | "anchor",
   forwardedRef: React.ForwardedRef<T>,
-) {
+): (node: T | null) => void {
   const registry = useOverlayAnchorRegistry(family)
   return useComposedRefs<T>(React.useCallback((node: T | null) => {
     if (registry) registry[kind].current = node

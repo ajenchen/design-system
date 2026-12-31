@@ -189,9 +189,9 @@ const ESCAPE_MUTANTS = [
   { id: 'dialog-told', group: 'size', what: '拖曳用掉的那一下,對話框還是通知產品', file: ESCAPE, red: ['column', 'fab'], apply: (s) => replaceOnce(s, /\n {4}if \(notEscapeForLayers\(event\)\) return\n {4}const content/, '\n    const content') },
   { id: 'panel-takes-it', group: 'size', what: 'AI 面板比拖曳先收到 Esc、把自己關掉', file: ESCAPE, red: ['panel'], apply: (s) => replaceOnce(s, /if \(notEscapeForLayers\(event\)\) return\n {6}const region/, "if (event.key !== 'Escape') return\n      const region") },
 ]
-const escapeCode = process.argv.some((a) => ['--sortable-only', '--columns-only', '--pickup-only'].includes(a)) ? 0
-  : await runSourceRows({ name: 'drag-escape', harness: ESCAPE_HARNESS, rows: ESCAPE_ROWS, mutants: ESCAPE_MUTANTS, selftest: true, lanes: 2 })
-if (process.argv.includes('--escape-only')) process.exit(escapeCode)
+// 不在這裡開始:快按那幾格(FAST_ROWS)要先單獨量完。這一段、(C3b / C5b / C9 / C10) 各段、主段各開各的瀏覽器,同時跑;結果在檔尾照原順序收
+const startEscape = () => runSourceRows({ name: 'drag-escape', harness: ESCAPE_HARNESS, rows: ESCAPE_ROWS, mutants: ESCAPE_MUTANTS, selftest: true, lanes: 4 })
+if (process.argv.includes('--escape-only')) process.exit(await startEscape())
 
 // ── (C3b) 小型可排序清單:按一下 = 移一格(見檔頭)──
 const SORTABLE_HARNESS = `
@@ -665,7 +665,15 @@ async function runGone(page, css, mutate) {
   } finally { dispose() }
   return results
 }
-/** @returns {Promise<{ lines: string[], failed: number, instrument: string|null }>} */
+/**
+ * 快按三格與只看它們的對照組:量的就是兩下按鍵只隔 30ms,旁邊有別的在跑,間隔就拉長、弄壞的版本會過關
+ * (2026-12-30 四核量:各段同時跑時 20 次漏抓 2 次)→ 整支最先做,做完才開其他段。
+ */
+const isFast = (id) => id.startsWith('key-fast-')
+const FAST_ROWS = COLUMN_ROWS.map((r) => r.id).filter(isFast)
+const FAST_MUTANTS = COLUMN_MUTANTS.filter((m) => m.rows.every(isFast))
+/** `columns`:true = C5b 全部依序;'fast' = 只做快按那幾列;快按的結果 = 做其餘的,快按的列放回原來的位置
+ * @returns {Promise<{ lines: string[], failed: number, instrument: string|null }>} */
 async function sourceBuiltChecks({ sortable, columns, pickup, gone }) {
   const lines = []
   let failed = 0
@@ -687,11 +695,15 @@ async function sourceBuiltChecks({ sortable, columns, pickup, gone }) {
       lines.push(`${green.length ? '✗' : '✓'} C3b 對照組「${mutant.what}」→ ${mutant.rows.join(' / ')} 必須紅${green.length ? ` | 還是綠:${green.join(' / ')}` : ''}`)
     }
     if (columns) {
-      for (const r of await runColumns(page, css, undefined)) {
+      const fast = typeof columns === 'object' ? columns : null
+      const rows = columns === 'fast' ? FAST_ROWS : fast ? COLUMN_ROWS.map((r) => r.id).filter((id) => !isFast(id)) : undefined
+      const mutants = columns === 'fast' ? FAST_MUTANTS : fast ? COLUMN_MUTANTS.filter((m) => !FAST_MUTANTS.includes(m)) : COLUMN_MUTANTS
+      for (const r of await runColumns(page, css, undefined, rows)) {
         if (!r.pass) failed++
         lines.push(`${r.pass ? '✓' : '✗'} C5b ${r.what}:線在哪裡就換到哪裡 | 線 ${r.got.line ?? '沒有'}(應 ${r.line ?? '沒有'}),放開後 ${r.got.order.join()}${r.want ? '' : '(應不換)'}${r.got.sent.length ? `,送出 ${r.got.sent.join(' / ')}` : ''}${r.got.said ? `,念第 ${r.got.said} 項` : ''}`)
       }
-      for (const mutant of COLUMN_MUTANTS) {
+      if (fast) { lines.push(...fast.lines); failed += fast.failed }
+      for (const mutant of mutants) {
         const green = (await runColumns(page, css, mutant.make(), mutant.rows)).filter((r) => r.pass).map((r) => r.id)
         if (green.length) failed++
         lines.push(`${green.length ? '✗' : '✓'} C5b 對照組「${mutant.what}」→ ${mutant.rows.join(' / ')} 必須紅${green.length ? ` | 還是綠:${green.join(' / ')}` : ''}`)
@@ -730,6 +742,7 @@ async function sourceBuiltChecks({ sortable, columns, pickup, gone }) {
 const ONLY_PARTS = { '--sortable-only': 'C3b', '--columns-only': 'C5b', '--pickup-only': 'C9', '--gone-only': 'C10' }
 const onlyFlag = Object.keys(ONLY_PARTS).find((flag) => process.argv.includes(flag))
 if (onlyFlag) {
+  if (onlyFlag === '--gone-only') await startEscape() // 這個參數一直連按 Esc 那一段一起跑
   const part = ONLY_PARTS[onlyFlag]
   const { lines, failed, instrument } = await sourceBuiltChecks({ sortable: part === 'C3b', columns: part === 'C5b', pickup: part === 'C9', gone: part === 'C10' })
   console.log(lines.join('\n'))
@@ -760,13 +773,19 @@ const ck=(t,p,d='')=>{out.push(`${p?'✓':'✗'} ${t}${d?' | '+d:''}`); if(!p)fa
 // 開 story 後要求版面連續靜止幾個影格才開始量把手 / 表頭 / 樹節點的座標
 const SETTLE_FRAMES = 10
 let instrumentFailure = null
+/** 打包原始碼的四段,各開一個瀏覽器同時跑;照這個順序收,一段都不能少 */
+const SOURCE_PARTS = Object.values(ONLY_PARTS)
+// 單獨先做,旁邊什麼都不開;少一列 = 沒量,不接著往下
+const fastColumns = await sourceBuiltChecks({ columns: 'fast' })
+if (fastColumns.instrument || fastColumns.lines.length !== FAST_ROWS.length + FAST_MUTANTS.length || !FAST_ROWS.length || !FAST_MUTANTS.length) {
+  console.error(`✗ ${INSTRUMENT_FAIL_MARKER} C5b 快按:${fastColumns.instrument ?? `只量到 ${fastColumns.lines.length} 列`}`)
+  process.exit(1)
+}
+const escapeRun = startEscape()
+const partOnly = (part) => ({ sortable: part === 'C3b', columns: part === 'C5b' && fastColumns, pickup: part === 'C9', gone: part === 'C10' })
+const sourceRuns = Promise.all(SOURCE_PARTS.map((part) => sourceBuiltChecks(partOnly(part))))
+sourceRuns.catch(() => {}); escapeRun.catch(() => {}) // 例外留到檔尾 await 時丟,不在主段跑到一半時中斷
 try {
-  {
-    const sortable = await sourceBuiltChecks({ sortable: true, columns: true, pickup: true, gone: true })
-    out.push(...sortable.lines)
-    fail += sortable.failed
-    if (sortable.instrument) { fail++; out.push(`✗ ${INSTRUMENT_FAIL_MARKER} C3b / C5b / C9 / C10:${sortable.instrument}`) }
-  }
   const pg=await br.newPage({viewport:{width:1600,height:1000}})
   await installPendingTimerLedger(pg, { currentDocument: true })
   const live = () => pg.evaluate(()=>[...document.querySelectorAll('[aria-live]')].map(n=>({l:n.getAttribute('aria-live'),t:(n.textContent||'').trim()})).filter(x=>x.t))
@@ -1080,12 +1099,23 @@ try {
 }
 finally { await closeBrowserBetweenRounds(br); await server.stop() }
 
+const escapeCode = await escapeRun
+{
+  const lines = []
+  for (const [i, { lines: mine, failed, instrument }] of (await sourceRuns).entries()) {
+    // 一段回來卻一列都沒有 = 沒量,不讀成通過
+    const lost = instrument ?? (mine.length ? null : '一列都沒量到')
+    lines.push(...mine); fail += failed
+    if (lost) { fail++; lines.push(`✗ ${INSTRUMENT_FAIL_MARKER} ${SOURCE_PARTS[i]}:${lost}`) }
+  }
+  out.unshift(...lines)
+}
 console.log(out.join('\n'))
 // 儀器失效優先於任何判定:沒渲染出來的 story 不是「通過」也不是「產品不符」
 if (instrumentFailure) {
   console.error(`\n✗ ${instrumentFailure.message}`)
   report404()
-  console.error(`  上面 ${out.length} 行是停下之前量到的;其後各項沒有量。`)
+  console.error(`  上面 ${out.length} 行是量到的;主段停下之後的各項沒有量。`)
   process.exit(1)
 }
 if (escapeCode) fail++

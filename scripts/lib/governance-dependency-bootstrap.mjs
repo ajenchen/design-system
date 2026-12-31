@@ -42,7 +42,7 @@ import { compareVersionParts, parseVersion } from './provider-lifecycle.mjs'
 export const GOVERNANCE_DEPENDENCY_REGISTRY = 'https://registry.npmjs.org/'
 export const GOVERNANCE_DEPENDENCY_MINIMUM_NODE_VERSION = '22.13.0'
 // 治理版 npm(BL-582,0.1.0-beta.167 起 11.21.3):DS 自己(authority)鎖的那一版;鎖定安裝接受的是認證清單
-//(現行 + 歷史認證版 11.19.0;消費端契約 0.1.0-beta.168 起也是 11.21.3,11.19.0 留給還沒升上來的下游,理由住 verified-exact-npm-runtime.mjs NPM_RUNTIME_CERTIFIED_NPM_VERSIONS 上方)。
+//(現行 + 歷史認證版;消費端契約同為 11.21.3,歷史版現在沒有,理由住 verified-exact-npm-runtime.mjs NPM_RUNTIME_CERTIFIED_NPM_VERSIONS 上方)。
 export const GOVERNANCE_DEPENDENCY_EXACT_NPM_VERSION = NPM_RUNTIME_CURRENT_NPM_VERSION
 export const GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS = NPM_RUNTIME_CERTIFIED_NPM_VERSIONS
 export const GOVERNANCE_CLOSED_PROJECT_NPM_CONFIG_LINES = Object.freeze([
@@ -679,17 +679,9 @@ function judgeAdvisoryDisposition(via, url, { today, dispositions }) {
   return null
 }
 
-// semver 逐則認列:GHSA-rfgr-cjwv-66j6 只打到 npm 11.19.0 內建的 7.8.5(11.21.3 內建 7.8.6 已修),只服務仍裝著 11.19.0 的使用端。
-// 打得到(第三方 package.json 的相依範圍不設長度上限地進範圍解析,只吃 CPU),所以是 accepted-risk:userQuote 只能由 user 給,空著 = 擋在
-// awaiting-user-decision;到期自動擋。節點、經由、嚴重度的判法 = assertBundledFinding;專案自己的 semver 帶這則一律真升版。
-// 不在清單的新的一則:只在治理用 npm 樹裡、不是 critical → 只提醒;每日排程對已發布那一版的檢查照紅(見 CONSUMER_RELEASE_VULNERABILITY_POLICY 上方)。
-// 逐則實跑、CI 形狀、為什麼不用修補層、到期日的理由:governance/planning/2026-12-16-semver-advisory-evidence.md。
-export const SEMVER_ADVISORY_DISPOSITIONS = Object.freeze([
-  Object.freeze({ source: 1253088, url: 'https://github.com/advisories/GHSA-rfgr-cjwv-66j6', severity: 'moderate', range: '>=7.0.0 <7.8.6', disposition: 'accepted-risk', expiresOn: '2027-01-06', userQuote: '同意',
-    quoteSource: '2026-12-16 DS 0.1.0-beta.167 session(ad1ba21e);回覆協調者提案「我建議：在安裝依賴的供應鏈檢查裡，限期接受 npm 11.19.0 內建那一份 semver 7.8.5 的 GHSA-rfgr-cjwv-66j6(範圍字串超長時吃 CPU 的阻斷服務，不寫檔、不執行程式),到 2027-01-06 為止。只放行這一份、這一則；我們自己的 semver 出現這則、嚴重度或範圍改變、或出現新的一則，都照擋。0.1.0-beta.168 把治理用的 npm 換成內建修正版之後，移除這一筆；到期前沒換好，檢查會自動擋。」(scope legal-account-organization-business-decision);實跑證據 governance/planning/2026-12-16-semver-advisory-evidence.md',
-    mechanism: '範圍字串裡一長串 v / = 讓 COMPARATORTRIM 正則平方回溯(npm 11.19.0 內建 7.8.5;第三方 package.json 的相依範圍 / engines 經鎖檔或 packument 進解析,沒有長度上限)',
-    evidence: 'governance/planning/2026-12-16-semver-advisory-evidence.md「逐則實跑」' }),
-])
+// semver 逐則認列:現在沒有列。唯一那一列(GHSA-rfgr-cjwv-66j6,只打 npm 11.19.0 內建的 7.8.5)在消費端與範本都換到 11.21.3 後移除
+// (BL-591;經過:governance/planning/2026-12-16-semver-advisory-evidence.md)。新的一列要帶 user 的原話與到期日,判法同 judgeAdvisoryDisposition。
+export const SEMVER_ADVISORY_DISPOSITIONS = Object.freeze([])
 
 /** 純函式:一則 semver 通報的判定(today = 'YYYY-MM-DD',呼叫端由「現在」算)。回 null = 通過,否則回擋下的理由。 */
 export function judgeSemverAdvisory(via, { today, dispositions = SEMVER_ADVISORY_DISPOSITIONS } = {}) {
@@ -706,9 +698,12 @@ const NPM_BUNDLED_GLOB_ADVISORY_CLOSURE = Object.freeze([
   '@npmcli/arborist', '@npmcli/config', '@npmcli/map-workspaces', '@npmcli/metavuln-calculator',
   '@sigstore/tuf', '@tufjs/models', 'ignore-walk', 'libnpmdiff', 'libnpmexec', 'libnpmfund',
   'libnpmpack', 'libnpmpublish', 'npm-packlist', 'pacote', 'sigstore', 'tuf-js',
+  // 2026-12-30:GHSA-ph72 的範圍蓋到整個 glob 13,經 glob 受影響的內建套件多出下面這些(自己都沒有通報)
+  '@npmcli/package-json', '@npmcli/run-script', '@sigstore/sign', 'cacache', 'libnpmaccess', 'libnpmorg',
+  'libnpmsearch', 'libnpmteam', 'libnpmversion', 'make-fetch-happen', 'npm-profile', 'npm-registry-fetch',
 ])
 const NPM_BUNDLED_GLOB_NAMES = Object.freeze([...NPM_BUNDLED_GLOB_ADVISORY_ROOTS, ...NPM_BUNDLED_GLOB_ADVISORY_CLOSURE])
-const NPM_BUNDLED_GLOB_EFFECTS = Object.freeze(['npm', ...NPM_BUNDLED_GLOB_NAMES])
+const NPM_BUNDLED_GLOB_EFFECTS = Object.freeze(['npm', 'init-package-json', ...NPM_BUNDLED_GLOB_NAMES])
 
 // npm 內建套件的認列清單(= 上限,判法在 assertBundledFinding)。advisories = 逐則認列過的通報;nameVia = 准許經由的名字;
 // effects = 准許影響到的上層。只認 npm 內建那一份:專案自己的相依受影響一律真升版。各則的曝險與經過:
@@ -776,7 +771,7 @@ export const NPM_BUNDLED_TRIAGED_FINDINGS = Object.freeze({
       Object.freeze({ source: 1253802, range: '<=4.0.0', url: 'https://github.com/advisories/GHSA-fc4x-77cm-c82f', severity: 'high' }),
     ]),
   }),
-  'init-package-json': Object.freeze({ nameVia: Object.freeze(['promzard']), effects: Object.freeze(['npm']) }),
+  'init-package-json': Object.freeze({ nameVia: Object.freeze(['promzard', '@npmcli/package-json']), effects: Object.freeze(['npm']) }),
   // 沒有任何 npm 帶修正版(minimatch 11 會讓 npm 自己的 glob 13 壞掉)。樣式全部來自我們自己的 workspaces / 套件 files 與已簽章的 TUF 資料
   minimatch: Object.freeze({
     effects: NPM_BUNDLED_GLOB_EFFECTS,
@@ -793,15 +788,21 @@ export const NPM_BUNDLED_TRIAGED_FINDINGS = Object.freeze({
       Object.freeze({ source: 1250742, range: '>=9.0.0 <13.0.7', url: 'https://github.com/advisories/GHSA-3g3m-2fjr-6pw4', severity: 'moderate' }),
       Object.freeze({ source: 1250818, range: '>=13.0.5 <=14.0.5', url: 'https://github.com/advisories/GHSA-qxr8-q827-836c', severity: 'moderate' }),
       Object.freeze({ source: 1251594, range: '<=14.0.5', url: 'https://github.com/advisories/GHSA-c6wh-w8c3-cv3g', severity: 'moderate' }),
+      // 只在呼叫端帶 includeChildMatches: false 時成立;npm 內用到 glob 的 5 支檔都沒帶,全樹除 glob 自己外沒有這個字
+      Object.freeze({ source: 1255212, range: '>=10.4.0 <=15.0.4', url: 'https://github.com/advisories/GHSA-ph72-6qx5-m2gq', severity: 'moderate' }),
+      // 要呼叫端自己給 ignore 物件(帶 childrenIgnored)才繞得過;npm 內只有 map-workspaces 給 ignore,給的是字串樣式,結果照樣濾掉,只多讀幾個資料夾
+      Object.freeze({ source: 1255221, range: '>=9.2.0 <15.0.14', url: 'https://github.com/advisories/GHSA-w4g8-mp59-hhc3', severity: 'low' }),
     ]),
   }),
   ...Object.fromEntries(NPM_BUNDLED_GLOB_ADVISORY_CLOSURE.map((name) => [name, Object.freeze({ nameVia: NPM_BUNDLED_GLOB_NAMES, effects: NPM_BUNDLED_GLOB_EFFECTS })])),
 })
-// npm 那筆(自己沒有通報)准許經由的名字:影響到 npm 的內建套件 = 兩個根、清單中 npm 直接依賴的 11 個、init-package-json、tar、semver。上限,少了不擋。
+// npm 那筆(自己沒有通報)准許經由的名字:影響到 npm 的內建套件 = 兩個根、清單中 npm 直接依賴的 22 個、init-package-json、tar、semver。上限,少了不擋。
 const NPM_METAVULNERABILITY_VIA_CEILING = Object.freeze([
   '@npmcli/arborist', '@npmcli/config', '@npmcli/map-workspaces', '@npmcli/metavuln-calculator',
   '@sigstore/tuf', 'glob', 'init-package-json', 'libnpmdiff', 'libnpmexec', 'libnpmfund', 'libnpmpack', 'libnpmpublish',
   'minimatch', 'pacote', 'semver', 'tar',
+  '@npmcli/package-json', '@npmcli/run-script', 'cacache', 'libnpmaccess', 'libnpmorg', 'libnpmsearch', 'libnpmteam',
+  'libnpmversion', 'make-fetch-happen', 'npm-profile', 'npm-registry-fetch',
 ])
 
 /** 純函式:本版逐則認列過的通報列(url / severity / range,加上只供指名的 source)。消費端政策用它分「新的一則」與「已認列的被改了」。 */
@@ -1001,6 +1002,9 @@ function assertRemediatedFinding(name, finding, findings = {}, context = {}) {
   invariant(false, `npm audit contains an unremediated high/moderate finding:${name}(${shape})`)
 }
 
+/** 治理用 npm 自己、它內建的樹、範本的修補層別名(這棵樹有自己的把關:逐則認列、換版就回到逐則擋) */
+export const insideGovernanceNpm = (node) => node === NPM_RUNTIME_ROOT_NODE || node.startsWith(`${NPM_RUNTIME_ROOT_NODE}/`) || /^node_modules\/npm-runtime-[^/]+-patch$/.test(node)
+
 /**
  * 純函式(2026-12-16,說明在 CONSUMER_RELEASE_VULNERABILITY_POLICY 上方):回傳整筆關在治理工具 npm 的樹裡的發現名稱。
  * 一筆算在裡面 = 節點全部是 npm 內建樹(node_modules/npm/node_modules/…)或 aliasNodes(已驗的修補層別名,由呼叫端從安裝 receipt 推導);
@@ -1041,6 +1045,8 @@ export function evaluateVerifiedHighVulnerabilityAudit({
   now = new Date(),
   // 'fail'(預設,enforce)/ 'report'(消費端政策 enforce-consumer-release):沒過認列、整筆關在治理工具 npm 樹裡的發現改列進收據、不擋
   untriagedRuntimeAdvisories = 'fail',
+  // 設計系統自己的安裝才給(BL-1514):(finding) => 這一筆是不是只打在不進產品的開發工具上。是 → 記進收據的 toolFindings、不擋。不給 = 全擋(使用端)
+  toolOnlyFinding = null,
   // 只給測試注入(例:暫填 user 原話、到期日相對於 now、重現「發版時還沒認列某一則」的舊版);正式呼叫端一律用預設值。
   tarAdvisoryDispositions = TAR_ADVISORY_DISPOSITIONS,
   tarHistoricalAdvisoryDispositions = TAR_HISTORICAL_OVERLAY_ADVISORY_DISPOSITIONS,
@@ -1068,7 +1074,7 @@ export function evaluateVerifiedHighVulnerabilityAudit({
     && bundledTarRecord.version === installedOverlayReceipt.secondaryVersion
     ? installedOverlayReceipt.secondaryVersion
     : null
-  // BL-582:裝上的 npm 本體(現行 11.21.3 或歷史認證版 11.19.0)。來源 = 已驗的安裝 receipt 的 npmVersion(verifyAppliedNpmRuntimeSecurityOverlay
+  // BL-582:裝上的 npm 本體(認證清單之一)。來源 = 已驗的安裝 receipt 的 npmVersion(verifyAppliedNpmRuntimeSecurityOverlay
   // 讀磁碟上 node_modules/npm/package.json 比對過;它與 runtime receipt 共用的 identityDigest 本身含 npmVersion)。不認證 → null,
   // 報告裡出現 tar / npm 那筆就不判(fail closed)。npm 內建的原裝 tar 版本跟著它走。
   const npmVersion = GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS.includes(installedOverlayReceipt.npmVersion) ? installedOverlayReceipt.npmVersion : null
@@ -1120,7 +1126,9 @@ export function evaluateVerifiedHighVulnerabilityAudit({
   const counted = { critical: 0, high: 0, moderate: 0 }
   const remediated = []
   const untriaged = []
+  const ownAdvisories = (finding) => finding.via.filter((via) => via && typeof via === 'object')
   const failures = []
+  const tools = []
   for (const [name, finding] of entries) {
     if (isCriticalAuditFinding(finding)) {
       counted.critical += 1
@@ -1134,8 +1142,11 @@ export function evaluateVerifiedHighVulnerabilityAudit({
       assertRemediatedFinding(name, finding, report.vulnerabilities, { today, tarAdvisoryDispositions, tarHistoricalAdvisoryDispositions, tarOverlayVersion, tarReplacedVersion, npmVersion, semverAdvisoryDispositions, npmBundledFindings })
       remediated.push(name)
     } catch (error) {
-      if (untriagedRuntimeAdvisories !== 'report' || !confinedToRuntime.has(name) || carriesExpiredAcceptance(finding)) throw error
-      failures.push({ name, finding, error })
+      if (carriesExpiredAcceptance(finding)) throw error
+      if (untriagedRuntimeAdvisories === 'report' && confinedToRuntime.has(name)) failures.push({ name, finding, error })
+      // 自己帶通報、節點又全在治理用 npm 裡的不走工具這條:它不開 issue、沒有期限,照舊擋
+      else if (toolOnlyFinding?.(finding) && !(finding.nodes.every(insideGovernanceNpm) && ownAdvisories(finding).length)) tools.push({ name, finding, error })
+      else throw error
     }
   }
   // 只有「本版沒認列的新一則」才提醒(user 12-16 採甲的範圍):同一筆裡只要有一則已認列的通報被改了嚴重度或範圍
@@ -1154,7 +1165,13 @@ export function evaluateVerifiedHighVulnerabilityAudit({
     // 原本截在 400 字,22 則 tar 只印得出前 4 則(整合分支 2b55fa96b Verify fresh consumer 對照組 (a) 指名不到其餘 18 則)。
     reason: String(error?.message || error).replace(/^GOV-DEPENDENCY-BOOTSTRAP-001:/, ''),
   }))
+  // 認列過的通報等級或範圍變了:打在工具上也照擋
+  for (const tool of tools) if (advisoryClasses(tool.finding).includes('changed')) throw tool.error
   const viaNames = ({ finding }) => finding.via.filter((via) => typeof via === 'string')
+  // 自己沒有通報、只是被牽連的工具:沿經由找得到帶通報的那一筆工具才提醒,找不到照擋
+  const traced = new Set(tools.filter((tool) => ownAdvisories(tool.finding).length).map((tool) => tool.name))
+  while (tools.some((tool) => !traced.has(tool.name) && viaNames(tool).some((name) => traced.has(name)) && Boolean(traced.add(tool.name))));
+  for (const tool of tools) if (!traced.has(tool.name)) throw tool.error
   const reportable = new Set()
   const derived = []
   for (const failure of failures) {
@@ -1183,7 +1200,12 @@ export function evaluateVerifiedHighVulnerabilityAudit({
   return Object.freeze({
     schemaVersion: 1,
     kind: 'verified-high-vulnerability-audit-receipt',
-    status: untriaged.length ? 'passed-with-untriaged-runtime-advisories' : 'passed',
+    status: untriaged.length ? 'passed-with-untriaged-runtime-advisories' : tools.length ? 'passed-with-tool-advisories' : 'passed',
+    ...(tools.length ? { toolFindings: Object.freeze(tools.map(({ name, finding }) => Object.freeze({
+      name,
+      severity: finding.severity,
+      advisories: Object.freeze(finding.via.filter((via) => via && typeof via === 'object').map((via) => String(via.url || `source:${via.source}`))),
+    }))) } : {}),
     untriagedRuntimeFindings: Object.freeze(untriaged.sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0))),
     rawAuditSha256: createHash('sha256').update(rawBytes).digest('hex'),
     runtimeOverlayIdentity: npmRuntime.securityOverlay.identityDigest,
@@ -1271,6 +1293,7 @@ export function runVerifiedHighVulnerabilityAudit(command, args, {
   report = (line) => console.error(line),
   registry = GOVERNANCE_DEPENDENCY_REGISTRY,
   untriagedRuntimeAdvisories = 'fail',
+  toolOnlyFinding = null,
 } = {}) {
   const trustArgs = verifiedNodeTrustArgs()
   const trustArgCount = trustArgs.length
@@ -1302,6 +1325,7 @@ export function runVerifiedHighVulnerabilityAudit(command, args, {
         npmRuntime,
         installedOverlayReceipt,
         untriagedRuntimeAdvisories,
+        toolOnlyFinding,
       })
     } catch (error) {
       if (!isTransientAdvisoryEndpointFailure(error)) throw error
@@ -2058,6 +2082,8 @@ export async function runVerifiedGovernanceDependencyBootstrap({
   errorPrefix = 'GOV-DEPENDENCY-BOOTSTRAP-001',
   vulnerabilityPolicy = 'enforce',
   advisoryNoticeAudience = 'consumer',
+  // 設計系統自己的安裝才給(evaluateVerifiedHighVulnerabilityAudit 的同名參數);只在 enforce-consumer-release 政策下用
+  toolOnlyFinding = null,
   report = (line) => console.error(line),
 } = {}) {
   invariant(GOVERNANCE_VULNERABILITY_POLICIES.includes(vulnerabilityPolicy), `unsupported vulnerability policy:${String(vulnerabilityPolicy)}`, errorPrefix)
@@ -2082,7 +2108,7 @@ export async function runVerifiedGovernanceDependencyBootstrap({
   const npmSteps = governanceDependencyNpmSteps(registryPolicy.registry)
   const historicalOverlay = acceptsHistoricalNpmOverlay(vulnerabilityPolicy)
   const expectedNpm = resolveExactNpmRuntimeContract(root, { historicalOverlay, registryPolicy })
-  // 認證清單(BL-582):DS 鎖現行 11.21.3、消費端契約本版仍是 11.19.0;兩者都由 resolveExactNpmRuntimeContract 綁修補層原裝版本。
+  // 認證清單(BL-582):DS 與消費端契約鎖現行 11.21.3;認證清單裡的版本都由 resolveExactNpmRuntimeContract 綁修補層原裝版本。
   invariant(GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS.includes(expectedNpm.version), `npm runtime must be one certified exact version(${GOVERNANCE_DEPENDENCY_CERTIFIED_NPM_VERSIONS.join(' / ')}); found ${expectedNpm.version}`, errorPrefix)
   const snapshot = captureBootstrapAuthority(root, authorityPaths, { errorPrefix })
   const isolated = createIsolatedGovernanceNpmEnvironment(baseEnvironment, {
@@ -2125,6 +2151,7 @@ export async function runVerifiedGovernanceDependencyBootstrap({
             errorPrefix,
             registry,
             untriagedRuntimeAdvisories: vulnerabilityPolicy === CONSUMER_RELEASE_VULNERABILITY_POLICY ? 'report' : 'fail',
+            toolOnlyFinding: vulnerabilityPolicy === CONSUMER_RELEASE_VULNERABILITY_POLICY ? toolOnlyFinding : null,
           }),
         }), { errorPrefix })
         skippedChecks.push(...(auditReceipt?.skipped ?? []))
@@ -2339,6 +2366,42 @@ export function diffAuditFindings(base, candidate, { installedOverlayReceipt } =
   })
 }
 
+// 一次 npm audit 說的不一定齊,有兩個來源(2026-12-30 實跑,npm 11.21.3),兩個都會讓前後鎖檔一樣的升級被判成「新增」:
+//   1. 快取。還沒有快取時,npm 拿套件自己宣告的範圍判它受不受影響(例:glob ^13.0.1,有沒事的 13.x 可選 → 沒事),不看 overrides 把它換成了
+//      哪一版;讀到快取才照真的裝的那一版判(@npmcli/metavuln-calculator lib/advisory.js 的 load / testVersion)。同一份鎖檔、
+//      全新快取:第一次 23 筆,之後 26 筆;升級前那份剛好是第一次。
+//   2. 公告庫。剛發的公告在各節點之間還沒同步時,同一個問題輪流回有、沒有(連問 14 次,6 次有),一份鎖檔在 26 與 38 筆之間跳。
+// 所以同一份鎖檔、同一份快取連問幾次,取聯集:只會補齊、不會少報,判準不變。每一次都要是合格的報告:公告端點暫時沒答(502 / 503 / 504 / 逾時)
+// 只重問那一次(retryLimit、backoffMs),其他錯誤、或重問完還是沒答,照樣紅。
+// 只問固定次數,不等它們一致:同步期間幾次剛好都問到舊節點仍可能漏。每一次各自有時限(timeoutMs);一般網路一次約 1.2 秒。
+export const DIFFERENTIAL_AUDIT_PASSES = 4
+const AUDIT_SEVERITY_ORDER = Object.freeze(['info', 'low', 'moderate', 'high', 'critical'])
+
+/** 純函式:同一份鎖檔幾次稽核的聯集。嚴重度取高的(認不得的留著,交給讀的人擋)。
+ * 範圍字串:完全相同就原樣一段(認列是逐字比的);真的不同 = 公告在這幾次之間改寫過,用 " || " 接起來 —— 偏嚴,任一段打到就算,逐字認列也會對不上。 */
+export function mergeAuditFindings(passes) {
+  const joinRanges = (left, right) => (left === undefined || left === right ? right : [...new Set([...left.split(' || '), ...right.split(' || ')])].join(' || '))
+  const merged = new Map()
+  for (const findings of passes) {
+    for (const [name, finding] of findings) {
+      const seen = merged.get(name)
+      if (!seen) { merged.set(name, finding); continue }
+      const [seenRank, rank] = [seen, finding].map(({ severity }) => AUDIT_SEVERITY_ORDER.indexOf(severity))
+      const advisoryRanges = new Map(seen.advisoryRanges)
+      for (const [key, range] of finding.advisoryRanges) advisoryRanges.set(key, joinRanges(advisoryRanges.get(key), range))
+      merged.set(name, {
+        severity: seenRank !== -1 && (rank === -1 || rank > seenRank) ? finding.severity : seen.severity,
+        range: joinRanges(seen.range, finding.range),
+        advisories: new Set([...seen.advisories, ...finding.advisories]),
+        advisoryRanges,
+        nodes: [...new Set([...seen.nodes, ...finding.nodes])],
+        viaNames: [...new Set([...seen.viaNames, ...finding.viaNames])],
+      })
+    }
+  }
+  return merged
+}
+
 export function runAuditFindingsJson(cli, root, {
   environment,
   runner = spawnSync,
@@ -2349,30 +2412,40 @@ export function runAuditFindingsJson(cli, root, {
   sleep = sleepSync,
   report = (line) => console.error(line),
   registry = GOVERNANCE_DEPENDENCY_REGISTRY,
+  timeoutMs = 30 * 60 * 1_000,
 } = {}) {
-  for (let attempt = 1; ; attempt += 1) {
+  const auditOnce = () => {
     const result = runner(process.execPath, verifiedNpmNodeArgv(cli, differentialAuditArgs(registry)), {
       cwd: root,
       env: { ...environment, NPM_CONFIG_REGISTRY: registry, NPM_CONFIG_IGNORE_SCRIPTS: 'true', NPM_CONFIG_STRICT_SSL: 'true' },
       encoding: 'utf8',
       shell: false,
       stdio: ['ignore', 'pipe', 'pipe'],
-      timeout: 30 * 60 * 1_000,
+      timeout: timeoutMs,
       windowsHide: true,
     })
     if (result?.error) throw result.error
     if (!Number.isInteger(result?.status) || (result.status !== 0 && result.status !== 1)) {
       throw new Error(`${prefix}:${label} npm audit returned an invalid exit status:${String(result?.status)}`)
     }
-    try {
-      const findings = parseAuditFindings(result.stdout, label, prefix)
-      return { findings, rawAuditSha256: createHash('sha256').update(Buffer.from(String(result.stdout || ''))).digest('hex') }
-    } catch (error) {
-      if (!isTransientAdvisoryEndpointFailure(error) || attempt >= retryLimit) throw error
-      const wait = backoffMs * attempt
-      report(`⚠️  ${prefix}:${label} npm audit advisory endpoint transient failure(attempt ${attempt}/${retryLimit}),retrying in ${wait}ms`)
-      sleep(wait)
+    return { findings: parseAuditFindings(result.stdout, label, prefix), raw: String(result.stdout || '') }
+  }
+  const auditAnswered = () => {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return auditOnce()
+      } catch (error) {
+        if (!isTransientAdvisoryEndpointFailure(error) || attempt >= retryLimit) throw error
+        const wait = backoffMs * attempt
+        report(`⚠️  ${prefix}:${label} npm audit advisory endpoint transient failure(attempt ${attempt}/${retryLimit}),retrying in ${wait}ms`)
+        sleep(wait)
+      }
     }
+  }
+  const passes = Array.from({ length: DIFFERENTIAL_AUDIT_PASSES }, auditAnswered)
+  return {
+    findings: mergeAuditFindings(passes.map(({ findings }) => findings)),
+    rawAuditSha256: createHash('sha256').update(Buffer.from(passes.map(({ raw }) => raw).join('\n'))).digest('hex'),
   }
 }
 

@@ -32,3 +32,75 @@
     box-shadow: none !important;
   }
 }
+
+/* 今天:數字下方的短線,藍色;選中的日子(藍底白字)改白,range 中段由 range_middle 的 「!bg-primary」 蓋回藍 */
+@utility day-today {
+  & > button::after {
+    content: '';
+    position: absolute;
+    bottom: 5px;
+    left: 50%;
+    width: 40%;
+    height: 1.5px;
+    border-radius: var(--radius-full);
+    translate: -50%;
+    background: var(--primary);
+  }
+  &[data-selected='true'] > button::after {
+    background: var(--on-emphasis);
+  }
+}
+
+/* 年檢視的今天:月格日期框那一套實心藍圓白字;圈往外讓 1.5px 的縫,在藍底上才看得出來 */
+@utility day-filled {
+  & > button {
+    --tw-ring-offset-width: 1.5px;
+    --tw-ring-offset-shadow: 0 0 0 1.5px var(--canvas);
+    color: var(--on-emphasis);
+  }
+  & > button,
+  & > button:hover {
+    background: var(--info);
+  }
+  & > button::before {
+    color: var(--on-emphasis) !important;
+  }
+}
+
+/* 年檢視打開清單的那一天:滑過的圈留著(day_button 的 「hover:ring-[1.5px]」 同粗同色) */
+@utility day-opened {
+  & > button {
+    box-shadow: var(--tw-ring-offset-shadow), 0 0 0 calc(1.5px + var(--tw-ring-offset-width)) var(--primary-hover);
+  }
+}
+
+/* 標記點(marked-days.ts):數字正上方一顆 3px,離格頂 4px —— 填色格的焦點白線在離邊 2–3px,中間隔 1px。
+   平常淡灰,選中、不能選的日子跟數字同色;背景用 currentColor,同 Carousel 指示點 */
+@utility day-marked {
+  & > button::before {
+    content: '';
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    width: 3px;
+    height: 3px;
+    border-radius: var(--radius-full);
+    translate: -50%;
+    background: currentColor;
+  }
+  &:not([data-selected]) > button:not(:disabled):not([aria-disabled='true'])::before {
+    color: var(--fg-muted);
+  }
+}
+
+/* 區間灰底(td ::before)與預覽框(td ::after)在每一列的頭尾不外擴 */
+@utility day-row-ends {
+  & tr > td:first-child::before,
+  & tr > td:first-child::after {
+    left: 0 !important;
+  }
+  & tr > td:last-child::before,
+  & tr > td:last-child::after {
+    right: 0 !important;
+  }
+}

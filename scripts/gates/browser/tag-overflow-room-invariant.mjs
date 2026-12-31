@@ -874,6 +874,8 @@ async function filesDragBack(mutate) {
   }
 }
 
+/** run 判出的產品紅;途中以「沒量到」停下時,最外層從這裡印已經有的 */
+const productFindings = []
 async function run({ build }) {
   requireStorybookBuild(build)
   const server = await startA11yStaticServer({ rootDirectory: build, defaultFile: 'iframe.html' })
@@ -883,7 +885,7 @@ async function run({ build }) {
   const outside = STORIES.filter((id) => !candidates.includes(id))
   if (outside.length) throw new InstrumentError(`清單裡的 ${outside.join('、')} 不在 import 圖的上界裡 —— 上界算錯了,不能拿它驗清單完整`)
   const browser = await launchBrowser()
-  const findings = []
+  const findings = productFindings
   const lines = []
   const clipSeen = {}
   try {
@@ -1219,6 +1221,7 @@ try {
 } catch (error) {
   if (error instanceof InstrumentError) {
     console.log(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message}(沒量到,不是產品裁決,也不算通過)`)
+    if (productFindings.length) console.log(`❌ 同時有產品紅:\n  ${productFindings.slice(0, 60).join('\n  ')}`)
     process.exit(1)
   }
   throw error

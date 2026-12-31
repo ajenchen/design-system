@@ -10,6 +10,7 @@ import { globSync } from 'node:fs'
 import { deterministicViteOutputPlugin, orderedModuleGraphPlugin } from './vite-deterministic-output.mjs'
 import { devDisplayNamesPlugin } from './vite-dev-display-names.mjs'
 import { stripCommentsPlugin } from './vite-strip-comments.mjs'
+import { reexportOncePlugin } from './vite-reexport-once.mjs'
 
 // Phase 5.1 2026-05-25:加 per-component / per-pattern index.ts 為 explicit entries
 // → vite preserveModules 不會 inline 這些 re-export shim,emit dist/components/<Dir>/index.js
@@ -42,7 +43,7 @@ export default defineConfig({
   // byte-identical across local, Claude, Codex, and hosted checkout roots.
   // orderedModuleGraphPlugin:同一份原始碼不管機器忙不忙,打出來逐位元組相同。
   // devDisplayNamesPlugin:元件的 displayName 只在開發時給;執行時會拿來認元件的那幾個照留。
-  plugins: [orderedModuleGraphPlugin(), devDisplayNamesPlugin(__dirname), stripCommentsPlugin(__dirname), react(), deterministicViteOutputPlugin()],
+  plugins: [orderedModuleGraphPlugin(), devDisplayNamesPlugin(__dirname), stripCommentsPlugin(__dirname), react(), reexportOncePlugin(), deterministicViteOutputPlugin()],
   // 不替每一塊 `jsx(…)` 加「沒用到可以丟」的標記:2,400 多個、約 38 KB,而元件函式裡的 `jsx(…)` 幾乎都用得到。
   // 量過 11 格 size-limit:樣式不變,各元件壓縮後只差 0–38 位元組。最外層要丟的(`forwardRef`、`named` …)原始碼自己寫標記,照樣留著。
   esbuild: { jsxSideEffects: true },

@@ -577,6 +577,13 @@ export function quoteClaimProblems(doc, { after = QUOTE_CLAIM_AFTER } = {}) {
   return errors
 }
 
+// 出處裡一則訊息的完整時刻(有日期、有 Z)。沒寫日期或不是 UTC 的(「17:04Z 左右」「13:40 台灣時間」)當作沒寫。
+const QUOTE_TIME_RE = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?=Z)/g
+const quoteTimes = (ref) => String(ref ?? '').match(QUOTE_TIME_RE) ?? []
+// 同一天、同字的兩則是不是同一次說的:只有兩邊都寫了時刻、而且一個都對不上,才算兩次;有一邊沒寫就分不出,照舊當同一句。
+// 時刻精細不同(01:55:49 與 01:55:49.120)算同一刻。
+const sameUtterance = (left, right) => !left.length || !right.length || left.some(a => right.some(b => a.startsWith(b) || b.startsWith(a)))
+
 /** --scaffold:照原話重算句子,已有同一句(同 source、同字)的列保留原狀態,其餘新列標 open。 */
 export function scaffoldCoverage(item) {
   const existing = new Map((item.quoteCoverage || []).map(row => [`${row.source}|${row.sentence}`, row]))
@@ -730,10 +737,14 @@ export function validateBacklog(doc, schema) {
     if (openRoots.has(item.rootCause)) fail(errors, `${item.id}: rootCause「${item.rootCause}」與未結項 ${openRoots.get(item.rootCause)} 重複 —— 同根因要合成一項`)
     openRoots.set(item.rootCause, item.id)
     for (const source of item.source || []) {
-      // 同一句話 = 同一天、同字。只比字會把不同天的短句(例:11-28 與 12-01 各一句「照你建議」)誤判成同一句(2026-12-01)
+      // 同一句話 = 同一天、同字,而且出處寫的時刻分不開。只比字會把不同天的短句(例:11-28 與 12-01 各一句「照你建議」)誤判成同一句(2026-12-01);
+      // 只比日期與字,會把同一天回在不同題目的「可以」誤判成同一句(2026-12-30,BL-1512)
       const key = `${source.date}|${source.quote.replace(/\s+/g, '')}`
-      if (openQuotes.has(key)) fail(errors, `${item.id}: 原話「${source.quote.slice(0, 24)}…」已在未結項 ${openQuotes.get(key)} —— 同一句話只能對應一項`)
-      openQuotes.set(key, item.id)
+      const times = quoteTimes(source.ref)
+      const seen = openQuotes.get(key) ?? []
+      const twin = seen.find(other => sameUtterance(other.times, times))
+      if (twin) fail(errors, `${item.id}: 原話「${source.quote.slice(0, 24)}…」已在未結項 ${twin.id} —— 同一句話只能對應一項;真的是另外一次說的,兩邊的 ref 都寫那一則訊息的完整時刻(例 2026-12-30T01:55:49Z)`)
+      openQuotes.set(key, [...seen, { id: item.id, times }])
     }
     if (USER_KINDS.has(item.kind)) {
       if (orders.has(item.order)) fail(errors, `${item.id}: order ${item.order} 與 ${orders.get(item.order)} 重複`)
@@ -1355,6 +1366,22 @@ function selftest(root = ROOT) {
   expect('弄壞:id 重複', validateBacklog(broken, schema), true)
   broken = clone(); { const a = firstOpen(item => USER_KINDS.has(item.kind)); const b = doc.items.findIndex((item, index) => index > a && OPEN_STATUSES.has(item.status) && USER_KINDS.has(item.kind)); broken.items[b].source = [...broken.items[b].source, broken.items[a].source[0]] }
   expect('弄壞:同一句原話出現在兩個未結項', validateBacklog(broken, schema), true)
+  // BL-1512:同一天、同字,靠出處的時刻分是不是同一次說的。[說明, 甲的 ref, 乙的 ref, 該不該紅]
+  for (const [what, left, right, red] of [
+    ['同一則訊息(時刻相同)', '對話 2026-12-30T01:55:49Z(整則)', '轉述,2026-12-30T01:55:49Z 的留言', true],
+    ['同一則訊息,一邊多寫毫秒', '對話 2026-12-30T01:55:49Z', '對話 2026-12-30T01:55:49.120Z', true],
+    ['一邊沒寫時刻(分不出)', '對話 2026-12-30T01:55:49Z', '對話(整則)', true],
+    ['兩邊都沒寫時刻(照舊)', '對話(整則)', '轉述自留言', true],
+    ['一邊的時刻只寫時分(當作沒寫)', '對話 2026-12-30T01:55:49Z', '對話 07:16Z 左右', true],
+    ['不同時刻、不同題目', '對話 2026-12-30T01:55:49Z(回甲題)', '對話 2026-12-30T07:16:05Z(回乙題)', false],
+  ]) {
+    broken = clone()
+    const [a, b] = broken.items.filter(item => OPEN_STATUSES.has(item.status) && item.kind === 'engineering')
+    const said = '合成短句可以'
+    a.source = [...(a.source ?? []), { date: '2026-12-30', quote: said, ref: left }]
+    b.source = [...(b.source ?? []), { date: '2026-12-30', quote: said, ref: right }]
+    expect(`${red ? '弄壞' : '對照'}:同一天同字登在兩項 —— ${what}`, validateBacklog(broken, schema).filter(message => message.includes('同一句話只能對應一項')), red)
+  }
   broken = clone(); { const a = firstOpen(() => true); const b = doc.items.findIndex((item, index) => index > a && OPEN_STATUSES.has(item.status)); broken.items[b].rootCause = broken.items[a].rootCause }
   expect('弄壞:兩個未結項同一個 rootCause', validateBacklog(broken, schema), true)
   broken = clone(); { const index = firstOpen(item => item.kind === 'engineering' && !item.source); broken.items[index].kind = 'user-directed'; delete broken.items[index].valueGate; delete broken.items[index].suggestion; delete broken.items[index].askUser; broken.items[index].order = 99; broken.items[index].orderReason = '沒有原話的冒充' }

@@ -61,7 +61,7 @@ export function useBooleanControl<T extends BooleanValue>({ checked, defaultChec
       onCheckedChange?.(next)
     },
     // innerRef 供 useFormReset 問它在哪張表單,同時轉發 forwardRef ref
-    ref: useComposedRefs<HTMLButtonElement>(innerRef, ref),
+    ref: useComposedRefs<HTMLButtonElement>(innerRef, ref) as (instance: HTMLButtonElement | null) => void,
   }
 }
 

@@ -383,6 +383,7 @@ async function main() {
   await browser.close(); await server.stop()
   if (instrumentFails.length) {
     console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:${instrumentFails.length} 則 story 沒量到(${instrumentFails.join(', ')})—— 不是產品裁決,本次不判定${SELFTEST ? ',也不能宣稱對照組紅得對' : ''}`)
+    if (!SELFTEST) for (const r of all.filter((x) => !x.ok)) console.log(`✗ ${r.id} ${r.msg}`) // 量到的那幾則已有產品紅就照印,不得讓「沒量到」蓋掉
     process.exit(1)
   }
   let failed = 0

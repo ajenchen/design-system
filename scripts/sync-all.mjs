@@ -51,7 +51,7 @@ import {
   skippedReleaseUpgradeMessage,
 } from './lib/consumer-control-plane-policy.mjs'
 import { governanceRoutedFetch, verifiedRegistryRequest } from './lib/verified-exact-npm-runtime.mjs'
-import { NPM_REGISTRY_CONFIG_PATH, npmRegistryUrl, readNpmRegistryPolicy, resolveNpmRegistryCredential } from './lib/npm-registry-mirror.mjs'
+import { NPM_REGISTRY_CONFIG_PATH, npmRegistryUrl, readNpmRegistryPolicy, resolveNpmRegistryCredential, upgradeGuideCommand } from './lib/npm-registry-mirror.mjs'
 import { assertNoRootNpmShrinkwrap } from './lib/governance-dependency-bootstrap.mjs'
 import {
   assertClosedGitLocalConfiguration,
@@ -1783,6 +1783,12 @@ const skippedReleaseFailureMessage = async (error) => {
   return `${SKIPPED_RELEASE_RULE}:${skippedReleaseUpgradeMessage({ ...skipped, next })}`
 }
 
+const upgradeGuideHint = (target) => {
+  let policy = null
+  try { policy = readNpmRegistryPolicy(repoRoot) } catch { /* 設定檔本身不對時照印,不帶鏡像;不能讓它蓋掉真正停下的原因 */ }
+  return `升級沒有套用,原本的檔案都還原了。不用先升級就能看目標版的升級文件(有已知會停下的情況與走法):${upgradeGuideCommand(policy, target)}`
+}
+
 const transactionFailureMessage = (error) => {
   const message = String(error?.message || error || '')
   const ruleId = transactionFailureRule(error)
@@ -2781,6 +2787,8 @@ try {
   try {
     rollbackTransaction('unexpected transaction exception')
     cleanupTransaction()
+    // 停下時指到**目標版**的升級文件:那一版才知道自己補了哪些走法,產品自己的 docs/ 升級不會換掉(0.1.0-beta.167 走公司鏡像停下時,只印得出內部原因)
+    report.diagnostics.push({ ruleId: 'GOV-UPGRADE-005', severity: 'INFO', message: upgradeGuideHint(dsTarget) })
   } catch (rollbackError) {
     report.rollback = { restored: false, reason: `${rollbackError?.message || rollbackError}`, recoveryJournal: journalPath }
   }

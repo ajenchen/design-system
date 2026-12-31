@@ -31,7 +31,7 @@ import {
 } from "@/design-system/tokens/elevation/overlay-geometry"
 
 /** 交給 Radix 的擺法(只在要改的時候有值);`fallbackSide` = 左右都放不下時實際改到哪一側(內容掛 `data-side-fallback`);`collisionPadding` = 側邊被鎖死的留在對側時用的 */
-export interface ResolvedOverlayPlacement { side: OverlaySide; align: OverlayAlign; sideOffset: number; collisionPadding?: Options['collisionPadding']; alignOffset?: number; fallbackSide?: OverlaySide }
+export interface ResolvedOverlayPlacement { side: OverlaySide; align: OverlayAlign; sideOffset: number; collisionPadding?: Options['collisionPadding']; alignOffset?: number; fallbackSide?: OverlaySide; stale?: string }
 
 /**
  * 定位用的錨點:矩形 = Radix 定位用的那一個;元素 = 找容器用(沒有元素 = 容器是視窗);
@@ -162,7 +162,7 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
     const viewport = reference?.laidOut ? viewportOf(node!) : null
     let ownCap = false
     let next: ResolvedOverlayPlacement | null = null
-    if (node && reference && viewport) {
+    if (node && viewport) {
       const spread = () => {
         ownCap = true
         node.style.setProperty(OVERLAY_AVAILABLE_HEIGHT_VAR, `${viewport.height - 2 * (o.collisionPadding as number)}px`)
@@ -171,26 +171,26 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
       // 重新打開(換一個節點,或收到一半又打開)、換錨點 → 重新記
       const closing = node.dataset.state === "closed"
       let open = openHeights.get(node)
-      if (!open || open.anchor !== reference.element || (open.closing && !closing)) openHeights.set(node, open = { anchor: reference.element, tallest: 0, widest: 0 })
+      if (!open || open.anchor !== reference!.element || (open.closing && !closing)) openHeights.set(node, open = { anchor: reference!.element, tallest: 0, widest: 0 })
       open.closing = closing
       // Radix 還沒擺過(外殼上沒有可用高)→ 高還不算數:第一次提交常比停下後高(選項清單的搜尋列下一輪才收掉),記下來就會開錯邊
       const cap = popperSize(node.parentElement, "available-height")
-      const placed = !Number.isNaN(cap)
+      // 還沒記過寬、內容卻已經帶著 `data-side-fallback`(關掉或關到一半再打開,帶的是上次的)→ 寬是跟著它變窄的,不拿來判:
+      // 這一次當成還沒擺過,留在這一側、先拿掉記號,下一次再記
+      const placed = cap > -Infinity && !(node.dataset.sideFallback && !open.widest)
       const remember = (height: number) => (placed ? (open.tallest = Math.max(open.tallest, height)) : height)
       if (opensVertically(o) && placed) {
-        const drawn = node.offsetHeight
-        const pressed = drawn + 1 > cap
+        const pressed = node.offsetHeight + 1 > cap
         // 剛被壓到才放寬量一次(之前整份都露得出來,沒有捲過),量完交回;一直被壓著就不再放寬 —— 會把裡面捲到一半的推回去(BL-1361)
-        remember(pressed && !open.pressed && open.tallest <= cap ? spread() : drawn)
+        remember(pressed && !open.pressed && open.tallest <= cap ? spread() : node.offsetHeight)
         open.pressed = pressed
         ownCap = false
       }
-      const width = node.offsetWidth
-      if (placed) open.widest = Math.max(open.widest, width)
-      next = resolvePlacement(o, reference, {
-        width,
+      if (placed) open.widest = Math.max(open.widest, node.offsetWidth)
+      next = resolvePlacement(o, reference!, {
+        width: node.offsetWidth,
         // 已經改到上下側 → 要不要回左右側拿它判。拿現在的寬判,內容的寬跟著開在哪一側變時會來回換個不停,又都是同步換,整頁凍住
-        widest: open.widest,
+        widest: placed ? open.widest : Infinity,
         get height() { return spread() },
         get tallest() { return opensVertically(o) ? open.tallest : remember(spread()) },
         // 左右側 DS 沒在擺 = 由 Radix 翻,翻到哪一側寫在內容上;讀當下的:記著上一次的,內容的寬跟著側別變時會被拉回去、來回換個不停
@@ -199,6 +199,9 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
         edges: visibleEdgesOf(node, viewport),
       }, viewport)
       if (placed) open.side = next?.fallbackSide ?? next?.side ?? (opensVertically(o) ? o.side : undefined)
+      // Radix 還沒擺過就先不掛 `data-side-fallback`:內容的寬跟著它變的,一掛就變窄、判回左右側,多交給 Radix 一次舊的擺法 —— 那一次可能比新的晚算完、
+      // 蓋掉新的(floating-ui 不分先後),打開時就多換一次側。擺過的那一刻寬已經記下,再掛。不改成「先記下寬」:內容掛上後自己收窄的,要照新的寬判
+      else if (next) { delete next.fallbackSide; next.stale = node.dataset.sideFallback }
     }
     if (!ownCap) node?.style.removeProperty(OVERLAY_AVAILABLE_HEIGHT_VAR) // 交回 Radix 擺 → 上限也交回
     const pace = paced.current
@@ -214,7 +217,7 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
   }, [latest, openHeights])
   const attach = React.useCallback((node: T | null) => {
     nodeRef.current = node
-    if (!node) { queueMicrotask(() => { if (watching.current?.node !== nodeRef.current) unwatch() }); return }
+    if (!node) { queueMicrotask(() => { if (!nodeRef.current) unwatch() }); return }
     if (!latest.current.active) return
     // 重繪時先掛 null 再掛回同一個節點 → 監看沿用、不重建(重建會把「第一次通知」又算一次)
     if (watching.current?.node === node) return evaluate()
@@ -228,14 +231,15 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
     watching.current = { node, stop: () => { stop(); sizes?.disconnect() } }
     evaluate()
   }, [evaluate, latest, unwatch])
-  // 參數變了(例:consumer 改 side)→ 重判;關掉時回原樣
+  // 參數變了(例:consumer 改 side)→ 重判;關掉時回原樣。`stale` = 剛拿掉上次的記號:內容大小與外殼位置不一定跟著變、沒有通知會再叫,
+  // 不補這一次就停在沒有記號、寬也沒記到的半套狀態。只在那一次補:每次換擺法都補,Radix 還沒擺好就多換一次側,會多畫一格
   const { side, align, sideOffset, avoidCollisions, fieldAlign, lockedSide } = options
   const padding = typeof options.collisionPadding === "number" ? options.collisionPadding : "object"
   useLayoutEffect(() => {
     if (!active) unwatch() // 沒啟用 → 不讀 DOM,只把擺法與上限交回
-    if (active && nodeRef.current && !watching.current) attach(nodeRef.current as T)
+    if (active && nodeRef.current) attach(nodeRef.current as T)
     else evaluate()
-  }, [active, side, align, sideOffset, avoidCollisions, padding, fieldAlign, lockedSide, attach, evaluate, unwatch])
+  }, [active, side, align, sideOffset, avoidCollisions, padding, fieldAlign, lockedSide, placement?.stale, attach, evaluate, unwatch])
   React.useEffect(() => unwatch, [unwatch])
   const moved = active ? placement : null
   const used = moved ?? options // 判出來的擺法三個值一定都有

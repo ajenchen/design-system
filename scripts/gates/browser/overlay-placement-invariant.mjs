@@ -72,6 +72,8 @@
  *            L-side-holds = 同上,變窄之後觸發點被推走、視窗縮小 → 這一側還放得下就留著,放不下才回首選側;
  *            L-side-rejudges = 同上,第一次打開、首選側放得下 → 開在首選側;內容沒變窄過 → 照當時的位置重判;關掉再打開 → 照現在的內容開;
  *            L-side-diagonal = 子選單留在左側時,滑鼠往左下斜著移進去 → 子選單一直開著;
+ *            L-half-closed-holds = 改開在下方的收到一半又打開 → 照新的寬停好、記號在,之後推觸發點、縮視窗不換側;
+ *            L-side-self-narrow = 內容第一次提交太寬、掛上後自己收窄到右側放得下 → 照新的寬重判,停在右側;
  *            L-side-own-width = 開在左右側、內容在左側寬右側窄:觸發點推到右側放得下的地方 → 換到右側就停,不被拉回左側;
  *            L-chase-alive = 虛擬錨點跟著浮層走、判定永遠停不下來 → 頁面照樣有回應。
  *            對照列 C-list-below-fits:欄位在上半部 → 先到、晚到都開在下面。
@@ -101,7 +103,7 @@
  *            (layout effect、effect、autoFocus)→ 主控台沒有錯誤;換好之後按 Tab 停上去,提示照樣出全文。
  *         A  Popover 同時有 `PopoverAnchor virtualRef` 與 `PopoverTrigger`(2026-12-18 BL-665,workspace 回報;popover.spec.md「邊界案例」
  *            「PopoverAnchor 與 PopoverTrigger 並存」):另打包一支 **React 19 開發版** harness(StrictMode 重放與 `<Activity>` 由藏到顯會重掛 ref 是 React 19 才有的;
- *            DS 鎖檔 React 18 時改用 apps/template 照範本裝的 React 19,REACT19_FROM),A-virtual-anchor-trigger = StrictMode 掛載、Activity 藏了再顯之後
+ *            整棵樹是 React 18 時改用 apps/template 照範本裝的 React 19,REACT19_FROM),A-virtual-anchor-trigger = StrictMode 掛載、Activity 藏了再顯之後
  *            點觸發鈕 → 浮層左緣 = 虛擬錨點左緣、上緣 = 錨點下緣 + 8、看得到(修前 translate(0px, 8px),Radix 藏了外殼、DS 的 data-anchor-shown 又蓋回可見)。
  *            對照列 C-anchor-trigger-normal(一般模式 = 正式建置的路徑,修前修後都綠)、C-anchor-react19-replay(React ≥ 19、StrictMode 與 Activity 真的重掛 ref)。
  *            A-anchor-mismatch-hidden = Radix 定位用的錨點量不到(外殼上 --radix-popper-anchor-width / height 都是 0px)、DS 判的錨點看得到時,浮層藏著、
@@ -143,7 +145,7 @@
  */
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
+import { DEFAULT_BROWSER_LANES, lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { INSTRUMENT_FAIL_MARKER, closeBrowserBetweenRounds, installPendingTimerLedger, launchBrowserOrSkip, untilSettled } from '../../lib/launch-browser.mjs'
 import { InstrumentError, POPPER_NO_REASSERT_ENV, REACT19_TEMPLATE, REACT_DEV_ENV, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, radixOverlayVersions, replaceOnce, resolveSourceRoot, shardFromArgs } from '../../lib/ds-source-harness.mjs'
 
@@ -251,8 +253,9 @@ const MUTANTS = [
     what: '浮層變大小時晚一格才換位置 —— 內容變長的那一格超出視窗',
     file: 'lib/overlay-placement.ts',
     // L-side-*:晚一格時 Radix 已經翻回首選側,判定讀到的就是首選側,不會再拉回對側
-    expectRed: ['S-content-grows', 'L-side-stays', 'L-side-holds', 'L-side-diagonal'],
-    // 固定晚一格,不寫成交給 React 自己排:那樣打開的頭幾格會跟 Radix 的擺放搶先後,L-wide-by-side 有時也紅
+    // L-wide-by-side:Radix 擺好的那一刻沒有馬上判,內容已經變窄 → 打開時離開下方一次
+    expectRed: ['S-content-grows', 'L-side-stays', 'L-side-holds', 'L-side-diagonal', 'L-wide-by-side', 'L-half-closed-holds'],
+    // 固定晚一格,不寫成交給 React 自己排:那樣打開的頭幾格會跟 Radix 的擺放搶先後,紅哪幾列不固定
     apply: (src) => replaceOnce(src, /\(\) => flushSync\(evaluate\)/, '() => { requestAnimationFrame(() => flushSync(evaluate)) }'),
   },
   {
@@ -327,7 +330,7 @@ const MUTANTS = [
     id: 'popover-no-placement',
     what: 'PopoverContent 不經共用擺放(左右都放不下只翻對側、欄位類選單不判 align)',
     file: 'components/Popover/popover.tsx',
-    expectRed: ['V-popover', 'P-popover', 'L-side-stays', 'L-side-holds', ...F_END_IDS, 'S-own-max-height', 'S-exact-fit', 'S-inner-cap-changes', 'S-endless-scroll', 'S-reopen-after-scroll', 'L-late-options', 'L-typing-stays', 'L-cleared-shows-all', 'L-grow-once', 'L-visible-area', 'L-shrunk-holds', 'L-wide-by-side'],
+    expectRed: ['V-popover', 'P-popover', 'L-side-stays', 'L-side-holds', ...F_END_IDS, 'S-own-max-height', 'S-exact-fit', 'S-inner-cap-changes', 'S-endless-scroll', 'S-reopen-after-scroll', 'L-late-options', 'L-typing-stays', 'L-cleared-shows-all', 'L-grow-once', 'L-visible-area', 'L-shrunk-holds', 'L-wide-by-side', 'L-half-closed-holds'],
     apply: (src) => replaceOnce(src, /enabled: !coverAnchor, side, align, sideOffset, avoidCollisions, collisionPadding, fieldAlign,/, 'enabled: false, side, align, sideOffset, avoidCollisions, collisionPadding, fieldAlign,'),
   },
   {
@@ -369,7 +372,7 @@ const MUTANTS = [
     id: 'hovercard-no-placement',
     what: 'HoverCardContent 不經共用擺放(BL-352 前)',
     file: 'components/HoverCard/hover-card.tsx',
-    expectRed: ['V-hovercard', 'P-hovercard', 'L-grow-once', 'L-wide-by-side', 'L-side-stays', 'L-side-holds'],
+    expectRed: ['V-hovercard', 'P-hovercard', 'L-grow-once', 'L-wide-by-side', 'L-side-stays', 'L-side-holds', 'L-half-closed-holds'],
     apply: (src) => replaceOnce(src, /enabled: true, side, align, sideOffset, avoidCollisions, collisionPadding,\n(\s*)reference: \(\) => placementReferenceOf\(anchorRegistry, "hover-card"\)/, (m, sp) => `enabled: false, side, align, sideOffset, avoidCollisions, collisionPadding,\n${sp}reference: () => placementReferenceOf(anchorRegistry, "hover-card")`),
   },
   {
@@ -497,15 +500,16 @@ const MUTANTS = [
     id: 'first-commit-counts',
     what: '還沒擺過就記高 —— 記到第一次提交時多出來的那一列,放得下也開到另一側',
     file: 'lib/overlay-placement.ts',
-    expectRed: ['L-first-commit', 'L-grow-once'],
-    apply: (src) => replaceOnce(src, /const placed = !Number\.isNaN\(cap\)/, 'const placed = true'),
+    // L-side-self-narrow:第一次提交的寬也跟著算數
+    expectRed: ['L-first-commit', 'L-grow-once', 'L-side-self-narrow'],
+    apply: (src) => replaceOnce(src, /const placed = cap > -Infinity/, 'const placed = true'),
   },
   {
     id: 'tallest-under-cap',
     what: '被可用高壓住時不放寬就記 —— 記到的是壓過的高,永遠以為放得下',
     file: 'lib/overlay-placement.ts',
     expectRed: ['L-grow-once', 'L-late-options'],
-    apply: (src) => replaceOnce(src, /remember\(pressed && [^\n]* \? spread\(\) : drawn\)/, 'remember(drawn)'),
+    apply: (src) => replaceOnce(src, /remember\(pressed && [^\n]* \? spread\(\) : node\.offsetHeight\)/, 'remember(node.offsetHeight)'),
   },
   {
     id: 'tallest-is-current',
@@ -518,8 +522,37 @@ const MUTANTS = [
     id: 'widest-is-current',
     what: '改到上下側之後,拿現在的寬判要不要回左右側 —— 內容的寬跟著開在哪一側變時一直來回閃',
     file: 'tokens/elevation/overlay-geometry.ts',
-    expectRed: ['L-wide-by-side'],
+    expectRed: ['L-wide-by-side', 'L-half-closed-holds'],
     apply: (src) => replaceOnce(src, /horizontal\(size\.now\) \? size\.width : size\.widest/, 'size.width'),
+  },
+  {
+    id: 'first-turn-forgotten',
+    what: 'Radix 還沒擺過就掛 data-side-fallback,內容跟著變窄 —— 判回右側,晚算完的那一次把已經擺好的下方蓋掉',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['L-wide-by-side'],
+    // 「帶著記號又還沒記過寬 = 當成沒擺過」那半也要拿掉:留著的話,太早掛上的記號會讓寬永遠記不到,別的列一起紅
+    apply: (src) => replaceOnce(replaceOnce(src, /\n +else if \(next\) \{ delete next\.fallbackSide[^\n]*/, ''), / && !\(node\.dataset\.sideFallback && !open\.widest\)/, ''),
+  },
+  {
+    id: 'half-closed-width-lost',
+    what: '關掉或關到一半又打開時,拿跟著 data-side-fallback 變窄的寬重新記 —— 判回左右側,又多換一次側',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['L-wide-by-side'],
+    apply: (src) => replaceOnce(src, / && !\(node\.dataset\.sideFallback && !open\.widest\)/, ''),
+  },
+  {
+    id: 'half-closed-not-rejudged',
+    what: '關到一半又打開,拿掉上次的記號之後不再判一次 —— 停在沒有記號、寬也沒記到的半套狀態,觸發點或視窗一動才跳',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['L-half-closed-holds'],
+    apply: (src) => replaceOnce(src, /lockedSide, placement\?\.stale, attach/, 'lockedSide, attach'),
+  },
+  {
+    id: 'first-commit-width-kept',
+    what: '第一次提交的寬也記成最寬的一次 —— 內容掛上後自己收窄、右側放得下了,還停在下方;關掉再打開也又多換一次側',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['L-side-self-narrow', 'L-wide-by-side', 'L-half-closed-holds'],
+    apply: (src) => replaceOnce(src, /if \(placed\) (open\.widest = [^\n]*)([^]*?)if \(placed\) open\.side = ([^\n]*)[^]*?else if \(next\) [^\n]*/, '$1$2open.side = next?.fallbackSide ?? (placed ? $3 : undefined)'),
   },
   {
     id: 'sideways-flips-back',
@@ -616,7 +649,7 @@ const MUTANTS = [
     id: 'reopen-keeps-side',
     what: '不看開關狀態 —— 收到一半又打開,還是上一次的那一側',
     file: 'lib/overlay-placement.ts',
-    expectRed: ['L-reopen-rejudges'],
+    expectRed: ['L-reopen-rejudges', 'L-half-closed-holds'],
     apply: (src) => replaceOnce(src, /const closing = node\.dataset\.state === "closed"/, 'const closing = false'),
   },
   {
@@ -721,6 +754,7 @@ const VERTICAL = { popover: 'bottom', 'popover-top': 'top', 'popover-side': 'bot
 const HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { Popover, PopoverAnchor, PopoverBody, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
@@ -950,7 +984,10 @@ function SidewaysScene({ family, left, w, closed, hover, id }) {
   )
 }
 /** 內容的寬跟著開在哪一側變(左右側 360、上下側 120;by = 看哪個屬性、inner = 寬寫在內容裡面而不是外框上);chase = 虛擬錨點跟著浮層走:開在上面就跑到最上面、開在下面就跑到最下面,判定永遠停不下來 */
-function RestlessScene({ card, side, by, inner, chase, widths }) {
+function RestlessScene({ card, side, by, inner, chase, widths, again }) {
+  // again = 開過、關掉,再打開的那一次才量(量之前由 read 先開過一次)
+  const [open, setOpen] = React.useState(true)
+  if (again) window.__restlessOpen = (next) => flushSync(() => setOpen(next))
   const content = '[data-radix-popper-content-wrapper] > *'
   // widths = 左側、右側各多寬;先開在左側(右側剩 54),擺在左側之後再幾格,觸發點推到右側放得下寬的(剩 244)、左側只放得下窄的(剩 124)的地方
   const [left, setLeft] = React.useState(widths ? 330 : 200)
@@ -962,11 +999,54 @@ function RestlessScene({ card, side, by, inner, chase, widths }) {
     <>
       {widths && <style>{['left', 'right'].map((at, i) => content + '[data-side="' + at + '"] { width: ' + widths[i] + 'px !important }').join(' ')}</style>}
       {!chase && !widths && <style>{content + ' [data-wide], ' + content + ':not(:has([data-wide])) { width: 120px !important } ' + content + sideways + ' [data-wide], ' + content + sideways + ':not(:has([data-wide])) { width: 360px !important }'}</style>}
-      <Root open>
+      <Root open={open}>
         {chase && <PopoverAnchor virtualRef={anchor} />}
         <Trigger asChild><button data-anchor="" style={{ position: 'fixed', left, top: 200, width: 80, height: 32 }}>開</button></Trigger>
         <Content side={side}><div data-wide={inner ? '' : undefined} style={{ height: 120 }}>內容</div></Content>
       </Root>
+    </>
+  )
+}
+/** 收到一半又打開:內容寬 360 左右都放不下 → 開在下方;narrows = 打開 120ms 後自己收成 120(照規則留在下方) */
+function HalfClosedScene({ card, narrows }) {
+  const [open, setOpen] = React.useState(true), [left, setLeft] = React.useState(200), [wide, setWide] = React.useState(true)
+  React.useEffect(() => { if (!narrows) return; const t = setTimeout(() => flushSync(() => setWide(false)), 120); return () => clearTimeout(t) }, [])
+  window.__halfClosed = { open: (next) => flushSync(() => setOpen(next)), move: () => flushSync(() => setLeft((x) => x + 8)) }
+  const [Root, Trigger, Content] = card ? [HoverCard, HoverCardTrigger, HoverCardContent] : [Popover, PopoverTrigger, PopoverContent]
+  return (
+    <>
+      <style>{'[data-radix-popper-content-wrapper] > :has([data-half]) { width: max-content !important; min-width: 0 !important; max-width: none !important }'}</style>
+      <Root open={open}>
+        <Trigger asChild><button data-anchor="" style={{ position: 'fixed', left, top: 200, width: 80, height: 32 }}>開</button></Trigger>
+        <Content side="right"><div data-half="" style={{ width: wide ? 360 : 120, height: 60 }}>內容</div></Content>
+      </Root>
+    </>
+  )
+}
+/** 內容第一次提交寬 360(左右都放不下),掛上後自己收成 120(右側放得下);when = 在哪個時機收 */
+function SelfNarrow({ when }) {
+  const [wide, setWide] = React.useState(true), narrow = () => setWide(false)
+  React.useLayoutEffect(() => { if (when === 'layout') narrow(); if (when === 'microtask') queueMicrotask(() => flushSync(narrow)) }, [])
+  React.useEffect(() => { if (when === 'effect') narrow() }, [])
+  return <div data-self="" style={{ width: wide ? 360 : 120, height: 60 }}>內容</div>
+}
+function SelfNarrowScene({ family, when }) {
+  const at = { position: 'fixed', left: family === 'submenu' ? 100 : 200, top: 200, width: 80, height: 32 }, body = <SelfNarrow when={when} />
+  // 子選單等母選單擺好再打開:入口還沒有位置時量不到放不放得下
+  const [ready, setReady] = React.useState(false)
+  React.useEffect(() => { const t = setTimeout(() => flushSync(() => setReady(true)), 100); return () => clearTimeout(t) }, [])
+  const [Root, Trigger, Content] = { popover: [Popover, PopoverTrigger, PopoverContent], hovercard: [HoverCard, HoverCardTrigger, HoverCardContent], tooltip: [Tooltip, TooltipTrigger, TooltipContent] }[family] ?? []
+  return (
+    <>
+      <style>{'[data-radix-popper-content-wrapper] > :has([data-self]) { width: max-content !important; min-width: 0 !important; max-width: none !important }'}</style>
+      {Root ? <Root open><Trigger asChild><button data-anchor="" style={at}>開</button></Trigger><Content side="right">{body}</Content></Root> : (
+        <DropdownMenu open modal={false}>
+          <DropdownMenuTrigger asChild><button style={at}>選單</button></DropdownMenuTrigger>
+          <DropdownMenuContent align="start" minWidth={200}>
+            <DropdownMenuSub open={ready}><DropdownMenuSubTrigger data-anchor="">移動到</DropdownMenuSubTrigger><DropdownMenuSubContent>{body}</DropdownMenuSubContent></DropdownMenuSub>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
     </>
   )
 }
@@ -1024,12 +1104,15 @@ function VerticalScene({ family, big, top, closed, tall = big ? 220 : 16, count 
 }
 function Scene() {
   const [s, setS] = React.useState(null)
-  window.__scene = setS
+  // self-narrow 同步掛上(同使用者點開):不然 useEffect 在擺好之前還是之後才跑,要看 React 版本與機器快慢
+  window.__scene = (next) => (next?.kind === 'self-narrow' ? flushSync(() => setS(next)) : setS(next))
   if (!s) return <p id="idle">待命</p>
   if (s.kind === 'dialog') return <FieldsDialog width={s.width} />
   if (s.kind === 'list') return <ListScene key={s.which} which={s.which} top={s.top} ready={s.ready} more={s.more} remote={s.remote} />
   if (s.kind === 'vertical') return <VerticalScene {...s} />
   if (s.kind === 'sideways') return <SidewaysScene key={s.family} {...s} />
+  if (s.kind === 'self-narrow') return <SelfNarrowScene key={JSON.stringify(s)} {...s} />
+  if (s.kind === 'half-closed') return <HalfClosedScene key={JSON.stringify(s)} {...s} />
   if (s.kind === 'restless') return <RestlessScene key={JSON.stringify(s)} {...s} />
   if (s.kind === 'date-time') return <DateTimeScene key={s.which} which={s.which} />
   if (s.kind === 'side') return <SideScene family={s.family} vw={s.vw} />
@@ -1056,7 +1139,7 @@ createRoot(document.getElementById('root')).render(<TooltipProvider><main id="re
 /**
  * A 列的 React(2026-12-18,BL-665):要 **React 19**。StrictMode 掛載重放「拔掉再掛回 ref」與 `<Activity>` 由藏到顯重掛 ref 是 React 19 才有的,
  * React 18 的重放只重跑 effect —— Trigger 外層的 ref 不會再掛一次、不會蓋掉錨點,量了也是綠。
- * 這棵樹從 DS 原始碼解析到的 react 已經 ≥ 19(範圍內最新依賴的樹)→ 照用;否則(DS 鎖檔 React 18)改用 `apps/template` 照範本裝的 React 19
+ * 這棵樹從 DS 原始碼解析到的 react 已經 ≥ 19(範圍內最新依賴的樹)→ 照用;否則(React 18 的抽驗樹)改用 `apps/template` 照範本裝的 React 19
  * (根目錄 `npm ci` 一起裝,版本照鎖檔)。有沒有真的是 React 19、StrictMode 有沒有真的重掛 ref,由對照列 C-anchor-react19-replay 在頁面上量。
  */
 const RADIX_TREE = radixOverlayVersions(SOURCE_ROOT)
@@ -2372,10 +2455,19 @@ async function runSidewaysChecks(page, settle) {
   await page.waitForFunction(() => document.querySelectorAll('[role="menu"]').length === 2, null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('L-side-diagonal:滑到入口,子選單沒有打開') })
   await show({ far: WIDTH - 426, w: BROAD }, WIDTH)
   const kept = await show({ w: NARROW }), box = await page.locator(PANEL).boundingBox()
-  const to = { x: box.x + box.width - 20, y: box.y + 150 }, STEPS = 10 // 要在 Radix 的 300 毫秒保護時間內走出選單
+  const to = { x: box.x + box.width - 20, y: box.y + 150 }, STEPS = 10
+  // Radix 的斜移保護只有 300 毫秒(離開入口起算),滑鼠要在那之前走過下一列。這一段先扣住那個計時、進到子選單才放:慢機走得再久都還在保護時間內(2026-12-30 CI:走過下一列時已經超過 300 毫秒)
+  await page.evaluate(() => {
+    const set = window.setTimeout, clear = window.clearTimeout, list = []
+    let id = -1, asked = 0
+    window.setTimeout = (run, ms, ...args) => { if (ms !== 300) return set.call(window, run, ms, ...args); asked += 1; list.push({ id: --id, run: () => run(...args) }); return id }
+    window.clearTimeout = (which) => { const at = list.findIndex((one) => one.id === which); if (at < 0) clear.call(window, which); else list.splice(at, 1) }
+    window.__releaseGrace = () => { window.setTimeout = set; window.clearTimeout = clear; delete window.__releaseGrace; for (const one of list) one.run(); return asked }
+  })
   for (let i = 1; i <= STEPS; i += 1) { await page.mouse.move(from.x + (to.x - from.x) * i / STEPS, from.y + (to.y - from.y) * i / STEPS); await page.evaluate(() => new Promise((done) => requestAnimationFrame(done))) }
-  await page.waitForTimeout(400) // 固定等待:Radix 的斜移保護範圍過 300 毫秒才會收,被驗的就是「過了也沒關」
-  const open = await page.locator('[role="menu"]').count()
+  if (!await page.evaluate(() => window.__releaseGrace())) throw new InstrumentError('L-side-diagonal:離開入口時沒有排 300 毫秒的斜移保護 —— 要扣住的計時對不上,這一列又會看機器快慢')
+  await settle('[role="menu"]') // 保護時間過了,被驗的就是「過了也沒關」
+  const open = await page.locator('[role="menu"][data-state="open"]').count() // 正在收的不算開著
   check('L-side-diagonal', '子選單留在左側時,滑鼠從入口往左下斜著移、經過下一列,進到子選單 → 子選單一直開著', kept.side === 'left' && open === 2, { kept, open })
   await page.mouse.move(1, 1)
   return checks
@@ -2385,7 +2477,7 @@ async function runSidewaysChecks(page, settle) {
 async function runRestlessChecks(code) {
   let browser = null, page = null, errors = []
   const close = async () => { await closeBrowserBetweenRounds(browser); browser = null }
-  const read = async (scene) => {
+  const ready = async () => {
     if (!browser) {
       browser = await launch()
       page = await openPage(browser)
@@ -2393,25 +2485,59 @@ async function runRestlessChecks(code) {
       errors = (await mountHarness(page, code, '#ready')).pageErrors
       await page.addStyleTag({ content: STYLE })
     }
+  }
+  /** 收到一半又打開,停下後再推一下觸發點、把視窗縮窄 8:每一步停下時在哪一側、有沒有 data-side-fallback;turns = 那一步裡一格一格看,換了幾次側 */
+  const readHalfClosed = async (scene) => {
+    await ready()
+    await page.emulateMedia({ reducedMotion: 'no-preference' }) // 要有收起動畫才停得到一半
+    const run = (step) => page.evaluate(async (at) => {
+      const box = () => document.querySelector('[data-radix-popper-content-wrapper] > *'), frame = () => new Promise((next) => requestAnimationFrame(next)), sides = []
+      if (at === 'reopen') { window.__halfClosed.open(false); await frame(); await frame(); if (box()?.dataset.state !== 'closed') return { broken: '收起動畫沒播、已經拆掉了' }; window.__halfClosed.open(true) }
+      if (at === 'move') window.__halfClosed.move()
+      for (let i = 0; i < 24; i++) { await frame(); sides.push(box()?.dataset.side) }
+      return { side: sides.at(-1), mark: box()?.dataset.sideFallback ?? null, turns: sides.filter((side, i) => i && side !== sides[i - 1]).length }
+    }, step)
+    await page.evaluate((s) => window.__scene(s), { kind: 'half-closed', ...scene })
+    await page.waitForFunction((width) => document.querySelector('[data-half]')?.offsetWidth === width, scene.narrows ? 120 : 360)
+    const seen = { ...scene, opened: await run('open'), reopened: await run('reopen'), moved: await run('move') }
+    await page.setViewportSize({ width: 472, height: 640 })
+    seen.shrunk = await run('shrink')
+    await page.setViewportSize({ width: 480, height: 640 })
+    if (errors.length) throw new InstrumentError(`頁面例外:${errors.join(' | ')}`)
+    return seen
+  }
+  const read = async (scene) => {
+    await ready()
+    await page.emulateMedia({ reducedMotion: scene.again === 'closing' ? 'no-preference' : 'reduce' }) // 要有收起動畫才停得到一半
     // 打開之後一格一格看:每一格在哪一側
     let timer
     const seen = await Promise.race([
       page.evaluate((s) => new Promise((done) => {
+        const shown = () => document.querySelector('[data-radix-popper-content-wrapper]')
+        const frames = async (n, until = () => false) => { for (let i = 0; i < n && !until(); i++) await new Promise((next) => requestAnimationFrame(next)) }
         window.__scene(s)
+        // again:開 20 格、關掉;'closed' = 等它拆掉再打開,'closing' = 收起動畫播到一半(還沒拆)就再打開。再打開的那一次才開始記
+        const ready = !s.again ? Promise.resolve() : (async () => { await frames(20); window.__restlessOpen(false); await (s.again === 'closed' ? frames(90, () => !shown()) : frames(2)); if (s.again === 'closing' && !shown()) throw new Error('收起動畫沒播、已經拆掉了') })()
+        ready.then(() => {
+        if (s.again) window.__restlessOpen(true)
         // late = 停下來之後的 10 格裡側別還改了幾次:一格之內換過去又換回來的,每格看一次看不到。
+        // back = 從下方、上方離開了幾次:每次換側都算,不看有沒有撞上畫面那一格(一格之內換過去又換回來的,量到幾次要看機器快慢)。
         // widths:等它擺在左側才開始記(還沒擺好的那一格寫的是首選側),看到換到右側再過 2 格算停下來;其他的看滿 20 格
-        const sides = []; let late = 0, after = 0, waited = 0
-        const changed = new MutationObserver((list) => { if (after > 2) late += list.length })
-        changed.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-side'] })
+        const sides = []; let late = 0, back = 0, after = 0, waited = 0
+        const changed = new MutationObserver((list) => { if (after > 2) late += list.length; back += list.filter((m) => ['top', 'bottom'].includes(m.oldValue)).length })
+        changed.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-side'], attributeOldValue: true })
         const step = () => {
           const at = document.querySelector('[data-radix-popper-content-wrapper] > *')?.dataset.side
           if (s.widths && !sides.length && at !== 'left' && (waited += 1) < 90) return requestAnimationFrame(step)
-          if (at) sides.push(at)
+          if (at && (s.kind !== 'self-narrow' || document.querySelector('[data-self]'))) sides.push(at) // 子選單晚一點才開,開了才數
           if (s.widths ? sides.includes('right') : sides.length >= 20) after += 1
           if (after < 13 && sides.length < 90) return requestAnimationFrame(step)
-          changed.disconnect(); done({ sides, late })
+          changed.disconnect(); 
+          const self = document.querySelector('[data-self]')
+          done({ sides, late, back, self: self && { width: self.offsetWidth, beside: self.getBoundingClientRect().left >= document.querySelector('[data-anchor]').getBoundingClientRect().right, turned: !!document.querySelector('[data-side-fallback]') } })
         }
         requestAnimationFrame(step)
+        }, (error) => done({ sides: [], broken: String(error) }))
       }), { kind: 'restless', ...scene }).catch(() => null),
       new Promise((done) => { timer = setTimeout(() => done(null), WAIT_CAP_MS) }),
     ])
@@ -2419,16 +2545,23 @@ async function runRestlessChecks(code) {
     if (!seen) await close()
     if (errors.length) throw new InstrumentError(`頁面例外:${errors.join(' | ')}`)
     const sides = seen?.sides
-    return { ...scene, frozen: !seen, turns: sides?.filter((side, i) => i && side !== sides[i - 1]).length, late: seen?.late, end: sides?.at(-1) }
+    return { ...scene, frozen: !seen, turns: sides?.filter((side, i) => i && side !== sides[i - 1]).length, late: seen?.late, back: seen?.back, self: seen?.self ?? undefined, broken: seen?.broken, end: sides?.at(-1) }
   }
   const wide = []
-  for (const scene of [{ side: 'right', by: 'data-side' }, { side: 'left', by: 'data-side' }, { side: 'right', by: 'data-side-fallback' }, { side: 'right', by: 'data-side', card: true }, { side: 'right', by: 'data-side', inner: true }, { side: 'right', by: 'data-side', inner: true, card: true }]) wide.push(await read(scene))
+  for (const scene of [{ side: 'right', by: 'data-side' }, { side: 'left', by: 'data-side' }, { side: 'right', by: 'data-side-fallback' }, { side: 'right', by: 'data-side', card: true }, { side: 'right', by: 'data-side', inner: true }, { side: 'right', by: 'data-side', inner: true, card: true }, ...['closed', 'closing'].flatMap((again) => [{ side: 'right', by: 'data-side-fallback', again }, { side: 'right', by: 'data-side-fallback', again, card: true }])]) wide.push(await read(scene))
+  const half = []
+  for (const narrows of [false, true]) for (const card of [false, true]) half.push(await readHalfClosed({ narrows, card }))
   const own = []
   for (const scene of [{ side: 'right', widths: [220, 100] }, { side: 'right', widths: [220, 100], card: true }]) own.push(await read(scene))
+  const narrowed = []
+  // React 18 的 useEffect 在擺好之後才跑:那時已經改到下方,照「左右側改到上下之後,內容變窄 → 不換回左右側」留著,不是這一列要量的 → 只在 19 量
+  for (const family of ['popover', 'hovercard', 'tooltip', 'submenu']) for (const when of ['layout', 'microtask', ...(treeReactMajor >= 19 ? ['effect'] : [])]) narrowed.push(await read({ kind: 'self-narrow', family, when }))
   const chase = await read({ side: 'bottom', chase: true })
   await close()
   return [
-    { id: 'L-wide-by-side', kind: 'contract', title: '開在左右側、內容的寬跟著開在哪一側變(小窗左右各一、看改擺記號的、名片;寬寫在外框上、寫在內容裡)→ 換一次就停在下方,不來回閃、頁面不凍住', pass: wide.every((m) => !m.frozen && m.turns <= 1 && m.end === 'bottom'), detail: wide },
+    { id: 'L-wide-by-side', kind: 'contract', title: '開在左右側、內容的寬跟著開在哪一側變(小窗左右各一、看改擺記號的、名片;寬寫在外框上、寫在內容裡;第一次打開、關掉再打開、關到一半再打開)→ 換一次就停在下方,不來回閃、頁面不凍住', pass: wide.every((m) => !m.frozen && m.turns <= 1 && m.back === 0 && m.end === 'bottom'), detail: wide },
+    { id: 'L-half-closed-holds', kind: 'contract', title: '開在右側、寬 360 放不下改開在下方,收到一半又打開(小窗、名片;寬固定、打開後自己收成 120)→ 照新的寬停好:寬的在下方且帶著 data-side-fallback、窄的回右側;再推一下觸發點、縮窄視窗都不換側', pass: half.every((m) => m.opened.side === 'bottom' && m.opened.mark === 'bottom' && [m.reopened, m.moved, m.shrunk].every((at) => at.turns === 0 && at.side === (m.narrows ? 'right' : 'bottom') && at.mark === (m.narrows ? null : 'bottom'))), detail: half },
+    { id: 'L-side-self-narrow', kind: 'contract', title: '開在右側、內容第一次提交寬 360 左右都放不下,掛上後自己收成 120(小窗、名片、提示、子選單 × 在哪個時機收)→ 照新的寬重判,停在右側', pass: narrowed.every((m) => !m.frozen && m.self?.width === 120 && m.self.beside && !m.self.turned), detail: narrowed },
     { id: 'L-side-own-width', kind: 'contract', title: '開在左右側、內容在左側寬右側窄(小窗、名片):觸發點推到右側放得下的地方 → 換到右側就停,不被拉回左側', pass: own.every((m) => !m.frozen && m.turns === 1 && m.late === 0 && m.end === 'right'), detail: own },
     { id: 'L-chase-alive', kind: 'contract', title: '虛擬錨點跟著浮層走、判定永遠停不下來 → 頁面照樣有回應', pass: !chase.frozen, detail: chase },
   ]
@@ -2438,7 +2571,7 @@ async function runVariant(page, label, mutate, opts, anchorDepEnv) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'overlay-placement-harness.tsx', mutate })
   // T、A 兩支 harness 自己掛一般 / StrictMode(/ Activity)對照:ownsReactMode,--react19-strict 那一趟不再包一層(ds-source-harness.mjs REACT19_STRICT)
   const triggerCode = await bundleDsHarness({ root: SOURCE_ROOT, harness: TRIGGER_HARNESS, harnessName: 'tooltip-trigger-relay-harness.tsx', ownsReactMode: true, mutate, depEnv: REACT_DEV_ENV })
-  // DS 鎖檔是 React 18 時,T 列再用產品範本的 React 19 跑一趟;整棵樹已是 React 19 → 上面那一趟就是
+  // 整棵樹是 React 18 時,T 列再用產品範本的 React 19 跑一趟;整棵樹已是 React 19 → 上面那一趟就是
   const triggerCode19 = REACT19_FROM ? await bundleDsHarness({ root: SOURCE_ROOT, harness: TRIGGER_HARNESS, harnessName: 'tooltip-trigger-relay-harness.tsx', ownsReactMode: true, mutate, depEnv: REACT_DEV_ENV, resolveFrom: REACT19_FROM }) : null
   const anchorCode = await bundleDsHarness({ root: SOURCE_ROOT, harness: ANCHOR_HARNESS, harnessName: 'popover-virtual-anchor-harness.tsx', ownsReactMode: true, mutate, depEnv: anchorDepEnv ? [REACT_DEV_ENV, anchorDepEnv] : REACT_DEV_ENV, resolveFrom: REACT19_FROM ?? undefined })
   mutate?.assertApplied?.()
@@ -2472,8 +2605,9 @@ const redIds = (checks) => checks.filter((c) => !c.pass).map((c) => c.id).sort()
 const verdictRedLine = (red) => `\n✗ 浮層擺放:${red.length} 條不符(${red.join(' / ')})—— SSOT elevation.spec.md「擺放」${red.some((id) => id.startsWith('T-')) ? ';T 列 = tooltip.spec.md「受控開關」「邊界狀態」/ tooltip.tsx 觸發點轉接、就地補 Provider' : ''}${red.some((id) => id.startsWith('A-')) ? ';A 列 = popover.spec.md「PopoverAnchor 與 PopoverTrigger 並存」/ popover.tsx「重新接上 = 也換一個包裝」「元素錨點交回自己」' : ''}`
 
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS, ANCHOR_HARNESS] })
-/** 突變分幾個瀏覽器同時跑(`--lanes=<n>`);每個突變自己重新打包、重新載入頁面,彼此不相干 */
-const LANES = lanesFromArgs()
+/** 突變分幾個瀏覽器同時跑(`--lanes=<n>`);每個突變自己重新打包、重新載入頁面,彼此不相干。
+ * 幾乎都在等畫面靜止(七條同時跑時整台 4 核只用 31%,2026-12-30 本機),所以條數照核心數的三倍開、最多 12 */
+const LANES = lanesFromArgs(process.argv, DEFAULT_BROWSER_LANES * 3)
 // 截圖用 2 倍像素(手機上看得清楚);版面以 CSS px 量,倍率不影響判定
 const openPage = async (b) => {
   const page = await (await b.newContext({ viewport: WIDE, reducedMotion: 'reduce', deviceScaleFactor: SHOTS ? 2 : 1 })).newPage()

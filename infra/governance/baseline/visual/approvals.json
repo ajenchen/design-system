@@ -193,10 +193,11 @@
     },
     {
       "file": "dategrid-range.png",
-      "reviewedAfterSha256": "3cc7c8ae45f240af2963312228ff21abc4dec4b505adbe0b90ecc5e52a4ce596",
-      "reviewedBeforeSha256": "05936ef50df0be824171879d83abf740d9751e4637590fa6083e480a9b54042e",
-      "userVerbatim": "可以改",
-      "approvedAt": "2026-12-24T18:20:44+08:00"
+      "reviewedAfterSha256": "547a0c024e81af2233d9230ac8dd6bdf7e60e0706d255f78627476a370c5caca",
+      "reviewedBeforeSha256": "3cc7c8ae45f240af2963312228ff21abc4dec4b505adbe0b90ecc5e52a4ce596",
+      "userVerbatim": "可以",
+      "approvedAt": "2026-12-30T01:56:15Z",
+      "attributionCause": "只有範例上方的說明句換了,月曆本身沒變(原因:範例改寫,date-grid.stories.tsx;併在主線 e4d7266bb)"
     },
     {
       "file": "dategrid-single.png",

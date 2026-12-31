@@ -16,8 +16,10 @@
  *         (Avatar 展示「頭像內容與缺少資料時的顯示」)量同一顆沒照片的圓形頭像(size 40、無 alt),頭像本體的 computed border-radius 相等;
  *         (3) class 裡帶單引號、雙引號的寫法(QUOTED)編得出規則,量測頁上的元素真的吃到那個值。
  *   紅: 任一主題變數沒被產出 → 指名變數與原始碼出處,exit 1;兩邊圓角不相等 → 印兩邊的值,exit 1;帶引號的 class 沒編出來 → 指名那一條,exit 1。
- *       --selftest(對照組):compileDsCss 以修前的候選法(只用空白與引號切)重編 —— 靜態那一層必須紅、而且指名 --radius-full,帶引號的兩條 class 也必須紅;
- *       用修前 CSS 的量測頁對 Storybook 量同一顆頭像必須紅(修前 0px ≠ 9999px);用現行 CSS 必須綠。
+ *       --selftest(對照組):compileDsCss 以修前的候選法(只用空白與引號切)重編 —— 靜態那一層必須紅、而且指名 PROBE_VAR,帶引號的兩條 class 也必須紅;
+ *       量測頁上讀 PROBE_VAR 的元素必須紅(修前 0px ≠ PROBE_VALUE);用現行 CSS 兩者都綠、頭像圓角與 Storybook 相等,拿掉 --radius-full 宣告就不等。
+ *       PROBE_VAR 是對照組自己帶的主題變數(只有量測頁的行內 style 讀它):修前候選法漏不漏得掉一個變數,看它在 DS 裡還有沒有別的讀法 ——
+ *       任何一支 .css 寫了 var(--x),tailwind 就會產出它(2026-12-30:DateGrid 的樣式檔開始讀 --radius-full,拿它當對照的這一組就紅不了)。
  *   綠: 0 個沒產出的變數、兩邊圓角相等時 exit 0。只讀原始碼與建置;純幾何、無動畫,重複跑恆等。
  *       量不到(@theme 或 var() 引用裡讀不到 --radius-full、找不到頭像、Storybook 開不起來)= 儀器失效:印 INSTRUMENT-FAIL、exit 2,不讀成通過。
  *
@@ -43,6 +45,10 @@ const AVATAR_SEL = '[data-avatar-size="40"]'
 // 帶引號的 class:量測頁的元素要真的吃到這個內距。單、雙引號各一
 const QUOTED = [`[&[data-quoted='single']]:pt-[7px]`, `[&[data-quoted="double"]]:pt-[9px]`]
 const QUOTED_WANT = ['7px', '9px']
+// 對照組自己帶的主題變數:DS 裡沒有人讀它,只有量測頁一個元素以行內 style 讀 —— 跟 avatar.tsx 讀 --radius-full 同一種寫法
+const PROBE_VAR = '--radius-harness-probe'
+const PROBE_VALUE = '13px'
+const PROBE_CSS = `@theme inline { ${PROBE_VAR}: ${PROBE_VALUE}; }\n`
 /** 修前的切法(只給對照組):以空白與引號切開的字詞 */
 const splitOnQuotes = (texts) => new Set(texts.flatMap((t) => t.split(/[\s"'`]+/)).filter(Boolean))
 
@@ -108,27 +114,30 @@ function varRefs(root) {
 }
 
 async function staticLayer(pickCandidates) {
-  const themeVars = themeVariables(walkCss(dsSourceDir(REPO_ROOT)))
+  const themeVars = themeVariables([...walkCss(dsSourceDir(REPO_ROOT)), PROBE_CSS])
   const refs = varRefs(REPO_ROOT)
+  if (refs.has(PROBE_VAR)) throw new InstrumentError(`DS 原始碼(${refs.get(PROBE_VAR)})讀了對照組專用的 ${PROBE_VAR} —— 對照組的變數不能有別的讀法,換一個名字`)
+  refs.set(PROBE_VAR, '這支閘的量測頁')
   if (!themeVars.has(ANCHOR_VAR)) throw new InstrumentError(`DS 樣式的 @theme 區塊裡讀不到 ${ANCHOR_VAR}(共 ${themeVars.size} 個)—— @theme 解析壞了`)
   if (!refs.has(ANCHOR_VAR)) throw new InstrumentError(`原始碼的 var() 引用裡讀不到 ${ANCHOR_VAR}(共 ${refs.size} 個)—— 引用解析壞了`)
   if (dsSourceTexts(REPO_ROOT).length === 0) throw new InstrumentError('讀不到 DS 原始碼')
-  const css = await compileDsCss({ root: REPO_ROOT, extraSources: [HARNESS], pickCandidates })
-  return { css, missing: missingThemeVars({ themeVars, refs, declared: declaredVariables(css) }), used: [...refs.keys()].filter((n) => themeVars.has(n)).length }
+  const css = await compileDsCss({ root: REPO_ROOT, extraSources: [HARNESS], pickCandidates, appendCss: PROBE_CSS })
+  return { css, missing: missingThemeVars({ themeVars, refs, declared: declaredVariables(css) }), used: [...refs.keys()].filter((n) => n !== PROBE_VAR && themeVars.has(n)).length }
 }
 
 const HARNESS = `
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { Avatar } from '@/design-system/components/Avatar/avatar'
-createRoot(document.getElementById('root')).render(<main id="ready"><Avatar size={40} color="yellow" /><i data-quoted="single" className={"${QUOTED[0]}"} /><i data-quoted="double" className={'${QUOTED[1]}'} /></main>)
+createRoot(document.getElementById('root')).render(<main id="ready"><Avatar size={40} color="yellow" /><i data-quoted="single" className={"${QUOTED[0]}"} /><i data-quoted="double" className={'${QUOTED[1]}'} /><i data-probe="" style={{ borderRadius: 'var(${PROBE_VAR})' }} /></main>)
 `
 
 const radiusOf = (sel) => {
   const els = [...document.querySelectorAll(sel)]
   const el = els[els.length - 1]
   if (!el) return null
-  return { quoted: ['single', 'double'].map((q) => { const e = document.querySelector(`[data-quoted="${q}"]`); return e && getComputedStyle(e).paddingTop }), radius: getComputedStyle(el).borderRadius, w: el.getBoundingClientRect().width, h: el.getBoundingClientRect().height }
+  const probe = document.querySelector('[data-probe]')
+  return { probe: probe && getComputedStyle(probe).borderRadius, quoted: ['single', 'double'].map((q) => { const e = document.querySelector(`[data-quoted="${q}"]`); return e && getComputedStyle(e).paddingTop }), radius: getComputedStyle(el).borderRadius, w: el.getBoundingClientRect().width, h: el.getBoundingClientRect().height }
 }
 
 async function browserLayer(cssList) {
@@ -178,12 +187,15 @@ async function main() {
     const now = await staticLayer()
     const before = await staticLayer(splitOnQuotes)
     const names = before.missing.map((m) => m.name)
-    const c1 = now.missing.length === 0 && names.includes('--radius-full')
-    lines.push(`${c1 ? '✓' : '✗'} 靜態對照:現行 0 個沒產出;修前候選法 ${names.length} 個沒產出${names.includes('--radius-full') ? '(含 --radius-full)' : '(沒指名 --radius-full)'}`)
+    const c1 = now.missing.length === 0 && names.includes(PROBE_VAR)
+    lines.push(`${c1 ? '✓' : '✗'} 靜態對照:現行 0 個沒產出;修前候選法 ${names.length} 個沒產出${names.includes(PROBE_VAR) ? `(含 ${PROBE_VAR})` : `(沒指名 ${PROBE_VAR})`}`)
     if (!c1) red++
-    const b = await browserLayer([now.css, before.css])
-    const c2 = b.sb.radius === b.harness[0].radius && b.sb.radius !== b.harness[1].radius
-    lines.push(`${c2 ? '✓' : '✗'} 瀏覽器對照:Storybook ${b.sb.radius};量測頁現行 ${b.harness[0].radius}(應相等)、修前 ${b.harness[1].radius}(應不等)`)
+    // 第三份 = 現行 CSS 拿掉 --radius-full 的宣告:證明「頭像圓角 = Storybook」那個比對在變數沒產出時會不等
+    const noAnchor = now.css.replace(new RegExp(`${ANCHOR_VAR}\\s*:[^;}]*;?`, 'g'), '')
+    const b = await browserLayer([now.css, before.css, noAnchor])
+    const [p, p0] = b.harness.map((h) => h.probe)
+    const c2 = b.sb.radius === b.harness[0].radius && b.sb.radius !== b.harness[2].radius && p === PROBE_VALUE && p0 !== PROBE_VALUE
+    lines.push(`${c2 ? '✓' : '✗'} 瀏覽器對照:頭像 Storybook ${b.sb.radius}、量測頁現行 ${b.harness[0].radius}(應相等)、拿掉 ${ANCHOR_VAR} 宣告 ${b.harness[2].radius}(應不等);讀 ${PROBE_VAR} 的元素現行 ${p}(應 ${PROBE_VALUE})、修前 ${p0}(應不等)`)
     if (!c2) red++
     const [q, q0] = b.harness.map((h) => h.quoted)
     const c3 = QUOTED_WANT.every((w, i) => q[i] === w && q0[i] !== w)

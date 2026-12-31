@@ -260,6 +260,7 @@ if (instrumentFails.length > 0) {
   console.error(`✗ 儀器失效:${instrumentFails.length} / ${ids.length} 個 story 開不起來(沒量到,不是產品裁決,也不算通過${selftest ? ';對照組結果不成立' : ''}):`)
   for (const f of instrumentFails.slice(0, 20)) console.error(`  ${f.id}:${f.detail}`)
   if (server.notFound.length) console.error('同源 404:', [...new Set(server.notFound)].join(', '))
+  if (!selftest && violations.length + discViolations.length) console.error(`❌ 同時有產品紅:\n  ${[...violations, ...discViolations].slice(0, 20).map((v) => JSON.stringify(v)).join('\n  ')}`)
   process.exit(2)
 }
 if (sampled === 0) { console.error('✗ 取樣數 0 —— 這支閘什麼都沒驗到,視同紅燈(不是綠燈)'); process.exit(1) }

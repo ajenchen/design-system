@@ -23,7 +23,6 @@ const BASE_OPTIONS = {
   target: 'ES2020',
   strict: true,
   skipLibCheck: true,
-  baseUrl: '.',
 }
 const BASE_PATHS = { '@/fixture/*': ['./src/*'], '@/shared/*': ['./src/shared/*'] }
 
@@ -206,6 +205,8 @@ test('aliases to a CSS asset, a JSON module or a file outside the compiled progr
     exclude: ['**/legacy/**'],
     compilerOptions: { resolveJsonModule: true },
     extraSources: {
+      // TypeScript 6 起 side-effect import 要找得到宣告(TS2882)
+      'src/css-modules.d.ts': "declare module '*.css'\n",
       'src/components/Invoice/invoice.css': '.invoice { display: grid }\n',
       'src/components/Invoice/invoice-theme.ts': "import '@/fixture/components/Invoice/invoice.css'\nexport const INVOICE_THEME = 'light'\n",
       'src/data/currencies.json': '{ "TWD": "新台幣", "USD": "美元" }\n',
@@ -282,7 +283,8 @@ test('an unresolvable alias in code or in a JSDoc example turns red and writes n
 })
 
 test('typo aliases, baseUrl-style bare specifiers and aliased triple-slash references turn red', () => {
-  const root = emittedFixture()
+  // TypeScript 6 起 baseUrl 是淘汰中的選項;這支測的就是它還開著時的退路,所以只在這裡開
+  const root = emittedFixture({ compilerOptions: { baseUrl: '.', ignoreDeprecations: '6.0' } })
   try {
     const original = read(root, INVOICE)
     writeFileSync(join(root, INVOICE), `export type Typo = import('@/fixtrue/shared/format').Money;\n${original}`)

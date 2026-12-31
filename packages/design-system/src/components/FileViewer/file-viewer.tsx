@@ -35,7 +35,7 @@ import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
-  DropdownMenuContent,
+  PlainDropdownMenuContent as DropdownMenuContent,
   PlainDropdownMenuItem as DropdownMenuItem, // 這裡的選單從不放頭像 → 不帶頭像與名片那一套
   DropdownMenuSeparator,
 } from '@/design-system/components/DropdownMenu/dropdown-menu'
@@ -66,7 +66,7 @@ import { isImeComposing } from "@/design-system/lib/ime-composition"
 import { hasModifier } from "@/design-system/lib/modifier-keys"
 import { escapeLayerProps, isEscapeForControl, withOverlayEscape } from "@/design-system/lib/overlay-escape"
 import { pressLandedInDom } from "@/design-system/lib/pointer-press"
-import { modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
+import { closeAfterPress, modalMaskProps, withModalMaskOutsidePress } from "@/design-system/lib/overlay-modal-mask"
 import { withToastInteraction } from "@/design-system/lib/toast-focus"
 import { outsidePressGuard } from "@/design-system/lib/press-run"
 import { ignoreHeldPress } from "@/design-system/lib/overlay-held-key"
@@ -1350,7 +1350,7 @@ const FileViewer = /* @__PURE__ */ outsideWhileOpen(React.forwardRef<HTMLDivElem
           // modal:按在畫在遮罩上面的東西(Toast、使用端疊在遮罩上的元素)不算點外面、不關(同 DialogContent;lib/overlay-modal-mask.ts)。並存:使用端的先跑、常駐區接著由上方 keepInside 判,
           // 通知由 withToastInteraction 接(lib/toast-focus.ts,同 DialogContent):點它、焦點進去都不關
           onFocusOutside={keepInside(props.onFocusOutside)}
-          {...(isModal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside) }
+          {...(isModal ? { onPointerDownOutside: withModalMaskOutsidePress(props.onPointerDownOutside), onInteractOutside: closeAfterPress(props.onInteractOutside, () => { if (open) setOpen(false) }) }
             : { onPointerDownOutside: keepInside(props.onPointerDownOutside), onInteractOutside: withToastInteraction(keepInside(props.onInteractOutside)) })}
           tabIndex={-1}
           className={cn(

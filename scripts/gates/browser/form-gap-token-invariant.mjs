@@ -131,6 +131,7 @@ if (instrumentFailures.length) {
   for (const e of instrumentFailures.slice(0, 12)) console.error(`  ${e.message}`)
   if (instrumentFailures.length > 12) console.error(`  …另 ${instrumentFailures.length - 12} 則`)
   if (server.notFound.length) console.error('同源 404:', [...new Set(server.notFound)].join(', '))
+  if (!SELFTEST && staticViolations.length + violations.length) console.error(`❌ 同時有產品紅:\n  ${[...staticViolations.map((v) => `${v.file} ${v.tag}`), ...violations.map((v) => `${v.id} [${v.density}] 實際 ${v.gap} ≠ 期望 ${v.期望}`)].slice(0, 12).join('\n  ')}`)
   process.exit(2)
 }
 if (seen === 0) { console.error('✗ 一個 FieldGroup 都沒量到 —— 這次什麼都沒驗到,視同紅燈'); process.exit(1) }

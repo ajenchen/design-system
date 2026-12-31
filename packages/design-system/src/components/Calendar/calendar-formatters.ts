@@ -3,7 +3,8 @@
 // 詳情開始 / 結束兩欄的日期段 = DatePicker 的預設日期寫法(兩位數月日);月格時間的預設 = DS 日期元件共用的時間寫法(12 / 24 跟語系)——
 // 同一份常數,不在 Calendar 另寫一份(DATE-TIME(定)2026-11-26;calendar.spec.md「資料語意」時間顯示、「事件詳情浮層」開始 / 結束兩欄)
 import * as React from 'react'
-import { DATE_RANGE_DEFAULT_DATE_OPTIONS, DEFAULT_TIME_FORMAT_OPTIONS, formatRangeWithDateSegment, formatWithDateSegment, matchRangeDayPeriods, type DateRangePart } from '@/design-system/components/DatePicker/range-format'
+import { isSameDay, subMilliseconds } from 'date-fns'
+import { DATE_RANGE_DEFAULT_DATE_OPTIONS, DEFAULT_TIME_FORMAT_OPTIONS, formatRangeWithDateSegment, formatWithDateSegment, matchRangeDayPeriods, rangeConnectorSpan, type DateRangePart } from '@/design-system/components/DatePicker/range-format'
 import type { DateFormatOptions } from '@/design-system/components/DatePicker/date-picker'
 
 /**
@@ -52,6 +53,46 @@ export function timeRangeTextOf(formatter: Intl.DateTimeFormat): (start: Date, e
   }
 }
 
+/**
+ * @internal 時間格方塊第二行、「+N」名稱裡的時段:一律只寫時刻(「下午10:00至上午1:00」),跟同一天的同一種寫法 —— 起訖不在同一天時
+ * 直接 formatRange 會兩端都寫完整日期,一欄放不下,幾點結束就看不到;哪一天看那一欄,完整日期在讀屏名稱裡(calendar-views.spec.md「過夜事件」)。
+ * 過夜的一定不滿 24 小時,結束的時刻比開始早:把兩個時刻放在同一天、由早到晚交給 Intl 排,再把兩端對調 —— 兩端的字、連接字與外圍的字都是這個語系自己的
+ * (ja「22時00分～1時00分」、de「22:00–01:00 Uhr」)。Intl 只寫一次上下午(兩端同為下午)時不對調,兩端各寫一次。`eventTimeFormat` 自己帶日期欄位時照原樣。
+ */
+export function timeOnlyRangeTextOf(formatter: Intl.DateTimeFormat, rangeText: (start: Date, end: Date) => string): (start: Date, end: Date) => string {
+  const capable = formatter as Intl.DateTimeFormat & { formatRangeToParts?: (startDate: Date, endDate: Date) => DateRangePart[] }
+  const hasDate = formatter.formatToParts(new Date(2026, 0, 1)).some((part) => /^(?:era|year|relatedYear|yearName|month|day|weekday)$/.test(part.type))
+  const partsOf = (from: Date, to: Date) => (typeof capable.formatRangeToParts === 'function' ? matchRangeDayPeriods(capable.formatRangeToParts(from, to), formatter, from, to) : [])
+  // 兩端時刻一樣(「+N」整天那一格 0:00–24:00)時 Intl 只寫一個時刻、沒有連接字,借上午到下午那一段的
+  const joiner = rangeConnectorSpan(partsOf(new Date(2026, 0, 1, 9), new Date(2026, 0, 1, 15)))?.text ?? ' – '
+  const clockOf = (date: Date) => new Date(2026, 0, 1, date.getHours(), date.getMinutes(), date.getSeconds())
+  return (start, end) => {
+    if (isSameDay(start, end) || hasDate) return rangeText(start, end)
+    const early = clockOf(end), late = clockOf(start)
+    const parts = partsOf(early, late)
+    const connector = rangeConnectorSpan(parts)
+    if (!connector || parts.some((part) => part.type === 'dayPeriod' && part.source === 'shared')) return `${formatter.format(start)}${connector?.text ?? joiner}${formatter.format(end)}`
+    const textOf = (from: number, to?: number) => parts.slice(from, to).map((part) => part.value).join('')
+    const first = parts.findIndex((part) => part.source === 'startRange')
+    const last = parts.reduce((found, part, index) => (part.source === 'endRange' ? index : found), 0)
+    return textOf(0, first) + textOf(connector.to, last + 1) + connector.text + textOf(first, connector.from + 1) + textOf(last + 1)
+  }
+}
+
+/**
+ * @internal 議程第二行的時間:同一天結束(含剛好 24:00)寫兩個時刻;跨過午夜的,結束那一端帶月日(「22:00 – 1月3日 02:00」)——
+ * 直接 formatRange 會把兩端都寫成含年份的完整日期,這一列的日期左欄已經有了【AI 推導】。
+ */
+export function agendaTimeTextOf(locale: string, time: Intl.DateTimeFormat, timeOptions: Intl.DateTimeFormatOptions, rangeText: (start: Date, end: Date) => string): (start: Date, end: Date) => string {
+  const usesStyle = 'timeStyle' in timeOptions || 'dateStyle' in timeOptions
+  const monthDay = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', ...(usesStyle ? {} : timeOptions) })
+  return (start, end) => {
+    if (isSameDay(start, end)) return rangeText(start, end)
+    const endText = isSameDay(start, subMilliseconds(end, 1)) ? time.format(end) : usesStyle ? `${monthDay.format(end)} ${time.format(end)}` : monthDay.format(end)
+    return `${time.format(start)} – ${endText}`
+  }
+}
+
 /** @internal 起訖日期(畫出來的第一天 – 最後一天);同一天就寫一個 */
 export function dayRangeText(formatter: Intl.DateTimeFormat, { firstDay, lastDay }: { firstDay: Date; lastDay: Date }): string {
   const first = formatter.format(firstDay), last = formatter.format(lastDay)
@@ -79,6 +120,8 @@ export function useCalendarFormatters({
   const formatters = React.useMemo(
     () => ({
       monthTitle: new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long' }),
+      yearTitle: new Intl.DateTimeFormat(locale, { year: 'numeric' }),
+      monthName: new Intl.DateTimeFormat(locale, { month: 'long' }),
       weekdayShort: new Intl.DateTimeFormat(locale, { weekday: 'short' }),
       weekdayLong: new Intl.DateTimeFormat(locale, { weekday: 'long' }),
       weekdayNarrow: new Intl.DateTimeFormat(locale, { weekday: 'narrow' }),

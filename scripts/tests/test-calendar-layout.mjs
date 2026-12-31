@@ -7,6 +7,7 @@
  * @implements packages/design-system/src/components/Calendar/calendar.spec.md#格內排序 「同一天由上而下:(1) 開始日期早的在上;(2) 同一天開始的,長的在上(跨日長條因此在上);(3) 全天在有時段之前;(4) 有時段的依開始時間;(5) 最後依標題。」
  * @implements packages/design-system/src/components/Calendar/calendar.spec.md#每格筆數 「m ≤ k → 全畫;m > k → 車道 0 … k−2 照畫」
  * @implements packages/design-system/src/components/Calendar/calendar-decision-ledger.spec.md#user 決定(2026-12-12 「整筆移過去、長度不變(結束跟著移;全天 = 天數不變;`./calendar-layout.ts` `startChangePatch`)」
+ * @implements packages/design-system/src/components/Calendar/calendar-views.spec.md#年檢視【YEAR(定)】 「放得下 = n 張月曆 +(n + 1)段最小間距 ≤ 看得到的寬」
  * @gate-contract
  *   保證: Calendar 月檢視的事件版面只有一份實作(packages/design-system/src/components/Calendar/calendar-layout.ts),而且照
  *        calendar.spec.md「資料語意」「跨日長條」「格內排序」「每格筆數與「+N」」與 Cell 規則「隱藏週末」做:
@@ -38,6 +39,7 @@
  *        點事件的去向(R1–R6,2026-11-29,calendar.spec.md「日期格與事件方塊:可點或唯讀」依事件分流):calendarEventOpensDetail —— 沒有 eventDetail → onEventClick、
  *        有而沒傳 shouldOpenDetail → 全部內建詳情、shouldOpenDetail 回 true / false 各走各的、收到的是被點的那一筆;R6 靜態:calendar.tsx eventModeOf 不看唯讀(每一筆都點得開)、
  *        開不開詳情只問這一支;唯讀只接在詳情能不能改(detailEditable)。`--selftest` 3 個突變 + R6 的 6 個靜態突變。
+ *        導覽小月曆的標記點(S10,2026-12-30,BL-1515;calendar-parts.spec.md「標記有事件的日子」):countEventsOnDay 數那一天幾個事件,涵蓋日 = normalizeEvents。`--selftest` 3 個突變。
  *        事件的來源(S1–S4,2026-12-01,BL-112;calendar-parts.spec.md「來源」):eventsWithVisibleSources(visibility[id] === false 才藏、沒寫 = 顯示)、
  *        calendarEventColor(事件 > 來源 > 都沒有)、calendarEventIsReadOnly(單筆 / 來源整本;只決定詳情能不能改);S4 靜態:calendar.tsx 版面吃濾過的事件、
  *        顏色只經 eventColorOf。`--selftest` 3 個突變 + S4 的 3 個靜態突變。
@@ -115,7 +117,7 @@ async function bundle(file, sources) {
   }).catch((e) => instrumentFail(`esbuild 打包 calendar-layout.ts 失敗:${e.message}`))
   writeFileSync(join(ROOT, 'scripts/.gate-bundles', file), result.outputFiles[0].text)
 }
-const EXPORTS = ['isDateOnlyString', 'parseEventDate', 'classifyEvent', 'normalizeEvents', 'getTitleCollator', 'createEventComparator', 'layoutMonth', 'layoutDay', 'layoutTimeDay', 'calendarEventOpensDetail', 'eventsWithVisibleSources', 'calendarEventColor', 'calendarEventIsReadOnly', 'calendarEventBar', 'calendarPeriodTitle', 'calendarMonthRangeText', 'calendarViewsOrderProblem', 'calendarDefaultView']
+const EXPORTS = ['isDateOnlyString', 'parseEventDate', 'classifyEvent', 'normalizeEvents', 'getTitleCollator', 'createEventComparator', 'layoutMonth', 'layoutDay', 'layoutTimeDay', 'calendarEventOpensDetail', 'eventsWithVisibleSources', 'countEventsOnDay', 'calendarEventColor', 'calendarEventIsReadOnly', 'calendarEventBar', 'calendarPeriodTitle', 'calendarMonthRangeText', 'calendarViewsOrderProblem', 'calendarDefaultView']
 const assertExports = (lib, label) => {
   const missing = EXPORTS.filter((name) => typeof lib?.[name] !== 'function')
   if (missing.length) instrumentFail(`${label} 取不到出口:${missing.join('、')}(出口名稱改了?)`)
@@ -586,6 +588,20 @@ const ROWS = [
     expectEq(b, '對不到的來源 id 也照 visibility 藏', ids(lib.eventsWithVisibleSources([{ id: 'z', eventSourceId: 'gone' }], { gone: false })), [])
     return b
   }],
+  ['S10', '那一天幾個事件:全天跨日每天算、不滿 24 小時只算開始那天、藏起來的來源不算;跨日光節約那天不漏', (lib) => {
+    const b = []
+    const events = [
+      { ...ev('員工旅遊', '2026-03-07', '2026-03-10'), eventSourceId: 'company' },
+      { ...ev('跨夜維護', '2026-03-09T22:00', '2026-03-10T02:00'), eventSourceId: 'tasks' },
+    ]
+    const counts = (visibility) => {
+      const { result: normalized } = captureWarnings(() => lib.normalizeEvents(lib.eventsWithVisibleSources(events, visibility)))
+      return ['06', '07', '08', '09', '10'].map((d) => lib.countEventsOnDay(normalized, day(`2026-03-${d}`).getTime()))
+    }
+    expectEq(b, '3/6–3/10 全部來源', counts(undefined), [0, 1, 1, 2, 0])
+    expectEq(b, '3/6–3/10 藏任務', counts({ tasks: false }), [0, 1, 1, 1, 0])
+    return b
+  }],
   ['S2', '顏色:事件自己的 > 來源的 > 都沒有(undefined,呼叫端落到 blue)', (lib) => {
     const b = []
     expectEq(b, '事件自己指定', lib.calendarEventColor('red', { color: 'green' }), 'red')
@@ -641,10 +657,12 @@ const ROWS = [
     expectEq(b, 'ja-JP 跨年 → 兩端各寫、接「～」', text('ja-JP', d(2026, 12, 27), d(2027, 1, 2)), '2026年12月～2027年1月')
     return b
   }],
-  ['V1', '檢視的順序(user 2026-12-11 VIEWS-ORDER,BL-435):照時間跨度由小到大(日 → 週 → 月)、議程最後;停用的項目一樣算;排錯回該怎麼排', (lib) => {
+  ['V1', '檢視的順序(user 2026-12-11 VIEWS-ORDER,BL-435):照時間跨度由小到大(日 → 週 → 月 → 年)、議程最後;停用的項目一樣算;排錯回該怎麼排', (lib) => {
     const b = []
     const order = (views) => { const p = lib.calendarViewsOrderProblem(views); return p ? `排錯 → ${p.expected.join(' / ')}` : '照順序' }
     expectEq(b, '日 週 月 議程', order(['day', 'week', 'month', 'agenda']), '照順序')
+    expectEq(b, '日 週 月 年 議程', order(['day', 'week', 'month', 'year', 'agenda']), '照順序')
+    expectEq(b, '年 月', order(['year', 'month']), '排錯 → month / year')
     expectEq(b, '只開月', order(['month']), '照順序')
     expectEq(b, '週 議程', order(['week', 'agenda']), '照順序')
     expectEq(b, '週 月', order(['week', 'month']), '照順序')
@@ -667,6 +685,19 @@ const ROWS = [
     expectEq(b, '週 議程(沒有月)→ 第一個:週', lib.calendarDefaultView(opt('week agenda')), 'week')
     expectEq(b, '日! 週 議程(沒有月、第一個停用)→ 週', lib.calendarDefaultView(opt('day! week agenda')), 'week')
     expectEq(b, '日! 週!(全部停用,違反契約)→ 第一項:日', lib.calendarDefaultView(opt('day! week!')), 'day')
+    return b
+  }],
+  ['V5', '年檢視一列幾張(calendar-views.spec.md「年檢視」):1 / 2 / 3 / 4 / 6,剛好放得下就算、差 1 就少一級;連一張都放不下照樣一張', (lib) => {
+    const b = []
+    for (const [month, gap] of [[220, 16], [248, 24]]) {
+      expectEq(b, `月寬 ${month}:放不下一張`, lib.calendarYearColumns(month - 1, month, gap), 1)
+      for (const [n, less] of [[2, 1], [3, 2], [4, 3], [6, 4]]) {
+        const fits = n * month + (n + 1) * gap
+        expectEq(b, `月寬 ${month}:剛好 ${n} 張(${fits})`, lib.calendarYearColumns(fits, month, gap), n)
+        expectEq(b, `月寬 ${month}:少 1(${fits - 1})`, lib.calendarYearColumns(fits - 1, month, gap), less)
+      }
+      expectEq(b, `月寬 ${month}:放得下 5 張、放不下 6 張 → 4`, lib.calendarYearColumns(5 * month + 6 * gap, month, gap), 4)
+    }
     return b
   }],
   ['S3', '唯讀:這一筆唯讀、或來源整本唯讀,任一成立詳情就只能看', (lib) => {
@@ -883,7 +914,7 @@ function checkRouteWiring(src) {
     if (!c || st !== c) bad.push(`[S4] 有一處 MonthEventPiece 沒傳 bar={barOf(${c ?? '?'})}(那個檢視的色條不是來源色):${piece.replace(/\s+/g, ' ').slice(0, 120)}`)
   }
   // 標題(S7 的接線):週 / 日 / 議程的標題只經 calendarPeriodTitle;日 = dateStyle long(不寫星期);週 / 議程用年月那一支(monthTitle)
-  if (!/const periodTitleKind = view === 'month' \? null : calendarPeriodTitle\(view, periodDays, refDate\)/.test(code)) bad.push('[S4] 週 / 日 / 議程標題沒有經 calendarPeriodTitle(view, periodDays, refDate)')
+  if (!/const periodTitleKind = view === 'month' \|\| view === 'year' \? null : calendarPeriodTitle\(view, periodDays, refDate\)/.test(code)) bad.push('[S4] 週 / 日 / 議程標題沒有經 calendarPeriodTitle(view, periodDays, refDate)')
   if (!/dayTitle: new Intl\.DateTimeFormat\(locale, \{ dateStyle: 'long' \}\)/.test(code)) bad.push("[S4] 日檢視標題不是 dateStyle: 'long'(年月日、不寫星期)")
   if (!/formatters\.dayTitle\.format\(periodTitleKind\.date\)[\s\S]{0,120}formatters\.monthTitle\.format\(periodTitleKind\.date\)[\s\S]{0,80}calendarMonthRangeText\(formatters\.monthTitle, periodTitleKind\.start, periodTitleKind\.end\)/.test(code)) bad.push('[S4] 週 / 議程標題沒有用年月那一支(monthTitle)排一個月份 / 經 calendarMonthRangeText 排月份區間')
   const directColor = code.match(/resolveEventColor\((?!calendarEventColor|color: |bar\.color\))[^)]*\)/g) ?? []
@@ -1178,6 +1209,9 @@ MUTANTS.push(
   ['點事件的去向:沒有 eventDetail 也開內建詳情', (s) => replaceOnce(s, '  if (!hasDetail) return false\n', '  if (!hasDetail) return true\n', '沒有詳情'), ['R1']],
   ['點事件的去向:沒傳 shouldOpenDetail 時預設不開', (s) => replaceOnce(s, 'shouldOpenDetail ? shouldOpenDetail(event) : true', 'shouldOpenDetail ? shouldOpenDetail(event) : false', '預設不開'), ['R2']],
   ['點事件的去向:不看 shouldOpenDetail(一律內建詳情,2026-11-29 前的形狀)', (s) => replaceOnce(s, 'return shouldOpenDetail ? shouldOpenDetail(event) : true', 'return true', '不看 shouldOpenDetail'), ['R4', 'R5']],
+  ['標記點:跨日事件只算開始那天', (s) => replaceOnce(s, 'event.firstDayMs <= dayMs && dayMs <= event.lastDayMs', 'event.firstDayMs === dayMs', '只算開始'), ['S10']],
+  ['標記點:最後一天不算', (s) => replaceOnce(s, 'dayMs <= event.lastDayMs', 'dayMs < event.lastDayMs', '少最後一天'), ['S10']],
+  ['標記點:有沒有,不是幾個', (s) => replaceOnce(s, ').length\n\n// ── 格內排序', ').length && 1\n\n// ── 格內排序', '不數'), ['S10']],
   ['來源:沒寫在 visibility 裡也藏(只有明寫 true 才顯示)', (s) => replaceOnce(s, 'visibility[event.eventSourceId] !== false', 'visibility[event.eventSourceId] === true', '沒寫也藏'), ['S1']],
   ['來源:顏色改成來源優先', (s) => replaceOnce(s, 'return eventColor ?? source?.color', 'return source?.color ?? eventColor', '來源優先'), ['S2']],
   ['來源:null 當成事件自己指定的顏色(清空類別後不回到來源)', (s) => replaceOnce(s, 'return eventColor ?? source?.color', 'return eventColor !== undefined ? eventColor : source?.color', 'null 算有指定'), ['S2']],
@@ -1189,7 +1223,9 @@ MUTANTS.push(
   ['標題:只比月份不比年(跨年同月份當成同月)', (s) => replaceOnce(s, "start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth()", "start.getMonth() === end.getMonth()", '跨年'), ['S7']],
   ['月份區間:一律照 formatRange(zh-TW 變數字式)', (s) => replaceOnce(s, "return sameStyle ? parts.map((part) => part.value).join('') : `${formatter.format(start)}${connector.text}${formatter.format(end)}`", "return parts.map((part) => part.value).join('')", '照 formatRange'), ['S8']],
   ['檢視順序:只比第一對(後面排錯看不到)', (s) => replaceOnce(s, 'for (let i = 1; i < views.length; i++) {\n    if (rank(views[i]) < rank(views[i - 1]))', 'for (let i = 1; i < Math.min(views.length, 2); i++) {\n    if (rank(views[i]) < rank(views[i - 1]))', '只比第一對'), ['V1']],
-  ['檢視順序:議程排在日前面(先後表改壞)', (s) => replaceOnce(s, "export const CALENDAR_VIEW_ORDER = ['day', 'week', 'month', 'agenda'] as const", "export const CALENDAR_VIEW_ORDER = ['agenda', 'day', 'week', 'month'] as const", '議程最前'), ['V1']],
+  ['檢視順序:議程排在日前面(先後表改壞)', (s) => replaceOnce(s, "export const CALENDAR_VIEW_ORDER = ['day', 'week', 'month', 'year', 'agenda'] as const", "export const CALENDAR_VIEW_ORDER = ['agenda', 'day', 'week', 'month', 'year'] as const", '議程最前'), ['V1']],
+  ['年檢視欄數:間距少算一段(兩側只算一邊)', (s) => replaceOnce(s, 'n * month + (n + 1) * gap <= width', 'n * month + n * gap <= width', '少一段'), ['V5']],
+  ['年檢視欄數:多了 5(最後一排不滿)', (s) => replaceOnce(s, '[6, 4, 3, 2].find', '[6, 5, 4, 3, 2].find', '有 5'), ['V5']],
   ['檢視順序:一律不報', (s) => replaceOnce(s, 'if (rank(views[i]) < rank(views[i - 1])) return', 'if (false) return', '不報'), ['V1']],
   ['預設檢視:月停用也開月', (s) => replaceOnce(s, "item.view === 'month' && !item.disabled", "item.view === 'month'", '月停用'), ['V2']],
   ['預設檢視:回到第一個沒停用的(0.1.0-beta.161 以前)', (s) => replaceOnce(s, "options.find((item) => item.view === 'month' && !item.disabled)?.view ?? ", '', '第一個'), ['V2']],

@@ -168,13 +168,13 @@ const weekEvents: CalendarEvent[] = [
 
 /**
  * 整頁放一個行事曆。工具列收到底仍放不下時由產品決定(calendar.spec.md「窄寬」),這裡照整頁版面的規則:維持最小寬、只有這一塊橫向捲
- *(app-shell.spec.md「版面規則」§8),整頁不被撐寬。最小寬 = 工具列**收到底**的寬 + 左右內距,寬鬆密度也看得完整【AI 推導】。
+ *(app-shell.spec.md「版面規則」§8),整頁不被撐寬。最小寬 466 = 寬鬆密度、停在議程時工具列**收到底**的寬 418(導覽 142 + 8 + 標題下限 128 + 24 + 議程的下拉鈕 76 + 8 +「⋯」32)+ 左右內距 24 × 2【AI 推導】。
  * 不能更寬:桌機把視窗縮窄(最窄 500)時會在收進「…」之前就先左右捲,主按鈕被切掉。`toolbarKeepsButtons` = 產品自己放的帶字按鈕不會收,最小寬跟著內容。
  */
 function CalendarScreen({ children, toolbarKeepsButtons = false }: { children: React.ReactNode; toolbarKeepsButtons?: boolean }) {
   return (
     <ScrollArea fillX aria-label="行事曆" className="h-screen">
-      <div data-layout-body="fill" className={cn('h-screen px-[var(--layout-space-loose)] bg-canvas', toolbarKeepsButtons ? 'min-w-min' : 'min-w-114')}>{children}</div>
+      <div data-layout-body="fill" className={cn('h-screen px-[var(--layout-space-loose)] bg-canvas', toolbarKeepsButtons ? 'min-w-min' : 'min-w-116.5')}>{children}</div>
       <ScrollBar orientation="horizontal" />
     </ScrollArea>
   )
@@ -254,16 +254,22 @@ export const TeamDayView: Story = {
     },
   },
   render: () => (
-    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+    <CalendarScreen>
       <CalendarDemo defaultReferenceDate={now} today={viewsNow} events={weekEvents} locale={LOCALE} categories={TEAM_CATEGORIES} views={ALL_VIEWS} defaultView="day" />
-    </div>
+    </CalendarScreen>
   ),
 }
+
+// 滿 24 小時的有時段事件:議程第一天寫「… 起」、最後一天寫「至 …」。只加在議程這一則:週檢視的全天列高度與標準圖不變
+const agendaEvents: CalendarEvent[] = [
+  ...weekEvents,
+  { id: 'w22', title: '資料中心搬遷', start: `${thisMonth}-18T09:00`, end: `${thisMonth}-20T17:00`, color: 'orange', categoryId: 'deadline', location: '內湖機房' },
+]
 
 /**
  * 議程 — 依時間順序列出接下來 7 天的事件,讀得到完整標題(calendar-views.spec.md「議程」)。
  */
-// 只供量測(calendar-month-invariant.mjs 直接開議程):讀者在「團隊行事曆:切換日、週、月、議程」按「議程」看同一份資料
+// 只供量測(calendar-month-invariant.mjs 直接開議程):讀者在「團隊行事曆:切換日、週、月、議程」按「議程」看同一份資料(這一則多一筆搬遷)
 export const TeamAgendaView: Story = {
   name: '團隊行事曆:議程',
   tags: ['test-only'],
@@ -276,8 +282,117 @@ export const TeamAgendaView: Story = {
     },
   },
   render: () => (
+    <CalendarScreen>
+      <CalendarDemo defaultReferenceDate={now} today={viewsNow} events={agendaEvents} locale={LOCALE} categories={TEAM_CATEGORIES} views={ALL_VIEWS} defaultView="agenda" />
+    </CalendarScreen>
+  ),
+}
+
+// 一整年的團隊行事曆(三個來源);同一天可以有好幾件,年檢視照樣只標一顆點
+const YEAR_SOURCES = [
+  { id: 'meetings', name: '團隊會議', color: 'blue' },
+  { id: 'tasks', name: 'Orion 專案任務', color: 'green' },
+  { id: 'company', name: '公司活動', color: 'purple' },
+] as const
+/** [來源, 標題, 開始, 結束, 顏色];沒有時刻 = 全天,結束那天不含 */
+const YEAR_ROWS: readonly (readonly [string, string, string, string, CalendarEvent['color']?])[] = [
+  ['company', '開春全員大會', '2026-01-08T16:00', '2026-01-08T17:00'],
+  ['meetings', '年度規劃', '2026-01-14', '2026-01-17'],
+  ['meetings', '目標檢討', '2026-01-15T10:00', '2026-01-15T11:00'],
+  ['company', '新人說明會', '2026-01-15T14:00', '2026-01-15T15:00'],
+  ['meetings', '預算討論', '2026-01-16T14:00', '2026-01-16T15:00'],
+  ['meetings', '設計審查', '2026-01-27T10:00', '2026-01-27T11:00'],
+  ['meetings', '設計審查', '2026-02-04T10:00', '2026-02-04T11:00'],
+  ['company', '春節連假', '2026-02-16', '2026-02-21'],
+  ['meetings', '衝刺規劃會議', '2026-03-04T14:00', '2026-03-04T15:30'],
+  ['tasks', '會員中心改版', '2026-03-16', '2026-03-21'],
+  ['meetings', '設計審查', '2026-03-17T10:00', '2026-03-17T11:00'],
+  ['meetings', '進度會議', '2026-03-18T10:00', '2026-03-18T11:00'],
+  ['meetings', '法務討論', '2026-03-18T15:00', '2026-03-18T16:00'],
+  ['meetings', '上線前檢查', '2026-03-19T10:00', '2026-03-19T11:00'],
+  ['company', '部門聚餐', '2026-03-19T18:00', '2026-03-19T20:00'],
+  ['meetings', '驗收', '2026-03-20T15:00', '2026-03-20T16:00'],
+  ['meetings', '設計審查', '2026-03-31T10:00', '2026-03-31T11:00'],
+  ['company', '清明連假', '2026-04-03', '2026-04-07'],
+  ['company', '第一季全員大會', '2026-04-16T16:00', '2026-04-16T17:00'],
+  ['tasks', '付款流程測試', '2026-04-28', '2026-04-30'],
+  ['company', '勞動節', '2026-05-01', '2026-05-02'],
+  ['meetings', '設計週', '2026-05-18', '2026-05-23'],
+  ['meetings', '作品分享', '2026-05-20T14:00', '2026-05-20T16:00'],
+  ['company', '外部講座', '2026-05-20T16:00', '2026-05-20T17:00'],
+  ['meetings', '設計週回顧', '2026-05-22T15:00', '2026-05-22T16:00'],
+  ['meetings', '衝刺規劃會議', '2026-05-27T14:00', '2026-05-27T15:30'],
+  ['meetings', '設計審查', '2026-06-02T10:00', '2026-06-02T11:00'],
+  ['tasks', '使用者訪談', '2026-06-09', '2026-06-12'],
+  ['meetings', '訪談討論', '2026-06-10T15:00', '2026-06-10T16:00'],
+  ['company', '健康檢查', '2026-06-11T09:00', '2026-06-11T12:00'],
+  ['meetings', '結論會議', '2026-06-11T15:00', '2026-06-11T16:00'],
+  ['company', '端午連假', '2026-06-19', '2026-06-20'],
+  ['meetings', '半年回顧', '2026-06-30T15:00', '2026-06-30T17:00'],
+  ['meetings', '設計審查', '2026-07-07T10:00', '2026-07-07T11:00'],
+  ['meetings', '衝刺規劃會議', '2026-07-08T14:00', '2026-07-08T15:30'],
+  ['tasks', '結帳頁改版設計稿', '2026-07-09', '2026-07-10'],
+  ['meetings', '下半年規劃日', '2026-07-10', '2026-07-11', 'blue'],
+  ['meetings', '每日站會', '2026-07-15T09:30', '2026-07-15T09:45'],
+  ['tasks', '付款失敗重試', '2026-07-16', '2026-07-17'],
+  ['tasks', '上線前程式碼凍結', '2026-07-17', '2026-07-22', 'red'],
+  ['company', '全員大會', '2026-07-17T16:00', '2026-07-17T17:00'],
+  ['company', '員工旅遊', '2026-07-23', '2026-07-25'],
+  ['tasks', '上線演練', '2026-07-27T10:00', '2026-07-27T11:30'],
+  ['tasks', 'v2.0 上線', '2026-07-28', '2026-07-29', 'red'],
+  ['meetings', '上線回顧', '2026-08-05T14:00', '2026-08-05T15:00'],
+  ['tasks', 'v2.1 開發', '2026-08-17', '2026-08-22'],
+  ['meetings', '衝刺規劃會議', '2026-08-19T14:00', '2026-08-19T15:30'],
+  ['meetings', '合作夥伴會議', '2026-08-20T10:00', '2026-08-20T11:00'],
+  ['company', '消防演習', '2026-08-20T14:00', '2026-08-20T14:30'],
+  ['meetings', '設計審查', '2026-09-08T10:00', '2026-09-08T11:00'],
+  ['company', '中秋連假', '2026-09-25', '2026-09-26'],
+  ['company', '國慶連假', '2026-10-09', '2026-10-10'],
+  ['company', '第三季全員大會', '2026-10-15T16:00', '2026-10-15T17:00'],
+  ['tasks', 'v2.2 上線', '2026-10-27', '2026-10-28'],
+  ['tasks', '年底檔期準備', '2026-11-09', '2026-11-14'],
+  ['tasks', '流量測試', '2026-11-10', '2026-11-13'],
+  ['meetings', '檔期檢查', '2026-11-11T10:00', '2026-11-11T11:00'],
+  ['meetings', '檔期站會', '2026-11-12T09:30', '2026-11-12T09:45'],
+  ['company', '客服說明會', '2026-11-13T14:00', '2026-11-13T15:00'],
+  ['meetings', '預算會議', '2026-11-24T10:00', '2026-11-24T12:00'],
+  ['meetings', '明年規劃', '2026-12-03T10:00', '2026-12-03T12:00'],
+  ['company', '尾牙', '2026-12-18', '2026-12-19'],
+  ['meetings', '目標討論', '2026-12-18T10:00', '2026-12-18T11:00'],
+  ['tasks', '年末程式碼凍結', '2026-12-24', '2027-01-01', 'red'],
+]
+const yearEvents: CalendarEvent[] = YEAR_ROWS.map(([eventSourceId, title, start, end, color], index) => ({
+  id: `y${index}`, title, start, end, color, eventSourceId, allDay: !start.includes('T'),
+}))
+
+/**
+ * 年檢視 — 一頁看一整年,有事件的日子標一顆點;點某一天看那天的清單,點月份切到月檢視(calendar-views.spec.md「年檢視」)。
+ */
+export const TeamYearView: Story = {
+  name: '團隊行事曆:年檢視',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '十二個月排在一頁，有事件的日子標一顆點。點某一天，看當天的事件；點兩下，切到那天；點月份名稱，切到那個月。',
+      },
+    },
+  },
+  render: () => (
     <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
-      <CalendarDemo defaultReferenceDate={now} today={viewsNow} events={weekEvents} locale={LOCALE} categories={TEAM_CATEGORIES} views={ALL_VIEWS} defaultView="agenda" />
+      <CalendarDemo defaultReferenceDate={now} today={viewsNow} events={yearEvents} eventSources={YEAR_SOURCES} locale={LOCALE} views={['day', 'week', 'month', 'year', 'agenda']} defaultView="year" />
+    </div>
+  ),
+}
+
+// ── 量測夾具(test-only,不進文件頁):年檢視關掉一個來源 ──
+// 只有那個來源的日子不標點、讀屏不念件數;還有別的來源的日子照標(calendar-views.spec.md「年檢視」【YEAR(定)】「隱藏的來源不算」)。
+export const YearHiddenSourceProbe: Story = {
+  name: '量測夾具:年檢視 × 隱藏的來源',
+  tags: ['test-only'],
+  render: () => (
+    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+      <CalendarDemo defaultReferenceDate={now} today={viewsNow} events={yearEvents} eventSources={YEAR_SOURCES} eventSourceVisibility={{ company: false }} locale={LOCALE} views={['month', 'year']} defaultView="year" />
     </div>
   ),
 }
@@ -1223,9 +1338,9 @@ function SidebarNavigatorCalendar() {
       {addSourceDialog}
       {/* 欄寬至少 Sidebar 寬、由小月曆撐開(自然寬標準 252 / 寬鬆 296,左右內距 loose、格子固定不縮;calendar-parts.spec.md「導覽小月曆」放哪、多寬)。
           分隔線從頁首底線開始(主區上方不給內距,見 CalendarPage `columns`);上方內距讓小月曆的年月列與右邊工具列同一條中線 */}
-      <div data-calendar-side-column="" className={`flex min-w-[var(--sidebar-width)] shrink-0 flex-col border-r border-divider ${SIDE_COLUMN_TOP_INSET}`}>
-        {/* 語系、今天與主行事曆傳同一份(calendar-parts.spec.md「導覽小月曆」語系那列) */}
-        <CalendarDateNavigator referenceDate={referenceDate} onReferenceDateChange={setReferenceDate} today={now} locale={LOCALE} />
+      <div data-calendar-side-column="" className={`flex min-w-[var(--sidebar-width)] shrink-0 flex-col border-r border-divider bg-surface ${SIDE_COLUMN_TOP_INSET}`}>
+        {/* 語系、今天、事件與勾選的來源都與主行事曆傳同一份(calendar-parts.spec.md「導覽小月曆」) */}
+        <CalendarDateNavigator referenceDate={referenceDate} onReferenceDateChange={setReferenceDate} today={now} locale={LOCALE} events={workspaceSourceEvents} eventSourceVisibility={visibility} />
         {/* 來源清單不撐寬左欄(w-0 min-w-full:不算進欄的內容寬、再撐滿欄寬),名稱過長照列的規則截斷 */}
         <SidebarProvider className="min-h-0 w-0 min-w-full flex-col">
           <SidebarGroup>
@@ -1279,7 +1394,7 @@ export const SidebarDateNavigatorAndSources: Story = {
     docs: {
       description: {
         story:
-          '切到週檢視後，點側欄小月曆的 7 月 28 日，主行事曆會跳到該週。只在小月曆翻月時，主畫面維持原來的日期。按「我的行事曆」旁的「＋」，挑一個來源就會加進側欄。',
+          '切到週檢視後，點側欄小月曆的 7 月 28 日，主行事曆會跳到該週。只在小月曆翻月時，主畫面維持原來的日期。按「我的行事曆」旁的「＋」，挑一個來源就會加進側欄。小月曆上，有事件的日子在數字上方有一顆點，取消勾選「團隊會議」，只有會議的那幾天就沒有點。',
       },
     },
   },
@@ -1430,7 +1545,7 @@ export const ViewsComingSoon: Story = {
     },
   },
   render: () => (
-    <div data-layout-body="fill" className="h-screen px-[var(--layout-space-loose)] bg-canvas">
+    <CalendarScreen>
       <CalendarDemo
         defaultReferenceDate={now}
         today={now}
@@ -1443,7 +1558,7 @@ export const ViewsComingSoon: Story = {
           'month',
         ]}
       />
-    </div>
+    </CalendarScreen>
   ),
 }
 

@@ -934,6 +934,7 @@ export function alignmentRowLines({ undated, goalGaps, stateCompare, overreach, 
 const PRE_TOOL_STOP_FIELDS = Object.freeze(['blocks', 'retried', 'switched', 'acted', 'rewordOnly', 'noReply', 'fresh'])
 /** 「同一件事再送」的細分(寫入者 PRETOOL_RETRY_FIELDS;舊筆沒有 = 量不到):照改 / 只換寫法 / 讀不到兩份內容。 */
 const PRE_TOOL_RETRY_FIELDS = Object.freeze(['fixed', 'reworded', 'unread'])
+const PRE_TOOL_JUDGE_FIELDS = Object.freeze(['warranted', 'unwarranted'])
 /**
  * 寫入前 hook 擋下帳的讀數(純函式;BL-501;只印,名單交 /knowledge-prune D2):每支擋了幾次、擋下後那一步做了什麼。
  * 重複記的同一份對話紀錄照 countLedgerReadings 只算一次;窗不明的那幾筆不加、只數筆數。這幾版裡有一段沒讀到(空檔,或整筆沒有對話紀錄)→ floor 列出來,
@@ -948,16 +949,23 @@ export function preToolStopReading({ merges, registered, guards }) {
   const readings = countLedgerReadings(merges)
   const tableOf = (reading) => (reading.kind === 'coordinator' ? merges[reading.merge]?.coordinator : merges[reading.merge]?.packages?.[reading.pkg])?.preToolStops
   const withTable = readings.filter((reading) => tableOf(reading) && typeof tableOf(reading) === 'object')
-  if (!withTable.length) return { versions: [], rows: [], skipped: 0, floor: [], silent: { guards: [], others: [] } }
+  if (!withTable.length) return { versions: [], rows: [], skipped: 0, floor: [], silent: { guards: [], others: [] }, notRun: { calls: 0, measured: 0, unmeasured: 0 } }
   const rows = new Map()
   const add = (table, sign) => {
     for (const [hook, row] of Object.entries(table ?? {})) {
-      if (!rows.has(hook)) rows.set(hook, Object.fromEntries([...PRE_TOOL_STOP_FIELDS, ...PRE_TOOL_RETRY_FIELDS].map((field) => [field, 0])))
-      for (const field of [...PRE_TOOL_STOP_FIELDS, ...PRE_TOOL_RETRY_FIELDS]) rows.get(hook)[field] += sign * (Number.isFinite(row?.[field]) ? row[field] : 0)
+      if (!rows.has(hook)) rows.set(hook, Object.fromEntries([...PRE_TOOL_STOP_FIELDS, ...PRE_TOOL_RETRY_FIELDS, ...PRE_TOOL_JUDGE_FIELDS].map((field) => [field, 0])))
+      for (const field of [...PRE_TOOL_STOP_FIELDS, ...PRE_TOOL_RETRY_FIELDS, ...PRE_TOOL_JUDGE_FIELDS]) rows.get(hook)[field] += sign * (Number.isFinite(row?.[field]) ? row[field] : 0)
     }
   }
   const usable = withTable.filter((reading) => !reading.unclear)
   for (const reading of usable) { add(tableOf(reading), 1); for (const k of reading.minus) add(tableOf(readings[k]), -1) }
+  // 沒啟動幾次(BL-894):同一套去重;某一筆量不到(沒有這一欄或 null)照數「量不到幾筆」,不當成 0
+  const notRunAt = (reading) => (reading.kind === 'coordinator' ? merges[reading.merge]?.coordinator : merges[reading.merge]?.packages?.[reading.pkg])?.preToolNotRun
+  const notRun = { calls: 0, measured: 0, unmeasured: 0 }
+  for (const reading of usable) {
+    const parts = [notRunAt(reading), ...reading.minus.map((k) => notRunAt(readings[k]))]
+    if (parts.every((value) => Number.isInteger(value))) { notRun.measured += 1; notRun.calls += parts[0] - parts.slice(1).reduce((sum, value) => sum + value, 0) } else notRun.unmeasured += 1
+  }
   const versions = [...new Set(withTable.map((reading) => reading.version))]
   const floor = [...readings.filter((reading) => versions.includes(reading.version) && reading.gap).map((reading) => merges[reading.merge].id), ...merges.filter((merge) => versions.includes(merge?.version) && merge.unmeasured?.transcript).map((merge) => merge.id)]
   const bare = (hook) => hook.replace(/\.(?:sh|mjs|js|py)$/, '')
@@ -965,7 +973,7 @@ export function preToolStopReading({ merges, registered, guards }) {
   const seen = [...rows].filter(([, row]) => row.blocks > 0).map(([hook, row]) => ({ hook, ...row, verdict: verdictOf(row), guard: guards.map(bare).includes(hook) })).sort((x, y) => y.blocks - x.blocks)
   const silent = registered.filter((hook) => !seen.some((row) => row.hook === bare(hook)))
   return {
-    versions, rows: seen, skipped: withTable.length - usable.length, floor: [...new Set(floor)],
+    versions, rows: seen, skipped: withTable.length - usable.length, floor: [...new Set(floor)], notRun,
     silent: { guards: silent.filter((hook) => guards.includes(hook)).map(bare), others: silent.filter((hook) => !guards.includes(hook)).map(bare) },
   }
 }
@@ -974,9 +982,9 @@ export function formatPreToolStopLine(reading) {
   if (!reading) return '   ⚠️ 寫入前 hook 擋下帳:量不到(合回點紀錄、hook 登記或動作守門名單讀不到)'
   if (!reading.versions.length) return '   ⚠️ 寫入前 hook 擋下帳:量不到(合回點紀錄沒有任何一筆帶 preToolStops)'
   const label = { words: '沒有換到動作 → 判改判或降成提醒', retried: '過半是同一件事再送一次 → 逐次讀', acted: '換到了動作' }
-  const rows = reading.rows.map((row) => `${row.hook} ${row.blocks} 次(改做別的 ${row.acted}、換工具 ${row.switched}、同一件事再送 ${row.retried}${row.retried ? `〔照改 ${row.fixed}、只換寫法 ${row.reworded}、量不到 ${row.retried - row.fixed - row.reworded}〕` : ''}、只回文字或沒回覆 ${row.rewordOnly + row.noReply};${label[row.verdict]})`)
+  const rows = reading.rows.map((row) => `${row.hook} ${row.blocks} 次(改做別的 ${row.acted}、換工具 ${row.switched}、同一件事再送 ${row.retried}${row.retried ? `〔照改 ${row.fixed}、只換寫法 ${row.reworded}、量不到 ${row.retried - row.fixed - row.reworded}〕` : ''}、只回文字或沒回覆 ${row.rewordOnly + row.noReply};該擋 ${row.warranted}、不該擋 ${row.unwarranted}(含繞過,分不出)、量不到 ${row.blocks - row.warranted - row.unwarranted};${label[row.verdict]})`)
   return `   ${reading.rows.some((row) => row.verdict !== 'acted') ? '⚠️' : 'ⓘ'} 寫入前 hook 擋下帳(${reading.versions.join('、')},交 /knowledge-prune D2):${rows.length ? rows.join(';') : '記到 0 次擋下'}`
-    + `;沒有擋下紀錄(≠ 沒擋過)—— 動作守門 ${reading.silent.guards.length} 支(沒有 CI 那一份,不得據以退場)${reading.silent.guards.length ? `:${reading.silent.guards.join('、')}` : ''},另 ${reading.silent.others.length} 支(會擋的由 CI 重播同一支)${reading.skipped ? `;${reading.skipped} 筆窗不明沒加` : ''}${reading.floor.length ? `;次數是下限:合回點 ${reading.floor.join('、')} 有一段沒讀到` : ''};誤擋率帳本量不到`
+    + `;沒有擋下紀錄(≠ 沒擋過)—— 動作守門 ${reading.silent.guards.length} 支(沒有 CI 那一份,不得據以退場)${reading.silent.guards.length ? `:${reading.silent.guards.join('、')}` : ''},另 ${reading.silent.others.length} 支(會擋的由 CI 重播同一支)${reading.skipped ? `;${reading.skipped} 筆窗不明沒加` : ''}${reading.floor.length ? `;次數是下限:合回點 ${reading.floor.join('、')} 有一段沒讀到` : ''};沒啟動 ${reading.notRun?.measured ? `${reading.notRun.calls} 次(${reading.notRun.measured} 筆讀得到${reading.notRun.unmeasured ? `、${reading.notRun.unmeasured} 筆量不到` : ''})` : '量不到'}`
 }
 
 /** 包名 goal-review 的每版覆蓋核對,在合回點紀錄裡讀到的模型(純函式)。ledger 讀不到 = null;這一版沒有那一包 = { found: false }。 */
@@ -2119,7 +2127,7 @@ function readJobPagesOnce(paths, githubBatch) {
  * runId 給了才比 run_id。讀不到與不完整分開講:#198 那一次只寫「讀不到或不完整」,事後分不出是哪一種。
  */
 export function jobListProblem(response, runId = null) {
-  if (!response?.ok) return `HTTP ${response?.code ?? '?'}`
+  if (!response?.ok) return response?.timedOut ? '時限內沒讀到' : `HTTP ${response?.code ?? '?'}`
   const body = parseJson(response)
   if (!Array.isArray(body?.jobs)) return '回應不是 job 清單'
   if (runId !== null && !body.jobs.every((job) => String(job.run_id) === String(runId))) return 'job 的 run_id 對不上'
@@ -2127,6 +2135,41 @@ export function jobListProblem(response, runId = null) {
   const running = body.jobs.filter((job) => job?.status !== undefined && lower(job.status) !== 'completed').length
   if (running) return `${running} 個 job 還沒跑完`
   return null
+}
+
+/**
+ * 推送前預看(BL-1513):把還沒跑完的那幾輪、和這一推要開的那一輪,先當成已經跑完,排進最近的 PR CI 清單,最舊的照樣被擠出去。
+ * 只換讀回的清單,判定一行都不改 —— 讀的窗只有最近幾百次,每跑完一輪就移一格,沒動程式也可能多冒一個要點名的重疊候選。
+ *   live      還沒跑完的 run(GitHub 的 run 物件):當成被這一推取代;已經紅的步驟照算,還沒跑到的不猜(取代之後也不會有結果)
+ *   upcoming  這一推要開的那一輪:當成全綠(紅了本來就要再推,那一推會重判)。「這條分支最新一輪」那份清單(readCiRedUnread)也排進去,
+ *             只限同一條分支:上一輪紅、修好要推,推上去最新一輪就換掉,不排進去會擋住唯一清得掉它的那一推
+ * 回傳形狀同 githubBatch。
+ */
+export function batchWithPendingRounds(githubBatch, { live = [], upcoming }) {
+  const LIST = /\/runs\?event=pull_request&status=completed&per_page=(\d+)&page=(\d+)$/
+  const LATEST = /\/runs\?branch=([^&]+)&per_page=(\d+)$/
+  const pending = [upcoming, ...live.map((run) => ({ ...run, status: 'completed', conclusion: 'cancelled' }))]
+  const ids = new Set(live.map((run) => String(run.id)))
+  const pushedOut = new Map([[0, pending]]) // 第 n 頁擠到下一頁的
+  const settle = (job) => (lower(job?.status) === 'completed' ? job
+    : { ...job, status: 'completed', conclusion: (job?.steps ?? []).some((step) => lower(step?.conclusion) === 'failure') ? 'failure' : 'cancelled' })
+  return (paths) => githubBatch(paths).map((response, index) => {
+    const body = response?.ok ? parseJson(response) : null
+    const page = LIST.exec(paths[index])
+    if (page && Array.isArray(body?.workflow_runs)) {
+      const size = Number(page[1])
+      const all = [...(pushedOut.get(Number(page[2]) - 1) ?? []), ...body.workflow_runs.filter((run) => !ids.has(String(run.id)))]
+      pushedOut.set(Number(page[2]), all.slice(size))
+      return { ...response, text: JSON.stringify({ ...body, workflow_runs: all.slice(0, size) }) }
+    }
+    const latest = LATEST.exec(paths[index])
+    if (latest && Array.isArray(body?.workflow_runs) && decodeURIComponent(latest[1]) === upcoming.head_branch) {
+      return { ...response, text: JSON.stringify({ ...body, workflow_runs: [upcoming, ...body.workflow_runs].slice(0, Number(latest[2])) }) }
+    }
+    const jobsOf = /\/actions\/runs\/(\d+)\/jobs\?/.exec(paths[index])
+    if (jobsOf && ids.has(jobsOf[1]) && Array.isArray(body?.jobs)) return { ...response, text: JSON.stringify({ ...body, jobs: body.jobs.map(settle) }) }
+    return response
+  })
 }
 
 /** 讀不到的 job 清單 → 指名哪一輪、缺什麼(純函式;零捕獲 / 檢查重疊 / 假紅的量不到理由共用)。problems = [{ runId, problem }]。 */
@@ -3883,8 +3926,8 @@ export function formatHandinLines(handins) {
 }
 
 /**
- * 紅的 job 是不是全在必過那一組以外(純函式;0.1.0-beta.167 合回點)。必過那一組 = expectedCiJobNames 的 gating,與合併前全套判定
- * (ci-full-suite.mjs runIsFullSuiteGreen:必過那一組以外的 job「要跑過,結論不擋」)同一份名單。只有提示性 job 紅時,
+ * 紅的 job 是不是全在放行要看的那一組以外(純函式;0.1.0-beta.167 合回點)。放行要看的那一組 = expectedCiJobNames 的 gating,與合併前全套判定
+ * (ci-full-suite.mjs runIsFullSuiteGreen:放行要看的那一組以外的 job「要跑過,結論不擋」)同一份名單。只有提示性 job 紅時,
  * 讀回它不改變能不能合併;照 red-unread 點名卻會自鎖:要記讀回就得推新 commit,新的一輪同一支提示性 job 又紅、換一個 run id。
  * 名單讀不到(null)、紅的清單讀不到或空的 → false(照舊從嚴點名)。
  */
@@ -3922,7 +3965,7 @@ export function readCiRedUnread({ repository, ciWorkflowFile = 'ci.yml', githubB
   const jobs = readJobPages([`repos/${repository}/actions/runs/${verdict.run.id}/jobs?filter=latest&per_page=100`], githubBatch)[0]
   const problem = jobListProblem(jobs, verdict.run.id)
   const failedJobs = problem ? null : parseJson(jobs).jobs.filter((job) => ['failure', 'timed_out'].includes(lower(job.conclusion))).map((job) => job.name)
-  // 必過那一組是本機 HEAD 的 ci.yml 展開的;那一輪不是本機 HEAD 的 commit 時名單可能不同 → 照舊點名
+  // 放行要看的那一組是本機 HEAD 的 ci.yml 展開的;那一輪不是本機 HEAD 的 commit 時名單可能不同 → 照舊點名
   if (!problem && !verdict.localAhead && onlyAdvisoryRed(failedJobs, gatingNames)) return { ...verdict, state: 'advisory-red', branch, failedJobs, jobsProblem: null }
   return { ...verdict, branch, failedJobs, jobsProblem: problem }
 }
@@ -3937,7 +3980,7 @@ export function formatCiRedUnreadLines(readout) {
     return [`   🔴 推送後的 CI 讀到終局(BL-538):${readout.branch ?? '這條分支'} 最新一次推送的 ${where} 已終局、${run.conclusion},之後沒有再推、合回點紀錄也沒有讀回它${readout.localAhead ? '(本機 HEAD 已往前走,但還沒推)' : ''} —— 紅的 job:${jobs};${run.url ?? ''}`,
       `      處理:修好推新 commit;或讀完記進合回點紀錄(agent-token-readback.mjs --record=<合回點代號> … --ci-run=${run.id} --ci-first=${run.conclusion});或先不修就在處理它的未結待辦 evidence 寫 ${readout.key}。交件只附 run id、不等 CI 的,由收件的協調者讀到終局`]
   }
-  const text = { none: `${readout.branch ?? '這條分支'} 在 GitHub 上沒有 CI 紀錄(沒推過)`, running: `${where} 還沒終局`, green: `${where} ${run?.conclusion}`, cancelled: `${where} 被取消(沒有結論)`, 'advisory-red': `${where} ${run?.conclusion},紅的只有必過那一組以外的提示性 job(${(readout.failedJobs ?? []).join('、')}),結論不擋合併、不點名`, 'read-back': `${where} ${run?.conclusion},合回點紀錄已讀回`, skipped: readout.reason }[readout.state] ?? readout.state
+  const text = { none: `${readout.branch ?? '這條分支'} 在 GitHub 上沒有 CI 紀錄(沒推過)`, running: `${where} 還沒終局`, green: `${where} ${run?.conclusion}`, cancelled: `${where} 被取消(沒有結論)`, 'advisory-red': `${where} ${run?.conclusion},紅的只有放行要看的那一組以外的提示性 job(${(readout.failedJobs ?? []).join('、')}),結論不擋合併、不點名`, 'read-back': `${where} ${run?.conclusion},合回點紀錄已讀回`, skipped: readout.reason }[readout.state] ?? readout.state
   return [`   ⓘ 推送後的 CI 讀到終局(BL-538):${text}`]
 }
 

@@ -3,20 +3,19 @@
   "kind": "governance-check-receipt",
   "product": "workspace",
   "dsVersion": "0.1.0-beta.168",
-  "candidateCommit": "4d4b015a0f80bd2d7dd8c217abba77183c713a2d",
-  "receivedVia": "產品端候選驗收(2026-12-22 14:35Z 跑)",
-  "receivedAt": "2026-12-22",
-  "originalSha256": "c1c698a74cfd25537527c154b0ac2a5bfca41c7cd45fcee2374fd925ea7c423b",
+  "receivedVia": "正式版:產品主線升到 0.1.0-beta.168 之後,全新安裝跑一次",
+  "receivedAt": "2026-12-30",
+  "originalSha256": "42dc58bf29f701cfd6c0190e37c9dd186d1b66ed009298cef879a36411492769",
   "report": {
     "schemaVersion": 1,
-    "ok": false,
+    "ok": true,
     "evidence": {
       "release": {
         "designSystem": "0.1.0-beta.168",
         "storybookConfig": "0.1.0-beta.168"
       },
       "staticReplay": {
-        "hookExecutions": 3597,
+        "hookExecutions": 4452,
         "skippedForPreexistingBlocker": false,
         "hooks": [
           "PostToolUse:check_consumer_app_invariants.sh",
@@ -38,61 +37,63 @@
         ]
       },
       "exemptions": {
-        "total": 296,
-        "files": 93,
+        "total": 425,
+        "files": 136,
         "byMarker": {
-          "layout-space-magic-ok": 209,
+          "layout-space-magic-ok": 271,
           "token-registry-ok": 28,
-          "app-story-title-skip": 19,
-          "ds-misuse-allow": 11,
-          "story-baseline-allow": 9,
+          "app-story-title-skip": 25,
+          "ds-misuse-allow": 25,
+          "ds-inside-allow": 13,
+          "story-baseline-allow": 12,
+          "workspace-boundary-allow": 9,
+          "layer-allow": 7,
           "rich-text-ok": 4,
+          "separator-geometry-ok": 4,
           "dynamic-tailwind-allow": 3,
+          "landmark-muted-ok": 3,
           "chrome-header-handcraft-allow": 2,
-          "separator-geometry-ok": 2,
+          "count-in-label-ok": 2,
+          "motion-allow": 2,
+          "row-parts-ok": 2,
+          "selectmenu-direct-ok": 2,
           "code-quality-allow": 1,
           "columns-allow": 1,
-          "count-in-label-ok": 1,
           "disabled-color-allow": 1,
           "empty-placement-ok": 1,
           "nav-row-handcraft-ok": 1,
           "overlay-handcraft-allow": 1,
           "section-header-ok": 1,
-          "tabs-content-gap-ok": 1
+          "size-param-classname-ok": 1,
+          "tabs-content-gap-ok": 1,
+          "theme-boundary-ok": 1,
+          "two-pane-dialog-ok": 1
         }
       },
       "contentDebt": {
-        "recordedFindings": 764,
-        "unrecordedViolations": 33,
-        "staleEntries": 18,
+        "recordedFindings": 815,
+        "unrecordedViolations": 0,
+        "staleEntries": 0,
         "blockedByCheck": {
           "PostToolUse:check_consumer_app_invariants.sh": {
-            "cells": 16,
-            "lines": 152
+            "cells": 6,
+            "lines": 63
           },
           "PostToolUse:check_consumer_code_quality.sh": {
             "cells": 2,
             "lines": 7
           },
           "PostToolUse:check_layout_space_magic_numbers.sh": {
-            "cells": 20,
-            "lines": 665
-          },
-          "PreToolUse:check_ds_anchor_preflight.sh": {
-            "cells": 1,
-            "lines": 8
-          },
-          "PreToolUse:check_dynamic_tailwind_class.sh": {
-            "cells": 1,
-            "lines": 7
+            "cells": 18,
+            "lines": 661
           },
           "PreToolUse:check_field_family_invariants.sh": {
             "cells": 2,
             "lines": 14
           },
           "PreToolUse:check_opacity_token_usage.sh": {
-            "cells": 5,
-            "lines": 74
+            "cells": 4,
+            "lines": 61
           },
           "PreToolUse:check_pattern_invariants.sh": {
             "cells": 1,
@@ -101,7 +102,7 @@
         }
       },
       "undefinedUtilities": {
-        "files": 521,
+        "files": 655,
         "findings": 0,
         "alreadyRecorded": 0,
         "unavailable": []
@@ -109,396 +110,112 @@
     },
     "diagnostics": [
       {
-        "ruleId": "GOV-A11Y-COVERAGE-001",
-        "severity": "WARNING"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-DEBT-002",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-DEBT-002",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-DEBT-002",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-DEBT-002",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-DEBT-002",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-DEBT-002",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-DEBT-002",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-DEBT-002",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-DEBT-002",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-DEBT-002",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-DEBT-002",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-DEBT-002",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-DEBT-002",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-DEBT-002",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-DEBT-002",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-DEBT-002",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-DEBT-002",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-CONTENT-DEBT-002",
-        "severity": "BLOCKER"
-      },
-      {
         "ruleId": "GOV-CONTENT-DEBT-003",
         "severity": "INFO"
-      },
-      {
-        "ruleId": "GOV-DS-WORKAROUND-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-DS-WORKAROUND-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-DS-WORKAROUND-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-DS-WORKAROUND-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-DS-WORKAROUND-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-DS-WORKAROUND-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-DS-WORKAROUND-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-DS-WORKAROUND-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-DS-WORKAROUND-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-DS-WORKAROUND-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-DS-WORKAROUND-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-DS-WORKAROUND-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-DS-WORKAROUND-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-DS-WORKAROUND-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-DS-WORKAROUND-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-DS-WORKAROUND-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-DS-WORKAROUND-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-DS-WORKAROUND-001",
-        "severity": "BLOCKER"
-      },
-      {
-        "ruleId": "GOV-DS-WORKAROUND-001",
-        "severity": "BLOCKER"
       }
     ],
     "timing": {
       "schemaVersion": 1,
-      "totalMs": 106546,
+      "totalMs": 151798,
       "replay": {
-        "wallMs": 98682,
+        "wallMs": 143448,
         "concurrency": 4,
         "hooks": [
           {
             "hook": "PostToolUse:check_consumer_app_invariants.sh",
-            "executions": 521,
-            "totalMs": 87041,
-            "maxMs": 1991
+            "executions": 647,
+            "totalMs": 135082,
+            "maxMs": 4111
           },
           {
             "hook": "PostToolUse:check_consumer_code_quality.sh",
-            "executions": 707,
-            "totalMs": 66839,
-            "maxMs": 1031
-          },
-          {
-            "hook": "PreToolUse:check_story_invariants.sh",
-            "executions": 286,
-            "totalMs": 40717,
-            "maxMs": 936
+            "executions": 835,
+            "totalMs": 86490,
+            "maxMs": 827
           },
           {
             "hook": "PostToolUse:check_layout_space_magic_numbers.sh",
-            "executions": 521,
-            "totalMs": 40414,
-            "maxMs": 606
+            "executions": 647,
+            "totalMs": 56266,
+            "maxMs": 819
+          },
+          {
+            "hook": "PreToolUse:check_story_invariants.sh",
+            "executions": 358,
+            "totalMs": 52707,
+            "maxMs": 1079
           },
           {
             "hook": "PreToolUse:check_opacity_token_usage.sh",
-            "executions": 311,
-            "totalMs": 29465,
-            "maxMs": 448
+            "executions": 384,
+            "totalMs": 39154,
+            "maxMs": 477
           },
           {
             "hook": "PreToolUse:check_pattern_invariants.sh",
-            "executions": 286,
-            "totalMs": 26631,
-            "maxMs": 735
+            "executions": 358,
+            "totalMs": 37424,
+            "maxMs": 1016
           },
           {
             "hook": "PostToolUse:check_escape_marker_abuse.sh",
-            "executions": 95,
-            "totalMs": 21067,
-            "maxMs": 763
+            "executions": 136,
+            "totalMs": 34233,
+            "maxMs": 895
           },
           {
             "hook": "PreToolUse:check_ds_anchor_preflight.sh",
-            "executions": 286,
-            "totalMs": 18599,
-            "maxMs": 222
+            "executions": 358,
+            "totalMs": 25920,
+            "maxMs": 276
           },
           {
             "hook": "PreToolUse:check_dynamic_tailwind_class.sh",
-            "executions": 192,
-            "totalMs": 8788,
-            "maxMs": 338
+            "executions": 258,
+            "totalMs": 12185,
+            "maxMs": 164
           },
           {
             "hook": "PostToolUse:check_tailwind_wildcard_in_docs.sh",
-            "executions": 190,
-            "totalMs": 8029,
-            "maxMs": 158
+            "executions": 225,
+            "totalMs": 10704,
+            "maxMs": 200
           },
           {
             "hook": "PreToolUse:check_field_family_invariants.sh",
-            "executions": 39,
-            "totalMs": 5114,
-            "maxMs": 461
+            "executions": 46,
+            "totalMs": 6742,
+            "maxMs": 508
           },
           {
             "hook": "PostToolUse:check_tabs_content_chrome_body_double_gap.sh",
-            "executions": 73,
-            "totalMs": 4236,
-            "maxMs": 153
-          },
-          {
-            "hook": "PreToolUse:check_sidebar_avatar_canonical.sh",
-            "executions": 38,
-            "totalMs": 2820,
-            "maxMs": 253
-          },
-          {
-            "hook": "PreToolUse:check_story_determinism.sh",
-            "executions": 46,
-            "totalMs": 2255,
-            "maxMs": 63
+            "executions": 86,
+            "totalMs": 5460,
+            "maxMs": 161
           },
           {
             "hook": "PreToolUse:check_item_list_gap.sh",
-            "executions": 5,
-            "totalMs": 2216,
-            "maxMs": 696
+            "executions": 10,
+            "totalMs": 5018,
+            "maxMs": 844
+          },
+          {
+            "hook": "PreToolUse:check_sidebar_avatar_canonical.sh",
+            "executions": 45,
+            "totalMs": 3614,
+            "maxMs": 286
+          },
+          {
+            "hook": "PreToolUse:check_story_determinism.sh",
+            "executions": 57,
+            "totalMs": 3252,
+            "maxMs": 86
           },
           {
             "hook": "PostToolUse:block_prototype_imports.py",
-            "executions": 1,
-            "totalMs": 44,
-            "maxMs": 44
+            "executions": 2,
+            "totalMs": 118,
+            "maxMs": 71
           }
         ]
       }

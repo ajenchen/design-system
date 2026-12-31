@@ -64,6 +64,9 @@ inject('packages/design-system/src/components/Badge/badge.tsx', (s) => `${s}\nco
   }
 }
 
+// 檔名裡剛好帶 spec / test 字樣的元件(AspectRatio)也要讀得到
+inject('packages/design-system/src/components/AspectRatio/aspect-ratio.tsx', (s) => `${s}\nconst probe = { delayDuration: 300 }\n`, '資料夾名含 spec 字樣的元件寫死延遲')
+
 // 3) 還原後必 PASS
 if (run() !== 0) { console.error('✗ 還原後應 PASS'); process.exit(1) }
 console.log('✓ 還原後 PASS(exit 0)')

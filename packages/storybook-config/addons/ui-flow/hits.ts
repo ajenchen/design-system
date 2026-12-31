@@ -1,3 +1,5 @@
+import { layerFromPoint } from '../ds-devmode/utils/layers'
+
 // Capture in the screenshot's document. Only the browser knows which painted
 // element wins through stacking, scrolling, clipping and pointer-events.
 export function hitRegions(index: (el: Element) => number): number[][] {
@@ -82,7 +84,7 @@ export function hitRegions(index: (el: Element) => number): number[][] {
   const blocks: number[][] = []
   const regions = new Map<string, number[]>()
   const at = (x: number, y: number) => {
-    const el = document.elementFromPoint(x, y)
+    const el = layerFromPoint(x, y)
     return el?.closest('svg') ?? el
   }
   let rows: number[][] = []

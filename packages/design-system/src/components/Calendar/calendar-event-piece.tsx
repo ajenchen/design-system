@@ -5,9 +5,10 @@ import { escapeLayerProps } from '@/design-system/lib/overlay-escape'
 import { cn } from '@/lib/utils'
 import { CAT_EVENT, CAT_EVENT_OPEN, CAT_ACCENT, CAT_EVENT_NEUTRAL, type CategoricalColor } from '@/design-system/tokens/categorical-color'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/Tooltip/tooltip'
+import { ItemContent, ROW_TEXT_PADDING } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
 import { observeShared, useTruncated } from '@/design-system/hooks/use-truncated'
-import { calendarPieceWidth } from './calendar-geometry'
+import { CALENDAR_UNDERLAY_CLASS, calendarPieceWidth } from './calendar-geometry'
 import type { CalendarEventSegment, CalendarLayoutPiece } from './calendar-layout'
 import type { CalendarEvent } from './calendar-props'
 
@@ -134,11 +135,11 @@ const MonthEventPieceShell = React.forwardRef<HTMLElement, MonthEventPieceShellP
     isTime ? 'absolute z-1 rounded-md' : 'relative h-[var(--tag-height-md)] rounded-md',
     !segment.isStart && (isTime ? 'rounded-t-none' : 'rounded-s-none'),
     !segment.isEnd && (isTime ? 'rounded-b-none' : 'rounded-e-none'),
-    // 不透明的格子底 = Calendar 根節點的 --surface 疊在頁面底 --canvas 上(兩層背景:surface 是圖層、canvas 是底色)。
+    // 不透明的格子底:頁面底 --canvas,格子區有框時再疊一層 --surface(calendar-geometry.ts CALENDAR_UNDERLAY_CLASS)。
     // 深色主題的類別淡底 step-1 與 --surface 都是半透明(primitives.css 深色 step-1..4 的 alpha 公式、semantic.css 深色 --surface),
     // 長條直接蓋在格線上會透出格線(研究 research3 BAR mock BARM-X1);墊這一層後,長條底下是跟格子一樣的底,格線被蓋掉。
     // 淺色主題兩者都不透明,畫面不變。消費既有 token,不另調顏色【AI 推導】。
-    underlay && 'bg-canvas bg-[image:linear-gradient(var(--surface),var(--surface))]',
+    underlay && CALENDAR_UNDERLAY_CLASS,
     className,
   )
   // 「+N」清單裡的一列:原生 <button>,不帶格陣的屬性(不是格內導覽的 widget、不算在格子的事件裡)
@@ -280,6 +281,7 @@ export function MonthEventPiece({
   color,
   bar,
   time,
+  meta = null,
   nameOf,
   mode,
   renderEventTile,
@@ -292,7 +294,7 @@ export function MonthEventPiece({
    * 週 / 日時間格裡的一塊(calendar-views.spec.md「事件方塊」【WEEK-LOOK(定)】):給了就不看 `grid`,畫成絕對定位的方塊 ——
    * 淡底(長條同一組色)、標題在前;屬於某個來源時字前面有一條來源色條(同長條,CLICKUP-BAR;與 WEEK-LOOK「沒有色條」的關係見
    * calendar-views.spec.md「事件方塊」【AI 解讀】);`lines` = 寫幾行字(長度 ≥ 1 小時 2 行:標題 / 時間區間;其餘 1 行「標題 開始時間」——
-   * 不到 30 分的照 30 分畫、一樣寫一行【SHORT-30(定)】)。時間那一段放不下就不寫,只留標題。
+   * 不到 30 分的照 30 分畫、一樣寫一行【SHORT-30(定)】)。兩行的先退成只寫 `startText`;時間都放不下就不寫,只留標題。
    */
   block?: { placement: TimeEventPiecePlacement; lines: 1 | 2; startText: string; rangeText: string } | null
   /**
@@ -310,6 +312,11 @@ export function MonthEventPiece({
   bar: { color: CategoricalColor; onFill: boolean }
   /** 畫在標題前的開始時間(已依 locale / eventTimeFormat 格式化);null = 這一段不畫時間(全天、長條的非起點段、窄寬) */
   time: string | null
+  /**
+   * 議程的第二行(calendar-views.spec.md「議程」事件列):給了就畫成兩行(標題 / 時間 · 第幾天 · 地點),列高照閱讀列、`time` 不看。
+   * null = 一行(格子裡、「+N」清單)
+   */
+  meta?: EventListText['meta']
   /** 讀屏名稱:收到標題那一段的字,回 labels.event 組好的整句(時間那一段由呼叫端先帶好) */
   nameOf: (title: string) => string
   mode: EventPieceMode
@@ -328,6 +335,7 @@ export function MonthEventPiece({
     name: nameOf(event.title),
     detailOpen,
   }
+  const { ref: metaRef, isTruncated: metaTruncated } = useTruncated<HTMLSpanElement>({ deps: [meta?.time, meta?.rest] })
   // 「詳情開著」的記號也掛在畫顏色的內層(Tailwind data-[detail-open]: 看元素自己);自訂內容只有外層帶,由 consumer 自己畫
   const openMark = detailOpen ? { 'data-detail-open': '' } : null
   // 色條的顏色(來源 step-6,CAT_ACCENT;neutral 是 --color-neutral-9 —— 只有沒來源的中性灰事件的有時段色條會用到)
@@ -375,9 +383,12 @@ export function MonthEventPiece({
           {block.lines === 1 && <div data-calendar-time="" className="flex items-center h-full whitespace-nowrap">{block.startText}</div>}
         </div>
         {block.lines === 2 && (
-          // 開頭那個零寬的空格子佔住第一行,時間區間放不下時才換得到下一行(一行裡唯一的一格不會換行)
-          <div className="flex flex-wrap h-[1lh] overflow-hidden before:content-[''] before:h-full">
-            <div data-calendar-time="" className="h-full whitespace-nowrap">{block.rangeText}</div>
+          // 整段起訖 → 只寫開始時間 → 不寫(calendar-views.spec.md「事件方塊」內容),都靠換行、不量字寬:整段放得下時留在這一行,把前面短寫法那一格擠到剩零寬;
+          // 放不下就換到看不見的下一行,短寫法那一格撐滿這一行。那一格裡面同一招(開頭零寬的空格子佔住第一行):連短的都放不下就也換下去。
+          // 短寫法放在 ::after:方塊的文字內容只有一份時間,用文字找事件的測試不會讀到兩個。
+          <div className="flex flex-wrap h-[1lh] overflow-hidden">
+            <div aria-hidden data-calendar-time-short={block.startText} className="flex flex-wrap h-full flex-[1_1_0] min-w-0 overflow-hidden whitespace-nowrap before:content-[''] before:h-full after:content-[attr(data-calendar-time-short)] after:h-full" />
+            <div data-calendar-time="" className="h-full whitespace-nowrap grow-[9999]">{block.rangeText}</div>
           </div>
         )}
       </>
@@ -401,6 +412,48 @@ export function MonthEventPiece({
     // 只加在自訂內容這一支:預設長相的內層與外層同大小、同圓角,本來就不會畫出去;加了反而在圓角上再裁一次、四角各 2–3 個畫素變淡
     //(實測團隊行事曆角落畫素差最多 55 / 255),所以預設長相不加 —— 量測 scripts/gates/browser/calendar-month-invariant.mjs CT1–CT3。
     return <CustomEventPieceShell {...shell} nameOf={nameOf} underlay={false} className="overflow-clip">{renderEventTile(event, segment)}</CustomEventPieceShell>
+  }
+  if (meta) {
+    // 議程的兩行列(calendar-views.spec.md「議程」事件列):兩種長相、色條、直角、滑過同一行的列;只有列高、第二行、色條到字不同。
+    // 上下留白 = ROW_TEXT_PADDING.reading.md、兩行間隔 = ItemContent 的閱讀那一格(同左邊的日期欄 → 日期對標題、星期對第二行)。
+    // 色條到字 8(兩行列的例外,calendar.spec.md「間距」有時段的色條列);有底色而沒有來源的不畫色條,字仍在同一條線(離左 2 + 寬 2 + 8 = 12)。
+    // 標題 medium、第二行一般【AGENDA-TITLE(定)】:只有議程的兩行列;月 / 週 / 日與「+N」清單的標題照舊一般字重。
+    // 兩行各自截斷;提示只有外層這一個(鍵盤走到這一列也看得到),寫被截到的那幾行 —— 字自己截在 ItemContent 的 span 裡面,它的內建提示量不到截斷、不會跳第二個。
+    const filled = entry.kind === 'bar'
+    const accent = filled ? fillBar : <span aria-hidden data-calendar-accent="" className={cn(CALENDAR_BAR_GEOMETRY, accentClass)} />
+    const metaText = [meta.time, meta.rest].filter(Boolean).join(' · ')
+    return (
+      <Tooltip open={isTruncated || metaTruncated ? undefined : false}>
+        <TooltipTrigger asChild>
+          <MonthEventPieceShell {...shell} underlay={false} className="h-auto">
+            <div
+              {...openMark}
+              style={filled ? HC_EDGE_INSIDE : undefined}
+              className={cn(
+                'flex rounded-[inherit] gap-[var(--calendar-text-inset)] pe-[var(--calendar-text-inset)] font-normal',
+                !accent && 'ps-[calc(var(--calendar-accent-inset)+var(--calendar-accent-w)+var(--calendar-text-inset))]',
+                filled ? cn('hc-edge', fillClass) : 'text-foreground hover:bg-neutral-hover data-[detail-open]:bg-neutral-hover',
+              )}
+            >
+              {accent}
+              <ItemContent
+                mode="reading"
+                labelTruncate={false}
+                labelClassName="font-medium"
+                label={<span ref={truncationRef} className="block truncate">{event.title}</span>}
+                description={<span ref={metaRef} className="block truncate"><span data-calendar-time="">{meta.time}</span>{meta.rest && ` · ${meta.rest}`}</span>}
+                descriptionClassName={filled ? 'text-inherit' : undefined}
+                className={ROW_TEXT_PADDING.reading.md}
+              />
+            </div>
+          </MonthEventPieceShell>
+        </TooltipTrigger>
+        <TooltipContent>
+          {isTruncated && <div>{event.title}</div>}
+          {metaTruncated && <div>{metaText}</div>}
+        </TooltipContent>
+      </Tooltip>
+    )
   }
   // 預設長相:事件列 = Tag md(calendar.spec.md「間距」【SPACING(定)】)—— text-body 14px font-normal,字左緣離列左緣 8(兩種長相同一條線)。
   // 被「+N」切開或換週切開的片段一樣畫標題【AI 推導:只剩色塊沒有標題的片段讀不出是哪件事;calendar-layout.ts CalendarEventSegment】。
@@ -451,11 +504,18 @@ export interface EventLook {
   renderEventTile?: (event: CalendarEvent, segment: CalendarEventSegment) => React.ReactNode
 }
 
+/** 清單裡一列的字:「+N」清單只有一行(時間在標題前);議程多給 `meta` = 第二行(時間,以及「第幾天」與地點) */
+export interface EventListText {
+  time: string | null
+  meta?: { time: string; rest: string } | null
+  nameOf: (title: string) => string
+}
+
 /** 清單裡的一列(「+N」清單、議程):跟格內同一個元件,只換宿主 = 原生 <button> */
 export function eventListItem(
   entry: React.ComponentProps<typeof MonthEventPiece>['entry'],
   segment: CalendarEventSegment,
-  text: { time: string | null; nameOf: (title: string) => string },
+  text: EventListText,
   detailOpen: boolean,
   { eventColorOf, barOf, eventModeOf, renderEventTile }: EventLook,
 ) {

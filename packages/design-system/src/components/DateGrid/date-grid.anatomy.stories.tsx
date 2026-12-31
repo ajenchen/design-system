@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { zhTW } from 'date-fns/locale/zh-TW'
 import type { DateRange } from 'react-day-picker'
 import { DateGrid, DATE_GRID_CLASSNAMES } from './date-grid'
+import { markedDays } from './marked-days'
 import { DocTable, SpecLabel, Td, Th, TokenCell, DocText } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
 import { WideFigure } from '@/design-system/stories-helpers/examples/document'
 import { ExampleSection, ExampleStack, StoryLink, TutorialList } from '@/design-system/stories-helpers/examples/tutorial-page'
@@ -36,6 +37,7 @@ type PartKey =
   | 'dayOutside'
   | 'dayDisabled'
   | 'dayFocus'
+  | 'dayMarked'
 
 interface PartSpec {
   label: string
@@ -56,10 +58,11 @@ const PARTS: Record<PartKey, PartSpec> = {
   dayOutside:   { label: 'Outside 月份', bg: 'transparent',     text: '--fg-muted',    border: 'transparent' },
   dayDisabled:  { label: 'Disabled',     bg: '--bg-disabled',   text: '--fg-disabled', border: 'transparent', extra: 'bg-disabled · cursor-not-allowed · native disabled' },
   dayFocus:     { label: 'Focus-visible',bg: 'transparent',     text: '--foreground',  border: '--ring',      extra: 'focus-visible:focus-ring-inset · 內描邊往內 2px;填色格 focus-ring-inset-emphasis(1px 白線退 3px)' },
+  dayMarked:    { label: '標記點',       bg: '--fg-muted',      text: '--foreground',  border: 'transparent', extra: '數字正上方 3px 圓點;選中的日子改 --on-emphasis,不能選的日子改 --fg-disabled' },
 }
 
 const PART_ORDER: PartKey[] = [
-  'day', 'daySelected', 'dayToday', 'dayHover', 'dayFocus', 'dayOutside', 'dayDisabled',
+  'day', 'daySelected', 'dayToday', 'dayHover', 'dayFocus', 'dayOutside', 'dayDisabled', 'dayMarked',
 ]
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -293,10 +296,28 @@ export const SizeMatrix = {
    4. Mode 行為 — single / multiple / range
    ═══════════════════════════════════════════════════════════════════════════ */
 
-const ModeDemo = () => {
-  const [single, setSingle] = useState<Date | undefined>(
-    storyDate(10),
+// 標記的日子涵蓋每一種長相:鄰月 30、不能選 2、一般 9、今天 15、選中 22
+const MEETING_COUNTS = new Map([[storyDate(0), 1], [storyDate(2), 1], [storyDate(9), 2], [storyDate(15), 1], [storyDate(22), 3], [storyDate(32), 1]].map(([day, count]) => [Number(day), count]))
+
+const SingleMarkedDemo = () => {
+  const [selected, setSelected] = useState<Date | undefined>(storyDate(22))
+  return (
+    <div className="w-fit bg-surface-raised border border-border rounded-md">
+      <DateGrid
+        mode="single"
+        selected={selected}
+        onSelect={setSelected}
+        defaultMonth={STORY_TODAY}
+        today={STORY_TODAY}
+        locale={zhTW}
+        disabled={[storyDate(2), storyDate(3)]}
+        {...markedDays((date, fullDate) => (MEETING_COUNTS.has(date.getTime()) ? `${fullDate}，${MEETING_COUNTS.get(date.getTime())} 場會議` : undefined))}
+      />
+    </div>
   )
+}
+
+const ModeDemo = () => {
   const [multiple, setMultiple] = useState<Date[]>([
     storyDate(5),
     storyDate(12),
@@ -309,21 +330,6 @@ const ModeDemo = () => {
 
   return (
     <div className="flex flex-wrap gap-6 items-start">
-      <div className="flex flex-col gap-2 min-w-0">
-        <SpecLabel strong>mode="single"</SpecLabel>
-        <div className="bg-surface-raised border border-border rounded-md">
-          <DateGrid
-            mode="single"
-            selected={single}
-            onSelect={setSingle}
-            defaultMonth={STORY_TODAY}
-            today={STORY_TODAY}
-            locale={zhTW}
-          />
-        </div>
-        <div className="max-w-[260px]"><DocText>選一天回傳 Date。未設 required 時，再按同一天會清空選取。</DocText></div>
-      </div>
-
       <div className="flex flex-col gap-2 min-w-0">
         <SpecLabel strong>mode="multiple"</SpecLabel>
         <div className="bg-surface-raised border border-border rounded-md">
@@ -361,9 +367,14 @@ export const StateBehavior = {
   name: '狀態行為',
   render: () => {
     return (
-      <ExampleSection title="選取值與回呼" description="用 selected 傳入目前選取，onSelect 收到的值取決於 mode。">
-        <ModeDemo />
-      </ExampleSection>
+      <ExampleStack>
+        <ExampleSection title="單選與標記點" description="selected 傳入目前選取。單選時選一天，onSelect 回傳 Date；未設 required 時，再按同一天會清空選取。有會議的日子在數字上方有一顆點，點的顏色在一般日子和鄰月相同，選中和不能選的日子跟數字同色。">
+          <SingleMarkedDemo />
+        </ExampleSection>
+        <ExampleSection title="多選與範圍" description="onSelect 收到的值取決於 mode。">
+          <ModeDemo />
+        </ExampleSection>
+      </ExampleStack>
     )
   },
 }
@@ -381,6 +392,7 @@ export const Accessibility = {
           <li><code>role="grid"</code> 標示日期表格</li>
           <li><code>role="gridcell"</code> + <code>aria-selected</code> 標示日期格和選取狀態</li>
           <li>今天以 <code>data-today</code> 標示，讀屏名稱另有「今天」前綴。</li>
+          <li>標記點不單靠看：畫了點的日子，讀屏名稱裡一定有 <code>markedDays</code> 給的字，例如「2026年7月9日 星期四，2 場會議」。</li>
           <li>停用日的按鈕使用 <code>disabled</code>（focused 時改 <code>aria-disabled="true"</code>）+ cell <code>data-disabled</code></li>
           <li>相鄰月份使用 <code>data-outside</code>（單月 showOutsideDays 時仍 render 可互動 button，非 aria-hidden 隱藏；兩月以上不渲染 button，格帶 <code>data-hidden</code> 留空）</li>
         </TutorialList>

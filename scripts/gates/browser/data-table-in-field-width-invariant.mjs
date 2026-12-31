@@ -238,7 +238,7 @@ if (isMain) {
     const missing = controlRedEnough(control)
     const instrument = [...clean.instrument, ...control.instrument.map((s) => `(對照組)${s}`)]
     if (missing.length) instrument.push(`對照組(控件列裡的表格改回依內容寬)沒紅在:${missing.join(', ')} —— 這支閘量不到修前的樣子`)
-    if (instrument.length) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:\n  ${instrument.join('\n  ')}`); process.exit(1) }
+    if (instrument.length) { console.error(`✗ ${INSTRUMENT_FAIL_MARKER}:\n  ${instrument.join('\n  ')}`); if (clean.failures.length) console.error('❌ 同時有產品紅:\n  ' + clean.failures.map((f) => f.message).join('\n  ')); process.exit(1) }
     if (clean.failures.length) { console.error('❌ data-table-in-field-width FAIL:\n  ' + clean.failures.map((f) => f.message).join('\n  ')); process.exit(1) }
     console.log(`✅ data-table-in-field-width PASS(Field 裡的表格 = 控件列寬、欄長滿;consumer 寫寬照 consumer;Field 外不受影響;對照組四格都紅)`)
   } catch (error) {

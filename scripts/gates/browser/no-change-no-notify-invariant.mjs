@@ -152,7 +152,7 @@ const CASES: Record<string, () => React.ReactNode> = {
   date: () => <Hold start="2026-05-04T15:30">{(v: any, on: any) => <DatePicker aria-label="到期日" value={v} onChange={on} />}</Hold>,
   confirm: () => <Hold start="2026-05-04">{(v: any, on: any) => <DatePicker aria-label="到期日" needConfirm value={v} onChange={on} />}</Hold>,
   range: () => <Hold start={['2026-05-04T09:30', '2026-05-08T18:00']}>{(v: any, on: any) => <DatePicker.Range aria-label="期間" value={v} onChange={on} />}</Hold>,
-  navigator: () => <Hold start={new Date(2026, 4, 4)}>{(v: any, on: any) => <CalendarDateNavigator referenceDate={v} onReferenceDateChange={on} today={new Date(2026, 4, 20)} />}</Hold>,
+  navigator: () => <Hold start={new Date(2026, 4, 4)}>{(v: any, on: any) => <CalendarDateNavigator referenceDate={v} onReferenceDateChange={on} today={new Date(2026, 4, 20)} onMonthChange={(m) => { w.__sent.push(say(m) + ' 起') }} />}</Hold>,
   time: () => <Hold start="09:00:30">{(v: any, on: any) => <TimePicker aria-label="時間" value={v} onChange={on} />}</Hold>,
   rating: () => <Hold start={5}>{(v: any, on: any) => <Rating aria-label="評分" value={v} onChange={on} />}</Hold>,
   pages: () => <Hold start={2}>{(v: any, on: any) => <Pagination total={200} page={v} onPageChange={on} pageSize={20} />}</Hold>,
@@ -173,7 +173,8 @@ createRoot(document.getElementById('root')!).render(<App />)
 const click = (role, name, exact = true) => (page) => page.getByRole(role, { name, exact }).first().click()
 /** 打開 `field`,挑 `item`:選單項、選項、日期 */
 const choose = (field, item) => async (page) => { await click('combobox', field)(page); await click('option', item, false)(page) }
-const fromMenu = (item, role = 'menuitem') => async (page) => { await page.locator('[aria-haspopup=menu]').last().click(); await click(role, item)(page) }
+/** 上一步的選單還開著就直接點,不去按被擋住的鈕:該關沒關照樣有裁決(「開 1」) */
+const fromMenu = (item, role = 'menuitem') => async (page) => { if (!await page.locator('[role=menu]').count()) await page.locator('[aria-haspopup=menu]').last().click(); await click(role, item)(page) }
 const onDay = (n) => (page) => page.getByRole('gridcell').getByRole('button', { name: new RegExp(`5月${n}日`) }).first().click()
 const editCell = (id, choosing) => async (page) => { await page.locator(`[data-cell-id="r1:${id}"]`).click(); await choosing(page) }
 /** 每一步 [名稱, 通知了什麼, 之後開著幾層, 動作] */
@@ -198,14 +199,16 @@ process.exitCode ||= await runSourceRows({
     sameRow('same-confirm', 'confirm', '要按確定的日期,同一天按確定', [['確定', '', 0, async (page) => { await click('combobox', '到期日')(page); await onDay(4)(page); await click('button', '確定')(page) }]]),
     sameRow('same-range', 'range', '期間重選同一天(兩端比畫面上那一天,帶了時間也一樣)', [['同開始日', '', 0, async (page) => { await page.locator('[data-range-end=start]').click(); await onDay(4)(page) }]]),
     sameRow('same-navigator', 'navigator', '行事曆左欄的導覽小月曆再點已選的那天,照樣交出去(前往那天,不是選值);點別天也送', [['再點', '2026-05-04', 0, onDay(4)], ['換', '2026-05-06', 0, onDay(6)]]),
+    sameRow('same-navigator-month', 'navigator', '導覽小月曆:‹ › 翻到哪個月通知哪個月;點鄰月的日子、主行事曆換月而跟著翻的不通知', [['下個月', '2026-06-01 起', 0, click('button', '下一個月')], ['上個月', '2026-05-01 起', 0, click('button', '上一個月')],
+      ['點鄰月', '2026-06-03', 0, (page) => page.getByRole('gridcell').getByRole('button', { name: /6月3日/ }).first().click()], ['從外面換月', '', 0, (page) => page.evaluate(() => window.__put(new Date(2026, 8, 1)))]]),
     sameRow('same-time', 'time', '不顯示秒的時間重選同一刻、按確定(產品給了秒也算同一刻)', [['確定', '', 0, async (page) => { await click('combobox', '時間')(page); await page.getByRole('option', { name: /^09/ }).first().click(); await click('button', '確定')(page) }]]),
     sameRow('same-rating', 'rating', '已經最高分再按 → 、End', [['→', '', 0, async (page) => { await page.getByRole('slider').focus(); await page.keyboard.press('ArrowRight') }], ['End', '', 0, (page) => page.keyboard.press('End')], ['←', '4', 0, (page) => page.keyboard.press('ArrowLeft')]]),
     sameRow('same-page', 'pages', '頁碼點目前這一頁', [['點這一頁', '', 0, (page) => page.locator('[aria-current=page]').click()], ['點第 3 頁', '3', 0, click('button', /3/, false)]]),
     sameRow('same-tabs', 'tabs', '分頁 ⌄ 裡重選目前這一頁', [['重選', '', 0, fromMenu('看板')], ['換', '報表', 0, fromMenu('報表')]]),
     sameRow('same-chips', 'chips', '單選標籤 ⌄ 裡重選目前這一個', [['重選', '', 0, fromMenu('看板')], ['換', '報表', 0, fromMenu('報表')]]),
-    sameRow('same-sorts', 'sorts', '選單裡的單選每次都通知(再打開認不出是哪一組,寧可多送)', [['重選', '新到舊', 1, fromMenu('新到舊', 'menuitemradio')], ['換', '舊到新', 1, click('menuitemradio', '舊到新')]]),
-    sameRow('same-late-sorts', 'late-sorts', '產品還沒換上:選單單選換一項、收起,再打開換回來,兩下都送', [['換', '舊到新', 0, async (page) => { await fromMenu('舊到新', 'menuitemradio')(page); await page.keyboard.press('Escape') }], ['換回', '新到舊', 0, async (page) => { await fromMenu('新到舊', 'menuitemradio')(page); await page.keyboard.press('Escape') }]]),
-    sameRow('same-two-groups', 'two-groups', '產品還沒換上:同一個選單兩組單選、值同名,排序換一項、再打開換回來,兩下都送', [['排序換', '排序 負責人', 0, async (page) => { await fromMenu('按負責人排', 'menuitemradio')(page); await page.keyboard.press('Escape') }], ['排序換回', '排序 狀態', 0, async (page) => { await fromMenu('按狀態排', 'menuitemradio')(page); await page.keyboard.press('Escape') }]]),
+    sameRow('same-sorts', 'sorts', '選單裡的單選每次都通知(再打開認不出是哪一組,寧可多送),選完就關', [['重選', '新到舊', 0, fromMenu('新到舊', 'menuitemradio')], ['換', '舊到新', 0, fromMenu('舊到新', 'menuitemradio')]]),
+    sameRow('same-late-sorts', 'late-sorts', '產品還沒換上:選單單選換一項、收起,再打開換回來,兩下都送', [['換', '舊到新', 0, fromMenu('舊到新', 'menuitemradio')], ['換回', '新到舊', 0, fromMenu('新到舊', 'menuitemradio')]]),
+    sameRow('same-two-groups', 'two-groups', '產品還沒換上:同一個選單兩組單選、值同名,排序換一項、再打開換回來,兩下都送', [['排序換', '排序 負責人', 0, fromMenu('按負責人排', 'menuitemradio')], ['排序換回', '排序 狀態', 0, fromMenu('按狀態排', 'menuitemradio')]]),
     sameRow('same-late-cells', 'cells', '產品還沒換上:表格格子換一項(編輯器拆掉)再換回來,兩下都送', [['狀態', 'stage 待付款', 0, editCell('stage', click('option', '待付款'))], ['負責人', 'who 陳柏宇', 0, editCell('who', click('option', '陳柏宇', false))], ['到期日', 'due 2026-05-06', 0, editCell('due', onDay(6))], ['狀態換回', 'stage 急件', 0, editCell('stage', click('option', '急件'))], ['負責人換回', 'who 林怡君', 0, editCell('who', click('option', '林怡君', false))], ['到期日換回', 'due 2026-05-04', 0, editCell('due', onDay(4))]]),
     sameRow('same-cells', 'cells', '表格格子重選同一項:結束編輯,不送儲存', [['狀態', '', 0, editCell('stage', click('option', '急件'))], ['負責人', '', 0, editCell('who', click('option', '林怡君', false))], ['到期日', '', 0, editCell('due', onDay(4))], ['狀態換一項', 'stage 待付款', 0, editCell('stage', click('option', '待付款'))]]),
     sameRow('same-filter', 'filter', '篩選面板重選同一個欄位、同一個條件:已經填的值還在', [['欄位', '', 1, async (page) => { await click('combobox', '篩選欄位')(page); await click('option', '狀態')(page) }], ['條件', '', 1, async (page) => { const now = page.getByRole('combobox', { name: '篩選運算子' }), name = (await now.innerText()).trim(); await now.click(); await click('option', name)(page) }]]),
@@ -221,6 +224,7 @@ process.exitCode ||= await runSourceRows({
     { id: 'same-forgot', group: 'same', what: '剛送出的記在控件自己身上,選完拆掉就忘了', file: 'hooks/use-pick.ts', red: ['same-late-cells'], apply: (s) => replaceOnce(s, /\(!outer && given\) \|\| pick\.memory/, 'pick.memory') },
     { id: 'same-by-moment', group: 'same', what: '只選日期的也比那一刻(產品給的值帶時間就當成變了,時間被洗掉)', file: 'components/DatePicker/date-picker.tsx', red: ['same-date', 'same-range'], apply: (s) => replaceOnce(s, /!showTime \? 10 : /, '') },
     { id: 'same-navigator-judged', group: 'same', what: '導覽小月曆再點已選的那天不送', file: 'components/Calendar/calendar-date-navigator.tsx', red: ['same-navigator'], apply: (s) => replaceOnce(s, /onReferenceDateChange\(selectedDate \?\? triggerDate\)/, 'selectedDate && onReferenceDateChange(selectedDate)') },
+    { id: 'same-navigator-turned', group: 'same', what: '導覽小月曆翻月不通知', file: 'components/Calendar/calendar-date-navigator.tsx', red: ['same-navigator-month'], apply: (s) => replaceOnce(s, / {8}onMonthChange\?\.\(shown\)\n/, '') },
     { id: 'same-all', group: 'same', what: '一律不通知', file: 'hooks/use-pick.ts', red: ['same-select', 'same-late', 'same-put-back', 'same-cleared', 'same-person', 'same-date', 'same-rating', 'same-page', 'same-tabs', 'same-chips', 'same-late-cells', 'same-cells'], apply: (s) => replaceOnce(s, / {6}send\?\.\(next\)/, '') },
   ],
 })

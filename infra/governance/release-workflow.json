@@ -137,10 +137,9 @@
         "prefix": "release-source/",
         "createdBy": ".github/workflows/release.yml",
         "target": "exact-release-tag-commit",
-        "ruleset": "fleet/release-source-integrity",
         "chatWorkingBranch": false,
         "cleanup": "excluded",
-        "reason": "BL-486:Release 發版當下(tag == protected main head,tag 上每支 workflow 都在 main 上,GITHUB_TOKEN 建得了)建 refs/heads/release-source/<tag> 指向 tag commit。GitHub 建 Release 時,tag commit 裡若有 workflow 檔(同路徑同內容)不在任何一條分支上,要 workflow 權限,GITHUB_TOKEN 拿不到(HTTP 403 Resource not accessible by integration,0.1.0-beta.131 與 162 的 Release Recover 都撞過);有這條分支,main 走過 tag 之後 Recover 仍建得了 Release。它不是 chat 開的工作分支:不算進「1 chat = 1 working branch + 1 PR」、不開 PR、不合併,分支清理流程(scripts/tools/branch-cleanup.mjs、release:auto 開 PR / 推分支)一律排除;ruleset fleet/release-source-integrity 禁刪、禁強推、禁一般前進(infra/governance/desired/github.json;BL-533 B#2),不擋新建 —— managed ruleset 不准 bypass_actors,擋新建會連 release.yml 自己建也擋掉;先被建成指錯的,release.yml「Pin release-source branch」讀到已存在、不是發版 commit 就停。"
+        "reason": "BL-486:Release 發版當下(tag == protected main head,tag 上每支 workflow 都在 main 上,GITHUB_TOKEN 建得了)建 refs/heads/release-source/<tag> 指向 tag commit。GitHub 建 Release 時,tag commit 裡若有 workflow 檔(同路徑同內容)不在任何一條分支上,要 workflow 權限,GITHUB_TOKEN 拿不到(HTTP 403 Resource not accessible by integration,0.1.0-beta.131 與 162 的 Release Recover 都撞過);有這條分支,main 走過 tag 之後 Recover 仍建得了 Release。它不是 chat 開的工作分支:不算進「1 chat = 1 working branch + 1 PR」、不開 PR、不合併,分支清理流程(scripts/tools/branch-cleanup.mjs、release:auto 開 PR / 推分支)一律排除;GitHub 上沒有另加保護規則(使用者 2026-12-30 定);先被建成指錯的,release.yml「Pin release-source branch」讀到已存在、不是發版 commit 就停。"
       }
     ],
     "packages": [
@@ -317,6 +316,47 @@
       "[（(【〔\\[]",
       "\\n",
       "(?:^|\\n)[ \\t]*(?:[-*•‧·]|\\d{1,2}[.)．、])"
+    ],
+    "retractionPhrases": [
+      "(?:可以|能|要不你)?幫我(?:收回|撤回|取消|擋)(?:去|掉|一下)?",
+      "(?:can you |please )?(?:hang|hold) on.{0,10}",
+      "(?:我|你|誰|有誰).{0,6}(?:叫|說|講|要|覺得|認為|該|准|答應).{0,4}發",
+      "(?:這麼|那麼|幹嘛|怎麼|為什麼).{0,4}(?:急著|就|要)?.{0,2}發",
+      "(?:我|剛剛|剛才)?(?:只)?(?:是|在)?開(?:個)?玩笑.{0,12}",
+      "你?(?:怎麼|不要|別|幹嘛)?(?:就|還)?(?:都|真的)?當真",
+      "(?:能|可以|再|先)*(?:不能)?(?:多)?給我.{0,3}(?:分鐘|小時|秒|天|點時間|時間)",
+      "(?:我)?(?:還)?(?:要|得|需要)(?:先|再)?問(?:一下|問)?.{0,8}",
+      "那?(?:是|不是)(?:我).{0,8}(?:打|按|發|傳|送)的.{0,6}",
+      "did i say.{0,12}|is (?:it|this|that) a joke|(?:just |i'?m |was )*(?:kidding|joking)",
+      "(?:先|還)?不要",
+      "先別|別|勿|禁止|不准|誰說要",
+      "(?:先別|別|先不要|先不|不|不要|這版不|這次不|今天不)(?:發|推|合併|上)",
+      "算了",
+      "等|等等|先等|先等等|再等等|再等一下|等一下|等一等|先等一下|等會|稍等|慢著|且慢",
+      "先?(?:停|暫停|停止|取消|撤回|收回|作廢|延後|延期|緩緩|緩一緩|暫緩|緩)",
+      "先(?:放著|擱著|保留|這樣)",
+      "我?(?:反悔|後悔)",
+      "我?(?:剛剛|剛才)?(?:說|打|按|講|送|貼)錯",
+      "(?:剛剛|剛才|前面|上面)?(?:那|這)?(?:一)?(?:句|則|個)?(?:先)?(?:不算|不算數|不作數|作廢|收回)",
+      "當我沒(?:說|講)",
+      "開玩笑的?|鬧著玩的?",
+      "不行|不對|不可以|不能|還不行|還不能|還不可以|我不想|還沒|還沒好|還沒有",
+      "我?(?:現在)?還沒(?:有)?(?:說|講|要|答應|同意)",
+      "我?(?:再|還要|還想)(?:看|想|確認|考慮|檢查)(?:看|想|一下|一次|一遍)?|讓我再(?:看|想)(?:看|想|一下)?",
+      "等我.{0,12}|等(?:他|她|他們|大家).{0,12}",
+      "還有.{0,8}(?:要|得|沒)(?:改|修|看|確認|處理|好)",
+      "先(?:修|改|處理|解決|確認|看|測).{0,12}",
+      "(?:看|改|修|測|弄|做|確認)(?:完|好)?.{0,4}再(?:說|發|講|看)",
+      "(?:的事)?(?:今天|今晚|明天|後天|晚點|晚一點|改天|之後|以後|下次|待會|等等|等一下|下午|晚上|下週|下禮拜|下星期|下個月|過幾天|過兩天)(?:再(?:說|發|看|講|推|弄))?",
+      "(?:確認|看完|改完|修好)(?:之)?後",
+      "(?:之前|以前|前)?(?:先|要先)?(?:給|讓)我看.{0,6}",
+      "no|nope|not yet|not now|wait|stop|hold on|hold|cancel|never ?mind|abort|scratch that|undo|later"
+    ],
+    "retractionLeads": [
+      "(?:發版|發布|發佈|這版|這次|但是?|可是|不過|只是|那就?|啊|欸|嗯|喔|還是|我看|我想|我覺得|抱歉|對不起|不好意思|sorry|but|oh)+"
+    ],
+    "retractionTails": [
+      "(?:好了|了|吧|啊|喔|哦|啦|耶|一下|好嗎|可以嗎|好不好|行嗎|嗎|呢|謝謝|please)+"
     ],
     "courtesyTails": [
       "謝謝",

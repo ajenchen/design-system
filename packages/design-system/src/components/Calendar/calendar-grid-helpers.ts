@@ -58,9 +58,9 @@ export function inCellKeyTarget(
 export const calendarSlotKey = (iso: string, startMinute: number | undefined): string =>
   `${iso}|${startMinute === undefined ? 'allday' : Math.floor(startMinute / CALENDAR_SLOT_MINUTES)}`
 
-/** 格陣此刻唯一的 Tab 停靠點:月格 = 日期 / 週數鈕,週 / 日 = 一格;議程沒有(每一列各一個)= null */
+/** 格陣此刻的 Tab 停靠點:月格 = 日期 / 週數鈕,週 / 日 = 一格,年 = 第一張月曆的那一天(每張各一個);議程沒有(每一列各一個)= null */
 export const calendarTabStop = (root: HTMLElement | null): HTMLElement | null =>
-  root?.querySelector<HTMLElement>(':is([data-calendar-day], [data-calendar-week], [data-calendar-slot])[tabindex="0"]') ?? null
+  root?.querySelector<HTMLElement>(':is([data-calendar-day], [data-calendar-week], [data-calendar-slot], td > button)[tabindex="0"]') ?? null
 
 /**
  * 從 `date` 起往 `step` 方向找第一個看得見的日子(含 `date` 自己)。逐日用 date-fns `addDays`(日曆日,不用固定毫秒)。

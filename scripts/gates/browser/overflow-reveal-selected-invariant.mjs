@@ -2538,10 +2538,12 @@ const STEP_FILE = 'lib/in-step.ts'
 const REVEAL_FILE = 'patterns/horizontal-overflow/horizontal-overflow.tsx'
 const noSpacing = (id, file, red, re) => ({ id, group: 'spaced', what: '修前:只看尺寸,間距變了收不到', file, red: [red], apply: (s) => replaceOnce(s, re, '(() => () => {})(') })
 const plainWatch = (id, file, red, re, to) => ({ id, group: 'hide', what: '修前:藏著時照樣量,切回來晚一格才改', file, red, apply: (s) => replaceOnce(s, re, to) })
+// hide-late / hide-shell-plain 用 requestAnimationFrame 把量測真的推到下一格:只拿掉 flushSync / 包裝的話,更新仍排著,React 19 裡同一格
+// 別處的 flushSync(助理、暗幕)會一起畫掉,暗幕與焦點兩列弄不壞(產品沒事,是弄壞法失效)。
 const MOTION_MUTANTS = [
-  { id: 'hide-late', group: 'hide', what: '再出現時量完等下一格才畫', file: 'lib/when-laid-out.ts', red: ['hide-row-end', 'hide-aside', 'hide-shell', 'hide-mask', 'hide-mask-focus'], apply: (s) => replaceOnce(s, /flushSync\(\(\) => measure\(\.\.\.args\)\)/, 'measure(...args)') },
+  { id: 'hide-late', group: 'hide', what: '再出現時量完等下一格才畫', file: 'lib/when-laid-out.ts', red: ['hide-row-end', 'hide-aside', 'hide-shell', 'hide-toolbar', 'hide-mask', 'hide-mask-focus'], apply: (s) => replaceOnce(s, /flushSync\(\(\) => measure\(\.\.\.args\)\)/, 'requestAnimationFrame(() => measure(...args))') },
   plainWatch('hide-aside-plain', 'components/AppShell/app-shell-aside-header.tsx', ['hide-aside'], /whenLaidOut\(right, measure\)/, 'measure'),
-  plainWatch('hide-shell-plain', 'components/AppShell/app-shell.tsx', ['hide-shell', 'hide-mask', 'hide-mask-focus'], /whenLaidOut\(root, (\(entries: ResizeObserverEntry\[\]\) => \{[^}]+\})\)/, '$1'),
+  plainWatch('hide-shell-plain', 'components/AppShell/app-shell.tsx', ['hide-shell', 'hide-mask', 'hide-mask-focus'], /whenLaidOut\(root, (\(entries: ResizeObserverEntry\[\]\) => \{[^}]+\})\)/, '(e: ResizeObserverEntry[]) => requestAnimationFrame(() => ($1)(e))'),
   { id: 'hide-toolbar-plain', group: 'hide', what: '修前:藏著時照樣判身分,再出現時也沒有東西叫它重判', file: 'lib/toolbar-keyboard.ts', red: ['hide-toolbar'], apply: (s) => replaceOnce(replaceOnce(s, /if \(!root \|\| !isLaidOut\(root\)\) return/, 'if (!root) return'), /shown\.observe\(el\)/, '') },
   { id: 'hide-toolbar-never', group: 'hide', what: '再出現時不重判:一開始就藏著的工具列,每顆按鈕都是一站', file: 'lib/toolbar-keyboard.ts', red: ['hide-toolbar'], apply: (s) => replaceOnce(s, /shown\.observe\(el\)/, '') },
   { id: 'hide-tabs-end-late', group: 'hide', what: '分頁列尾端再出現時等下一格才量', file: STEP_FILE, red: ['hide-tabs-end'], apply: (s) => replaceOnce(s, /if \(!due\.size\) queueMicrotask\(flush\)/, 'if (!due.size) requestAnimationFrame(flush)') },
@@ -2595,7 +2597,7 @@ const MOTION_MUTANTS = [
   { id: 'indices-scale-ignored', group: 'indices', what: '不管外層的縮放', file: INDICES_FILE, red: ['indices-scaled'], apply: (s) => replaceOnce(s, /const scale = box\.width \/ container\.offsetWidth \|\| 1/, 'const scale = 1') },
   { id: 'indices-tail-counted', group: 'indices', what: '尾端留白也算成放不下', file: INDICES_FILE, red: ['indices-tail'], apply: (s) => replaceOnce(s, /sharedSizes, tail\)/, 'sharedSizes)') },
   { id: 'edge-toolbar-watching', group: 'edge', what: '工具列收合時還看著', file: INDICES_FILE, red: ['edge-quiet'], apply: (s) => replaceOnce(s, /rest\.current\(\); /, '') },
-  { id: 'edge-open-in-notice', group: 'edge', what: '修前:選單開著時也等尺寸通知才收', file: INDICES_FILE, red: ['edge-open'], apply: (s) => replaceOnce(s, /if \(attributeName === 'aria-expanded'\) \{ whileOpen\(\); continue \}/, '') },
+  { id: 'edge-open-in-notice', group: 'edge', what: '修前:選單開著時也等尺寸通知才收', file: INDICES_FILE, red: ['edge-open'], apply: (s) => replaceOnce(s, /(if \(attributeName === 'aria-expanded'\) \{ )whileOpen\(\); (remeasureClosed\(\); continue \})/, '$1$2') },
   { id: 'edge-idle-any-open', group: 'edge', what: '工具列裡任何展開著的東西都當成選單開著', file: INDICES_FILE, red: ['edge-idle'], apply: (s) => replaceOnce(s, /!menuOpen\(\)/, `!container.querySelector('[aria-expanded="true"]')`) },
   { id: 'edge-toolbar-first', group: 'edge', what: '工具列的鍵盤排在收合前面看', file: 'lib/toolbar-keyboard.ts', red: ['edge-quiet'], apply: (s) => replaceOnce(s, /queueMicrotask\(\(\) => \{([\s\S]*?)\n {4}\}\)/, ';(() => {$1\n    })()') },
   { id: 'edge-watch-now', group: 'edge', what: '通知送到一半時就開始看', file: STEP_FILE, red: ['edge-quiet'], apply: (s) => replaceOnce(s, /if \(!late\.size\) requestAnimationFrame\(\(\) => \{([\s\S]*?late\.clear\(\)\n) {2}\}\)\n(.*)\n/, '$2\n  {$1  }\n') },
