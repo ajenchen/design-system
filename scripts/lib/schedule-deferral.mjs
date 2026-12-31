@@ -12,7 +12,10 @@
 //           (c) human-only 邊界的 scope id(AGENTS.md#canonical-decision-authority 那一段的集合,見 HUMAN_ONLY_SCOPES);
 //           (d) 分診不符(BL-782 (1)):照 AGENTS.md「分診與預算」判這一版不做 —— 理由逐條寫 ①②③ 為什麼都不符,這一項只能只記錄
 //               (valueGate recordOnly)且沒有針對這一項的原話，user 交代 / 要 user 拍板的項不收(要 user 原話叫暫緩,寫 userHold)。
-//         理由必須是這一次新寫的(跟套用前 orderReason 裡那一條逐字相同 = 舊理由,不算)。「AI 覺得之後再做」沒有對應格式,等於沒有理由。
+//           (e) 使用者暫緩:內容固定一句「沒有新事實」,而且這一項有合格的 userHold(userHoldProblems:原話在本項自己的 source,之後沒有更新的原話)。
+//         (a) 與 (e) 的原話不到 SHORT_QUOTE_CHARS 個字時(「先照舊」這種),單看字對不出是在答哪一題 → 出處要附原題全文與留言 / 訊息編號,
+//         而且跟本項自己 source 裡那一則的原題、編號相同(shortQuoteProblems);拿別題的短句來用 → 紅。
+//         理由必須是這一次新寫的(跟套用前 orderReason 裡那一條逐字相同 = 舊理由,不算;只有 (e) 例外:他叫先不動,沒有新事實就沒有新理由可寫)。「AI 覺得之後再做」沒有對應格式,等於沒有理由。
 //   根因(BL-782,2026-12-20 user「Root cause到底是什麼？」,協調者 08:22 查證):本檔原本往後移只收 (a)(b)(c),AGENTS.md「分診與預算」
 //         卻規定只開工 ①②③、其餘記一行進追蹤 —— 兩條打架:照分診判「這一版不做」的項沒有合規的方法移出,只能硬做(0.1.0-beta.168
 //         一版裡 44 項標 ③ 卻沒有 user 針對該項的原話)或硬套假理由(cdocs 包把 G16 那句原話擴大範圍、把同意下載當外部依賴)。(d) 補上這個出口;
@@ -20,7 +23,7 @@
 //         (merge-point.mjs newItemTriageProblem)、派工單沒帶共用規則(rules/work-process.md「派工單」,check_audit_sample_escape.sh 擋)。
 //   判對象: 待辦正本的差異(交付物)。不讀回覆文字(M37 第十三種形狀)。
 //   紅:   --selftest 造出無理由往後移、理由是假原話、理由指到已完成的項、不在集合的 scope、沿用舊理由、分診不符卻沒逐條寫 ①②③ /
-//         價值閘不是 recordOnly / 是 user 類 —— 都必須紅並指名哪一項;合格的四種理由與「往前移 / 沒動 / 新項」必須綠。判定只讀傳進來的兩份正本,不看時間與網路。
+//         價值閘不是 recordOnly / 是 user 類、短句沒附原題 / 拿別題的短句 / 沒有 userHold 卻寫使用者暫緩 —— 都必須紅並指名哪一項;合格的理由與「往前移 / 沒動 / 新項」必須綠。判定只讀傳進來的兩份正本,不看時間與網路。
 //   預定版本 = orderReason 第一個「排 0.1.0-beta.<N>」(「原排 …」不算,「原排 166,改排 168」讀 168)(沿用既有欄位與既有寫法,不加欄位;沒有 = 未排)。
 // 不改 merge-point.mjs:判定是這裡可 import 的純函式 deferralProblems,由 quotes 包在 merge-point --check-draft / --apply 接上(傳 version、corpusTexts 或 verifyQuote)。
 // 預定版本的唯一讀法 = scheduledVersion;要拿它跟版號字串比的用 scheduledVersionLabel(版號字串只在這裡組)。
@@ -103,7 +106,12 @@ export function reasonOf(item) {
 //   外部依賴 / 發布後:BL-720 (1) 加的兩種「沒排這一版」的例外,往後移也收(同一件事:不是 AI 想晚點做,是做不到)。
 //   外部依賴 = 寫依賴誰與讀回方式(「<依賴誰>;讀回:<怎麼讀回>」);發布後 = 寫要等哪一版發布(0.1.0-beta.N,N ≥ 這一版),而且本項排在 N 之後。
 //   分診不符(BL-782 (1)):只收往後移(不是下面「該做的項要排這一版」的例外 —— 分診不符的項只記錄,本來就不在那一題)。
-export const DEFERRAL_KINDS = Object.freeze(['user 原話', '依賴', 'human-only', '外部依賴', '發布後', '分診不符'])
+//   使用者暫緩:只收往後移與新項沒排(「該做的項要排這一版」那一題本來就看 userHold 欄位)。
+export const DEFERRAL_KINDS = Object.freeze(['user 原話', '依賴', 'human-only', '外部依賴', '發布後', '分診不符', '使用者暫緩'])
+/** 「使用者暫緩」唯一收的內容。 */
+export const USER_HOLD_BODY = '沒有新事實'
+/** 原話(去空白)少於這個字數 = 短句,要附原題與留言編號才收。 */
+export const SHORT_QUOTE_CHARS = 6
 // AGENTS.md「分診與預算」的三種開工條件(① user / 產品看得到的錯、② CI 紅或弄壞已做好的、③ user 明確要求並附原話)
 export const TRIAGE_GATES = Object.freeze(['①', '②', '③'])
 export const USER_ITEM_KINDS = new Set(['user-directed', 'user-decision'])
@@ -143,6 +151,36 @@ export function ownQuoteCheck(doc, coverage) {
     || (!USER_ITEM_KINDS.has(item.kind) && specificTakers.has(item.id))
 }
 
+const QUESTION_RE = /原題[:\uFF1A]\s*「([^」]+)」/
+const MESSAGE_ID_RE = /(?:留言串|留言|訊息|thread)\s*([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/i
+/** 出處裡的原題全文與留言 / 訊息編號(少一個 → null)。 */
+function questionOf(text) {
+  const question = squash(QUESTION_RE.exec(text ?? '')?.[1] ?? '')
+  const id = MESSAGE_ID_RE.exec(text ?? '')?.[1]?.toLowerCase()
+  return question.length >= SHORT_QUOTE_CHARS && id ? { question, id } : null
+}
+/** 短句要答得出是哪一題:出處附原題與編號,而且本項自己的 source 有同一句、同一題、同一個編號。 */
+function shortQuoteProblems(quote, ref, item) {
+  const asked = questionOf(ref)
+  if (!asked) return [`原話「${quote}」不到 ${SHORT_QUOTE_CHARS} 個字,看不出在答哪一題:出處要附「原題:「<原題全文>」」與「留言串 / 留言 / 訊息 <編號>」`]
+  const same = (item.source ?? []).some((source) => {
+    const own = questionOf(source.ref)
+    return squash(source.quote) === squash(quote) && own?.question === asked.question && own.id === asked.id
+  })
+  return same ? [] : [`原話「${quote}」不到 ${SHORT_QUOTE_CHARS} 個字,而本項自己的 source 沒有同一句、同一個原題、同一個編號的登記(拿別題的短句不算)`]
+}
+/** userHold 能不能撐「使用者暫緩,沒有新事實」(空陣列 = 能)。 */
+export function userHoldProblems(item, quoteIsReal) {
+  const hold = item.userHold
+  if (!hold?.quote || !hold.ref || !hold.date) return ['這一項沒有 userHold(user 逐字叫暫緩的原話、日期、出處),不能寫使用者暫緩']
+  const problems = []
+  if (squash(hold.quote).length < SHORT_QUOTE_CHARS) problems.push(...shortQuoteProblems(hold.quote, hold.ref, item))
+  else if (!(item.source ?? []).some((source) => squash(source.quote).includes(squash(hold.quote)))) problems.push('userHold 的原話不在本項自己的 source,不能確定他說的是這一項')
+  else if (!quoteIsReal(hold.quote)) problems.push(`userHold 的原話「${hold.quote.slice(0, 30)}」核對不到(假原話)`)
+  if ((item.source ?? []).some((source) => source.date > hold.date)) problems.push(`userHold 是 ${hold.date} 的,本項之後還有更新的 user 原話 —— 不是「${USER_HOLD_BODY}」,照新的那一句處理`)
+  return problems
+}
+
 /**
  * 一條延後理由合不合格(空陣列 = 合格)。reason = reasonOf(item);ctx:
  *   afterById(依賴要查那一項)、quoteIsReal(原話是真的嗎)、current(這一版的數字,發布後要比;沒給就不比)、
@@ -153,8 +191,9 @@ export function reasonProblems(reason, item, { afterById, quoteIsReal, current =
   const kind = kindKey(reason.kind)
   if (!kinds.includes(kind)) return [`延後理由種類「${reason.kind}」不認得或這裡不收(這裡收:${kinds.join(' / ')})`]
   if (kind === 'user 原話') {
-    const m = /「([^」]{6,})」\s*[(（]出處[:\uFF1A]\s*([^)）]{2,})[)）]/.exec(reason.body)
-    if (!m) problems.push('user 原話格式應為「…」(出處:…)(原話至少 6 字、出處不可空)')
+    const m = /「([^」]+)」\s*[(（]出處[:\uFF1A]\s*([^)）]{2,})[)）]/.exec(reason.body)
+    if (!m) problems.push('user 原話格式應為「…」(出處:…)(出處不可空)')
+    else if (squash(m[1]).length < SHORT_QUOTE_CHARS) problems.push(...shortQuoteProblems(m[1], reason.body, item))
     else if (!quoteIsReal(m[1])) problems.push(`原話「${m[1].slice(0, 30)}」不在正本 source(合回點看套用前;CI 另收這個 PR 新記進 source 的)/ 記憶檔 / 本 session 逐字稿裡(假原話)`)
   } else if (kind === '依賴') {
     const ids = reason.body.match(/BL-\d{3,}/g) ?? []
@@ -182,6 +221,9 @@ export function reasonProblems(reason, item, { afterById, quoteIsReal, current =
       if (current !== null && wait < current) problems.push(`等的 0.1.0-beta.${wait} 已經過去(這一版 ${current})—— 已發布就沒有理由再等`)
       if (at === null || at <= wait) problems.push(`要等 0.1.0-beta.${wait} 發布後才做,本項要排在它之後(「排 0.1.0-beta.${wait + 1}」或更後;現在 ${at === null ? '未排' : `排 ${at}`})`)
     }
+  } else if (kind === '使用者暫緩') {
+    if (reason.body.replace(/。$/, '') !== USER_HOLD_BODY) problems.push(`使用者暫緩的內容只收「${USER_HOLD_BODY}」;有別的理由就用那一種`)
+    problems.push(...userHoldProblems(item, quoteIsReal))
   } else if (kind === '分診不符') {
     // 核對原話來源與明確接手，再看 valueGate 和理由有沒有逐條點到 ①②③(為什麼不符寫得對不對,由規格核對逐項看)
     if (USER_ITEM_KINDS.has(item.kind)) problems.push(`${item.kind} 是 user 交代 / 要 user 拍板的項,不能由 AI 判分診不符移出 —— user 說暫緩就把原話寫進 userHold(governance/backlog/README.md 第 8 條),否則照排`)
@@ -222,7 +264,7 @@ export function deferrals({ before, after, coverage = null, corpusTexts = [], ve
     const reason = reasonOf(a)
     const old = reasonOf(b)
     if (!reason) row.problems.push(b ? `沒有「延後理由(…):…」—— 只准 ${DEFERRAL_KINDS.join(' / ')} 這幾種,「之後再做」不算` : `新的未結項 orderReason 沒有「排 0.1.0-beta.<N>」,也沒有延後理由(${DEFERRAL_KINDS.join(' / ')})—— 不排版 = 沒人管`)
-    else if (old && old.text === reason.text) row.problems.push('延後理由跟套用前一字不差(舊理由不能替這一次的移動背書)')
+    else if (old && old.text === reason.text && kindKey(reason.kind) !== '使用者暫緩') row.problems.push('延後理由跟套用前一字不差(舊理由不能替這一次的移動背書)')
     else row.problems.push(...reasonProblems(reason, a, { afterById, quoteIsReal, current, hasOwnQuote }))
     out.push(row)
   }
