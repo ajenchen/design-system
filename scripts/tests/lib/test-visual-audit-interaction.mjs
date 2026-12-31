@@ -368,6 +368,14 @@ test('review example pixels:範例只是換到別的小數位置 → 對齊重�
     const { aligned } = await prove({ gap: before, body: dot(4) }, { gap: after, body: dot(4.4) })
     assert.equal(aligned.proven, false, `裡面那一點只在 y 帶小數時掉 1 像素(${name})`)
   }
+  // 每一塊都沒變、兩塊之間的距離變了 1 像素、中間沒有說明字:小數位置不同時,進位差會把這 1 像素吃掉
+  const pair = (between) => card('', 'height: 40.4px') + card('', `height: 40.4px; margin-top: ${between}px`)
+  for (const shift of [6.1, 6.4, 5.59]) {
+    for (const [between, proven] of [[8, true], [7, false], [9, false]]) {
+      const { aligned } = await prove({ gap: 8, body: pair(8) }, { gap: 8 + shift, body: pair(between) })
+      assert.equal(aligned.proven, proven, `說明字推了 ${shift},兩塊的間距 8 → ${between}:${aligned.reason ?? '證得出'}`)
+    }
+  }
   // 看得到的改變,量樣式最容易漏的那幾類;一律連同「換了小數位置」一起測
   const icon = (color) => `url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><rect width='20' height='20' fill='${color}'/></svg>")`
   for (const [what, before, after] of [

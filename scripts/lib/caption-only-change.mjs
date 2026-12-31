@@ -16,6 +16,7 @@
 //      認得出一些、又有認不出的,或段數對不上 → 可能是範例自己的字被拿掉。
 //   4. 元件往上或往下移要由說明字解釋:跟上面那一塊的距離變了,中間(不分新舊)要有一段說明字;兩塊元件緊接著、中間沒有說明字,距離不准變。
 //      浮層不准自己移(它跟觸發它的元件要移一樣多)。
+//      有一塊是靠對齊重拍才相同的,就改比沒有四捨五入的距離:小數位置不同時,8 → 7 的真變化會跟進位差抵消(BL-1199)。
 //   5. 其餘的像素:兩邊都不在框裡 → 必須相同;只有一邊在框裡(騰出來或新蓋到的地方)→ 另一邊那個像素必須是底色
 //      (兩張圖框外相同的像素裡最多的那一色)。上一版有、這一版拿掉的範例,說明頁自己畫的色樣、表格線,變了都落在這一條。
 //
@@ -86,7 +87,7 @@ export function alignmentPlan(oldMeasure, newMeasure, { height }) {
 }
 
 /**
- * B 圖裡這一塊,在 A 圖同一個左右位置哪裡有逐像素相同的一塊 → 那一塊的框;沒有 → null。
+ * B 圖裡這一塊,在 A 圖同一個左右位置哪裡有逐像素相同的一塊 → { box: 那一塊的框, realigned: 靠對齊重拍才相同 };沒有 → null。
  * 只看 measured(上一版量到有東西的框)裡一樣大的那幾處:元件裡的字往下掉一點、四周又沒有框線與底色時,整塊往上錯開來看也逐像素相同
  *(numberinput-modes.png 的純顯示,2026-12-25 弄壞對照抓到)。長得一樣的不只一塊(同一種欄位排好幾個)時:先看跟上一塊移一樣多的那個位置,再從上往下找。fits(框) 不成立的位置不算。
  * 相同有兩種:兩張圖直接比;或 aligned(對齊重拍)裡這一對搬到同一個位置後拍到的 RGBA 一樣。
@@ -109,7 +110,7 @@ function findSame(A, B, box, { measured, movedY = 0, fits = () => true, aligned 
   const byTop = measured.filter((one) => one.x === box.x && Math.abs(one.w - box.w) <= 1 && Math.abs(one.h - box.h) <= 1).sort((m, n) => m.y - n.y)
   const spots = [...byTop.filter((one) => one.y === box.y - movedY), ...byTop]
   const found = spots.find((one) => fits(one) && (drawnSame(one) || alignedSame(one)))
-  return found ? boxOf(found) : null
+  return found ? { box: found, realigned: !drawnSame(found) } : null
 }
 /** 每個像素屬於誰:0 = 都不是、1 = 說明字或範例。 */
 function coverage(png, captions, blocks) {
@@ -139,7 +140,12 @@ export function proveCaptionOnly(old, head, aligned = new Set()) {
     if (!visible(root, B)) return null
     const fits = (at) => blocks.every((one) => relation(one.old, at) === relation(one.new, root))
     const was = findSame(A, B, root, { measured: a.boxes, movedY: blocks.at(-1)?.movedY, fits, aligned })
-    if (was !== null) { blocks.push({ old: was, new: boxOf(root), movedY: root.y - was.y, floating: root.floating === true }); return null }
+    if (was !== null) {
+      const movedY = root.y - was.box.y
+      const exactY = Array.isArray(root.at) && Array.isArray(was.box.at) ? root.at[1] - was.box.at[1] : movedY
+      blocks.push({ old: boxOf(was.box), new: boxOf(root), movedY, exactY, realigned: was.realigned, floating: root.floating === true })
+      return null
+    }
     // 範例檔自己寫的透明外框變了大小:往裡一層逐塊找。外框真的畫了什麼,會落在下面「其餘的像素」那一條
     const inner = [...(root.inner ?? [])].sort((m, n) => m.y - n.y || m.x - n.x)
     if (inner.length) {
@@ -176,12 +182,15 @@ export function proveCaptionOnly(old, head, aligned = new Set()) {
   // 移動要由說明字解釋:這一塊跟上面那一塊之間(同一欄)有說明字,距離才准變
   const between = (lines, from, box) => lines.some((line) => line.y + line.h > from && line.y < box.y && line.x < box.x + box.w && line.x + line.w > box.x)
   const bottom = (box) => (box ? box.y + box.h : Number.NEGATIVE_INFINITY)
+  // 兩塊移的量一不一樣:都是原圖直接相同 → 看得到的整數距離;有一塊靠對齊重拍 → 沒有四捨五入的距離(兩次加減各差一個版面單位)
+  const movedAlike = (m, n) => (m.realigned || n.realigned ? Math.abs(m.exactY - n.exactY) <= 2 * LAYOUT_UNIT : m.movedY === n.movedY)
+  const still = { movedY: 0, exactY: 0, realigned: false }
   let above = null
   for (const block of blocks.filter((one) => !one.floating)) {
-    if (block.movedY !== (above?.movedY ?? 0) && !between(newLines, bottom(above?.new), block.new) && !between(oldLines, bottom(above?.old), block.old)) return refuse(`有一塊範例(x ${block.new.x}、y ${block.new.y})上下移了 ${block.movedY} 像素,它跟上面那一塊之間沒有說明字`)
+    if (!movedAlike(block, above ?? still) && !between(newLines, bottom(above?.new), block.new) && !between(oldLines, bottom(above?.old), block.old)) return refuse(`有一塊範例(x ${block.new.x}、y ${block.new.y})上下移了 ${block.realigned ? block.exactY : block.movedY} 像素,它跟上面那一塊之間沒有說明字`)
     above = block
   }
-  if (blocks.some((block) => block.floating) && new Set(blocks.map((block) => block.movedY)).size > 1) return refuse('浮層與頁面裡的範例移的量不同,分不出是不是浮層的位置變了')
+  if (blocks.some((block) => block.floating) && blocks.some((block) => !movedAlike(block, blocks[0]))) return refuse('浮層與頁面裡的範例移的量不同,分不出是不是浮層的位置變了')
 
   // 其餘的像素
   const inA = coverage(A, oldLines, oldBlocks)

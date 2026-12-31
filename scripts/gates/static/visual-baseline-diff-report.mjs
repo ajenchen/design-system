@@ -134,6 +134,15 @@ export function readExampleBlocks(path) {
   return doc.scenarios
 }
 
+/** 純函式:這一張要不要對齊重拍(參數同 captionOnlyOf)。直接比就證得出、逐像素相同、或沒有任何一塊配得上的 → null。 */
+export function alignEntryOf(file, old, head) {
+  if (!exactChangedPixels(old.png, head.png) || captionOnlyOf(file, old, head).proven) return null
+  const pairs = alignmentPlan(old.blocks?.[file], head.blocks?.[file], head.png)
+  return pairs.length ? { oldSha256: sha256(old.bytes), newSha256: sha256(head.bytes), pairs } : null
+}
+/** 對齊重拍的清單檔(visual-audit.mjs --align-plan 讀)。 */
+export const writeAlignPlan = (path, scenarios) => writeFileSync(path, JSON.stringify({ schemaVersion: 1, kind: ALIGN_PLAN_KIND, scenarios }))
+
 /** 讀 visual-audit.mjs --align-plan 寫的對齊重拍檔;沒帶 → null。帶了卻是另一邊的或格式不對 → 丟出。 */
 export function readAligned(path, side) {
   if (!path) return null
@@ -411,10 +420,8 @@ function main() {
     const newBuf = readFileSync(newPath)
     const oldPng = PNG.sync.read(oldBuf), newPng = PNG.sync.read(newBuf)
     if (WRITE_ALIGN_PLAN) {
-      // 直接比就證得出、或沒有任何一塊配得上的,不必重拍
-      if (!exactChangedPixels(oldPng, newPng) || captionOnlyOf(scenario.file, { bytes: oldBuf, png: oldPng, blocks: oldBlocks }, { bytes: newBuf, png: newPng, blocks: newBlocks }).proven) continue
-      const pairs = alignmentPlan(oldBlocks?.[scenario.file], newBlocks?.[scenario.file], newPng)
-      if (pairs.length) alignPlan[scenario.file] = { oldSha256: sha256(oldBuf), newSha256: sha256(newBuf), pairs }
+      const entry = alignEntryOf(scenario.file, { bytes: oldBuf, png: oldPng, blocks: oldBlocks }, { bytes: newBuf, png: newPng, blocks: newBlocks })
+      if (entry) alignPlan[scenario.file] = entry
       continue
     }
     const c = classifyDiff(oldPng, newPng)
@@ -434,7 +441,7 @@ function main() {
     rows.push({ file: scenario.file, id: scenario.id, verdict, pct: c.pct, largestBlock: c.largestBlock, exactChangedPixels: changed, oldRgbaSha256: rgbaDigest(oldPng), newRgbaSha256: rgbaDigest(newPng), captionOnly, componentDir: dir, sinceRef: SINCE_REF, baselineDate, componentCommits: componentCommits.slice(0, 8), sharedLayerCommits: sharedCommits.slice(0, 8) })
   }
   if (WRITE_ALIGN_PLAN) {
-    writeFileSync(WRITE_ALIGN_PLAN, JSON.stringify({ schemaVersion: 1, kind: ALIGN_PLAN_KIND, scenarios: alignPlan }))
+    writeAlignPlan(WRITE_ALIGN_PLAN, alignPlan)
     console.log(`✓ 要對齊重拍的:${Object.keys(alignPlan).length} 張 → ${WRITE_ALIGN_PLAN}`)
     return
   }

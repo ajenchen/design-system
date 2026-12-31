@@ -69,7 +69,8 @@
  *                                                               從 stories-helpers/ 匯入的說明排版標籤 Td / SpecLabel … 不算元件,它包的 DS 元件照算);
  *                                                               或只動了 test-only 範例;說明頁排版用的小工具(DOC_LAYOUT_MODULES);說明文字的共用樣式檔
  *                                                               (每一段都是 document-* 樣式,而且沒有元件用到,docStyleProblem);標準圖 = 同機量測兩份的範例
- *                                                               骨架相同(lib/example-kept.mjs:不看字的內容;範例的樣子、結構變了或少了一個 → 上頁)
+ *                                                               一個像素都沒變,跟換圖工具同一支判定(visual-baseline-diff-report.mjs captionOnlyOf;BL-1199):
+ *                                                               範例只是換了位置 → 對齊重拍再比;元件或示範用字變了、少了一個、量不到 → 上頁
  *   imperceptible  { skip }                                     肉眼看不出:機器自己量,不收 AI 填的數字 —— 讀同機量測(--measure:同一台機器、
  *                                                               同一支 visual-audit 拍上一個發布 tag 與 head 的 Storybook 建置,commit 取建置自己的
  *                                                               build-info.json)兩份 PNG 算像素差。量哪幾張見 shotsFor(元件目錄 / 範例檔自己的場景,
@@ -159,7 +160,8 @@ import { beforeAskingProblems, readAskFiles } from '../../lib/session-asks.mjs'
 import { examplesKept } from '../../lib/example-kept.mjs'
 import { DOC_LAYOUT_MODULES, docLayoutChunkPaths } from '../../lib/example-roots-probe.mjs'
 import { decisionScope, pictureCommits } from '../../tools/apply-approved-baselines.mjs'
-import { PIXEL_DIFF_PCT_BUDGET, PIXELMATCH_THRESHOLD, CURATED, buildStoryTitleIndex, classifyDiff, componentDirForStoryId } from './visual-baseline-diff-report.mjs'
+import { ALIGNED_FILE } from '../../lib/caption-only-change.mjs'
+import { alignEntryOf, captionOnlyOf, PIXEL_DIFF_PCT_BUDGET, PIXELMATCH_THRESHOLD, CURATED, buildStoryTitleIndex, classifyDiff, componentDirForStoryId, readAligned, writeAlignPlan } from './visual-baseline-diff-report.mjs'
 import { largestDiffBlock, PIXEL_DIFF_BLOCK_BUDGET } from '../../lib/visual-audit-exit-policy.mjs'
 import pixelmatch from 'pixelmatch'
 import { PNG as PngImage } from 'pngjs'
@@ -747,15 +749,28 @@ export function docStyleProblem(baseText, headText, styleUsers) {
   if (!Array.isArray(users)) return '查不到哪些元件用到這些樣式名(量不到不當成沒有)'
   return users.length ? `元件用到了說明文字的樣式(${users.slice(0, 2).join('、')})—— 改它會改到元件` : null
 }
-/** 標準圖:同一台機器量的兩份,範例的樣子與結構都沒變 → 差別只在說明文字與示範用字。量不到不當成沒變。 */
+/** 一份量測裡的一張圖,寫成歸因報告那支判定(captionOnlyOf)吃的樣子。aligned = 這一對的對齊重拍,沒有就不帶。 */
+function captionSide(record, file, aligned = null) {
+  const bytes = record.read(file)
+  const measure = record.outlineOf?.(file)
+  return { bytes, png: PngImage.sync.read(bytes), blocks: measure ? { [file]: { ...measure, pngSha256: createHash('sha256').update(bytes).digest('hex') } } : null, aligned }
+}
+/** 標準圖:同一台機器量的兩份,元件一個像素都沒變、差別只在說明文字。跟換圖工具同一支判定,不另寫一份。量不到不當成沒變。 */
 function verifyDocsBaseline(candidate, ctx) {
   const file = candidate.path.split('/').pop()
   const pair = measurementPair(ctx)
   if (pair.problem) return { ok: false, detail: pair.problem }
   if (!pair.base.read(file)) return { ok: false, detail: `上一版沒有 ${file} 這一則 —— 新的範例,不是只有說明字變` }
   if (!pair.head.read(file)) return { ok: false, detail: `${file} 這一版沒拍到(量不到不當成沒變)` }
-  const kept = examplesKept(pair.base.outlineOf?.(file) ?? null, pair.head.outlineOf?.(file) ?? null)
-  return kept.kept === true ? { ok: true, detail: `標準圖只有說明文字或示範用字不同:${kept.detail}` } : { ok: false, detail: `${file}:${kept.detail}` }
+  const aligned = ctx.sameMachine.alignedOf?.(pair.base.commit, pair.head.commit) ?? null
+  const [old, head] = [captionSide(pair.base, file, aligned?.old), captionSide(pair.head, file, aligned?.new)]
+  // 兩份圖一樣(標準圖落後才換的):看得到的部分沒變;畫面外的靠骨架
+  if (old.png.width === head.png.width && old.png.height === head.png.height && old.png.data.equals(head.png.data)) {
+    const kept = examplesKept(pair.base.outlineOf?.(file) ?? null, pair.head.outlineOf?.(file) ?? null)
+    return kept.kept === true ? { ok: true, detail: `標準圖:同一台機器拍的兩版逐像素相同,${kept.detail}` } : { ok: false, detail: `${file}:${kept.detail}` }
+  }
+  const proof = captionOnlyOf(file, old, head)
+  return proof.proven ? { ok: true, detail: `標準圖只有說明文字不同:${proof.blocks.length} 塊範例逐像素沒變` } : { ok: false, detail: `${file}:${proof.reason}` }
 }
 
 /** seen 那則原話的出處要指向 user 看的頁面或預覽(網址,或寫明是哪一頁),或寫明圖檔的對話截圖(user 2026-12-12「有圖給我看就先給我，最後成品頁只放我沒確認過的」:
@@ -1490,7 +1505,7 @@ export function loadSameMachine(dir) {
       id: name, repeat,
       commit: m.commit, instrument: m.instrument, extras: m.extras ?? {}, interact: new Set(m.interact),
       roots: (shot) => (Array.isArray(m.review[shot]?.roots) ? m.review[shot].roots : null),
-      outlineOf: (shot) => { const v = m.review[shot]; return v ? { roots: v.roots ?? null, outline: v.outline ?? null, census: v.census ?? null, docText: v.docText ?? 0 } : null },
+      outlineOf: (shot) => { const v = m.review[shot]; return v ? { roots: v.roots ?? null, outline: v.outline ?? null, census: v.census ?? null, boxes: v.boxes ?? null, texts: v.texts ?? null, docText: v.docText ?? 0 } : null },
       statesOf: (shot) => (Array.isArray(m.states[shot]) ? m.states[shot] : []),
       read: (shot) => {
         const want = m.shots[shot]
@@ -1501,8 +1516,50 @@ export function loadSameMachine(dir) {
       },
     })
   }
-  return { records }
+  // 這一對的對齊重拍(--measure 拍完第二份時寫);沒有 → null,那幾張證不出就照樣上頁
+  const alignedOf = (base, head) => {
+    const at = alignedDir(dir, base, head)
+    return existsSync(join(at, 'old.json')) && existsSync(join(at, 'new.json')) ? { old: readAligned(join(at, 'old.json'), 'old'), new: readAligned(join(at, 'new.json'), 'new') } : null
+  }
+  return { records, alignedOf }
 }
+const alignedDir = (dir, base, head) => join(dir, `aligned-${base}-${head}`)
+
+/**
+ * 兩份量測都有了 → 把直接比證不出的標準圖,在兩份建置上各對齊重拍一次(lib/example-align.mjs;BL-1199)。
+ * 另一份的建置已經不在、或換過內容、或不是同一支儀器 → 不拍(那幾張照樣上頁)。
+ */
+async function alignMeasured(outDir, thisCommit) {
+  const { records } = loadSameMachine(outDir)
+  const read = (commit) => JSON.parse(readFileSync(join(outDir, commit, 'measure.json'), 'utf8'))
+  const mine = read(thisCommit)
+  const baseCommit = mustGit(['rev-parse', `${mine.range.base}^{commit}`], 'base').trim()
+  const builtFrom = (m) => { try { const { commit, manifest } = JSON.parse(readFileSync(join(m.staticDir, 'build-info.json'), 'utf8')); return commit === m.commit && manifest?.sha256 === m.buildManifestSha256 } catch { return false } }
+  for (const other of records.filter((r) => !r.repeat && r.commit !== thisCommit)) {
+    const theirs = read(other.commit)
+    if (![thisCommit, other.commit].includes(baseCommit) || theirs.instrument !== mine.instrument || !builtFrom(theirs) || !builtFrom(mine)) continue
+    const [base, head] = thisCommit === baseCommit ? [mine, theirs] : [theirs, mine]
+    const record = (m) => records.find((r) => r.id === m.commit)
+    const plan = {}
+    for (const { file } of JSON.parse(readFileSync(join(ROOT, 'scripts/data/visual-assertions.json'), 'utf8')).scenarios) {
+      if (!record(base).read(file) || !record(head).read(file)) continue
+      const entry = alignEntryOf(file, captionSide(record(base), file), captionSide(record(head), file))
+      if (entry) plan[file] = entry
+    }
+    const target = alignedDir(outDir, base.commit, head.commit)
+    mkdirSync(target, { recursive: true })
+    const planFile = join(target, 'plan.json')
+    writeAlignPlan(planFile, plan)
+    const evidence = ensureRuntimeEvidenceDirectory({ repoRoot: ROOT, relativePath: 'visual/visual-audit' })
+    for (const [side, m] of [['old', base], ['new', head]]) {
+      const code = await runVisualAudit([`--static-dir=${m.staticDir}`, '--no-diff', `--align-plan=${planFile}`, `--align-side=${side}`])
+      if (code !== 0) throw new Error(`對齊重拍(${side})結束碼 ${code}`)
+      copyFileSync(join(evidence, ALIGNED_FILE), join(target, `${side}.json`))
+    }
+    console.log(`對齊重拍:${base.commit.slice(0, 12)} → ${head.commit.slice(0, 12)},${Object.keys(plan).length} 張 → ${target}`)
+  }
+}
+const runVisualAudit = (args) => new Promise((done) => { spawn(process.execPath, [join(ROOT, 'scripts/gates/browser/visual-audit.mjs'), ...args], { cwd: ROOT, stdio: 'inherit' }).on('close', done) })
 
 /** --measure 量哪個範圍(與分類同一組 --base / --head;預設 head = HEAD、base = head 的上一個發布 tag)。 */
 export function measureRange({ base = null, head = 'HEAD' } = {}) {
@@ -1568,7 +1625,7 @@ function instrumentDigest(transport) {
  * --measure --static-dir=<storybook-static> --out=<目錄> [--base=<ref>] [--head=<ref>]:用本 repo 的 visual-audit 拍那份建置的全部
  * curated 場景 + 補拍,每一張記範例框、每個場景逐列滑過拍狀態圖(--review-states),存成 <out>/<commit>/(commit 取建置自己寫的
  * build-info.json,檔案清單先核對過 —— 不收人填的 commit)。上一個發布 tag 與 head 各拍一次(同一台機器、同一支儀器、同一組範圍),
- * 頁面產生時以 --same-machine=<out> 讀。
+ * 頁面產生時以 --same-machine=<out> 讀。拍第二份時兩份建置都要還在:接著把範例換了位置的標準圖對齊重拍(alignMeasured)。
  */
 async function measure({ staticDir, outDir, base = null, head = 'HEAD' }) {
   const info = JSON.parse(readFileSync(join(staticDir, 'build-info.json'), 'utf8'))
@@ -1594,10 +1651,7 @@ async function measure({ staticDir, outDir, base = null, head = 'HEAD' }) {
   // 建置交給 visual-audit 自己服務(--static-dir):本機開不了連接埠時它改用瀏覽器請求攔截,攔截只在開瀏覽器的那個行程裡有效
   //(2026-12-13,lib/static-route-registry.mjs);供檔方式寫在 report.json 的 transport,算進儀器指紋 —— 兩份量測供檔方式不同 = 儀器不同。
   const started = Date.now()
-  const code = await new Promise((done) => {
-    const child = spawn(process.execPath, [join(ROOT, 'scripts/gates/browser/visual-audit.mjs'), `--static-dir=${staticDir}`, '--scope=all', '--no-a11y', '--no-diff', `--extra-scenarios=${extraFile}`, `--review-states=${statesFile}`], { cwd: ROOT, stdio: 'inherit' })
-    child.on('close', done)
-  })
+  const code = await runVisualAudit([`--static-dir=${staticDir}`, '--scope=all', '--no-a11y', '--no-diff', `--extra-scenarios=${extraFile}`, `--review-states=${statesFile}`])
   const report = JSON.parse(readFileSync(join(evidence, 'report.json'), 'utf8'))
   if (Date.parse(report.generatedAt) < started) throw new Error(`visual-audit 沒寫出這一次的 report.json(結束碼 ${code})—— 拍到的不是這份建置`)
   const target = join(outDir, info.commit)
@@ -1618,7 +1672,7 @@ async function measure({ staticDir, outDir, base = null, head = 'HEAD' }) {
   for (const { file } of [...scenarios, ...extras]) {
     if (!keep(file)) { missing.push(file); continue }
     const r = byFile.get(file)?.review
-    review[file] = { roots: r?.roots ?? null, outline: r?.outline ?? null, census: r?.census ?? null, docText: r?.docText ?? 0, ...(r?.rootsProblem || !r ? { problem: r?.rootsProblem ?? 'report.json 沒有這一張的範例框' } : {}) }
+    review[file] = { roots: r?.roots ?? null, outline: r?.outline ?? null, census: r?.census ?? null, boxes: r?.boxes ?? null, texts: r?.texts ?? null, docText: r?.docText ?? 0, ...(r?.rootsProblem || !r ? { problem: r?.rootsProblem ?? 'report.json 沒有這一張的範例框' } : {}) }
     // 狀態圖:滑不到 / 等不到的那一列照樣列進 states(檔不在 shots → 讀成缺圖 = 量不到;兩份都失敗也不會被當成「沒有這一列」)
     states[file] = (r?.states ?? []).map((st) => ({ file: st.file, kind: st.kind ?? 'hover', key: st.key, label: st.label }))
     if (r?.interactProblem) stateErrors[file] = r.interactProblem
@@ -1630,9 +1684,10 @@ async function measure({ staticDir, outDir, base = null, head = 'HEAD' }) {
   }
   const stateShots = Object.values(states).flat().filter((st) => shots[st.file])
   const byKind = (k) => stateShots.filter((st) => st.kind === k).length
-  const record = { format: SAME_MACHINE_FORMAT, interact, commit: info.commit, version: info.version ?? null, buildManifestSha256: info.manifest.sha256, capturedAt: new Date().toISOString(), instrument: instrumentDigest(report.transport), transport: report.transport, range: { base: range.baseRef, head: range.headSha }, visualAuditExit: code, renderErrors: report.totalRenderErrors ?? null, extras: Object.fromEntries(extras.map((x) => [x.file, x.id])), shots, missing, review, states, stateErrors }
+  const record = { format: SAME_MACHINE_FORMAT, interact, commit: info.commit, staticDir, version: info.version ?? null, buildManifestSha256: info.manifest.sha256, capturedAt: new Date().toISOString(), instrument: instrumentDigest(report.transport), transport: report.transport, range: { base: range.baseRef, head: range.headSha }, visualAuditExit: code, renderErrors: report.totalRenderErrors ?? null, extras: Object.fromEntries(extras.map((x) => [x.file, x.id])), shots, missing, review, states, stateErrors }
   writeFileSync(join(target, 'measure.json'), `${JSON.stringify(record, null, 2)}\n`)
   console.log(`同機量測:${info.commit.slice(0, 12)}(curated ${scenarios.length} + 補拍 ${extras.length};範圍 ${range.baseRef} → ${range.headSha.slice(0, 12)})拍到 ${Object.keys(shots).length} 張(含狀態圖:滑過 ${byKind('hover')}、鍵盤聚焦 ${byKind('focus')}、點擊 ${byKind('click')} 張;另拍點擊 / 聚焦的場景 ${interact.length} 個)、缺 ${missing.length} 張、狀態圖量不到 ${Object.keys(stateErrors).length} 處 → ${target}`)
+  await alignMeasured(outDir, info.commit)
 }
 
 /**
@@ -3233,25 +3288,36 @@ function selftest() {
     const files = exampleHelperFiles()
     eq(files.filter((f) => DOC_LAYOUT_MODULES.test(f) === SCENE_MODULES.test(f)), [], 'examples/ 有檔兩邊都沒列或兩邊都列')
   })
-  t('BL-540 docs-only 標準圖:範例骨架一樣(只有說明字或示範用字變)→ 不上頁;範例裡的元件變了、少了一個、新範例、量不到 → 一定上頁', () => {
-    const shot = (outline, roots, census) => ({ outline, roots, census })
-    const root = (s, kids) => ({ x: 0, y: 0, w: 10, h: 10, tag: 'div', part: { s, ...(kids ? { kids: kids.map((k) => ({ s: k })) } : {}) } })
-    const old = shot([['page', 5], ['說明', 1], ['外層', 3], ['鈕', 1], ['標籤', 1]], [], { button: 1, painted: 1 })
-    const run = (head, base = old, baseHas = true) => {
-      const one = (commit, data, has = true) => ({ ...rec(commit, img(0)), read: (f) => (f === 'x.png' && has ? img(0) : null), outlineOf: () => data })
-      return docsOnly(PNG, { sameMachine: { records: [one(BASE_SHA, base, baseHas), one(HEAD_SHA, head)] } }).ok
+  t('BL-1199 docs-only 標準圖:跟換圖工具同一支判定 —— 元件逐像素沒變 → 不上頁;元件變了、示範用字換了、新範例、量不到 → 一定上頁', () => {
+    // 一頁 = 一段說明字(上)+ 一塊範例(下);鈕 = 範例裡的元件的灰階,說明字變短時範例往上移
+    const page = ({ said = 40, top = 30, tone = 90, part = '鈕', at = [10, top, 60, 20] } = {}) => {
+      const png = new PngImage({ width: 100, height: 100 })
+      png.data.fill(255)
+      const paint = (x, y, w, h, shade) => { for (let r = y; r < y + h; r++) for (let c = x; c < x + w; c++) png.data.fill(shade, (r * 100 + c) * 4, (r * 100 + c) * 4 + 3) }
+      paint(10, 10, said, 8, 60)
+      paint(10, top, 60, 20, tone)
+      const root = { x: 10, y: top, w: 60, h: 20, at, tag: 'button', part: { s: part } }
+      return { buf: PngImage.sync.write(png), measure: { roots: [root], boxes: [root], outline: [[part, 1]], census: { button: 1 }, texts: [{ doc: true, lines: [[10, 10, said, 8]] }], docText: 1 } }
     }
-    const full = { button: 1, painted: 1 }
-    eq(run(shot([], [root('外層')], full)), true, '說明字變了、範例整塊一樣')
-    eq(run(shot([], [root('新排列', ['鈕', '標籤'])], full)), true, '只換了範例檔自己的排列 div,裡面兩個都一樣')
-    eq(run(shot([], [root('換色的鈕')], full)), false, '範例裡的元件變了')
-    eq(run(shot([], [root('新排列', ['鈕', '換色的標籤'])], full)), false, '其中一個元件變了')
-    eq(run(shot([], [root('標籤'), root('鈕')], full)), false, '順序換了')
-    eq(run(shot([], [root('鈕'), root('鈕')], full)), false, '多了一個一樣的')
-    eq(run(shot([], [root('鈕')], { button: 1 })), false, '舊版的範例少了一塊')
-    eq(run(shot([], [root('外層')], null)), false, '沒數東西 = 量不到')
-    eq(run(shot([], null, full)), false, '沒記範例 = 量不到')
-    eq(run(shot([], [root('外層')], full), old, false), false, '上一版沒有這一則')
+    const run = (head, { base = page(), baseHas = true, aligned = null } = {}) => {
+      const one = (commit, { buf, measure }, has = true) => ({ ...rec(commit, buf), read: (f) => (f === 'x.png' && has ? buf : null), outlineOf: () => measure })
+      return docsOnly(PNG, { sameMachine: { records: [one(BASE_SHA, base, baseHas), one(HEAD_SHA, head)], alignedOf: () => aligned } }).ok
+    }
+    const shorter = { said: 25, top: 22 }
+    eq(run(page(shorter)), true, '說明字變短、元件往上移、一個像素沒變')
+    eq(run(page()), true, '兩版圖一樣、骨架一樣')
+    eq(run({ ...page(), measure: page({ part: '別的' }).measure }), false, '圖一樣、畫面外的骨架變了')
+    eq(run(page({ ...shorter, tone: 91 })), false, '元件差 1(骨架一樣也要上頁:以前只比骨架會漏)')
+    eq(run({ ...page(shorter), measure: { ...page(shorter).measure, boxes: null, roots: null } }), false, '沒量到範例')
+    eq(run(page(shorter), { base: { ...page(), measure: null } }), false, '上一版沒有量測')
+    eq(run(page(shorter), { baseHas: false }), false, '上一版沒有這一則')
+    // 換了小數位置、邊緣差幾點:對齊重拍兩邊一樣才不上頁
+    const [old, moved] = [page({ at: [10, 30.5, 60, 20] }), page({ ...shorter, tone: 91 })]
+    const [{ key }] = alignEntryOf('x.png', captionSide({ read: () => old.buf, outlineOf: () => old.measure }, 'x.png'), captionSide({ read: () => moved.buf, outlineOf: () => moved.measure }, 'x.png')).pairs
+    const shots = (one, sha) => ({ 'x.png': { pngSha256: createHash('sha256').update(one.buf).digest('hex'), shots: { [key]: sha } } })
+    eq(run(moved, { base: old, aligned: { old: shots(old, 'a'), new: shots(moved, 'a') } }), true, '對齊重拍兩邊一樣')
+    eq(run(moved, { base: old, aligned: { old: shots(old, 'a'), new: shots(moved, 'b') } }), false, '對齊重拍不一樣')
+    eq(run(moved, { base: old }), false, '沒有對齊重拍')
     eq(docsOnly(PNG, { sameMachine: null }).ok, false, '沒帶同機量測')
   })
   t('BL-540 已拍板決定造成的標準圖:只來自列了那個編號的 commit → 不上頁(跟套圖同一支判定);混了別的 commit、讀不到、不是標準圖 → 上頁', () => {

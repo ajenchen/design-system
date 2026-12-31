@@ -65,7 +65,8 @@
  *                                   歸因報告拿參考版與這一版的兩份證「只有說明字變」(BL-1033)。量不到只記原因,不影響拍照
  *   --align-plan=<json> --align-side=old|new
  *                                   只拍清單裡那幾張(visual-baseline-diff-report.mjs --write-align-plan 寫的),把說明字推到別的小數位置的範例
- *                                   搬到兩版原來的位置各拍一次,寫 example-aligned.json(lib/example-align.mjs;BL-1199)。不比基準、不寫 report.json
+ *                                   搬到兩版原來的位置各拍一次,寫 example-aligned.json(lib/example-align.mjs;BL-1199)。不比基準、不寫 report.json;
+ *                                   示範圖的取法要跟原本那次一樣(檢視頁那次帶 --no-diff,這裡也帶)
  *
  * ── 使用 ──
  *   npm run visual-audit               # 自動啟 storybook + 跑 Layer A + 關閉(headless)
@@ -176,7 +177,7 @@ const REVIEW_INTERACT = new Set(REVIEW_STATES?.interact ?? [])
 // 示範圖(picsum / pravatar)的取法(2026-10-14,lib/launch-browser.mjs「圖片就緒」):截圖要跟已提交基準圖比、或要寫成基準圖時
 // 一律 'network'(基準圖裡是真圖,換成合成圖等於改基準 —— R3 要 user 逐張核准);--no-diff 且不寫基準(PR 的 scope=changed 那一跑:
 // 只看對比 / 幾何斷言)用 'local'(同尺寸本機合成圖),那一跑的結果就不取決於第三方主機連不連得到。
-const DEMO_IMAGES = NO_DIFF && !UPDATE_BASELINE && !ALIGN_PLAN ? 'local' : 'network'
+const DEMO_IMAGES = NO_DIFF && !UPDATE_BASELINE ? 'local' : 'network'
 let storybookUrl = ARGS_KV['--storybook-url'] ?? DEFAULT_STORYBOOK_URL
 if (AUTO_START && STATIC_STORYBOOK) {
   console.error('[visual-audit] --auto-start 與 --static 二擇一')
@@ -674,7 +675,7 @@ async function auditScenario(browser, scenario, opts = {}) {
       return createRenderHealthMonitor(page, { mode: scenario.url ? 'document' : 'storybook' })
     }
     const review = REVIEW_STATES
-      ? { roots: staticRoots.roots, census: staticRoots.census ?? null, outline: staticRoots.outline ?? null, docText: staticRoots.docText, ...(staticRoots.problem ? { rootsProblem: staticRoots.problem } : {}), ...(await captureReviewStates(page, scenario, renderHealth, reopen)) }
+      ? { roots: staticRoots.roots, census: staticRoots.census ?? null, outline: staticRoots.outline ?? null, boxes: staticRoots.boxes ?? null, texts: staticRoots.texts ?? null, docText: staticRoots.docText, ...(staticRoots.problem ? { rootsProblem: staticRoots.problem } : {}), ...(await captureReviewStates(page, scenario, renderHealth, reopen)) }
       : null
 
     return {
