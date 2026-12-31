@@ -278,6 +278,7 @@ export {
   MIN_COLUMN_WIDTH,
   createDataTableColumnHelper,
   createEmptyFilterTree,
+  dataTableColumnGroup,
   dataTableStandardRowHeight,
   dataTableVariants,
   distributeColumnWidths,
@@ -285,10 +286,14 @@ export {
   isFilterTreeActive,
 } from './components/DataTable/index'
 export type {
+  ColumnGroupRowsProps,
   Conjunction,
   DataTableApi,
   DataTableCellContentProps,
   DataTableColumnDef,
+  DataTableColumnGroupDef,
+  DataTableColumnGroupOptions,
+  DataTableColumnGroupParts,
   DataTableColumnVisibilityPanelLabels,
   DataTableColumnVisibilityPanelProps,
   DataTableFeatures,

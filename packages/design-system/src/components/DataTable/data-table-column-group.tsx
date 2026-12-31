@@ -20,6 +20,7 @@
 import * as React from 'react'
 import { flexRender, type Column, type Header, type RowData, type Table } from '@tanstack/react-table'
 import { cn } from '@/lib/utils'
+import { dropIndicatorColumn } from '@/lib/drag-visual'
 import { ResizeHandle } from '@/design-system/patterns/resize-handle/resize-handle'
 import { TruncatedText } from '@/design-system/patterns/element-anatomy/truncated-text'
 import { columnAllowsResize } from './lib/column-menu'
@@ -102,8 +103,10 @@ function columnUnits<TData extends RowData>(table: GroupTable<TData>) {
 export interface ColumnGroupRowsProps<TData extends RowData> {
   table: GroupTable<TData>
   zone: Zone
-  /** 欄名那一列的 class(列高、下緣留線寬) */
-  rowClassName: string
+  /** 表頭一列的高與對齊(一行高 / 有標題會換行) */
+  rowProps: (wraps: boolean) => { className: string; style?: React.CSSProperties }
+  /** 欄名那一列:照舊由 DataTable 自己畫,這裡只放在群組列下面 */
+  children: React.ReactNode
   /** 標頭字級 */
   textClassName: string
   cellStyle: React.CSSProperties
@@ -159,9 +162,18 @@ function GroupResize<TData extends RowData>({ columns, name, controls, showLine,
   )
 }
 
-/** 欄名那一列上面的群組列(每一層一列);欄名那一列照舊由 DataTable 自己畫 */
+// 兩份樣式寫在這裡、不進 data-table.css:只有分組用得到,沒用到的產品不必帶
+/** 群組標題底下的橫線:落在群組那一列留給線的那 1px 上(格子在 39 高的區域裡置中,離列底 1.5 條線寬),左右各內縮一個格子內距 */
+const GROUP_LINE: React.CSSProperties = {
+  insetInline: 'var(--table-cell-px)', bottom: 'calc(var(--table-row-divider-width) * -1.5)', height: 'var(--table-row-divider-width)',
+}
+/** 撐高物不是表頭格,讀不到格子層的 `--table-cell-py`,用同一條算法(data-table.css「格子的上下內距」) */
+const SIZER_PY = 'calc((var(--table-header-row) - 1lh) / 2 - var(--field-border-width))'
+const SIZER_PADDING: React.CSSProperties = { paddingTop: SIZER_PY, paddingBottom: SIZER_PY }
+
+/** 群組列(每一層一列)+ 欄名那一列 */
 function ColumnGroupRows<TData extends RowData>(props: ColumnGroupRowsProps<TData>) {
-  const { table, zone, rowClassName, textClassName, cellStyle, widthOf, enableReorder, dropSideOf, DraggableCell } = props
+  const { table, zone, rowProps, children, textClassName, cellStyle, widthOf, enableReorder, dropSideOf, DraggableCell } = props
   const zones = { start: table.getStartHeaderGroups(), center: table.getCenterHeaderGroups(), end: table.getEndHeaderGroups() }
   const groups = zones[zone]
   const idBase = React.useId()
@@ -169,17 +181,17 @@ function ColumnGroupRows<TData extends RowData>(props: ColumnGroupRowsProps<TDat
   const leavesOf = (h: GroupHeader<TData>) => h.getLeafHeaders().filter((l) => l.subHeaders.length === 0).map((l) => l.column)
   const widthOfHeader = (h: GroupHeader<TData>) => leavesOf(h).reduce((sum, c) => sum + widthOf(c), 0)
   return (
-    <>
+    <div className="flex flex-col">
       {groups.slice(0, -1).map((group, level) => {
         // 三區各畫各的,但同一層要一樣高:別區會換行的標題在這裡也用原寬排一次(寬 0、看不見),高度就由同一組標題決定
         const wrapping = (Object.keys(zones) as Zone[]).flatMap((z) => (zones[z][level]?.headers ?? []).filter((h) => !h.isPlaceholder && wrapsTitle(h.column)).map((h) => ({ h, z })))
         // 整列都是占位格(這一區沒有分組的欄)→ 不算一列,只留高度(axe aria-required-children,同欄名那一列)
         const titled = group.headers.some((h) => !h.isPlaceholder)
         return (
-          <div key={group.id} role={titled ? 'row' : undefined} aria-rowindex={titled ? level + 1 : undefined} data-dt-header-wrap={wrapping.length > 0 ? '' : undefined} className={rowClassName}>
+          <div key={group.id} role={titled ? 'row' : undefined} aria-rowindex={titled ? level + 1 : undefined} {...rowProps(wrapping.length > 0)}>
             {wrapping.map(({ h, z }) => z !== zone && (
               <div key={h.id} aria-hidden className="w-0 invisible overflow-hidden">
-                <div data-dt-group-sizer="" className={cn('break-words', textClassName)} style={{ ...cellStyle, width: widthOfHeader(h) }}>{flexRender(h.column.columnDef.header, h.getContext())}</div>
+                <div className={cn('break-words', textClassName)} style={{ ...cellStyle, ...SIZER_PADDING, width: widthOfHeader(h) }}>{flexRender(h.column.columnDef.header, h.getContext())}</div>
               </div>
             ))}
             {group.headers.map((h, i) => {
@@ -192,9 +204,10 @@ function ColumnGroupRows<TData extends RowData>(props: ColumnGroupRowsProps<TDat
               const title = flexRender(h.column.columnDef.header, h.getContext())
               // 短線只畫在兩組之間:旁邊是上面留空的欄就不畫(同它左邊)
               const showLine = group.headers[i + 1]?.isPlaceholder === false
+              const drop = dropSideOf(h.id)
               const domId = `${idBase}-${encodeURIComponent(h.id)}`
               return (
-                <DraggableCell key={h.id} id={h.id} disabled={!enableReorder || locked} isLocked={locked} dropIndicatorSide={dropSideOf(h.id)} carries={h.getLeafHeaders().map((l) => l.id)}>
+                <DraggableCell key={h.id} id={h.id} disabled={!enableReorder || locked} isLocked={locked} dropIndicatorSide={null} carries={h.getLeafHeaders().map((l) => l.id)}>
                   <div
                     id={domId}
                     role="columnheader"
@@ -202,7 +215,7 @@ function ColumnGroupRows<TData extends RowData>(props: ColumnGroupRowsProps<TDat
                     aria-colspan={leaves.length}
                     aria-colindex={order.indexOf(leaves[0].id) + 1}
                     data-dt-column-group={h.column.id}
-                    className={cn('relative flex items-center text-fg-secondary font-normal shrink-0 min-w-0 select-none', textClassName)}
+                    className={cn('relative flex text-fg-secondary font-normal shrink-0 min-w-0 select-none', wrapping.length > 0 ? 'items-start' : 'items-center', textClassName)}
                     style={{ ...cellStyle, flex: `0 0 ${width}px`, width }}
                   >
                     {/* 橫捲時標題留在看得到的左緣,直到這一組捲完;凍結區不捲,而且它自己是裁切容器(sticky 會認成它) */}
@@ -210,7 +223,9 @@ function ColumnGroupRows<TData extends RowData>(props: ColumnGroupRowsProps<TDat
                       {wrapsTitle(h.column) ? <span className="block break-words">{title}</span> : <TruncatedText className="min-w-0">{title}</TruncatedText>}
                     </div>
                     {/* 標題管到哪幾欄:一條橫線,左右各內縮一個格子內距;落在這一列留給線的那 1px 上 */}
-                    <span aria-hidden data-dt-group-line="" className="absolute bg-divider" />
+                    <span aria-hidden data-dt-group-line="" className="absolute bg-divider" style={GROUP_LINE} />
+                    {/* 落點線往下多畫兩條線寬,跨過兩列之間的空隙,跟底下欄名那一段接成一條 */}
+                    {drop && <span aria-hidden data-dt-group-drop="" className={dropIndicatorColumn[drop]} style={{ bottom: 'calc(var(--table-row-divider-width) * -2)' }} />}
                     <GroupResize columns={leaves} name={name} controls={domId} showLine={showLine} props={props} />
                   </div>
                 </DraggableCell>
@@ -219,7 +234,9 @@ function ColumnGroupRows<TData extends RowData>(props: ColumnGroupRowsProps<TDat
           </div>
         )
       })}
-    </>
+      {/* 有欄名換行時三區等高,多出來的高給欄名那一列 */}
+      <div className="flex-1 grid">{children}</div>
+    </div>
   )
 }
 

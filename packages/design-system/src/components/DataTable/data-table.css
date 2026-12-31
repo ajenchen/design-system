@@ -81,7 +81,7 @@
    - 這一區的列高 --table-row-height:資料列 = 標準列高 --table-standard-row;表頭這一區 = 表頭高 --table-header-row。
      兩者每一尺寸各一檔;標準列高傳了 standardRowHeight 由根元素行內樣式蓋(算式在 data-table.tsx `dataTableStandardRowHeight`),
      表頭高不跟它,表頭格的上下內距也就照表頭高算(2026-12-10,user 原話見 data-table.spec.md「四、行高模式」模型段表頭那一句;
-     表頭列的高在 data-table.tsx headerRowHeight)。
+     表頭列的高在 data-table.tsx headerRowProps)。
    - 這一列的分隔線寬 --table-row-divider:每張表的根元素 = 0;帶 data-row-divider 旗標的列 = 線寬。同一個旗標同時畫列的下分隔線
      (下方 [role="row"][data-row-divider])—— 畫了線就一定扣、扣了就一定有線,只有一個開關。旗標只由 data-table.tsx `rowDividerAttr` 寫:
      真的列、試算表浮層的編輯框宿主(data-table-interaction-layer.tsx ActiveEditorHost,帶它所在那一列的旗標,
@@ -137,7 +137,6 @@
    `1lh` 會在使用處(Tag、按鈕自己的行高)才解析,取到的不是格子那一行字(研究 7.1 ①)。內距跟著在格子層算,讀者(格子、編輯中的
    無框輸入框 / 多行輸入 field-wrapper.tsx / textarea.tsx、表頭欄寬把手的線)拿到的都是同一個長度。
    宣告在格子層的元素:資料格、表頭格、表頭的列操作佔位格(data-dt-actions-placeholder,跟列操作格同寬)、
-   群組標題的撐高物(data-dt-group-sizer,data-table-column-group.tsx)、
    試算表浮層編輯器(`[data-active-editor-host]` 底下那一層 `data-row-mode`,帶格子的字級;BL-168 (6))。 */
 @property --table-first-line {
   syntax: '<length>';
@@ -145,7 +144,7 @@
   initial-value: 0px;
 }
 
-[data-table-size] :is([role="cell"], [role="gridcell"], [role="columnheader"], [data-dt-actions-placeholder], [data-dt-group-sizer], [data-active-editor-host] > [data-row-mode]) {
+[data-table-size] :is([role="cell"], [role="gridcell"], [role="columnheader"], [data-dt-actions-placeholder], [data-active-editor-host] > [data-row-mode]) {
   --table-first-line: calc(1lh + 2 * var(--field-border-width));
   --table-cell-py: calc((var(--table-row-height) - var(--table-first-line) - var(--table-row-divider)) / 2);
 }
@@ -598,77 +597,14 @@
 .dtHeaderColDivider::after {
   content: '';
   position: absolute;
-  /* 線高 = **一個行高**,垂直置中。等價於一般欄的「上下各內縮 --table-cell-py」
-     (實測:一般表頭格 38 高、內縮 8.5,38 - 17 = 21 = 1lh),但**不依賴格子自己的高度** ——
-     選取格裡裝的是 16px 的 checkbox 不是一行字,若照抄「上下內縮」會得到比隔壁短的線。
-     2026-09-24 實測翻案:先前用 top/bottom: var(--table-cell-py) 得到 16px,隔壁是 21px。 */
-  top: 50%;
-  transform: translateY(-50%);
-  height: 1lh;
+  /* 上下各內縮一個格子內距,同一般欄的 `lineInsetStart/End`。選取格裡的 16px 勾選框包在一行字高(`1lh`)的盒子裡(data-table.tsx),
+     格子才跟隔壁一樣高、線才一樣長;標題換行、標頭變高時兩種線一起變長。 */
+  top: var(--table-cell-py);
+  bottom: var(--table-cell-py);
   right: 0;
   width: 1px;
   background: var(--divider);
   pointer-events: none;
-}
-
-/* ── 標頭分組與標題換行(data-table.spec.md「標頭分組」「標頭標題換行」)──
-   群組標題底下的橫線:落在群組那一列留給線的那 1px 上(格子在 39 高的區域裡置中,離列底 1.5 條線寬),左右各內縮一個格子內距。 */
-[data-dt-group-line] {
-  left: var(--table-cell-px);
-  right: var(--table-cell-px);
-  bottom: calc(var(--table-row-divider-width) * -1.5);
-  height: var(--table-row-divider-width);
-}
-
-/* 拖到一組旁邊時,標題與底下欄名各畫一段落點線:往下多畫兩條線寬,跨過兩列之間的空隙接成一條 */
-[data-dt-column-group]:is(::before, ::after) {
-  bottom: calc(var(--table-row-divider-width) * -2);
-}
-
-/* 有欄名可以換行的那一列:至少一行高、跟著最高的那一格長;每一格撐滿(短線跟著長),字從第一行開始。
-   上下各讓半條線寬 + 底下留給線的那 1px = 一行時跟不能換行的標頭同一個位置(那邊是 38 高的格子在 39 裡置中)。 */
-[data-dt-header-wrap]:not(.dtHeaderRowGroup) {
-  height: auto;
-  min-height: var(--table-header-row);
-  align-items: stretch;
-  padding-block: calc(var(--table-row-divider-width) / 2) calc(var(--table-row-divider-width) * 1.5);
-}
-
-[data-dt-header-wrap]:not(.dtHeaderRowGroup) > [role="columnheader"],
-[data-dt-header-wrap] > [role="columnheader"] > :first-child:not([role="checkbox"]) {
-  align-items: flex-start;
-}
-
-/* 排序箭頭、⌄ 留在第一行 */
-[data-dt-header-wrap] > [role="columnheader"] :is([data-sort-indicator], [data-col-menu]) {
-  height: 1lh;
-}
-
-/* 全選框對第一行,短線跟隔壁一樣撐滿 */
-[data-dt-header-wrap] > .dtHeaderColDivider {
-  display: grid;
-  grid-template-rows: 1lh;
-}
-
-[data-dt-header-wrap] > .dtHeaderColDivider > * {
-  align-self: center;
-}
-
-[data-dt-header-wrap] > .dtHeaderColDivider::after {
-  top: var(--table-cell-py);
-  bottom: var(--table-cell-py);
-  height: auto;
-  transform: none;
-}
-
-/* 左 / 中 / 右三區的欄名列一樣高:區塊本來就等高,欄名那一列把剩下的高吃掉 */
-.dtHeaderRowGroup[data-dt-header-wrap] :is([data-datatable-header-panel], [data-datatable-header-panel="center"] > div) {
-  display: flex;
-  flex-direction: column;
-}
-
-.dtHeaderRowGroup[data-dt-header-wrap] :is([data-dt-header-wrap="names"], [data-datatable-header-panel="center"] > div) {
-  flex: 1 0 auto;
 }
 
 .dtHeaderColDivider[data-dt-last-col]::after {

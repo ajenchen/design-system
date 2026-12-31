@@ -1029,6 +1029,12 @@ const EMPTY_VIRTUAL_ITEMS: VirtualItem[] = []
 // scrollLeft。線改掛在不捲動、不裁切的 header 列群組(`dtHeaderRowGroup`)上,一條橫貫整表,
 // 天生涵蓋讓給垂直捲軸的那條 strip,也不可能出現分段接縫。
 const HEADER_PANEL = 'bg-muted'
+
+/** 表頭一列的高與對齊:一行高、格子置中;有標題可以換行的那一列(data-table.spec.md「標頭標題換行」)= 至少一行高、每一格撐滿、跟著最高的那一格長。
+ *  換行那一種上下各讓半條線寬、底下再留線的那 1px:只有一行時,字跟不能換行的表頭同一個位置(那邊是 38 高的格子在 39 裡置中)。 */
+const headerRowProps = (wraps: boolean) => wraps
+  ? { className: 'flex', style: { minHeight: 'var(--table-header-row)', paddingBlock: 'calc(var(--table-row-divider-width) / 2) calc(var(--table-row-divider-width) * 1.5)' } }
+  : { className: 'flex items-center h-[var(--table-header-row)] pb-[var(--table-row-divider-width)]' }
 /**
  * overlay 捲軸(macOS 預設,捲軸不佔版面、厚度量到 0)時,橫向代理捲軸疊在表身底部的那一帶高度。
  * 照 AG Grid 37.0.0 的 `INVISIBLE_SCROLLBAR_SIZE = 16`(同一情境的同一個手段;
@@ -5158,14 +5164,11 @@ function DataTableInner<TData extends RowData>(
   // 表頭那一句)。user 2026-12-10 「自動行高*自訂標準列高:影片素材庫那個範例,我看起來之後,我覺得 table header 的 padding似乎不用跟著 table body row走,否則變得好高,你看怎樣比較好」。
   // 三區(左凍結 / 中 / 右)的表頭列都用這一個值 → 等高;表頭格的上下內距同樣回到該檔(data-table.css「表頭格的上下內距」)。
   // 資料列、拖曳影子、虛擬捲動估計值、產品自組的「+ 新增」列(dataTableStandardRowHeight)照舊跟 x。
-  // 有任何一欄的欄名可以換行 → 三區的欄名列都改成「至少一行高、跟著最高的那一格長」(data-table.css「標頭標題換行」)
-  const headerWraps = columns.some((c) => c.meta?.headerWrap) ? 'names' : undefined
+  // 有任何一欄的欄名可以換行 → 三區的欄名列都改成「至少一行高、跟著最高的那一格長」(headerRowProps)
+  const headerWraps = columns.some((c) => c.meta?.headerWrap)
+  const headerAlign = headerWraps ? 'items-start' : 'items-center'
+  const headerPanel = cn(HEADER_PANEL, headerWraps && 'grid') // 三區本來就等高:格線讓裡面那一列把高撐滿
   const headerDepth = table.getHeaderGroups().length
-  const headerRowHeight = {
-    sm: 'h-[var(--table-row-sm)]',
-    md: 'h-[var(--table-row-md)]',
-    lg: 'h-[var(--table-row-lg)]',
-  }[size] ?? 'h-[var(--table-row-md)]'
 
   // ── Cross-region row hover (2026-04-22 D3 perf audit):event delegation 改 per-row closure
   // 舊:每 row 建 `{ onMouseEnter, onMouseLeave }` + 2 arrow functions → 100 row = 200 closures/render
@@ -6216,20 +6219,22 @@ function DataTableInner<TData extends RowData>(
           // 加了會變 39、跟隔壁差 1px。**必須帶 fieldDisplayTextClass(size)**:表頭欄間線的內縮量
           // 由 `--table-cell-py` 給,而那個 calc 含 `1lh` —— 不帶字級 class 會繼承到根字級(16/24),
           // 算出 7 而不是隔壁的 8.5,線就跟隔壁不等長(2026-09-24 實測翻案)。
-          className={cn('flex items-center justify-center shrink-0 select-none', fieldDisplayTextClass(size), 'dtHeaderColDivider', !isHeaderDisabled && 'cursor-pointer')}
+          className={cn('flex justify-center shrink-0 select-none', headerAlign, fieldDisplayTextClass(size), 'dtHeaderColDivider', !isHeaderDisabled && 'cursor-pointer')}
           style={{ ...columnSizeStyle(header.column, enableColumnResize, resolvedWidths), ...cellPadding }}
           // 點在全選框本身 = 它自己切換(onCheckedChange),格子略過、不再切一次;兩者都不擋冒泡(BL-214,同選取格 SELECT_CELL_OWN_CLICK)
           onClick={isHeaderDisabled ? undefined : (e) => { if (!pressLandedOnInner(e, SELECT_CELL_OWN_CLICK)) toggleHeaderCheckbox() }}
         >
-          {selectAllEnabled && (
-            <Checkbox
-              size={size === 'lg' ? 'lg' : 'md'}
-              checked={headerCheckedState}
-              onCheckedChange={() => toggleHeaderCheckbox()}
-              aria-label={tableLabels.selectAllVisibleRows}
-              disabled={isHeaderDisabled}
-            />
-          )}
+          <span className="flex h-[1lh] items-center">
+            {selectAllEnabled && (
+              <Checkbox
+                size={size === 'lg' ? 'lg' : 'md'}
+                checked={headerCheckedState}
+                onCheckedChange={() => toggleHeaderCheckbox()}
+                aria-label={tableLabels.selectAllVisibleRows}
+                disabled={isHeaderDisabled}
+              />
+            )}
+          </span>
         </div>
       )
     }
@@ -6337,7 +6342,7 @@ function DataTableInner<TData extends RowData>(
           // (main 也如此,resize-handle.spec.md 寫的是「跨 boundary 抓得到」)。缺陷 E 的「hover ⌄ 選單撐大釘選面板 max-content」
           // 修正靠的是 columnSizeStyle 給的 inline width / minWidth / maxWidth 固定寬,不是裁切;下面的 `min-w-0` 只是保險
           // (inline minWidth 一定蓋過它)。label 截斷由 TruncatedText 自管。閘:pinned-resize R3。
-          'group group/column-header relative flex items-center gap-2 text-fg-secondary font-normal shrink-0 min-w-0 select-none',
+          'group group/column-header relative flex gap-2 text-fg-secondary font-normal shrink-0 min-w-0 select-none', headerAlign,
           fieldDisplayTextClass(size),
           // **表頭一律靠左,不跟著欄位的 align 走**(2026-09-04 user 拍板:「header 的規格就是要一致,
           // 只有內容會置右」)。表頭是結構標籤,一整列標題對齊同一條左緣才掃得順;數值右對齊的目的是
@@ -6370,7 +6375,7 @@ function DataTableInner<TData extends RowData>(
             // label ↔ 排序指示 8px(`gap-2`)= 緊跟在字後面的元素與字的全 DS 間距(tabs.spec.md「單個 Trigger 內部」label ─gap-2─ suffix、
             // button.spec.md icon ↔ label 實際 8px、row-suffix.spec.md「列的右端後綴與內容的最小距離」的「不變」一條 —— 推到列最右端的後綴才讀列的右內距);2026-11-12 前是 4px(`gap-1`),
             // 那是 2026-05-22 搬遷時帶進來的值,沒有規格或決策依據(SSOT = data-table.spec.md「Multi-sort header」列)。
-            'flex items-center min-w-0 flex-1 gap-2',
+            'flex min-w-0 flex-1 gap-2', headerAlign,
             // 這一層**不再跟著欄位 align 走**(見外層說明):表頭一律靠左。
             // 排序點擊區維持 `flex-1` 撐滿,點擊範圍不縮水。
             // hover 字色瞬間切換,不寫 transition-colors(tokens/motion/motion.spec.md「hover 回饋不做過渡」;2026-09-26 由底色延伸到字色,待辦總帳 L9 / N4(3))。
@@ -6398,7 +6403,7 @@ function DataTableInner<TData extends RowData>(
             // 箭頭 ↔ 數字 2px(`gap-0.5`)= user 2026-10-30 視覺偏好(「不用給我看2px和4px的差異,我自己早就看過了,我認為視覺上2px比較好看,主要是不確定合理性」)
             // + AI 合理性查證(data-table.spec.md 同一列):元件內間距由該列自管;2px 比 label ↔ 指示的 8px(gap-2)更近,數字跟著箭頭成組、不跟 label 成組 ——
             // 依 tokens/layoutSpace/layoutSpace.spec.md 規則 3「gap 只看親疏不看 role」的親疏原理(Gestalt proximity)類推(同範疇的間距該規則交給元件 spec 自管)。
-            <span data-sort-indicator="" className="inline-flex items-center gap-0.5 shrink-0">
+            <span data-sort-indicator="" className="inline-flex h-[1lh] items-center gap-0.5 shrink-0">
               {/* 2026-05-18 改 per user 拍板:DataTable sort 跟 row size 變(轉述)+「做完」approval:
                   原固定 14 違反 uiSize.spec.md Icon Tier(sm/md→16, lg→20)。改 ICON_SIZE[size] 隨 DataTable size prop 變。
                   顏色不釘死(2026-08-18 user 拍板:與 label 同色連動(轉述)):繼承點擊區文字色 —
@@ -6436,7 +6441,7 @@ function DataTableInner<TData extends RowData>(
             沒有滑過能力的裝置(觸控)不另外處理,跟桌機同一套 —— user 2026-09-26 對「手機上滑過才出現的按鈕」已決「先維持」、不客製
             (governance/planning/2026-09-25-interaction-and-hover-remediation.md 的 L11 那一列,含原話)。2026-11-12 AI 曾在這裡加過
             「不能滑過的裝置 ⌄ 恆顯示」(c78b35e1),做的正是當時沒被選的選項,2026-11-14 收回。2026-12-04 起(BL-006)觸控點一下表頭也露出 ⌄,跟桌機同一套。 */}
-        {columnMenu.length > 0 && <ItemSuffix data-col-menu="" hoverReveal hoverGroup="column-header">
+        {columnMenu.length > 0 && <ItemSuffix data-col-menu="" className="h-[1lh]" hoverReveal hoverGroup="column-header">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <ItemInlineActionButton
@@ -6574,16 +6579,15 @@ function DataTableInner<TData extends RowData>(
     // 下內距 = 線寬 `--table-row-divider-width`(data-table.css;跟列的下分隔線、表頭偽元素的高同一個值,2026-12-12 BL-447 前寫死 「pb-px」):
     // 分隔線改由偽元素畫(不佔盒模型)之後,若 row 不留這一條線寬,內容盒會從 39 變 40,`items-center` 的文字中心跟著下移 0.5px ——
     // body row 的線是含在自己 border-box 內的(39 看得到的區域 + 1 線),留同一條線寬才是同一條規則:表頭格在看得到的區域置中。
-    // 整列仍是 headerRowHeight(border-box)40,不影響對齊。
+    // 整列仍是一行高(border-box)40,不影響對齊。
     // (**註解不可寫成 `return (` 之後的 JSX 註解** —— `tsc -b` 會過但 esbuild 會炸,
     //  見失敗記憶索引「JSX 註解放在根元素前」。)
     // 落點線:目標是一組時,標題與那一側最外面的欄名各畫一段(edge),線從上到下連著
     const drop = dropIndicator?.type === 'column' && dropIndicator.side !== 'inside' ? { id: dropIndicator.id, side: dropIndicator.side } : null
     const dropIds = drop && (columnGroups?.units(table).edge(drop.id, drop.side) ?? [drop.id])
     const dropSideOf = (id: string) => (dropIds?.includes(id) ? drop!.side : null)
-    const rowClassName = cn('flex items-center pb-[var(--table-row-divider-width)]', headerRowHeight)
     const names = (
-      <div role={rowRole} aria-rowindex={columnGroups && rowRole ? headerDepth : undefined} data-dt-header-wrap={headerWraps} className={rowClassName}>
+      <div role={rowRole} aria-rowindex={columnGroups && rowRole ? headerDepth : undefined} {...headerRowProps(headerWraps)}>
         {headers.map((h, i) => {
           // 缺陷 M(2026-09-04 / 2026-09-05 第二次修正):**表頭與列的欄間線必須用同一個判準**。
           // 2026-09-04 那版是兩個不同種類的判準:表頭看陣列索引 + rowActions 旗標,列看 CSS
@@ -6644,24 +6648,23 @@ function DataTableInner<TData extends RowData>(
     )
     if (!columnGroups) return names
     return (
-      <>
-        <columnGroups.Rows
-          table={table}
-          zone={cols === leftCols ? 'start' : isRight ? 'end' : 'center'}
-          rowClassName={rowClassName}
-          textClassName={fieldDisplayTextClass(size)}
-          cellStyle={cellPadding}
-          widthOf={(column) => resolvedWidths.get(column.id) ?? column.getSize()}
-          enableResize={enableColumnResize}
-          enableReorder={enableColumnReorder}
-          minColumnWidth={MIN_COLUMN_WIDTH}
-          resizeWires={columnResizeWires}
-          resizeLabel={tableLabels.columnResizeHandle}
-          dropSideOf={dropSideOf}
-          DraggableCell={DraggableHeaderCell}
-        />
+      <columnGroups.Rows
+        table={table}
+        zone={cols === leftCols ? 'start' : isRight ? 'end' : 'center'}
+        rowProps={headerRowProps}
+        textClassName={fieldDisplayTextClass(size)}
+        cellStyle={cellPadding}
+        widthOf={(column) => resolvedWidths.get(column.id) ?? column.getSize()}
+        enableResize={enableColumnResize}
+        enableReorder={enableColumnReorder}
+        minColumnWidth={MIN_COLUMN_WIDTH}
+        resizeWires={columnResizeWires}
+        resizeLabel={tableLabels.columnResizeHandle}
+        dropSideOf={dropSideOf}
+        DraggableCell={DraggableHeaderCell}
+      >
         {names}
-      </>
+      </columnGroups.Rows>
     )
   }
 
@@ -6792,7 +6795,7 @@ function DataTableInner<TData extends RowData>(
   // `headerEpochDeps` 由 scripts/gates/static/data-table-row-cache-deps-invariant.mjs 機械對照 renderHeaderRowFresh 的外層變數。
   const headerEpochDeps: unknown[] = [
     rowRenderEpoch, enableColumnReorder, headerCheckedState, selectableVisibleIds, onColumnFilterTrigger, toggleHeaderCheckbox,
-    enableColumnMenu, headerRowHeight,
+    enableColumnMenu,
     // 2026-12-11 BL-408:表頭選取格畫不畫全選勾選框(showSelectAll)
     selectAllEnabled,
     // BL-1580:標頭分組的接點、欄名能不能換行
@@ -7768,16 +7771,16 @@ function DataTableInner<TData extends RowData>(
                 https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/theming/core/css/_general.css#L481-L494)。
                 表頭列同樣分三條 lane:左右 sticky、z 3、不透明底(`theming/core/css/_header.css#L10-L38`),中間隨盒子原生橫捲 ——
                 表頭與表身同一個捲動位移,沒有表頭自己的捲動盒、沒有 JS 同步。 */}
-            <div role="rowgroup" data-dt-header-wrap={headerWraps} className="flex dtHeaderRowGroup dtHeaderBand" style={{ position: 'sticky', top: 0, zIndex: 2, '--dt-header-cover': `${agHeaderH}px` } as React.CSSProperties}>
+            <div role="rowgroup" className="flex dtHeaderRowGroup dtHeaderBand" style={{ position: 'sticky', top: 0, zIndex: 2, '--dt-header-cover': `${agHeaderH}px` } as React.CSSProperties}>
               {hasLeft && (
-                <div data-datatable-header-panel="left" className={cn(HEADER_PANEL, 'dtStickyLane shrink-0 overflow-hidden dtPanelBoundaryRight')} style={{ width: leftWidth || undefined, position: 'sticky', left: 0, zIndex: 3 }}>
+                <div data-datatable-header-panel="left" className={cn(headerPanel, 'dtStickyLane shrink-0 overflow-hidden dtPanelBoundaryRight')} style={{ width: leftWidth || undefined, position: 'sticky', left: 0, zIndex: 3 }}>
                   {renderHeaderRow(leftCols, false)}
                 </div>
               )}
-              <div ref={centerHeaderRef} data-datatable-header-panel="center" className={HEADER_PANEL} style={{ flex: '1 0 auto', minWidth: centerColsWidth + vScrollbarSpacer }}>
+              <div ref={centerHeaderRef} data-datatable-header-panel="center" className={headerPanel} style={{ flex: '1 0 auto', minWidth: centerColsWidth + vScrollbarSpacer }}>
                 {/* `overflow-x: clip`(2026-10-13,待辦總帳 Q2a):最後一欄的欄寬把手刻意往外凸 3px(resize-handle.tsx HIT_OUTSET),
                     不裁會讓可捲範圍多 3px。用 clip 不用 hidden:clip 不建立捲動容器、不影響垂直方向。 */}
-                <div className="overflow-x-clip" style={{ minWidth: centerColsWidth }}>
+                <div className={cn('overflow-x-clip', headerWraps && 'grid')} style={{ minWidth: centerColsWidth }}>
                   {renderHeaderRow(centerCols, false)}
                 </div>
               </div>
@@ -7785,7 +7788,7 @@ function DataTableInner<TData extends RowData>(
                 <div
                   ref={rightHeaderRef}
                   data-datatable-header-panel="right"
-                  className={cn(HEADER_PANEL, 'dtStickyLane shrink-0 overflow-hidden dtPanelBoundaryLeft')}
+                  className={cn(headerPanel, 'dtStickyLane shrink-0 overflow-hidden dtPanelBoundaryLeft')}
                   // 有 rowActions 時這裡是量測來源,**不能**寫死寬度(見 rightWidth 的說明);沒有 rowActions 時寫算出來的數字,與表身 lane 同源。
                   // 量測來源的寬 = 自己內容的寬(`max-content`,寫在 inline;有樣式時它是不縮不長的 flex 子項,寬本來就是這個值,畫面不變)。
                   // 單盒結構下它的外層寬 = 左 + 中 + 右,而「右」就是這裡量出來的:不寫的話,樣式還沒到(或沒載入)時它是佔滿外層的區塊,
