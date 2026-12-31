@@ -99,7 +99,7 @@ function columnUnits<TData extends RowData>(table: GroupTable<TData>) {
   }
 }
 
-/** DataTable 主體畫群組列時交進來的東西(都是欄名那一列正在用的同一份) */
+/** @internal DataTable 主體畫群組列時交進來的東西(都是欄名那一列正在用的同一份) */
 export interface ColumnGroupRowsProps<TData extends RowData> {
   table: GroupTable<TData>
   zone: Zone
@@ -244,6 +244,7 @@ const wrapsTitle = (column: { columnDef: { meta?: unknown } }) => (column.column
 
 /** 掛在群組欄定義上、給 DataTable 主體呼叫的接點(@internal) */
 const columnGroupParts = { Rows: ColumnGroupRows, units: columnUnits }
+/** @internal */
 export type DataTableColumnGroupParts = typeof columnGroupParts
 
 export interface DataTableColumnGroupOptions<TData extends RowData> {

@@ -232,6 +232,8 @@ const CELL_STATE_KEY = { fn: 'rowCellStateKey', reads: ['editingCellId', 'select
 
 /** 表頭快取(headerEpochDeps 含 rowRenderEpoch,所以 epochDeps 裡的名字也算已涵蓋) */
 const ALLOW_HEADER = {
+  columnResizeWires: 'render-time helper,只組欄寬把手的事件回呼:讀的是 ref、恆定的 setter 與 table,事件當下才跑(一欄與一組的把手共用,BL-1580)',
+  headerAlign: '由 headerWraps 推出來的 class;headerWraps 在 headerEpochDeps(BL-1580)',
   colsToIds: 'render-time helper,本閘已展開其自由變數',
   getRegionHeaders: 'render-time helper,本閘已展開其自由變數',
   headerCellEl: 'render-time helper,本閘已展開其自由變數',

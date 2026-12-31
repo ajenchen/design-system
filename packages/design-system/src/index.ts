@@ -286,14 +286,12 @@ export {
   isFilterTreeActive,
 } from './components/DataTable/index'
 export type {
-  ColumnGroupRowsProps,
   Conjunction,
   DataTableApi,
   DataTableCellContentProps,
   DataTableColumnDef,
   DataTableColumnGroupDef,
   DataTableColumnGroupOptions,
-  DataTableColumnGroupParts,
   DataTableColumnVisibilityPanelLabels,
   DataTableColumnVisibilityPanelProps,
   DataTableFeatures,
@@ -855,6 +853,8 @@ export type {
 //   - components/Avatar:presenceDotSizeOnAvatar
 //   - components/Button:ButtonGroupContext
 //   - components/Combobox:findInlineSearchMirror
+//   - components/DataTable:ColumnGroupRowsProps
+//   - components/DataTable:DataTableColumnGroupParts
 //   - components/DatePicker:SingleDatePicker
 //   - components/Dialog:PlainDialogContent
 //   - components/DropdownMenu:DROPDOWN_MENU_MIN_WIDTH_PX
