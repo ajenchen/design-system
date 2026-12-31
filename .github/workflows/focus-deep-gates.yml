@@ -193,11 +193,11 @@ jobs:
 
       - name: Build DS lib + types
         if: ${{ env.PART_ACTIVE == '1' }}
-        run: npm run build:lib 2>&1 | tail -10
+        run: npm run build:lib
 
       - name: Build storybook
         if: ${{ env.PART_ACTIVE == '1' }}
-        run: npm run build-storybook 2>&1 | tail -20
+        run: npm run build-storybook
 
       - name: Focus geometry sweep(全 DS 58 元件 × 2 主題,或只掃改到的元件)+ control group
         if: ${{ env.SCOPE != 'none' && matrix.part == 'a' }}
@@ -291,10 +291,10 @@ jobs:
         run: npm run --silent setup:playwright -- --with-deps
 
       - name: Build DS lib + types
-        run: npm run build:lib 2>&1 | tail -10
+        run: npm run build:lib
 
       - name: Build storybook
-        run: npm run build-storybook 2>&1 | tail -20
+        run: npm run build-storybook
 
       - name: Mouse click draws no keyboard focus ring(full DS,第 ${{ matrix.shard }}/4 格)
         env:

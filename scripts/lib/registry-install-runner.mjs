@@ -165,7 +165,6 @@ import { gunzipSync } from 'node:zlib'
 import { readPackageJsonFromTarball, spawnFakeNpmMirror } from './fake-npm-mirror.mjs'
 import { A11Y_NOT_MEASURED_RULE, CANONICAL_NPM_REGISTRY } from './npm-registry-mirror.mjs'
 import { CONSUMER_RELEASE_ADVISORY_CODE, GOVERNANCE_AUDIT_TRANSIENT_BACKOFF_MS, GOVERNANCE_AUDIT_TRANSIENT_RETRY_LIMIT, isTransientAdvisoryEndpointFailure } from './governance-dependency-bootstrap.mjs'
-import { summarizeOutput } from './failure-lines.mjs'
 import { findSystemChromium } from './playwright-runtime.mjs'
 import { captureGitVisibleWorktree } from './worktree-fingerprint.mjs'
 import {
@@ -198,6 +197,7 @@ import {
   advanceRuns,
   candidateLockRole,
   extraBuildScripts,
+  failureExcerpt,
   gitlabNodeVersion,
   GITLAB_CI_FILE,
   governanceCheckAlreadyVerified,
@@ -253,10 +253,6 @@ const GIT_IDENTITY = ['-c', 'user.name=registry-install', '-c', 'user.email=regi
 const sha512 = (bytes) => `sha512-${createHash('sha512').update(bytes).digest('base64')}`
 /** 只給短訊息用(幾行就講完的工具);一整步失敗用 failureExcerpt */
 const tail = (text, lines) => String(text || '').split('\n').slice(-lines).join('\n')
-/** 失敗的一步要印的:每一條失敗行與它底下的原因 + 最後 40 行。只印最後幾行時,標準錯誤裡的打包提醒會把真正的錯整段擠掉(產品 repo 發布後檢查,2026-12-31)。 */
-/** 印出來的失敗行上限,不參與判定 @value-role: output-cap */
-const EXCERPT_LINES = 240
-export const failureExcerpt = (text) => summarizeOutput(text, { tailLines: 40, maxLines: EXCERPT_LINES }).lines.join('\n')
 const instrument = (message) => { throw new InstrumentFailure(message) }
 const decodePath = (value) => { try { return decodeURIComponent(value) } catch { return value } }
 const tarballPath = (name, version) => `/${name}/-/${name.split('/').at(-1)}-${version}.tgz`
