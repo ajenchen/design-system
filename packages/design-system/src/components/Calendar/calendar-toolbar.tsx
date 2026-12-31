@@ -61,7 +61,7 @@ import { layoutBorderBox } from '@/design-system/lib/layout-box'
 
 /**
  * 導覽區:把今天 / 上一段 / 下一段包成 `<nav aria-label>`(calendar.spec.md「A11y 預設」第一條)。名稱跟著檢視換
- * (月 = `navAriaLabel`、週 / 日 / 議程 = `labels.viewNav`),由 Calendar 給。子項間距 gap-2(按鈕群 8px)。
+ * (月 = `navAriaLabel`、週 / 日 / 年 / 議程 = `labels.viewNav`),由 Calendar 給。子項間距 gap-2(按鈕群 8px)。
  */
 export function CalendarNavigation({ children }: { children: React.ReactNode }) {
   const { navName } = useCalendarToolbar('CalendarNavigation')

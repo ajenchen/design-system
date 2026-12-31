@@ -40,7 +40,7 @@
  *           T5 框只圍格子區(格陣四邊各 1、圓角、標 bounded;根節點沒有框與標記;工具列不在格子區裡、在它上方);T6 工具列 → 框 = tight;
  *           T7 第一顆鈕左緣 = 框左緣、「新事件」右緣 = 框右緣(同表格工具列);標準 / 寬鬆密度各量。FL-*(展示「填滿主畫面」flush;2026-11-29 起框跟著貼邊走
  *           【FRAME-FLUSH(定)】,貼邊一定沒框):格子區沒有框、不標 bounded,F1 格子區左右下 = 容器的邊、F2 工具列兩端離容器邊 = loose,T1 / T6 同上
- *          (2026-11-29 前另有 NB-*「不貼邊又不加框」,那個組合已不存在;四種檢視 × 貼邊 / 不貼邊見區塊 viewShell 的 V12)。
+ *          (2026-11-29 前另有 NB-*「不貼邊又不加框」,那個組合已不存在;五種檢視 × 貼邊 / 不貼邊見區塊 viewShell 的 V12)。
  *           今天 / ‹ / › 包在 <nav>,名稱「行事曆月份導覽」;標題預設 h2、titleAs="h3" 時是 h3。
  *         H 星期列是 role=grid 裡的第一個 row、7 個 columnheader;讀屏名稱 = Intl 完整星期名(zh-TW「星期日」),看得見的字 = short(「週日」);
  *           星期列每格高 32(= 4 + 24 + 4)。
@@ -2002,7 +2002,7 @@ const BLOCKS = {
         ring ? `F2 進格後事件列焦點框:${ring.style} ${ring.width}px、offset ${ring.offset}px(往外 = offset ≥ 0)` : 'F2 之後焦點沒有落在事件列上')
     }
     // 外殼的另一種擺法(calendar.spec.md「外殼」):貼邊(展示「填滿主畫面」flush;貼邊一定沒框【FRAME-FLUSH(定)】)。
-    // 2026-11-29 前另量 NB-*「不貼邊又不加框」(元件檢閱器 bordered=false),bordered 已移除、那個組合不存在;四種檢視 × 兩種擺法在 viewShell。
+    // 2026-11-29 前另量 NB-*「不貼邊又不加框」(元件檢閱器 bordered=false),bordered 已移除、那個組合不存在;五種檢視 × 兩種擺法在 viewShell。
     for (const density of ['md', 'lg']) {
       const fl = await open(STORY.fill, { label: `填滿主畫面(貼邊)@${density}`, mutate, density })
       if (fl) judgeShell(fl, density, { prefix: 'FL-', flush: true })

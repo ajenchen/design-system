@@ -201,7 +201,7 @@ export { CalendarEventSourceItem, CalendarAddEventSourceButton } from './calenda
 export type { CalendarDateNavigatorProps } from './calendar-date-navigator'
 export { CalendarDateNavigator } from './calendar-date-navigator'
 /**
- * `views` 沒傳 = 只有月檢視【AI 推導,calendar-views.spec.md「API」views 那條】:不傳的產品升級後畫面不變,週 / 日 / 議程由產品明寫才開
+ * `views` 沒傳 = 只有月檢視【AI 推導,calendar-views.spec.md「API」views 那條】:不傳的產品升級後畫面不變,週 / 日 / 年 / 議程由產品明寫才開
  * (週 / 日另要看產品的事件有沒有時段);留下的是「主區的主角」月檢視(calendar.spec.md「何時用」放在哪裡)。
  */
 const DEFAULT_VIEWS: readonly CalendarView[] = ['month']
@@ -447,7 +447,7 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(function Calend
   // ── 事件版面(calendar.spec.md「資料語意」「跨日長條」「格內排序」「每格筆數與「+N」」;唯一實作 calendar-layout.ts)──────────
   // 每筆事件只解析一次(normalizeEvents;異常資料的開發期警告也在那裡);版面吃「看得見的日子」(隱藏週末時已濾掉 —— 只落在週末的事件不畫、
   // 不佔車道,跨過週末的長條在被藏的日子切段)與量到的 k。events / 週 / k 沒變就不重算(數百到上千筆的真實規模,父層重畫不重付)。
-  // 來源被藏起來的事件不畫(eventSourceVisibility;calendar-layout.ts eventsWithVisibleSources)—— 格陣、「+N」清單、週 / 日 / 議程讀同一份。
+  // 來源被藏起來的事件不畫(eventSourceVisibility;calendar-layout.ts eventsWithVisibleSources)—— 格陣、「+N」清單、週 / 日 / 年 / 議程讀同一份。
   // 詳情浮層照舊依 id 從 `events` 取(藏起來的那一筆詳情開著時不會突然找不到資料)。
   const visibleEvents = React.useMemo(() => eventsWithVisibleSources(events, eventSourceVisibility), [events, eventSourceVisibility])
   const normalizedEvents = React.useMemo(() => normalizeEvents(visibleEvents), [visibleEvents])

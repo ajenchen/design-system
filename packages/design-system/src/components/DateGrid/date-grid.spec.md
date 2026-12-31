@@ -43,7 +43,7 @@ DateGrid 是 **DatePicker 內部的 date-grid primitive**(月份格網 + 前後�
 
 DateGrid 是 internal primitive(見「定位」),一般 consumer 經 `DatePicker` 取得;以下為 DS 內部組合或進階 inline 場景:
 
-- **常駐月曆**(產品不直接用本元件):行事曆頁側欄的導覽小月曆 = `CalendarDateNavigator`(內部就是本元件,`../Calendar/calendar-parts.spec.md`「導覽小月曆」)
+- **常駐月曆**(產品不直接用本元件):行事曆頁側欄的導覽小月曆 = `CalendarDateNavigator`(內部就是本元件,`../Calendar/calendar-parts.spec.md`「導覽小月曆」);年檢視的 12 張月曆也是本元件(`../Calendar/calendar-views.spec.md`「年檢視」)
 - **DatePicker 浮層內嵌**:DatePicker 消費本元件作為選日 popup(見 `../DatePicker/date-picker.spec.md`)
 - **範圍選擇**:`mode="range"` 適用「from → to」場景(訂單日期範圍、查詢時段)
 - **多日選擇**:`mode="multiple"` 適用「勾選多個不連續日期」(event sign-up)
@@ -106,13 +106,13 @@ DateGrid 是 internal primitive(見「定位」),一般 consumer 經 `DatePicker
 
 位置、大小、顏色的決定與原話見 `../Calendar/calendar-decision-ledger.spec.md`【DAY-MARK(定)】。
 
-數字正上方一顆 3px 的圓點,表示那天有東西(目前只有 Calendar 導覽小月曆用:有事件的日子,`../Calendar/calendar-parts.spec.md`「導覽小月曆」)。沒傳 = 畫面與讀屏名稱都不變;`DatePicker` 不傳。
+數字正上方一顆 3px 的圓點,表示那天有東西(目前兩處用,都是標有事件的日子:Calendar 導覽小月曆 `../Calendar/calendar-parts.spec.md`「導覽小月曆」、年檢視 `../Calendar/calendar-views.spec.md`「年檢視」)。沒傳 = 畫面與讀屏名稱都不變;`DatePicker` 不傳。
 
 | 項目 | 規則 |
 |---|---|
 | 哪幾天、念什麼 | 同一個函式決定:`<DateGrid {...markedDays((那天, 完整日期) => 字)} />`,回傳字 = 畫點,而且讀屏名稱改念這串字(「今天，」前綴與「，已選取」後綴照接);回 `undefined` = 不標。這樣不會有點卻念不出來([WCAG 1.3.1](https://www.w3.org/TR/WCAG22/#info-and-relationships)) |
 | 位置 | 水平置中,離格頂 4px;兩種密度相同。class = `date-grid.css` `day-marked` |
-| 顏色 | 一般、滑過、今天、鄰月 = `--fg-muted`;選中 = `--on-emphasis`、不能選 = `--fg-disabled`【AI 推導】,後兩種跟那一格的數字同色 |
+| 顏色 | 一般、滑過、今天、鄰月 = `--fg-muted`;選中 = `--on-emphasis`、不能選 = `--fg-disabled`【AI 推導】,後兩種跟那一格的數字同色;年檢視的今天是實心藍圓,點跟著變白(`day-filled`) |
 | 跟別的狀態 | 今天的短線在數字下方,兩者並存。選中時的焦點白線在離格邊 2–3px,點從 4px 開始,中間隔 1px;一般的焦點藍線只到 2px,隔 2px |
 | 適用 | `mode="single"`。區間的灰底與預覽框沒有配過標記點,要用時先定樣子 |
 

@@ -1,6 +1,6 @@
 # Calendar 由產品組的零件:工具列、來源、檢視先開一種(calendar 的分節)
 
-> **本檔是 Calendar「產品自己組」的那幾塊的規格**:只寫「DS 給零件、產品來組」多出來的。工具列的長相與共用規則(一列 sm、在框外、間距、標題字樣)住 `./calendar.spec.md`「工具列」,週 / 日 / 議程的 API 住 `./calendar-views.spec.md`「API」。本檔內文沒寫檔名的節名指 `./calendar.spec.md` 的節。
+> **本檔是 Calendar「產品自己組」的那幾塊的規格**:只寫「DS 給零件、產品來組」多出來的。工具列的長相與共用規則(一列 sm、在框外、間距、標題字樣)住 `./calendar.spec.md`「工具列」,週 / 日 / 年 / 議程的 API 住 `./calendar-views.spec.md`「API」。本檔內文沒寫檔名的節名指 `./calendar.spec.md` 的節。
 >
 > **Layout Family**:同 `calendar.spec.md`(非 4-Family,屬 page-composite);來源清單的一列屬 Family 2(List item,scanning)的 SelectionItem variant(`../../patterns/element-anatomy/item-anatomy.spec.md`「SelectionItem variant」)。
 >
@@ -12,10 +12,10 @@ DS 給各自的標準零件和一組預設排法;預設排法不合用,產品就
 
 | 零件 | 長相(與拆零件前同一份) | 讀的值(全由 Calendar 本體給,零件不另讀字串) |
 |---|---|---|
-| `CalendarNavigation` | `<nav aria-label>` 包住下面三顆,鈕距 8 | 名稱 = 月 `navAriaLabel`、週 / 日 / 議程 `labels.viewNav` |
+| `CalendarNavigation` | `<nav aria-label>` 包住下面三顆,鈕距 8 | 名稱 = 月 `navAriaLabel`、週 / 日 / 年 / 議程 `labels.viewNav` |
 | `CalendarPrevButton` / `CalendarNextButton` | `Button text sm` 圖示鈕 ‹ / › | 跳幅與名稱照 `./calendar-views.spec.md`「工具列」‹ › |
 | `CalendarTodayButton` | `Button tertiary sm`「今天」 | `todayLabel` |
-| `CalendarTitle` | 期間標題 `text-body-lg font-medium`、截斷才出提示、層級 `titleAs`;**撐開中間**(後面的零件因此靠右)、列裡唯一可壓縮,下限 `titleMinWidth`(預設 128),與右邊零件之間 loose(`./calendar.spec.md`「工具列」標題條) | 月 / 週 / 日 / 議程各自的標題;`titleMinWidth` |
+| `CalendarTitle` | 期間標題 `text-body-lg font-medium`、截斷才出提示、層級 `titleAs`;**撐開中間**(後面的零件因此靠右)、列裡唯一可壓縮,下限 `titleMinWidth`(預設 128),與右邊零件之間 loose(`./calendar.spec.md`「工具列」標題條) | 月 / 週 / 日 / 年 / 議程各自的標題;`titleMinWidth` |
 | `CalendarViewSwitch` | 寬 = `SegmentedControl sm`;工具列放不下時 = 寫著目前檢視的下拉鈕(`Button tertiary sm` + `ChevronDown`,`DropdownMenu` 單選;`./calendar.spec.md`「工具列」窄寬那條),寬回來變回分段、永遠不進「…」;`views` 只有一項時不畫(停用的也算一項,見下方「檢視先開一種」)。選填 `priority`(換成下拉鈕的先後,預設 0;見下方「窄寬時誰先收」) | `views` / `view` / `labels.viewSwitch` / `labels.viewSwitchMenu` |
 | `CalendarCreateButton` | `Button primary sm` + Plus「新事件」;最窄時收進工具列末端的「…」(保留字、不收成圖示)。選填 `priority`(預設 1) | 按了呼叫 `onCreateEvent`;明示 `hideCreate` 時不畫 |
 | `CalendarToolbarItem` | 包住產品自己的一顆按鈕(或包著它的 `DropdownMenu`)、外面一層不加間距的 `<div>`;放不下時整顆收起,改在「…」裡顯示 `menuItem`。`priority` 必填、`menuItem` 必填;有東西套用著時給 `applied`(那一項的名字),收起後「…」才看得出來(`../../patterns/action-bar/action-bar.spec.md` 第七節「收起來的項目有套用中的條件」);**沒包的產品按鈕永遠不收** | 不讀字串(按鈕與選單項都由產品畫) |
@@ -75,7 +75,7 @@ DS 給各自的標準零件和一組預設排法;預設排法不合用,產品就
   | 只有建議清單 | 本機過濾、選項歸在「建議」一組(`groups`) | 「沒有選項」 | 「沒有選項」 |
 - **機制(DS 定)**【AI 推導,研究第四節】:
   - 事件的顏色 = 事件自己指定的(含類別帶來的 `color`)> 來源的 > blue。色條 = 來源色(沒有來源 → 事件的顏色),設了類別換的是底色(`./calendar.spec.md`「事件的兩種長相」色條永遠代表來源【CLICKUP-BAR(定)】)。
-  - 來源 `readOnly` = 它的事件同單筆唯讀(照樣點得開,詳情只能看);藏起來的來源,它的事件不畫(格陣、「+N」、週 / 日 / 議程同一份);類別(`categoryId`)與來源並存、不互相取代。
+  - 來源 `readOnly` = 它的事件同單筆唯讀(照樣點得開,詳情只能看);藏起來的來源,它的事件不畫(格陣、「+N」、週 / 日 / 年 / 議程同一份);類別(`categoryId`)與來源並存、不互相取代。
   - 判斷只住 `./calendar-layout.ts`(`eventsWithVisibleSources` / `calendarEventColor` / `calendarEventIsReadOnly` / `calendarEventBar`),判定表 `scripts/tests/test-calendar-layout.mjs` S1–S4、S6。
 - **給產品的提醒:建立事件時不要把來源色抄進 `event.color`**。`event.color` 是「這一筆自己指定的顏色」、優先於來源;抄進去之後,使用者把來源改色時這一筆不會跟著變。事件只記 `eventSourceId`,顏色交給來源。
 - **來源色只有 12 色相、沒有 `neutral`**【AI 推導】:`neutral` 的意思是「不屬於任何類別」(「事件的兩種長相」neutral 那條),來源本身就是一種分類;來源沒傳色 = blue(與事件的最後一道相同)。

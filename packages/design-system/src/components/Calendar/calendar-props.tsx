@@ -239,7 +239,7 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
    * W3C APG Toolbar:沒有看得見的標題時「the toolbar element has a label provided by aria-label」(https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)
    */
   toolbar: string
-  /** 週 / 日 / 議程工具列 ‹ › 的讀屏名稱(月檢視照舊用 `prevAriaLabel` / `nextAriaLabel`) */
+  /** 週 / 日 / 年 / 議程工具列 ‹ › 的讀屏名稱(月檢視照舊用 `prevAriaLabel` / `nextAriaLabel`) */
   weekPrev: string
   weekNext: string
   dayPrev: string
@@ -248,9 +248,9 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
   yearNext: string
   agendaPrev: (days: number) => string
   agendaNext: (days: number) => string
-  /** 週 / 日 / 議程工具列導覽區(`<nav>`)的讀屏名稱,收到檢視名(月檢視照舊用 `navAriaLabel`) */
+  /** 週 / 日 / 年 / 議程工具列導覽區(`<nav>`)的讀屏名稱,收到檢視名(月檢視照舊用 `navAriaLabel`) */
   viewNav: (viewName: string) => string
-  /** 週 / 日格陣、議程清單的名稱,收到工具列標題(週 / 議程 = 年月(跨月 = 月份區間),日 = 年月日;TITLE-MONTH) */
+  /** 週 / 日格陣、年檢視整塊、議程清單的名稱,收到工具列標題(週 / 議程 = 年月(跨月 = 月份區間),日 = 年月日,年 = 只有年;TITLE-MONTH) */
   weekGrid: (title: string) => string
   dayGrid: (title: string) => string
   year: (title: string) => string
@@ -268,7 +268,7 @@ export interface CalendarLabels extends CalendarEventDetailLabels {
   goToMonth: (monthTitle: string) => string
   /** 議程一列的第二行:跨日事件今天是第幾天、共幾天 */
   agendaDayOf: (day: number, total: number) => string
-  /** 議程一列的第二行:滿 24 小時的有時段事件,第一天寫開始時間、最後一天寫結束時間(`agendaUntil` 也用在週 / 日檢視:過夜事件隔天那一塊不到 1 小時) */
+  /** 議程一列的第二行:滿 24 小時的有時段事件,第一天寫開始時間、最後一天寫結束時間(`agendaUntil` 也用在週 / 日檢視過夜事件的隔天那一塊:不到 1 小時,或整段起訖放不下) */
   agendaFrom: (time: string) => string
   agendaUntil: (time: string) => string
   /** 議程整段沒有事件時的字【Q11(定)】 */
@@ -548,9 +548,9 @@ interface CalendarOwnProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'o
 
   // ── 第二段:週 / 日 / 議程(calendar-views.spec.md「API」;命名三重測試在同一節)──
   /**
-   * 開哪幾種檢視,也是工具列切換鈕的順序;預設 `['month']`(週 / 日 / 議程看產品的資料決定開不開,理由見 calendar.tsx DEFAULT_VIEWS)——
+   * 開哪幾種檢視,也是工具列切換鈕的順序;預設 `['month']`(週 / 日 / 年 / 議程看產品的資料決定開不開,理由見 calendar.tsx DEFAULT_VIEWS)——
    * 只開一種時不畫切換鈕(看 `views` 有幾項,不看回呼有沒有傳)【AI 推導】。
-   * 順序必須照時間跨度由小到大(日 → 週 → 月)、議程放最後,停用的項目一樣算;DS 照陣列畫、不自動排序,排錯 → 開發提醒 `calendar/views-order`
+   * 順序必須照時間跨度由小到大(日 → 週 → 月 → 年)、議程放最後,停用的項目一樣算;DS 照陣列畫、不自動排序,排錯 → 開發提醒 `calendar/views-order`
    *(寫錯類,不能認領;BL-435,user 2026-12-11 採乙;規則 calendar-views.spec.md「API」)。
    * 一項可以寫成 `{ view: 'week', disabled: true, disabledReason: '即將推出' }`:照畫在切換裡、不能切過去,給了原因的方向鍵停得到、
    * 滑過與聚焦出原因、讀屏念得到(BL-096,2026-12-01;規則 segmented-control.spec.md「狀態 › disabled」)。停用的項目也算一項 ——

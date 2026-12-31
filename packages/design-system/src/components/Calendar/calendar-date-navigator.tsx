@@ -31,7 +31,7 @@ import { countEventsOnDay, eventsWithVisibleSources, normalizeEvents } from './c
 import { useCalendarLabels, type CalendarEvent } from './calendar-props'
 
 export interface CalendarDateNavigatorProps {
-  /** 主行事曆目前的基準日(就是傳給 `<Calendar referenceDate>` 的那一個);小月曆只標這一天 */
+  /** 主行事曆目前的基準日(就是傳給 `<Calendar referenceDate>` 的那一個);小月曆只選中這一天 */
   referenceDate: Date
   /** 點某一天(滑鼠或 Enter / 空白鍵):把它交給 `<Calendar referenceDate>` —— 主檢視換到含那天的期間、檢視種類不變。必填(M23(f)) */
   onReferenceDateChange: (date: Date) => void
