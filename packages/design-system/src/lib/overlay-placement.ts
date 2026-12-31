@@ -162,7 +162,7 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
     const viewport = reference?.laidOut ? viewportOf(node!) : null
     let ownCap = false
     let next: ResolvedOverlayPlacement | null = null
-    if (node && reference && viewport) {
+    if (node && viewport) {
       const spread = () => {
         ownCap = true
         node.style.setProperty(OVERLAY_AVAILABLE_HEIGHT_VAR, `${viewport.height - 2 * (o.collisionPadding as number)}px`)
@@ -171,11 +171,13 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
       // 重新打開(換一個節點,或收到一半又打開)、換錨點 → 重新記
       const closing = node.dataset.state === "closed"
       let open = openHeights.get(node)
-      if (!open || open.anchor !== reference.element || (open.closing && !closing)) openHeights.set(node, open = { anchor: reference.element, tallest: 0, widest: 0 })
+      if (!open || open.anchor !== reference!.element || (open.closing && !closing)) openHeights.set(node, open = { anchor: reference!.element, tallest: 0, widest: 0 })
       open.closing = closing
       // Radix 還沒擺過(外殼上沒有可用高)→ 高還不算數:第一次提交常比停下後高(選項清單的搜尋列下一輪才收掉),記下來就會開錯邊
       const cap = popperSize(node.parentElement, "available-height")
-      const placed = !Number.isNaN(cap)
+      // 還沒記過寬、內容卻已經帶著 `data-side-fallback`(關掉或關到一半再打開,帶的是上次的)→ 寬是跟著它變窄的,不拿來判:
+      // 這一次當成還沒擺過,留在這一側、先拿掉記號,下一次再記
+      const placed = cap > -Infinity && !(node.dataset.sideFallback && !open.widest)
       const remember = (height: number) => (placed ? (open.tallest = Math.max(open.tallest, height)) : height)
       if (opensVertically(o) && placed) {
         const pressed = node.offsetHeight + 1 > cap
@@ -185,10 +187,10 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
         ownCap = false
       }
       if (placed) open.widest = Math.max(open.widest, node.offsetWidth)
-      next = resolvePlacement(o, reference, {
+      next = resolvePlacement(o, reference!, {
         width: node.offsetWidth,
         // 已經改到上下側 → 要不要回左右側拿它判。拿現在的寬判,內容的寬跟著開在哪一側變時會來回換個不停,又都是同步換,整頁凍住
-        widest: open.widest,
+        widest: placed ? open.widest : Infinity,
         get height() { return spread() },
         get tallest() { return opensVertically(o) ? open.tallest : remember(spread()) },
         // 左右側 DS 沒在擺 = 由 Radix 翻,翻到哪一側寫在內容上;讀當下的:記著上一次的,內容的寬跟著側別變時會被拉回去、來回換個不停
@@ -215,7 +217,7 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
   }, [latest, openHeights])
   const attach = React.useCallback((node: T | null) => {
     nodeRef.current = node
-    if (!node) { queueMicrotask(() => { if (watching.current?.node !== nodeRef.current) unwatch() }); return }
+    if (!node) { queueMicrotask(() => { if (!nodeRef.current) unwatch() }); return }
     if (!latest.current.active) return
     // 重繪時先掛 null 再掛回同一個節點 → 監看沿用、不重建(重建會把「第一次通知」又算一次)
     if (watching.current?.node === node) return evaluate()

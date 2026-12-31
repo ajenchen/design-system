@@ -501,7 +501,7 @@ const MUTANTS = [
     file: 'lib/overlay-placement.ts',
     // L-side-self-narrow:第一次提交的寬也跟著算數
     expectRed: ['L-first-commit', 'L-grow-once', 'L-side-self-narrow'],
-    apply: (src) => replaceOnce(src, /const placed = !Number\.isNaN\(cap\)/, 'const placed = true'),
+    apply: (src) => replaceOnce(src, /const placed = cap > -Infinity/, 'const placed = true'),
   },
   {
     id: 'tallest-under-cap',
@@ -529,13 +529,21 @@ const MUTANTS = [
     what: 'Radix 還沒擺過就掛 data-side-fallback,內容跟著變窄 —— 判回右側,晚算完的那一次把已經擺好的下方蓋掉',
     file: 'lib/overlay-placement.ts',
     expectRed: ['L-wide-by-side'],
-    apply: (src) => replaceOnce(src, /\n +else if \(next\) delete next\.fallbackSide/, ''),
+    // 「帶著記號又還沒記過寬 = 當成沒擺過」那半也要拿掉:留著的話,太早掛上的記號會讓寬永遠記不到,別的列一起紅
+    apply: (src) => replaceOnce(replaceOnce(src, /\n +else if \(next\) delete next\.fallbackSide/, ''), / && !\(node\.dataset\.sideFallback && !open\.widest\)/, ''),
+  },
+  {
+    id: 'half-closed-width-lost',
+    what: '關掉或關到一半又打開時,拿跟著 data-side-fallback 變窄的寬重新記 —— 判回左右側,又多換一次側',
+    file: 'lib/overlay-placement.ts',
+    expectRed: ['L-wide-by-side'],
+    apply: (src) => replaceOnce(src, / && !\(node\.dataset\.sideFallback && !open\.widest\)/, ''),
   },
   {
     id: 'first-commit-width-kept',
-    what: '第一次提交的寬也記成最寬的一次 —— 內容掛上後自己收窄、右側放得下了,還停在下方',
+    what: '第一次提交的寬也記成最寬的一次 —— 內容掛上後自己收窄、右側放得下了,還停在下方;關掉再打開也又多換一次側',
     file: 'lib/overlay-placement.ts',
-    expectRed: ['L-side-self-narrow'],
+    expectRed: ['L-side-self-narrow', 'L-wide-by-side'],
     apply: (src) => replaceOnce(src, /if \(placed\) (open\.widest = [^\n]*)([^]*?)if \(placed\) open\.side = ([^\n]*)[^]*?else if \(next\) [^\n]*/, '$1$2open.side = next?.fallbackSide ?? (placed ? $3 : undefined)'),
   },
   {
@@ -968,7 +976,10 @@ function SidewaysScene({ family, left, w, closed, hover, id }) {
   )
 }
 /** 內容的寬跟著開在哪一側變(左右側 360、上下側 120;by = 看哪個屬性、inner = 寬寫在內容裡面而不是外框上);chase = 虛擬錨點跟著浮層走:開在上面就跑到最上面、開在下面就跑到最下面,判定永遠停不下來 */
-function RestlessScene({ card, side, by, inner, chase, widths }) {
+function RestlessScene({ card, side, by, inner, chase, widths, again }) {
+  // again = 開過、關掉,再打開的那一次才量(量之前由 read 先開過一次)
+  const [open, setOpen] = React.useState(true)
+  if (again) window.__restlessOpen = (next) => flushSync(() => setOpen(next))
   const content = '[data-radix-popper-content-wrapper] > *'
   // widths = 左側、右側各多寬;先開在左側(右側剩 54),擺在左側之後再幾格,觸發點推到右側放得下寬的(剩 244)、左側只放得下窄的(剩 124)的地方
   const [left, setLeft] = React.useState(widths ? 330 : 200)
@@ -980,7 +991,7 @@ function RestlessScene({ card, side, by, inner, chase, widths }) {
     <>
       {widths && <style>{['left', 'right'].map((at, i) => content + '[data-side="' + at + '"] { width: ' + widths[i] + 'px !important }').join(' ')}</style>}
       {!chase && !widths && <style>{content + ' [data-wide], ' + content + ':not(:has([data-wide])) { width: 120px !important } ' + content + sideways + ' [data-wide], ' + content + sideways + ':not(:has([data-wide])) { width: 360px !important }'}</style>}
-      <Root open>
+      <Root open={open}>
         {chase && <PopoverAnchor virtualRef={anchor} />}
         <Trigger asChild><button data-anchor="" style={{ position: 'fixed', left, top: 200, width: 80, height: 32 }}>開</button></Trigger>
         <Content side={side}><div data-wide={inner ? '' : undefined} style={{ height: 120 }}>內容</div></Content>
@@ -2449,11 +2460,18 @@ async function runRestlessChecks(code) {
       errors = (await mountHarness(page, code, '#ready')).pageErrors
       await page.addStyleTag({ content: STYLE })
     }
+    await page.emulateMedia({ reducedMotion: scene.again === 'closing' ? 'no-preference' : 'reduce' }) // 要有收起動畫才停得到一半
     // 打開之後一格一格看:每一格在哪一側
     let timer
     const seen = await Promise.race([
       page.evaluate((s) => new Promise((done) => {
+        const shown = () => document.querySelector('[data-radix-popper-content-wrapper]')
+        const frames = async (n, until = () => false) => { for (let i = 0; i < n && !until(); i++) await new Promise((next) => requestAnimationFrame(next)) }
         window.__scene(s)
+        // again:開 20 格、關掉;'closed' = 等它拆掉再打開,'closing' = 收起動畫播到一半(還沒拆)就再打開。再打開的那一次才開始記
+        const ready = !s.again ? Promise.resolve() : (async () => { await frames(20); window.__restlessOpen(false); await (s.again === 'closed' ? frames(90, () => !shown()) : frames(2)); if (s.again === 'closing' && !shown()) throw new Error('收起動畫沒播、已經拆掉了') })()
+        ready.then(() => {
+        if (s.again) window.__restlessOpen(true)
         // late = 停下來之後的 10 格裡側別還改了幾次:一格之內換過去又換回來的,每格看一次看不到。
         // back = 從下方、上方離開了幾次:每次換側都算,不看有沒有撞上畫面那一格(一格之內換過去又換回來的,量到幾次要看機器快慢)。
         // widths:等它擺在左側才開始記(還沒擺好的那一格寫的是首選側),看到換到右側再過 2 格算停下來;其他的看滿 20 格
@@ -2471,6 +2489,7 @@ async function runRestlessChecks(code) {
           done({ sides, late, back, self: self && { width: self.offsetWidth, beside: self.getBoundingClientRect().left >= document.querySelector('[data-anchor]').getBoundingClientRect().right, turned: !!document.querySelector('[data-side-fallback]') } })
         }
         requestAnimationFrame(step)
+        }, (error) => done({ sides: [], broken: String(error) }))
       }), { kind: 'restless', ...scene }).catch(() => null),
       new Promise((done) => { timer = setTimeout(() => done(null), WAIT_CAP_MS) }),
     ])
@@ -2478,10 +2497,10 @@ async function runRestlessChecks(code) {
     if (!seen) await close()
     if (errors.length) throw new InstrumentError(`頁面例外:${errors.join(' | ')}`)
     const sides = seen?.sides
-    return { ...scene, frozen: !seen, turns: sides?.filter((side, i) => i && side !== sides[i - 1]).length, late: seen?.late, back: seen?.back, self: seen?.self ?? undefined, end: sides?.at(-1) }
+    return { ...scene, frozen: !seen, turns: sides?.filter((side, i) => i && side !== sides[i - 1]).length, late: seen?.late, back: seen?.back, self: seen?.self ?? undefined, broken: seen?.broken, end: sides?.at(-1) }
   }
   const wide = []
-  for (const scene of [{ side: 'right', by: 'data-side' }, { side: 'left', by: 'data-side' }, { side: 'right', by: 'data-side-fallback' }, { side: 'right', by: 'data-side', card: true }, { side: 'right', by: 'data-side', inner: true }, { side: 'right', by: 'data-side', inner: true, card: true }]) wide.push(await read(scene))
+  for (const scene of [{ side: 'right', by: 'data-side' }, { side: 'left', by: 'data-side' }, { side: 'right', by: 'data-side-fallback' }, { side: 'right', by: 'data-side', card: true }, { side: 'right', by: 'data-side', inner: true }, { side: 'right', by: 'data-side', inner: true, card: true }, ...['closed', 'closing'].flatMap((again) => [{ side: 'right', by: 'data-side-fallback', again }, { side: 'right', by: 'data-side-fallback', again, card: true }])]) wide.push(await read(scene))
   const own = []
   for (const scene of [{ side: 'right', widths: [220, 100] }, { side: 'right', widths: [220, 100], card: true }]) own.push(await read(scene))
   const narrowed = []
@@ -2490,7 +2509,7 @@ async function runRestlessChecks(code) {
   const chase = await read({ side: 'bottom', chase: true })
   await close()
   return [
-    { id: 'L-wide-by-side', kind: 'contract', title: '開在左右側、內容的寬跟著開在哪一側變(小窗左右各一、看改擺記號的、名片;寬寫在外框上、寫在內容裡)→ 換一次就停在下方,不來回閃、頁面不凍住', pass: wide.every((m) => !m.frozen && m.turns <= 1 && m.back === 0 && m.end === 'bottom'), detail: wide },
+    { id: 'L-wide-by-side', kind: 'contract', title: '開在左右側、內容的寬跟著開在哪一側變(小窗左右各一、看改擺記號的、名片;寬寫在外框上、寫在內容裡;第一次打開、關掉再打開、關到一半再打開)→ 換一次就停在下方,不來回閃、頁面不凍住', pass: wide.every((m) => !m.frozen && m.turns <= 1 && m.back === 0 && m.end === 'bottom'), detail: wide },
     { id: 'L-side-self-narrow', kind: 'contract', title: '開在右側、內容第一次提交寬 360 左右都放不下,掛上後自己收成 120(小窗、名片、提示、子選單 × 在哪個時機收)→ 照新的寬重判,停在右側', pass: narrowed.every((m) => !m.frozen && m.self?.width === 120 && m.self.beside && !m.self.turned), detail: narrowed },
     { id: 'L-side-own-width', kind: 'contract', title: '開在左右側、內容在左側寬右側窄(小窗、名片):觸發點推到右側放得下的地方 → 換到右側就停,不被拉回左側', pass: own.every((m) => !m.frozen && m.turns === 1 && m.late === 0 && m.end === 'right'), detail: own },
     { id: 'L-chase-alive', kind: 'contract', title: '虛擬錨點跟著浮層走、判定永遠停不下來 → 頁面照樣有回應', pass: !chase.frozen, detail: chase },
