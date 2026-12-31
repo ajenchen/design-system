@@ -819,6 +819,7 @@ DataTable 是 composite multi-section 元件,**不套 SizeMatrix / StateBehavior
 - `horizontal-overflow.spec.md`
 - `inline-edit.spec.md`
 - `link-input.spec.md`
+- `menu-item.spec.md`
 - `pagination.spec.md`
 - `scroll-area.spec.md`
 - `sortable-list.spec.md`
