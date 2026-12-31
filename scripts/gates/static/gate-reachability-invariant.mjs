@@ -117,6 +117,7 @@ import { mkdtempSync, readdirSync, readFileSync, writeFileSync, existsSync, stat
 import { execFileSync } from 'node:child_process'
 import { join, dirname, resolve, relative } from 'node:path'
 import { tmpdir } from 'node:os'
+import yaml from 'js-yaml'
 import { fileURLToPath } from 'node:url'
 import { parseWorkflowSemantics } from '../../../infra/governance/lib/workflow-trust.mjs'
 import { discoverGateMetaTestPairs, gateBaselineCommands } from '../../lib/gate-meta-test-inventory.mjs'
@@ -135,7 +136,7 @@ import { VALUE_ROLE_KINDS } from '../../lib/defense-health.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
 import { GATE_LIKE, GATE_SCRIPT_LIKE } from '../../lib/value-source-scope.mjs'
 import { FROZEN_LIST_DUE_KEY, FROZEN_LIST_SOURCES_KEY, GENERIC_READER, frozenListFiles, frozenListUnits, adjacentConstUnits, judgeFrozenLists, locateList, mentionsShrinkOnly, phraseScanFiles, readerCallsFrozenListDue, siblingUnits, splitListId } from '../../lib/frozen-list-due.mjs'
-import { HUMAN_DUE_CHAIN_PARENT_TRIGGERS, defenseRowOwnFile, isCompatible, judgeDefenses, mentionsSkill, ratchet, skillClaims, skillDescription, stripCommentOnlyLines } from '../../lib/defense-trigger-model.mjs'
+import { HUMAN_DUE_CHAIN_PARENT_TRIGGERS, annotationFlowProblems, defenseRowOwnFile, isCompatible, judgeDefenses, mentionsSkill, ratchet, skillClaims, skillDescription, stripCommentOnlyLines } from '../../lib/defense-trigger-model.mjs'
 import { REGISTRY_FILE, changedRuleUnits, extraDeclaredUnits, judgeChangedRules, judgeSectionText, judgedUnits, logicOf, namedWithoutDeclaring, markdownRange, pendingUnitCounts, ruleUnits, saysWrong, textOnlyFragments, textOnlyRest, unguardedSentences, quoteHasValue, discoverRuleFiles, declarationHome, declarationsAt, generatorTripwires, tripwireFiles, hashSection, kindOf, markdownSection, parseImplements, parseTakesOver, quoteInSection, ownSection, sectionOf, takeOverCoverage, vanishedRules, verifyDeclarations } from '../../lib/implements-trace.mjs'
 import { spawnSync } from 'node:child_process'
 import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
@@ -240,6 +241,17 @@ if (SELFTEST) {
   workflows['synthetic-pr-sched.yml'] = [
     'name: synthetic pr+schedule', 'on:', '  pull_request:', '  schedule:', "    - cron: '0 4 * * 2'", 'jobs:', '  x:', '    runs-on: ubuntu-24.04', '    steps:',
     '      - run: echo synthetic', '',
+  ].join('\n')
+  // pr-note(只讀、只寫註記的 PR 流程):一支合格、三支各破一個條件,加一支跟著第三支跑的下游
+  const note = (title, permission, job) => [
+    `name: ${title}`, 'on:', '  pull_request:', 'permissions:', `  contents: ${permission}`, 'jobs:', '  x:', `    name: ${job}`, '    runs-on: ubuntu-24.04', '    steps:', '      - run: echo synthetic', '',
+  ].join('\n')
+  workflows['synthetic-note.yml'] = note('synthetic note', 'read', 'synthetic note')
+  workflows['synthetic-note-required.yml'] = note('synthetic note required', 'read', 'Verify consumer')
+  workflows['synthetic-note-write.yml'] = note('synthetic note write', 'write', 'synthetic note write')
+  workflows['synthetic-note-followed.yml'] = note('synthetic note followed', 'read', 'synthetic note followed')
+  workflows['synthetic-note-follower.yml'] = [
+    'name: synthetic follower', 'on:', '  workflow_run:', '    workflows: [synthetic note followed]', 'jobs:', '  x:', '    runs-on: ubuntu-24.04', '    steps:', '      - run: echo synthetic', '',
   ].join('\n')
   // 只能手動觸發的 workflow:不擋 PR、也不是排程 → 其他
   workflows['synthetic-dispatch.yml'] = [
@@ -639,6 +651,8 @@ if (SELFTEST) {
   const deviation = { deviation: '合成對照組:相容的列、宣稱的觸發算不到接線時才准帶 deviation(≥ 20 字)' }
   defenseRows.push(
     row('workflow:synthetic-pr-sched.yml', 'pr-ci', 'T4'),
+    ...['', '-required', '-write', '-followed'].map((s) => row(`workflow:synthetic-note${s}.yml`, 'pr-note', 'T4')),
+    row('workflow:synthetic-note-follower.yml', 'release', 'T2'),
     row('check:deep-audit/synthetic-args-differ', 'pr-ci', 'T4'),
     row('check:deep-audit/synthetic-args-deviation', 'pr-ci', 'T4', deviation),
     row('check:deep-audit/synthetic-args-alias', 'pr-ci', 'T4'),
@@ -780,8 +794,17 @@ const requiredPrWorkflows = (() => {
     return [file]
   } catch (error) { instrumentFail(`讀不出 release-workflow.json 的 PR 必過 workflow(${error.message})`) }
 })()
+// pr-note 的三個條件:每支 PR workflow 各判一次(清單宣告 pr-note 才用得到)
+const annotationFlows = (() => {
+  const docs = Object.fromEntries(Object.entries(workflows).map(([name, text]) => { try { return [name, yaml.load(text)] } catch { return [name, undefined] } }))
+  const github = JSON.parse(read(join(ROOT, 'infra/governance/desired/github.json')))
+  const requiredContexts = [...JSON.stringify(github).matchAll(/"context":"([^"]+)"/g)].map((match) => match[1])
+  if (!requiredContexts.length) instrumentFail('desired/github.json 讀不到任何必過檢查名稱')
+  const code = Object.fromEntries(scripts.filter((f) => !/^test-|\.test\.mjs$/.test(f) && f !== SELF && scriptPathOf.has(f)).map((f) => [f, stripCommentOnlyLines(read(join(ROOT, scriptPathOf.get(f))))]))
+  return Object.fromEntries(Object.keys(workflows).filter((name) => lanes[name] === 'pr').map((name) => [name, annotationFlowProblems(name, { docs, requiredContexts, ciWorkflow: requiredPrWorkflows[0], code })]))
+})()
 const defenseJudgement = judgeDefenses({
-  rows: defenseRows, inventory: defenseInventory, workflowEvents, skills: skillsWiring, checks, reachOf, requiredPrWorkflows,
+  rows: defenseRows, inventory: defenseInventory, workflowEvents, skills: skillsWiring, checks, reachOf, requiredPrWorkflows, annotationFlows,
   knowledgePruneTriggered: (skillsWiring['knowledge-prune']?.triggers.length ?? 0) > 0,
   hooks: hookFacts,
 })
@@ -1545,6 +1568,10 @@ if (SELFTEST) {
     ['workflow:synthetic-selftest.yml', '實際有、清單沒有', true],
     ['workflow:synthetic-ghost.yml', '清單有、實際沒有', true],
     ['workflow:synthetic-dispatch.yml', '', false],
+    ['workflow:synthetic-note.yml', '', false],
+    ['workflow:synthetic-note-required.yml', '(1) 在必過清單上', true],
+    ['workflow:synthetic-note-write.yml', '(2) 權限不是只讀', true],
+    ['workflow:synthetic-note-followed.yml', '(3) 結論有人在讀', true],
     ['skill:synthetic-monthly-skill', '說明宣稱定期 / 自動', true],
     ['skill:synthetic-wired-skill', '', false],
     ['skill:synthetic-chain-broken', '沒有提到 synthetic-chain-broken', true],
