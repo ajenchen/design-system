@@ -274,7 +274,7 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, hide = fals
     const alone = new CSSStyleSheet()
     // 反過來:只留說明字,其他全藏(連偽元素)。認不出說明字的舊頁 → 留每一段字,那些元素自己的底與框也不畫
     window.__onlyExampleCaptions = () => {
-      alone.replaceSync('body *, body *::before, body *::after, body::before, body::after { visibility: hidden !important; transition: none !important } details::details-content { overflow: visible !important; clip-path: none !important; mask: none !important; filter: none !important; contain: none !important; content-visibility: visible !important; transition: none !important }')
+      alone.replaceSync('body *, body *::before, body *::after, body::before, body::after { visibility: hidden !important; transition: none !important } details[open]:not(#a):not(#a)::details-content { overflow: visible !important; clip-path: none !important; mask: none !important; filter: none !important; contain: none !important; content-visibility: visible !important; transition: none !important }')
       document.adoptedStyleSheets = [...document.adoptedStyleSheets.filter((one) => one !== sheet), alone]
       CSS.highlights.delete('example-captions')
       for (const child of drawn) show(child, 'hidden')
@@ -283,9 +283,10 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, hide = fals
       // 溢出隱藏拿掉會改排版的那幾樣(外距合併、彈性盒子的最小寬高)一起補回;補不回、字動了 → 不算,照原路問
       const outside = (el) => el.assignedSlot ?? el.parentElement ?? el.getRootNode().host ?? null
       const chain = new Set()
-      for (const { el } of texts) if (!docText || docEls.has(el)) for (let up = el; up && up !== document.documentElement; up = outside(up)) chain.add(up)
+      for (const { el } of texts) if (!docText || docEls.has(el)) for (let up = el; up; up = outside(up)) chain.add(up)
       // 捲動過的外層不動它:拿掉溢出會捲回原點,放回時元件會收到捲動
-      const scrolled = new Set([...chain].filter((el) => el.scrollLeft || el.scrollTop))
+      const page = document.documentElement // 它的溢出與捲動是整個視窗的,不裁說明字
+      const scrolled = new Set([...chain].filter((el) => el !== page && (el.scrollLeft || el.scrollTop)))
       const spot = ({ el }) => [...el.childNodes].filter((n) => n.nodeType === 3).flatMap((node) => { const range = document.createRange(); range.selectNodeContents(node); return [...range.getClientRects()].flatMap((b) => [b.left, b.top, b.width, b.height]) })
       const before = texts.map(spot)
       const plans = [...chain].filter((el) => !scrolled.has(el)).map((el) => {
@@ -294,7 +295,7 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, hide = fals
         for (const [name, none] of [['clip-path', 'none'], ['mask-image', 'none'], ['mask-border-source', 'none'], ['-webkit-mask-box-image-source', 'none'], ['clip', 'auto'], ['filter', 'none'], ['content-visibility', 'visible']]) if (cs.getPropertyValue(name) && cs.getPropertyValue(name) !== none) set.push([name, none])
         const contain = cs.contain.replace('strict', 'size layout style').replace('content', 'layout style').replace(/\bpaint\b/, '').trim() || 'none'
         if (contain !== cs.contain) set.push(['contain', contain])
-        if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') {
+        if (el !== page && (cs.overflowX !== 'visible' || cs.overflowY !== 'visible')) {
           set.push(['overflow', 'visible'])
           if (cs.display === 'block') set.push(['display', 'flow-root'])
           if (cs.display === 'list-item') set.push(['display', 'flow-root list-item'])

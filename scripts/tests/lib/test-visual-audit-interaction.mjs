@@ -410,6 +410,8 @@ test('review example pixels:範例只是換到別的小數位置 → 對齊重�
   const item = { html: `<ul class="document-list" style="margin: 0; padding: 0; list-style: none"><li>說明${card('前端工程', 'margin-top: 8px')}</li></ul>` }
   const more = { html: `<details open><summary class="document-summary" style="display: block">看更多</summary><p class="document-caption">說明</p>${card()}</details>` }
   const aside = { html: `<div><p class="document-caption">說明</p><div style="width: 200px; margin-left: 70px">${card()}</div></div>` } // 範例離圓角遠一點,只切到字
+  const region = (id, y) => `<filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="${y}" width="480" height="320" color-interpolation-filters="sRGB"><feOffset/></filter>`
+  const area = { html: `<div style="padding-top: 20px"><p class="document-caption">說明</p>${card()}</div><svg width="0" height="0" style="position: absolute">${region('all', 0)}${region('low', 28)}</svg>` }
   const long = { html: `<div><p class="document-caption">說明</p>${card()}<div style="height: 200px"></div></div>` }
   const scaled = (style) => ({ css: `#storybook-root { padding-top: 20px } .document-caption { position: relative; top: -6px } #storybook-root > * { zoom: 2; width: 200px; border-top: 8px solid transparent; ${style} }`, body: card() })
   for (const [what, before, after] of [
@@ -417,15 +419,21 @@ test('review example pixels:範例只是換到別的小數位置 → 對齊重�
     ['可以捲', out(''), out('overflow: auto')], ['只畫在框內', out(''), out('contain: paint')], ['圓角', flat('overflow: hidden; border-top-left-radius: 1px', aside), flat('overflow: hidden; border-top-left-radius: 32px', aside)],
     ['放大又有框線', scaled(''), scaled('overflow: hidden')], ['捲動過', flat('height: 120px; overflow: hidden', long), flat('height: 120px; overflow: hidden', { ...long, scroll: 9 })],
     ['自己就是說明字的外層', { ...item, css: `li { ${below(-30)} }` }, { ...item, css: `li { ${below(9)} }` }],
-    ['展開區的內容盒', { ...more, css: `.document-caption { position: relative; top: -9px }` }, { ...more, css: `.document-caption { position: relative; top: -9px } details::details-content { overflow: clip }` }],
+    ['整頁(裁形)', { ...out(''), css: `${out('').css} html { ${below(-30)} }` }, { ...out(''), css: `${out('').css} html { ${below(20)} }` }],
+    ['整頁(遮罩)', { ...out(''), css: `${out('').css} html { ${fade(0)} }` }, { ...out(''), css: `${out('').css} html { ${fade(20)} }` }],
+    ['整頁(濾鏡範圍)', { ...area, css: 'html { filter: url(#all) }' }, { ...area, css: 'html { filter: url(#low) }' }],
+    ['展開區的內容盒', { ...more, css: `.document-caption { position: relative; top: -9px }` }, { ...more, css: `.document-caption { position: relative; top: -9px } details::details-content { overflow: clip !important }` }],
   ]) {
     const [was, now] = [(await shoot({ gap: 8, ...before })).png, (await shoot({ gap: 8, ...after })).png]
     assert.equal(was.data.equals(now.data), false, `外層${what}:前後圖要真的有差,這一題才算反例`)
     for (const [gap, by] of [[8, 0], [8.5, 3.4]]) assert.equal((await prove({ gap, ...before }, { gap: gap + by, ...after })).aligned.proven, false, `外層${what},切到說明字(距離 ${gap}、移 ${by}):不該證得出`)
   }
-  for (const style of ['padding: 12px; overflow: hidden; border-radius: 4px; clip-path: inset(0)', 'padding: 12px; overflow: auto; contain: content']) {
-    const { aligned } = await prove({ gap: 8, ...flat(style) }, { gap: 11.4, ...flat(style) })
-    assert.equal(aligned.proven, true, `對照:外層會裁,但沒切到說明字(${style}):${aligned.reason}`)
+  const folded = { html: `<div><details><summary class="document-summary" style="display: block">看更多</summary><p class="document-caption">收著的字</p></details><p class="document-caption">說明</p>${card()}</div>` }
+  for (const [what, page] of [
+    ['圓角與裁形', flat('padding: 12px; overflow: hidden; border-radius: 4px; clip-path: inset(0)')], ['可以捲', flat('padding: 12px; overflow: auto; contain: content')], ['上面有收合的展開區', flat('', folded)],
+  ]) {
+    const { aligned } = await prove({ gap: 8, ...page }, { gap: 11.4, ...page })
+    assert.equal(aligned.proven, true, `對照:外層會裁,但沒切到說明字(${what}):${aligned.reason}`)
   }
   // 量完把說明字放回原樣,不影響後面的拍照
   for (const what of [{ body: card() }, flat('height: 120px; overflow: auto; clip-path: inset(0)', long), { ...flat('height: 120px; overflow: auto; clip-path: inset(0)', long), scroll: 9 }]) {
