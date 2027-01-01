@@ -42,7 +42,7 @@
  *        (2) 真對照組 —— 在頁面上把修法各拆掉一次(K1 Backspace 到不了元件 / K1 播報字清掉後又被放回去 / K3 欄位本身的字到不了元件 /
  *        K2 清空後的反白搬移被擋 / X 修前的 ×(只在有值時出現、單選清完不收)/ C 開著點欄位一律切換 / I 打開時仍是箭頭 /
  *        F1 按在觸發欄位上又被記成「按在外面」(X / C 各列同一下也紅,列上標 alsoUnder F1)/ K4 打開仍是黑字、打字仍並排 / K4 讓位後留下寬的量尺被拿掉 /
- *        K4 多人 1 位那一格又跟搜尋框平分空間),每一組都必須**各自**紅在自己那一族,而守 :384、點外面不搶焦點、
+ *        K4 多人 1 位那一格又跟搜尋框平分空間),每一組都必須**各自**紅在自己那一族、該紅的每一列都紅(CONTROLS 的 reds / rows),而守 :384、點外面不搶焦點、
  *        空白鍵只打開這三條對照列全程綠。修前建置(2026-10-07 實測)本閘紅在 K1–K4 / F1 每一族。
  *        F1 那一組 2026-12-06 起在「按下當下判點外」的環境裡做(dismissable-layer 1.2 / popover 1.3 起延到 click 才判,見 emulatePressTimeOutsideJudgement),
  *        同環境、不拆修法的乾淨對照(CONTROLS 的 clean: true)必須全綠。
@@ -718,6 +718,36 @@ export function controlValueStaysBesideKeyword() {
   new MutationObserver(fix).observe(document, { subtree: true, childList: true, attributes: true, characterData: true, attributeFilter: ['aria-expanded', 'aria-hidden', 'value'] })
   document.addEventListener('input', fix, true)
 }
+// K4(換行模式):值不讓位、欄位又會換列(= 修前:值與關鍵字並排,放不下就擠出第二列)。只有「不限」時欄位現在根本不換列,光把值放回去做不出修前
+function controlNarrowFieldWraps() {
+  const wrap = () => {
+    for (const el of document.querySelectorAll('[role="combobox"][aria-label="商品類別(窄欄位換行)"][aria-expanded="true"]')) {
+      const input = el.querySelector('input:not([aria-hidden="true"])')
+      const area = input?.parentElement?.parentElement
+      if (!input?.value || !area || area.style.flexWrap === 'wrap') continue
+      const value = document.createElement('span'); value.textContent = '不限'; area.insertBefore(value, input.parentElement)
+      area.style.flexWrap = 'wrap'; el.style.height = 'auto'
+    }
+  }
+  new MutationObserver(wrap).observe(document, { subtree: true, childList: true, attributes: true })
+  document.addEventListener('input', wrap, true)
+}
+// K4(長標籤關著):標籤旁邊又替插入點留一格(= 修前:可用寬少一截,比不可搜尋的早截斷)
+function controlLongLabelGivesWay() {
+  const css = '[role="combobox"][aria-label="商品類別(窄欄位長標籤,欄位內搜尋)"] [data-inline-search-mirror] + span { margin-right: 6px !important }'
+  const add = () => { if (document.head && !document.getElementById('gate-long-label')) { const el = document.createElement('style'); el.id = 'gate-long-label'; el.textContent = css; document.head.appendChild(el) } }
+  add(); document.addEventListener('DOMContentLoaded', add)
+}
+// L(人員):停用而已選的 Diana 又有移除 ×
+function controlDisabledPersonRemovable() {
+  const add = () => {
+    for (const person of document.querySelectorAll('[role="combobox"][aria-label="程式碼審查者"] [role="img"][aria-label="Diana Huang"]')) {
+      if (person.parentElement.querySelector('[data-collection-remove]')) continue
+      const x = document.createElement('button'); x.type = 'button'; x.setAttribute('data-collection-remove', 'true'); x.setAttribute('aria-label', '移除 Diana Huang'); person.after(x)
+    }
+  }
+  new MutationObserver(add).observe(document, { subtree: true, childList: true })
+}
 // K1(播報字過期):播報區的字被清掉之後又被放回去(= 修前:「已移除『X』」一直留在欄位裡)
 function controlStaleAnnouncement() {
   const last = new WeakMap()
@@ -853,6 +883,7 @@ function controlUnlocked() {
 }
 export const CONTROLS = [
   { family: 'L', title: 'Food 變回一般選項(× 回來、Backspace 先刪它、全部清除連它一起清)', init: controlUnlocked, rows: ['L-tags', 'L-overflow', 'L-backspace', 'L-clear', 'L-clear-gone'] },
+  { family: 'L', title: '停用而已選的那一位又有移除 ×', init: controlDisabledPersonRemovable, rows: ['L-people'] },
   { family: 'K1', title: 'Backspace 到不了元件(修前:關鍵字空白按 Backspace 沒有反應)', init: controlNoBackspace },
   { family: 'K1', title: '播報字清掉後又被放回去(修前:「已移除『X』」選了別的、離開欄位後仍掛著)', init: controlStaleAnnouncement, rows: ['K1-status-after-change', 'K1-status-after-blur'] },
   { family: 'K2', title: '清空之後的反白搬移被擋(修前:反白停在剛被清掉的那一列)', init: controlNoClearHighlight },
@@ -864,9 +895,11 @@ export const CONTROLS = [
   { family: 'X', title: '修前的一鍵清空 ×:只在有值時出現、單選清完不收(2026-12-09 前)', init: [controlClearNeedsValue, controlClearKeepsOpen] },
   { family: 'C', title: '修前的開著點欄位:能打字的也切換收起(2026-12-09 前;Combobox 欄位內搜尋框例外是另一條,這裡一併拆)', init: controlOpenClickToggles },
   { family: 'I', title: '修前的後綴:打開時仍是箭頭(2026-12-09 前)', init: controlNoSearchIcon },
-  { family: 'K4', title: '值的文字打開後不讓位(修前:「不限 fo」/「Alice Chen bo」)', init: controlValueStaysBesideKeyword },
+  { family: 'K4', title: '值的文字打開後不讓位(修前:「不限 fo」/「Alice Chen bo」)', init: controlValueStaysBesideKeyword, reds: ['K4-open', 'K4-typed', 'K4-cleared', 'K4-people-open', 'K4-people-typed', 'K4-people-hug'] },
   { family: 'K4', title: '讓位後留下寬的量尺被拿掉(修前:依內容寬的欄位一打開 / 一打字就縮)', init: controlNoYieldReserve, rows: ['K4-hug-unrestricted', 'K4-people-hug'] },
-  { family: 'K4', title: '多人 1 位那一格又跟搜尋框平分空間(修前:窄欄位名字被切成「Alice C…」)', init: controlNameSplitsWithSearch, rows: ['K4-people-narrow', 'K4-people-hug', 'K4-people-open'] },
+  { family: 'K4', title: '多人 1 位那一格又跟搜尋框平分空間(修前:窄欄位名字被切成「Alice C…」)', init: controlNameSplitsWithSearch, rows: ['K4-people-narrow', 'K4-people-hug', 'K4-people-open'], reds: ['K4-people-narrow', 'K4-people-open'] },
+  { family: 'K4', title: '值不讓位、窄欄位又換列(修前:打一長串字擠出第二列)', init: controlNarrowFieldWraps, rows: ['K4-wrap'] },
+  { family: 'K4', title: '長標籤旁邊又替插入點留一格(修前:比不可搜尋的早截斷)', init: controlLongLabelGivesWay, rows: ['K4-long-closed'] },
   // K7:Select 搜尋框那一格裡的兩把量尺(關著時值的樣子、打的字)被拿掉 —— 與 K4 那一組同一支(拿掉搜尋框那一格裡看不見的字),只重跑 K7 那一段
   { family: 'K7', title: '單選搜尋框那一格的量尺被拿掉(修前:依內容寬的欄位一打開就撐成搜尋框的固有寬)', init: controlNoYieldReserve, rows: ['K7-people-hug', 'K7-select-hug'] },
   { family: 'F3P', title: '空值時量尺只剩一個插入點寬(修前:依內容寬的欄位提示字被切)', init: controlMirrorCaretOnly },
@@ -1479,7 +1512,12 @@ async function main() {
       return 0
     }
     if (v.failures.length) { console.error(`❌ selftest FAIL:沒動頁面時就紅了(先修產品,對照組才有意義)`); return 1 }
-    let ok = true
+    // 對照列(GUARD)本來就該全程綠;其餘每一列至少要有一組讓它紅,不然它壞了沒有人知道
+    const wantedOf = (c, familyRows) => c.reds ?? c.rows ?? familyRows
+    const covered = new Set(CONTROLS.filter((c) => !c.clean).flatMap((c) => wantedOf(c, ROWS.filter((row) => row.family === c.family).map((row) => row.id))))
+    const neverRed = ROWS.filter((row) => row.family !== 'GUARD' && !covered.has(row.id)).map((row) => row.id)
+    let ok = neverRed.length === 0
+    if (!ok) console.log(`✗ 沒有任何一組對照讓這幾列紅過:${neverRed.join(', ')}`)
     for (const c of CONTROLS) {
       // 只重跑帶著這一族的段(段裡的對照列照樣判 —— 一組對照組把對照列也弄紅 = 它拆掉的不只一件事,算失敗);全部對照列已在上面不動頁面那一輪判過綠。
       // 對照組有寫 `rows`(只拆一族裡的一件事)時只重跑含那幾列的段 —— 省下的是時間,判準不變(紅仍須落在自己那一族、對照列與別族全程綠)
@@ -1497,9 +1535,12 @@ async function main() {
         ok &&= cleanPass
         continue
       }
-      const caught = red.length > 0 && inst.length === 0
+      // 該紅的每一列都要紅、別的不紅(BL-943):只看有沒有紅的話,十列裡九列壞掉看不出來。沒寫 reds → rows;再沒寫 → 這一族量到的全部
+      const wanted = wantedOf(c, familyRows), redIds = red.map((f) => f.id)
+      const silent = wanted.filter((id) => !redIds.includes(id)), extra = redIds.filter((id) => !wanted.includes(id))
+      const caught = wanted.length > 0 && !silent.length && !extra.length && inst.length === 0
       const pass = caught && guardRed.length === 0 && otherRed.length === 0
-      console.log(`${pass ? '✓' : '✗'} 對照組 [${c.family}] ${c.title}:紅 ${red.length}/${familyRows.length} 列${guardRed.length ? `;對照列被誤紅 ${guardRed.map((f) => f.id).join(', ')}` : ''}${otherRed.length ? `;別族也紅 ${otherRed.map((f) => f.id).join(', ')}` : ''}${inst.length ? `;儀器失效 ${inst.join(' / ')}` : ''}`)
+      console.log(`${pass ? '✓' : '✗'} 對照組 [${c.family}] ${c.title}:紅 ${red.length}/${wanted.length} 列${silent.length ? `;該紅沒紅 ${silent.join(', ')}` : ''}${extra.length ? `;不該紅卻紅 ${extra.join(', ')}` : ''}${guardRed.length ? `;對照列被誤紅 ${guardRed.map((f) => f.id).join(', ')}` : ''}${otherRed.length ? `;別族也紅 ${otherRed.map((f) => f.id).join(', ')}` : ''}${inst.length ? `;儀器失效 ${inst.join(' / ')}` : ''}`)
       ok &&= pass
     }
     if (!ok) { console.error('❌ searchable-field-keys selftest FAIL'); return 1 }

@@ -137,6 +137,39 @@ run_hook SendUserFile '{"path":"x.html"}'; expect_block "傳檔參數形狀不�
 run_hook mcp__claude-artifacts__publish_files "$(jq -n --arg p "$WORK/noted.html" '{slug: "old", base_version: "v", files: [{as: "index.html", path: $p}]}')"; expect_block "檢視頁帶 slug 蓋掉舊網址" "新的 artifact"
 run_hook mcp__claude-artifacts__publish_files "$(jq -n --arg p "$WORK/noted.html" '{title: "168", files: [{as: "index.html", path: $p}]}')"; expect_pass "同一頁不帶 slug(新網址)→ 放行(另一面)"
 run_hook mcp__claude-artifacts__publish_version "$(jq -n '{slug: "s", base_version: "v", content: "<!DOCTYPE html><h1>季度營收</h1>"}')"; expect_pass "不是檢視頁的頁照常更新舊網址"
+echo "== 同一個網址:題目只少不多才放行"
+# 上一份 = 兩題(x、y)的頁,指紋由 guard 的 previous 模式算(產生器寫 manifest 的同一支);這一份 = 夾具頁(只剩 x)
+printf '%s' "$NOTED" | sed 's#</body>#<section data-review-item="9.9.9/y"><h3>Chip 間距</h3><!--ai-note:9.9.9/y--><p>改前 4、改後 6</p><!--/ai-note:9.9.9/y--></section></body>#; s#;digest=[0-9a-f]*">#;digest=">#' > "$WORK/two.html"
+sed -i.bak "s/;digest=\">/;digest=$(node -- "$GUARD" digest "$WORK/two.html")\">/" "$WORK/two.html"
+remember() { # $1 = 上一份頁檔;$2 = 網址
+  local previous; previous=$(node -- "$GUARD" previous "$1" "$2") || { echo "FATAL: 上一份的指紋算不出"; exit 1; }
+  jq --argjson p "$previous" '.previous = $p' "$MANIFEST_DIR/manifest.json" > "$WORK/m.json" && cp "$WORK/m.json" "$MANIFEST_DIR/manifest.json"
+}
+again() { run_hook mcp__claude-artifacts__publish_files "$(jq -n --arg p "$1" --arg s "${2:-old}" '{slug: $s, base_version: "v", files: [{as: "index.html", path: $p}]}')"; }
+again "$WORK/noted.html"; expect_block "沒帶上一份" "沒記上一份"
+remember "$WORK/two.html" "https://claude.ai/artifact/old"
+again "$WORK/noted.html"; expect_pass "少一題、留下的一字不差 → 放行"
+run_hook Artifact "$(jq -n --arg p "$WORK/noted.html" '{file_path: $p, url: "https://claude.ai/artifact/old"}')"; expect_pass "內建 Artifact 同一個網址,少一題 → 放行"
+again "$WORK/noted.html" other; expect_block "網址不是上一份那一頁" "對不上"
+sed 's#改後 28(量到 28#改後 30(量到 30#' "$WORK/noted.html" > "$WORK/reworded.html"
+again "$WORK/reworded.html"; expect_block "留下的題目改到說明" "內容變了:9.9.9/x"
+run_hook mcp__claude-artifacts__publish_files "$(jq -n --arg p "$WORK/noted.html" '{slug: "old", files: [{as: "index.html", path: $p}, {as: "b.html", path: $p}]}')"; expect_block "同一份再發一頁" "一次又發好幾頁"
+run_hook mcp__claude-artifacts__publish_files "$(jq -n --arg p "$WORK/noted.html" --arg q "$WORK/decision.html" '{slug: "old", files: [{as: "index.html", path: $p}, {as: "more.html", path: $q}]}')"; expect_block "旁邊夾一頁手寫的新題" "一次又發好幾頁"
+sed 's#</body>#<p>頁尾一句</p></body>#; s#<h2>要你看</h2>#<h2>別的標題</h2>#; s#;digest=[0-9a-f]*">#;digest=">#' "$WORK/two.html" > "$WORK/retitled.html"
+sed -i.bak "s/;digest=\">/;digest=$(node -- "$GUARD" digest "$WORK/retitled.html")\">/" "$WORK/retitled.html"
+remember "$WORK/retitled.html" old
+again "$WORK/noted.html"; expect_block "題目少了,標題卻改成別的" "題目以外的字多了或改了"
+remember "$WORK/noted.html" old
+again "$WORK/noted.html"; expect_block "一題都沒少" "一題都沒少"
+# 換一題、多一題:上一份只有 y / 只有 x,這一份的 x 或 y 是多出來的
+sed 's#9\.9\.9/x#9.9.9/w#g; s#;digest=[0-9a-f]*">#;digest=">#' "$WORK/two.html" > "$WORK/swap.html"
+sed -i.bak "s/;digest=\">/;digest=$(node -- "$GUARD" digest "$WORK/swap.html")\">/" "$WORK/swap.html"
+remember "$WORK/swap.html" old
+again "$WORK/noted.html"; expect_block "換一題(題數變少也不行)" "多了上一份沒有的題目:9.9.9/x"
+jq '.previous = {url: "old"}' "$MANIFEST_DIR/manifest.json" > "$WORK/m.json" && cp "$WORK/m.json" "$MANIFEST_DIR/manifest.json"
+again "$WORK/noted.html"; expect_block "上一份記的讀不出" "沒記上一份"
+if node -- "$GUARD" previous "$WORK/report.html" old >/dev/null 2>&1; then echo "  FAIL  上一份不是產生器的頁"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 上一份不是產生器的頁"; else echo "  PASS  上一份不是產生器的頁 → 不寫"; PASS=$((PASS+1)); fi
+write_manifest "$DIGEST" "$NO_FIG"
 echo "== 內建的 Artifact(BL-725;參數形狀 = review-page-guard.mjs ARTIFACT_TOOL 的說明)"
 artifact() { run_hook Artifact "$1"; }
 artifact "$(jq -n --arg p "$WORK/noted.html" '{file_path: $p, icon: "checklist", url: "https://claude.ai/artifact/old"}')"; expect_block "Artifact 帶 url 蓋掉舊網址" "帶了 url"
