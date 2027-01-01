@@ -11,11 +11,8 @@
  */
 import { execFile } from 'node:child_process'
 import { INSTRUMENT_FAIL_MARKER } from './browser-gate-markers.mjs'
-import { InstrumentError, heardPage, pageThrewLine } from './ds-source-harness.mjs'
-
-/** 繼承 InstrumentError:各條 lane 加上「哪一趟」、不再領新的,都照原本的走;最外層忘了分的那一支照舊印成儀器失效,不會變成通過 */
-export class PageException extends InstrumentError {}
-export const productLine = (error) => pageThrewLine(error.message)
+import { PageException, heardPage, productLine } from './ds-source-harness.mjs'
+export { PageException, productLine }
 
 /** 頁面或瀏覽器不在了(Playwright 的說法):這時丟的錯是量不到,前面就算有例外也不算裁決 */
 const PAGE_GONE = /Target (page|closed|crashed)|has been closed|[Pp]age crashed|because of a navigation/

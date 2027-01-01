@@ -19,10 +19,11 @@
  *              量開發提醒(只在非正式建置有)給 `{ nodeEnv: 'development' }`。
  *   launch = 怎麼開瀏覽器(回 null = 開不了、已印判定);整支只有原始碼段的閘自己給,檔案裡才看得出它開瀏覽器(script-placement.mjs 判定第 4 條)。
  * selftest 另外要求:現行原始碼全綠、每一條非對照列至少被一個突變打紅過(沒有的話它的綠燈是零證據)。
- * 量一列的途中頁面丟出沒接住的例外 = 那一列紅(產品裁決):程式真的丟了錯,不是沒量到,不准自動重跑一次就算過(BL-1599)。錯在上一列剛換走時晚到,會記在下一列。
- * 量不到(打包失敗、案例沒畫出來、等不到、瀏覽器當掉或頁面換掉)= 儀器失效,不讀成通過。回傳結束碼 0 / 1。
+ * 頁面丟出沒接住的例外 = 產品裁決,不是沒量到,不准自動重跑一次就算過(BL-1599):從畫這一列的案例到量完丟的 = 那一列紅(一畫就丟、案例沒畫出來也算);一載入就丟 = 整段紅。
+ *   錯在上一列剛換走時晚到,會記在下一列。弄壞的那一份一載入就丟不算(弄壞過頭,儀器失效)。
+ * 量不到(打包失敗、沒丟例外卻沒畫出來、等不到、瀏覽器當掉或頁面換掉)= 儀器失效,不讀成通過。回傳結束碼 0 / 1。
  */
-import { InstrumentError, bundleDsHarness, compileDsCss, dsCssCandidates, dsSourceDir, dsSourceTexts, makeDriver, mountHarness, mutantFor, resolveSourceRoot } from './ds-source-harness.mjs'
+import { InstrumentError, PageException, bundleDsHarness, compileDsCss, dsCssCandidates, dsSourceDir, dsSourceTexts, makeDriver, mountHarness, mutantFor, productLine, resolveSourceRoot, untilDrawn } from './ds-source-harness.mjs'
 import { watchPage } from './page-exceptions.mjs'
 import { closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, installPendingTimerLedger } from './launch-browser.mjs'
 import { spreadBySeconds } from './spread-by-seconds.mjs'
@@ -135,14 +136,16 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, re
           while (next < targets.length && !broken) {
             const i = next++, row = targets[i]
             at = row.id
-            await page.mouse.move(0, 0)
-            await page.setViewportSize(viewport)
-            await page.emulateMedia({ reducedMotion: row.motion ?? 'reduce' })
-            await page.evaluate((id) => window.__show(id), row.show)
-            await page.waitForSelector(`[data-case="${row.show}"]`, { state: 'attached', timeout: 10_000 }).catch(() => { throw new InstrumentError(`案例 ${row.show} 沒有渲染出來`) })
-            await d.settle()
-            // 例外把畫面弄沒了,後面的步驟等不到東西:那也是這個例外造成的,照樣判這一列紅
-            let [ok, detail] = await row.run({ page, d, mutated: Boolean(mutate || depEnv || sheet !== css) })
+            const draw = async () => {
+              await page.mouse.move(0, 0)
+              await page.setViewportSize(viewport)
+              await page.emulateMedia({ reducedMotion: row.motion ?? 'reduce' })
+              await page.evaluate((id) => window.__show(id), row.show)
+              if (!await untilDrawn(page, `[data-case="${row.show}"]`, mounted.pageErrors, 10_000, 'attached')) throw new InstrumentError(`案例 ${row.show} 沒有渲染出來`)
+              await d.settle()
+            }
+            // 例外把畫面弄沒了,案例或後面的步驟等不到東西:那也是這個例外造成的,照樣判這一列紅
+            let [ok, detail] = await draw().then(() => row.run({ page, d, mutated: Boolean(mutate || depEnv || sheet !== css) }))
               .catch(async (error) => { if (!mounted.pageErrors.length || await watch.gone(error)) throw error; return [false, `沒量完(${String(error?.message).split('\n')[0]})`] })
             const thrown = watch.take()
             if (thrown) { ok = false; detail = `頁面丟出沒接住的例外:${thrown};${detail}` }
@@ -153,7 +156,8 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, re
           // 當下就印、不進 print:沒跑完的那一趟不會印,而且丟錯結束時還沒送出去的輸出會不見。Playwright 對多數通訊錯誤都寫「because of a navigation」,頁面有沒有換過要自己記
           broken ??= error
           await watch?.gone(error) // 沒等到只說沒收到,不說沒發生
-          console.log(`✗ ${label} 停在 ${at},沒有裁決(${watch?.left.size ? `頁面${[...watch.left].join('、')}` : '沒收到頁面換過或關掉的通知'}):${String(error?.message ?? error).split('\n')[0]}`)
+          if (error instanceof PageException) console.log(`✗ ${label} 停在 ${at}`)
+          else console.log(`✗ ${label} 停在 ${at},沒有裁決(${watch?.left.size ? `頁面${[...watch.left].join('、')}` : '沒收到頁面換過或關掉的通知'}):${String(error?.message ?? error).split('\n')[0]}`)
         } finally { watch?.dispose(); dispose?.() }
       }))
       if (broken) throw broken
@@ -209,6 +213,7 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, re
     return problems.length ? 1 : 0
   } catch (error) {
     if (!(error instanceof InstrumentError)) throw error
+    if (error instanceof PageException) { console.error(productLine(error)); return 1 }
     console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
     return 1
   } finally {

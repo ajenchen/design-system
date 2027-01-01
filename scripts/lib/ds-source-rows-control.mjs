@@ -19,6 +19,9 @@ const CASES = [
   ['頁面當掉', READY, async ({ page }) => { await page.goto('chrome://crash'); return [true, '好'] }, 'instrument'],
   ['丟了例外之後頁面當掉', READY, async ({ page }) => { await throwLate(page); await page.goto('chrome://crash'); return [true, '好'] }, 'instrument'],
   ['瀏覽器被關掉', READY, async ({ page }) => { await page.context().browser().close(); await page.evaluate(() => 1); return [true, '好'] }, 'instrument'],
+  ['案例一畫就丟例外,畫不出來', `${READY}; window.__show = () => { setTimeout(() => { throw new Error('對照用的例外') }) }`, async () => [true, '好'], 'product'],
+  ['程式一載入就丟例外', `throw new Error('對照用的例外'); export {}`, async () => [true, '好'], 'product'],
+  ['沒有例外,案例沒畫出來', `${READY}; window.__show = () => {}`, async () => [true, '好'], 'instrument'],
   ['頁面沒載入', `${shown}; export {}`, async () => [true, '好'], 'instrument'],
 ]
 
@@ -30,7 +33,7 @@ export async function sourceRowsControl({ launch } = {}) {
     console.log = console.error = (...args) => lines.push(args.join(' '))
     try { code = await runSourceRows({ name: 'source-rows-control', harness, rows: [{ id: 'X', group: 'x', show: 'x', what, run }], mutants: [], selftest: false, ...(launch ? { launch } : {}) }) } catch (e) { thrown = e } finally { Object.assign(console, { log, error }) }
     const said = lines.join('\n'), instrument = said.includes(INSTRUMENT_FAIL_MARKER) || !!thrown // 往外丟 = 沒有裁決、結束碼非 0,跟原本一樣
-    const got = code === 0 ? 'green' : instrument ? 'instrument' : /✗ X .*頁面丟出沒接住的例外:對照用的例外/.test(said) ? 'product' : 'other'
+    const got = code === 0 ? 'green' : instrument ? 'instrument' : /✗ (X .*)?頁面丟出沒接住的例外:對照用的例外/.test(said) ? 'product' : 'other'
     if (got !== want) wrong.push(`${what}:判成 ${got},應為 ${want}(${said.split('\n').filter(Boolean).slice(-2).join(' / ')}${thrown ? ` / ${thrown.message}` : ''})`)
   }
   return { wrong, count: CASES.length }

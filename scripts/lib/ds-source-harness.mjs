@@ -391,6 +391,8 @@ export async function bundleDsHarness({ root, harness, harnessName, mutate, depE
 const firstLine = (error) => String(error?.message ?? error).split('\n')[0]
 
 export class InstrumentError extends Error {}
+/** 產品丟了例外(產品裁決;判法住 page-exceptions.mjs)。繼承 InstrumentError:各條 lane 加上「哪一趟」、不再領新的,都照原本的走;最外層忘了分的那一支照舊印成儀器失效,不會變成通過 */
+export class PageException extends InstrumentError {}
 
 /** 頁面丟出沒接住的例外時印的那一行(產品裁決);判法住 page-exceptions.mjs */
 export const pageThrewLine = (said) => `\n✗ 頁面丟出沒接住的例外:${said} —— 產品裁決`
@@ -404,13 +406,17 @@ const broken = new Set()
 export const brokenOnPurpose = (code) => { broken.add(code); return code }
 export const heardPage = (page) => { unheard.delete(page) }
 const unheardSaid = []
+/** 掛載那一步就丟的:呼叫端認得 PageException、自己印了判定(productLine)就拿掉 */
+const unheardAtMount = new Map()
+/** PageException 印成產品裁決的那一行 */
+export const productLine = (error) => { unheardAtMount.delete(error); return pageThrewLine(error.message) }
 function hearLater(page, pageErrors, where, skip) {
   const keep = () => { const one = unheard.get(page); if (one?.pageErrors.length) unheardSaid.push(one) }
   keep() // 同一頁再掛一次:上一次丟過的先留著
   if (!hearLater.on) {
     hearLater.on = true
     process.once('exit', () => {
-      const said = [...unheardSaid, ...[...unheard.values()].filter((one) => one.pageErrors.length)]
+      const said = [...unheardSaid, ...unheardAtMount.values(), ...[...unheard.values()].filter((one) => one.pageErrors.length)]
       for (const one of said) console.error(pageThrewLine(`${[...new Set(one.pageErrors)].join(' | ')}(掛載「${one.where}」之後;這支沒有自己看)`))
       if (said.length) process.exitCode = 1
     })
@@ -503,7 +509,22 @@ export function mutantFor(root, file, apply) {
   return mutate
 }
 
-/** 寫入空白頁、塞 bundle、等 harness 掛好(選擇器)。頁面例外收進陣列,由呼叫端判成產品紅(page-exceptions.mjs)。 */
+/** 等一個元素出現。沒等到 = false。頁面丟過例外的不等滿:再給 1 秒還沒出現就算沒出現(丟過就是產品紅,等滿也不會改判) */
+export async function untilDrawn(page, selector, pageErrors, capMs, state = 'visible') {
+  const end = Date.now() + capMs
+  for (let threw = false; ;) {
+    const left = end - Date.now()
+    const seen = await page.waitForSelector(selector, { state, timeout: Math.max(1, Math.min(left, 1000)) }).then(() => true, (error) => (error?.name === 'TimeoutError' ? null : false))
+    if (seen !== null) return seen
+    if (threw || left <= 1000) return false
+    threw = pageErrors.length > 0
+  }
+}
+
+/**
+ * 寫入空白頁、塞 bundle、等 harness 掛好(選擇器)。頁面例外收進陣列,由呼叫端判成產品紅(page-exceptions.mjs)。
+ * 沒掛好而且頁面丟過例外 = 產品一載入就壞:丟 PageException。故意改壞的那份不算(它壞掉不是產品裁決)。呼叫端沒有自己分的,由上面那道網在程式結束時判產品紅。
+ */
 export async function mountHarness(page, code, readySelector, { capMs = 10_000 } = {}) {
   const pageErrors = []
   const onError = (e) => pageErrors.push(String(e?.message || e))
@@ -511,8 +532,14 @@ export async function mountHarness(page, code, readySelector, { capMs = 10_000 }
   await page.goto('about:blank')
   await page.setContent('<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"></head><body><div id="root"></div></body></html>')
   await page.addScriptTag({ content: code })
-  await page.waitForSelector(readySelector, { timeout: capMs })
-    .catch(() => { throw new InstrumentError(`harness 沒有渲染出來${pageErrors.length ? `(頁面例外:${pageErrors[0]})` : ''}`) })
+  if (!await untilDrawn(page, readySelector, pageErrors, capMs)) {
+    const alive = pageErrors.length && await page.evaluate(() => true).catch(() => false)
+    if (!alive || broken.has(code)) throw new InstrumentError(`harness 沒有渲染出來${pageErrors.length ? `(頁面例外:${pageErrors[0]})` : ''}`)
+    const said = [...new Set(pageErrors)].join(' | '), error = new PageException(`${said};harness 沒有渲染出來`)
+    unheardAtMount.set(error, { pageErrors: [said], where: readySelector })
+    hearLater(page, [], readySelector, true)
+    throw error
+  }
   hearLater(page, pageErrors, readySelector, broken.has(code))
   if (REACT19_STRICT && code.includes('__dsReact19Strict')) {
     const ok = await page.waitForFunction(() => Number.parseInt(window.__dsReact19Strict?.version ?? '0', 10) >= 19 && window.__dsReact19Strict.refAttach === 2, null, { timeout: capMs }).then(() => true, () => false)

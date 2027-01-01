@@ -42,7 +42,6 @@
  *      對照組把 lead 欄位一起竄改成 0 / 99:回報值不對、與實際掛的列數對不上,兩條都必須紅。
  *      這一趟曾經「捲得比重畫快」(回報的 outran ≥ 1,慢機器上會發生)而且停下來時還在那個狀態 → 停下那一次重畫把兩側補回緩衝,
  *      回報的 lead = 緩衝也算對;實際掛的列數一樣要與回報的對得上。
- *      第一次停下才補滿(2027-01-01,BL-1477),所以捲完先等兩側實際掛的列補滿再讀(判準不變,仍是 10 列);等不到就照當下的列數判,A5 / A6 紅。
  *   A7 **捲得比重畫快時不多掛**(2026-12-17;spec「捲得比重畫快時不多掛」)。兩面都驗,位移由本閘一步一步給,
  *      每一步等那一次重畫提交(列容器的子節點變動)當下讀:
  *      快的一面:每步移動超過「可視高度 + 捲動方向多掛的高度」→ 每一步都必須進入(outrun=1、lead=2、trail=0;2026-12-22 之前 lead 是緩衝那 10 列),每一步之後停下時兩側補回緩衝;
@@ -93,7 +92,6 @@ const SCROLL_LEAD_ROW_BUFFER = 10
 const SCROLL_OUTRUN_ROW_BUFFER = 2
 // 畫面外列數與回報值容許差幾列:表頭黏在捲動盒頂端佔一列高、可視範圍的頭尾各可能壓到半列
 const ROW_COUNT_SLACK = 2
-// 等兩側補滿的上限(只是「等不到」的上限;等不到照當下的列數判,A5 / A6 紅)。停下補一次
 // 停捲判定(ms):最後一筆捲動處理完之後多久當成停住
 // @value-source: packages/design-system/src/components/DataTable/data-table.tsx 「const SCROLL_END_MS = 150」
 const SCROLL_END_MS = 150
@@ -165,19 +163,12 @@ const sample = async (cpu, forcedOverscan = null, { a7 = null } = {}) => {
       beforeSettle: async (p) => {
         await p.mouse.move(700, 400)
         for (let i = 0; i < 10; i += 1) { await p.mouse.wheel(0, 500); await p.waitForTimeout(24) } // 固定等待:滾輪的輸入節奏(連續捲動的速度就是被驗的條件)
-        // 停下那一次才補滿:等兩側實際掛的列都補滿再讀。等不到就照當下的列數判(A5 / A6 紅)
-        await p.waitForFunction((min) => {
-          const box = document.querySelector('[data-datatable-hscroll]')?.getBoundingClientRect(); if (!box) return false
-          const side = { above: new Set(), below: new Set() }
-          for (const r of document.querySelectorAll('[data-index]')) { const b = r.getBoundingClientRect(); if (b.bottom <= box.top) side.above.add(r.dataset.index); else if (b.top >= box.bottom) side.below.add(r.dataset.index) }
-          return Math.min(side.above.size, side.below.size) >= min
-        }, AG_GRID_ROW_BUFFER - ROW_COUNT_SLACK, { timeout: 10_000 }).catch(() => {})
       },
       // 捲完之後等版面(含 data-shell-state)連續靜止,再在同一個 task 裡讀 —— 取代原本固定睡 600ms。
-      // 緩衝在停捲判定(150ms;data-table.tsx `SCROLL_END_MS`)之後補滿,上面的 beforeSettle 已經等到補滿;補滿之後的閒置 commit 不再改讀到的值。
-      // A6 的 lead / 反向列數要在停捲那一次重畫之後讀才對(進入過「捲得比重畫快」時,那一次才把兩側補回緩衝):連續靜止 10 個影格
-      // 約 167ms,比停捲判定長,所以最後一次捲動的重畫提交之後、這段靜止期間內停捲那一次一定會先提交(推算;2026-12-19 同族判定,A7 見檔頭)。
-      settleFrames: 10,
+      // 緩衝在停捲判定(150ms;data-table.tsx `SCROLL_END_MS`)那一次補滿,之後的閒置 commit 不再改讀到的值。
+      // A6 的 lead / 反向列數要在停捲那一次重畫之後讀才對(進入過「捲得比重畫快」時,那一次才把兩側補回緩衝):停捲的計時器(150ms)還在排隊就不算靜止,
+      // 不靠「10 個影格約 167ms,比 150ms 長」:停捲到時還要再等一個畫面更新才補,兩邊只差幾毫秒。A7 見檔頭。
+      settleFrames: 10, pendingTimers: true,
       probe: () => {
         const state = document.querySelector('[data-shell-state]')?.getAttribute('data-shell-state') ?? ''
         const rows = [...document.querySelectorAll('[data-index]')]

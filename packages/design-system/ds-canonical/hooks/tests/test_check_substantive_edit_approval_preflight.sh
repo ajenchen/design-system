@@ -3094,11 +3094,9 @@ while IFS= read -r case_cmd; do
   [ -z "$case_cmd" ] && continue
   W_N=$((W_N+1))
   case "$case_cmd" in *TWO*) W_WANT='button.tsx tag.tsx' ;; *) W_WANT='button.tsx' ;; esac
-  W_GOT=$(W_CMD="$case_cmd" W_LIB="$SCRIPT_DIR/../lib/approval-evidence.mjs" W_CWD="$S_REAL" node --input-type=module -e '
-    const { bashCommandWriteTargets } = await import(process.env.W_LIB)
-    const src = "packages/design-system/src/components"
-    const command = process.env.W_CMD.replaceAll("ONE", `${src}/Button/button.tsx`).replaceAll("TWO", `${src}/Tag/tag.tsx`)
-    console.log(bashCommandWriteTargets(command, process.env.W_CWD).map((path) => path.split("/").pop()).sort().join(" "))' 2>&1)
+  W_CMD=${case_cmd//ONE/packages/design-system/src/components/Button/button.tsx}
+  W_CMD=${W_CMD//TWO/packages/design-system/src/components/Tag/tag.tsx}
+  W_GOT=$(jq -nc --arg c "$W_CMD" --arg d "$S_REAL" '{cwd:$d,tool_input:{command:$c}}' | node "$AUTH_HELPER" --bash-write-targets 2>&1 | sed 's#.*/##' | sort | tr '\n' ' ' | sed 's/ $//')
   if [ "$W_GOT" = "$W_WANT" ]; then
     PASS=$((PASS+1)); echo "  ✓ 22c$W_N. $case_cmd → 只算 $W_WANT"
   else

@@ -168,7 +168,6 @@ const STOP_MS = 150
 const STEPS = 20
 const MAX_WALK = 60
 const SCROLL_BUFFER = 10 // 捲過之後每一側的緩衝(data-table.tsx AG_GRID_ROW_BUFFER)
-const FILL_TIMEOUT_MS = 10_000 // 等兩側補滿的上限(只是「等不到」的上限)
 const STORIES = ['design-system-components-datatable-展示--roadmap-all-in-one', 'design-system-components-datatable-展示--virtual-scroll']
 // R6 三項單列操作:單獨一則沒有可操作的對象可以略過(那一則沒有勾選欄 / 沒有可編輯格),但兩則加起來每一項至少要量到一次 ——
 // 對象是用選擇器找的,欄名或屬性一改就全部對不到,那是儀器失效,不是「不適用」。
@@ -2146,9 +2145,7 @@ try {
         else rest('排序換掉整批列之後停住', await mountedRows(page))
         // 對照組一:捲動過的表格兩側要有捲動用的緩衝(同一個計數器必須看得到;看不到 = 上面兩條的綠燈不構成證據,也代表捲動緩衝沒放寬)
         await page.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollTop += 1200 }); await untilSettled(page)
-        // 停下那一次才補滿:等到補滿,等不到照當下的列數判
-        let wide = await mountedRows(page)
-        for (const t = Date.now(); Math.min(wide.above, wide.below) < SCROLL_BUFFER - 2 && Date.now() - t < FILL_TIMEOUT_MS; wide = await mountedRows(page)) await page.waitForTimeout(50) // 固定等待:輪詢間隔
+        const wide = await mountedRows(page)
         const wideOk = Math.min(wide.above, wide.below) >= SCROLL_BUFFER - 2
         console.log(`${wideOk ? '✓' : '✗'} ${short} S4 對照組一(捲過之後):上方 ${wide.above} 列、下方 ${wide.below} 列(各要 ≥ ${SCROLL_BUFFER - 2} = 捲動用的緩衝)`)
         if (!wideOk) { failed++; controlBad++ }

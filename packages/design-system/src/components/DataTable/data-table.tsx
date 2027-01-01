@@ -2594,7 +2594,7 @@ function useRowVirtualizer(options: VirtualizerOptions<HTMLDivElement, Element>)
 const noteDriven = (shell: React.MutableRefObject<ShellMoment>) => { shell.current.drivenAt = performance.now() }
 
 
-/** 表身捲到哪。整張藏起來時(切走的分頁籤)瀏覽器回 0,不是捲到最上面 → 沿用藏之前的;當成真的 0 會判成「還在捲」,停下補到一半的列就不再補 */
+/** 表身捲到哪。整張藏起來時(切走的分頁籤)瀏覽器回 0,不是捲到最上面 → 沿用藏之前的;當成真的 0 會判成「還在捲」,停下就不補滿了 */
 const scrollTopOf = (box: HTMLElement | null, S: ShellMoment) => box?.clientHeight ? box.scrollTop : S.lastOffset ?? 0
 
 /** 閘用的讀數與開關(2026-12-26;只有 scripts/gates/browser/data-table-scroll-cost.mjs 與 data-table-fast-scroll.mjs 會在頁面上放這個物件;正常執行沒有它) */
