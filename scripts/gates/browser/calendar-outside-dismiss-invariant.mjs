@@ -64,7 +64,7 @@
  *   node scripts/gates/browser/calendar-outside-dismiss-invariant.mjs --root=<dir>   改量另一棵原始碼(修改前的基準樹 / 範圍內最新依賴的樹)
  */
 import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
-import { PageException, freezeNow, pageExceptionControl, productLine, watchPage } from '../../lib/page-exceptions.mjs'
+import { PageException, freezeNow, pageExceptionControl, productLine, unheardControl, watchPage } from '../../lib/page-exceptions.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
 import { InstrumentError, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, radixOverlayVersions, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
 
@@ -685,6 +685,8 @@ try {
     const problems = []
     // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟、在停住「現在」之後驗(跟基準同一片)
     problems.push(...await pageExceptionControl({ open: async () => { const b = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }); return { page: await (await b.newContext({ viewport: VIEWPORT })).newPage(), close: () => b.close() } }, go: (p, steps) => runVariant(p, '對照', null, [], async (to) => { await freezeNow(to, new Date(2026, 2, 12, 9, 0, 0)); await steps() }) }))
+    // mountHarness 兜底的那道網(掛了沒有人看例外 → 結束時判產品紅),全部閘共用,在這支驗一次
+    problems.push(...await unheardControl())
     if (redIds(baseline.checks).length) { console.log(verdictRedLine(redIds(baseline.checks))); problems.push(`現行原始碼本身就紅(${redIds(baseline.checks).join(' / ')}),突變的紅燈無法歸因`) }
     const contractIds = baseline.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
     const covered = new Set()
