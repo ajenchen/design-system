@@ -27,7 +27,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:f8723606ff61ca533e956b07d26ca69ce36f71be15bd0f16882e6060e4c7a320` |
 | canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:18af7d50c0334054a83aff508f32dad6e1103fa991184de558fcc6cf52457173` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:aa28a329a8a8eb57f4af0e601989014f5fdf9048ac8a59abea2608d9bba8bd0e` |
-| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:b27c8974071f842d125e18beaaec5138566a85bafcd6209443f422db82c00e93` |
+| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:49a08a721df69a3961e3577df631dbb52958f628d7d3e930d3d5193ec8ca312e` |
 | canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:6eb6144d0ce1113695a2ddeea37e81338bf8b43145a0f7f8b921df989a089c57` |
 | canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:18debedddffc6f25a754bddfb18ddafbc9d13c66766df1e334fd4ddd58ac7e61` |
 | changeset-release-policy | `.changeset/config.json` | `sha256:a65a7f9ee6dc6c56eab99f77876bb61297cc59909943ba4ab08705b2d110e86c` |
@@ -288,8 +288,8 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | provider-lifecycle-validator | `scripts/lib/provider-lifecycle.mjs` | `sha256:d62ba2d9048f44f8f75ba03ea7684b036c4949743217669082430e4b090922a3` |
 | provider-neutral-benchmark-policy | `governance/benchmarks` | `sha256:3043ce0b193a33489f068531b5010f8f5619225a53724672d9bebbca843305e0` |
 | provider-neutral-consumer-receipts | `governance/consumer-receipts` | `sha256:3ce427ac8d7b791817c4c04fb5a624640eda0346ff7af5a1a49face1c4014e09` |
-| provider-neutral-defense-verdicts | `governance/defense-verdicts` | `sha256:28c1ae68652d116861a60fdc3ceef92fe7b83055c11cddb778e065c8f998473e` |
-| provider-neutral-memory | `governance/memory` | `sha256:5d7960c8a9d9e035bd9f05eb766e68f9b99d04b9603f51eee14fad6ecfd6fadf` |
+| provider-neutral-defense-verdicts | `governance/defense-verdicts` | `sha256:d5e9475c427e4ec8e104996a399e99115c040ef63b5f4fd316dc20e343e5add2` |
+| provider-neutral-memory | `governance/memory` | `sha256:9857011dfa9336a5998047ef06251894311113c7114373090e3534eea48b2a57` |
 | provider-neutral-merge-point-ledger | `governance/merge-points` | `sha256:295a86eabd64a0767a363b53d8626a45158514fbc1a717e46739f9032062815a` |
 | provider-neutral-planning-ledger | `governance/planning` | `sha256:8beab64ba02e760196ad5644667787d564cbfeb5c9e75c724ff6389332a867b1` |
 | provider-neutral-residue-guard | `scripts/gates/static/check-provider-neutral-ssot-residue.mjs` | `sha256:63ca63dd96ad417c5147dcb4b9f96e1d43d065cbf91a9be5b17f9c08579b74db` |
@@ -322,7 +322,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | release-workflow | `.github/workflows/release.yml` | `sha256:a8c396970819ee0fa89455e1bb5fcfe048705eed3e0cba326e3c1b3b06419bed` |
 | release-workflow-security-auditor | `scripts/gates/static/audit-workflow-security.mjs` | `sha256:e37ddd01a81ce76d1df1164065d0d0d36e3213513bbd87b5d3931472ebb29dd2` |
 | release-workflow-security-tests | `scripts/tests/test-workflow-security.mjs` | `sha256:ff273e22927bed472a621d1688207c5068e9565e53b421fdfba1cfc5a36fab17` |
-| repository-automation-corpus | `scripts` | `sha256:6b2c4d5566696a60cfafff3ccffbd0ad496a830a07222972d5fa5026e8b580bf` |
+| repository-automation-corpus | `scripts` | `sha256:56c158a622d143f4afc70cadcf54e02a960a3030485b405bf7ed79b34733fe66` |
 | repository-ignore-boundary | `.gitignore` | `sha256:bce0640208138660a8bd367b881b5fa0051edd0f1b6227832522e55ed6c53151` |
 | review-capability-certifications | `infra/governance/providers/review-capability-certifications.json` | `sha256:acaec7cd260ab54eb8212aad545bd4d21f34ae98ae93b7adc3846d7d5150d8c1` |
 | review-capability-certifications-schema | `infra/governance/schemas/review-capability-certifications.schema.json` | `sha256:46e149e357f26816e41fc8946e507ecd43dee485a806fa14bbfc69dafa2e31f5` |

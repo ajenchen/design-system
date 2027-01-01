@@ -1641,19 +1641,6 @@
     },
     {
       "kind": "zero-catch",
-      "key": "verify-browser-cursor › Devmode canvas gestures gate (browser)",
-      "verdict": "keep",
-      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 4 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:流程畫布的觸控、拖曳、滾輪、縮放;別支不開這塊畫布。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
-      "window": {
-        "prs": 3,
-        "runs": 103
-      },
-      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
-      "fingerprint": "102b086edb5c2345",
-      "at": "2027-01-01T01:19:13.785Z"
-    },
-    {
-      "kind": "zero-catch",
       "key": "verify-browser-cursor › Docs race and virtual cursor gates (browser)",
       "verdict": "keep",
       "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 3 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:說明頁載入中點進範例留下的殘留浮層;虛擬游標的框只在鍵盤操作時畫。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
@@ -1677,19 +1664,6 @@
       "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
       "fingerprint": "68c9a2622efc90d0",
       "at": "2027-01-01T01:19:14.068Z"
-    },
-    {
-      "kind": "zero-catch",
-      "key": "verify-browser-datatable-handles › DataTable handle position and header alignment gates (browser)",
-      "verdict": "keep",
-      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 2 次、它守的原始碼改過 43 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:捲動後列把手消失得對不對、有沒有貼著那一列中心、表頭對齊;鄰格那一步量的是把手裁切與層級。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
-      "window": {
-        "prs": 3,
-        "runs": 103
-      },
-      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
-      "fingerprint": "d40d8befea46b3a7",
-      "at": "2027-01-01T01:19:14.207Z"
     },
     {
       "kind": "zero-catch",
@@ -1771,19 +1745,6 @@
     },
     {
       "kind": "zero-catch",
-      "key": "verify-browser-searchable-menu-focus › Searchable menu keeps focus in its search box (browser)",
-      "verdict": "keep",
-      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 3 次、它守的原始碼改過 4 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:滑鼠點選項後焦點留在搜尋框;按鍵那支不點滑鼠。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
-      "window": {
-        "prs": 3,
-        "runs": 103
-      },
-      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
-      "fingerprint": "8e89c39573f35f64",
-      "at": "2027-01-01T01:19:15.194Z"
-    },
-    {
-      "kind": "zero-catch",
       "key": "verify-browser-sweeps › Avatar anchor box sweep (browser)",
       "verdict": "keep",
       "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 1 次、它守的原始碼改過 3 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:全部範例裡頭像外框等於看得見的圓;一支單點的檢查看不到沒列進去的範例。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
@@ -1820,32 +1781,6 @@
       "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
       "fingerprint": "4726b3d93eea8eb1",
       "at": "2027-01-01T01:19:15.624Z"
-    },
-    {
-      "kind": "overlap",
-      "key": "Verify static(tsc + tests + build) › Governance records, public surface and release notes invariants (static)",
-      "verdict": "keep",
-      "reason": "逐輪讀過失敗註解,各紅各的:這邊紅的是變更帳本漏寫、待辦沒回寫、排在過去的版號、prune 提交缺行;「沒人跑的登記測試」紅在簽章驗證、過期建置、規格引用;「治理與發版」紅在待辦產生檔過期(同一份待辦改動引起,但一邊驗判定表、一邊驗真實正本);夜間移來那步紅在規格引用。run 52524548811 是同一個起因(帳本一句理由寫了 4 句),這邊指名那一行,對面只是讀帳本時丟錯。沒有一支比公開介面與變更帳本 → 留",
-      "window": {
-        "prs": 3,
-        "runs": 103
-      },
-      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
-      "fingerprint": "4aecba3953c60d60",
-      "at": "2027-01-01T01:19:15.770Z"
-    },
-    {
-      "kind": "overlap",
-      "key": "Verify static(tsc + tests + build) › Focus and drag invariants (static)",
-      "verdict": "keep",
-      "reason": "逐輪讀過失敗註解,各紅各的:這邊紅在產生檔沒同步、互指段落過期、同名常數不同值、滑過才出現的零件寫法、對照組注入點過期;對面四步紅在帳本、待辦、規格引用、不存在的腳本名。最像的是互指段落與腳本名失效(run 52483742027、52550397227 都一起紅),一支比規格互指段落、一支查治理文件寫到的腳本存不存在,對象不同。2026-12-24 做過弄壞對照也是這個結論 → 留",
-      "window": {
-        "prs": 3,
-        "runs": 103
-      },
-      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
-      "fingerprint": "c7146e79506468bc",
-      "at": "2027-01-01T01:19:15.914Z"
     },
     {
       "kind": "overlap",
@@ -1911,6 +1846,71 @@
       "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
       "fingerprint": "82ebf6b035fdbd2e",
       "at": "2027-01-01T01:19:16.765Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-searchable-menu-focus › Searchable menu keeps focus in its search box (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 3 次、它守的原始碼改過 4 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:選完之後焦點留在搜尋框、讀屏指到哪一項、關鍵字該留還是該清;按鍵那支也會點滑鼠,但量的是按鍵與值讓位。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "0c715d6187618426b81809ad19397da9ab4f7f3f",
+      "fingerprint": "8e89c39573f35f64",
+      "at": "2027-01-01T01:48:03.685Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-cursor › Devmode canvas gestures gate (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),test-devmode-visual.mjs 改過 3 次、packages/storybook-config 改過 4 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:流程畫布的觸控、拖曳、滾輪、縮放;同一支腳本的另一片開同一塊畫布,量的是手勢以外的部分。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "0c715d6187618426b81809ad19397da9ab4f7f3f",
+      "fingerprint": "102b086edb5c2345",
+      "at": "2027-01-01T01:48:03.836Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-datatable-handles › DataTable handle position and header alignment gates (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的兩支腳本(把手位置、表頭同步)合計改過 3 次、表格原始碼改過 43 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:捲動後列把手消失得對不對、有沒有貼著那一列中心、表頭跟著橫捲對齊;鄰格那一步量的是把手裁切與層級。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "0c715d6187618426b81809ad19397da9ab4f7f3f",
+      "fingerprint": "d40d8befea46b3a7",
+      "at": "2027-01-01T01:48:03.988Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify static(tsc + tests + build) › Governance records, public surface and release notes invariants (static)",
+      "verdict": "keep",
+      "reason": "逐輪讀過失敗註解。多數是各紅各的(帳本漏寫、待辦沒回寫、排在過去的版號、prune 提交缺行,對面是簽章驗證、規格引用)。真的重複只在夜間移來那一步:它也跑公開介面與發版說明的現況判定,run 52524548811 兩邊對同一句帳本理由紅、52483742027 對面也紅在公開介面。留的理由:夜間那步只在改到相關檔時才跑,這一步每個 PR 都跑;待辦回寫、排程、prune 提交格式也只有這裡判",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "0c715d6187618426b81809ad19397da9ab4f7f3f",
+      "fingerprint": "4aecba3953c60d60",
+      "at": "2027-01-01T01:48:04.129Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify static(tsc + tests + build) › Focus and drag invariants (static)",
+      "verdict": "keep",
+      "reason": "使用者 2026-12-22 同意留。逐輪讀過失敗註解,各紅各的:這邊紅在產生檔沒同步、互指段落過期、同名常數不同值、滑過才出現的零件寫法、對照組注入點過期;對面四步紅在帳本、待辦、規格引用、不存在的腳本名。最像的是互指段落與腳本名失效(run 52483742027、52550397227 都一起紅),一支比規格互指段落、一支查治理文件寫到的腳本存不存在,對象不同。2026-12-24 做過弄壞對照也是這個結論 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "0c715d6187618426b81809ad19397da9ab4f7f3f",
+      "fingerprint": "c7146e79506468bc",
+      "at": "2027-01-01T01:48:04.270Z"
     }
   ]
 }
