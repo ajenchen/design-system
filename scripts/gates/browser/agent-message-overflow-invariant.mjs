@@ -53,6 +53,7 @@
 //   綠: 修後建置必綠;幾何與色值是穩態量,提示先等前一顆真的收掉、再等這一顆的提示本身出現(等不到 = 儀器失效);primary 取同頁 var(--primary)
 //       探針的計算值;重跑結果相同。
 
+import { measuredSoFar, reportNotMeasured } from '../../lib/product-red-lines.mjs'
 import { join } from 'node:path'
 import { PNG } from 'pngjs'
 
@@ -198,8 +199,19 @@ const TABLE = [
   ['少量一個元件', { ...GOOD, disabledOn: { Chip: DIS, Tabs: DIS } }, false],
   ['量不到', {}, false],
 ]
+/** 量到一半打不開:只判已經量到的。提示與打的字晚一步才補上,先填成對的 */
+const soFar = (m) => measuredSoFar(GOOD, {
+  ...m, longChip: m.longChip && { tooltip: m.longChip.full, ...m.longChip }, shortChip: m.shortChip && { tooltip: null, ...m.shortChip },
+  ...(m.kept && { kept: Object.fromEntries(Object.entries(m.kept).map(([name, k]) => [name, k && { ...k, typed: KEPT_TEXT }])) }),
+})
+const { tooltip: _later, ...CHIP_BEFORE_TIP } = GOOD.longChip
+const SO_FAR_TABLE = [
+  ['只量到泡泡,都對', { user: GOOD.user, agent: GOOD.agent, longChip: CHIP_BEFORE_TIP, shortChip: { truncated: false } }, true],
+  ['只量到泡泡,已經撐出列外', { user: { right: 900, rowRight: 420, scrollW: 880, clientW: 880 }, agent: GOOD.agent, longChip: CHIP_BEFORE_TIP, shortChip: { truncated: false } }, false],
+]
 function selftest() {
   let f = 0
+  for (const [name, m, want] of SO_FAR_TABLE) { const pass = judge(soFar(m)).length === 0; if (pass !== want) f++; console.log(`${pass === want ? '✓' : '✗'} selftest「量到一半打不開:${name}」→ 判${pass ? '綠' : '紅'}(應${want ? '綠' : '紅'})`) }
   for (const [name, m, want] of TABLE) { const pass = judge(m).length === 0; if (pass !== want) f++; console.log(`${pass === want ? '✓' : '✗'} selftest「${name}」→ 判${pass ? '綠' : '紅'}(應${want ? '綠' : '紅'})`) }
   return f
 }
@@ -216,7 +228,8 @@ const pg = await br.newPage({ viewport: { width: 1280, height: 800 } })
 const ID = 'design-system-components-agentpanel-展示--long-content-contract'
 /** 範例裡的長檔名(agent-panel.stories.tsx LongContentContract 同一個字串) */
 const LONG_FILE = '2026Q4-客戶回饋彙整-含附件與逐字稿-業務部-客服部-產品部-最終版-v12.xlsx'
-const bail = async (msg) => { console.error(`✗ INSTRUMENT-FAIL ${msg}`); await br.close(); await sv.stop(); process.exit(1) }
+let m = null
+const bail = async (msg) => { const code = reportNotMeasured(msg, m ? judge(soFar(m)) : []); await br.close(); await sv.stop(); process.exit(code) }
 try { await openStory(pg, `${sv.origin}/iframe.html?id=${encodeURIComponent(ID)}&viewMode=story`, { waitFor: '[data-probe="user-message"] button', settleFrames: 10, notFound: sv.notFound }) }
 catch (e) { if (!(e instanceof StoryRenderInstrumentError)) throw e; await bail(e.message) }
 
@@ -235,13 +248,13 @@ const geo = () => pg.evaluate((LONG_FILE) => {
     shortChip: chip(1, null),
   }
 }, LONG_FILE)
-const m = await geo()
+m = await geo()
 const tooltipOf = async (i) => {
   // 離開:移兩步(Radix 的提示在離開觸發點那一下先算「往提示走的寬限區」,下一個指標移動落在區外才關)
   await pg.mouse.move(0, 0); await pg.mouse.move(10, 10, { steps: 3 }); await settleAfterInteraction(pg, { frames: 6 })
   // 上一顆的提示要先真的收掉(關閉有延遲與淡出),否則量到的是上一顆的;3 秒收不掉 = 儀器失效
   const cleared = await pg.waitForFunction(() => !document.querySelector('[role="tooltip"]'), null, { timeout: 3000 }).then(() => true, () => false)
-  if (!cleared) { console.error('✗ INSTRUMENT-FAIL 上一顆 chip 的 Tooltip 3 秒內沒收掉'); await br.close(); await sv.stop(); process.exit(1) }
+  if (!cleared) await bail('上一顆 chip 的 Tooltip 3 秒內沒收掉')
   const el = (await pg.$$('[data-probe="user-message"] button'))[i]; if (!el) return null
   const b = await el.boundingBox(); if (!b) return null
   // 真指標移到 chip 看得到的那段中間(不用 hover():它要求元素「穩定、沒被蓋住」,實測 30 秒逾時)

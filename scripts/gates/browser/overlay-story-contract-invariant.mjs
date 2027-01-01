@@ -89,6 +89,7 @@
  *   node scripts/gates/browser/overlay-story-contract-invariant.mjs --selftest      對照組(靜態注入 + 頁面上拆修法);先跑一趟判定當基準,基準不綠就紅 ——
  *                                                                     CI 只跑這一個(npm run test:overlay-story-contract),不另跑判定
  */
+import { reportNotMeasured } from '../../lib/product-red-lines.mjs'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -1941,7 +1942,8 @@ const missed = []
 if (!STATIC_ONLY) {
   const baseline = await runRuntime()
   const baseRed = [...baseline].filter(([, r]) => !r.ok).map(([k]) => k)
-  if (instrument.length) { for (const l of instrument) console.error(`✗ INSTRUMENT-FAIL ${l}`); process.exit(2) }
+  // 有一格打不開:先印現行建置已經量到的不對,再說沒量到(BL-1554)
+  if (instrument.length) process.exit(reportNotMeasured(instrument.join('\n✗ INSTRUMENT-FAIL '), [...baseline].filter(([, r]) => !r.ok).map(([k, r]) => `現行建置 ${k}:${r.detail.slice(0, 3).join(' / ')}`)))
   if (baseRed.length) missed.push(`現行建置就紅(${baseRed.join(', ')})—— 基準不乾淨`)
   // 一趟就把每一列各自的拆法都套上(每列只在自己量測前一刻、在新開的頁面上套),每一列都必須紅;
   // 現行建置那一趟(上面)全綠 = 紅燈來自拆法,不是頁面本來就壞

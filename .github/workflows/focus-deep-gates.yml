@@ -125,7 +125,8 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             base="origin/${PR_BASE_REF}"
             git rev-parse --verify --quiet "${base}^{commit}" >/dev/null || { echo "✗ INSTRUMENT-FAIL:找不到 ${base},算不出改到什麼" >&2; exit 1; }
-            changed="$(git diff --name-only "${base}...HEAD")"
+            # 不把搬檔合成一筆:檔案搬出元件目錄,舊路徑也要算改到(BL-1552)
+            changed="$(git diff --name-only --no-renames "${base}...HEAD")"
             ds_changed="$(printf '%s\n' "$changed" | grep -E '^packages/design-system/src/' || true)"
             shared_changed="$(printf '%s\n' "$ds_changed" | grep -Ev '^packages/design-system/src/components/[^/]+/' || true)"
             components="$(printf '%s\n' "$ds_changed" | sed -n 's#^packages/design-system/src/components/\([^/]*\)/.*#\1#p' | sort -u | tr '\n' ' ' | sed 's/ *$//')"

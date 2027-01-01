@@ -52,3 +52,29 @@ export const onlyNotMeasured = (text) => {
   })
   return declared && productRedLines(text).length === 0
 }
+
+/**
+ * 量到一半打不開時,先印已經量到的不對,再印沒量到(BL-1554):只印沒量到 = 產品的錯被當成儀器問題重跑,第二次剛好綠就放過。
+ * @param {string} message 沒量到什麼 @param {string[]} reds 已經量到的不對 @returns {number} 結束碼
+ */
+export function reportNotMeasured(message, reds = []) {
+  for (const red of reds) console.error(`✗ ${red}`)
+  if (reds.length) console.error(`✗ 上面 ${reds.length} 項是中斷前就量到的不對`)
+  console.error(`✗ INSTRUMENT-FAIL ${message}`)
+  return 1
+}
+
+const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+const complete = (good, measured) => !isRecord(good) || !isRecord(measured) || Object.keys(good).every((key) => key in measured && complete(good[key], measured[key]))
+/**
+ * 中斷時的量測結果 → 判定函式看得懂的一整份:量完的那幾段用量到的,沒量到的用好樣本補(不會因為沒量到而亂紅)。
+ * 一段裡面只有各自獨立的小格 → 逐格看;還有別的值(小格要跟它比)→ 整段量完才算,量一半的不判。
+ */
+export function measuredSoFar(good, measured) {
+  return Object.fromEntries(Object.keys({ ...good, ...measured }).map((key) => {
+    const [want, got] = [good[key], measured?.[key]]
+    if (!(key in (measured ?? {}))) return [key, want]
+    if (complete(want, got)) return [key, got]
+    return [key, Object.values(want).every(isRecord) ? measuredSoFar(want, got) : want]
+  }))
+}

@@ -96,6 +96,7 @@
 //   綠: 現行建置必綠;每個情境重開 story、先等元素本身(openStory waitFor)與選單 data-state=open 再量,長按等 800ms(> 700ms 門檻)後才判,
 //       量的是 getBoundingClientRect 的像素與 activeElement,重跑結果相同;等不到元素 = 儀器失效(exit 1),不算通過。
 
+import { measuredSoFar, reportNotMeasured } from '../../lib/product-red-lines.mjs'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import ts from 'typescript'
@@ -593,6 +594,15 @@ const TABLE = [
 ]
 function selftest() {
   let f = 0
+  // 量到一半打不開(BL-1554):量到的照判,沒量到的、一段只量一半的不亂紅
+  for (const [name, m, want] of [
+    ['什麼都還沒量到', {}, true], ['右鍵那一段量完、⋯ 那一段才開始', { point: GOOD.point, kebab: { pointer: GOOD.kebab.pointer, exit: { expected: '別的名字' } } }, true],
+    ['已量到瀏覽器自己的選單沒被擋', { point: { ...GOOD.point, prevented: false } }, false], ['已量到選單裡的一格又被打開', { inMenu: { [IN_MENU_CELLS[0]]: { opened: true, kept: true, bodyOpens: 1 } } }, false],
+  ]) {
+    const pass = judge(measuredSoFar(GOOD, m)).length === 0
+    if (pass !== want) f++
+    console.log(`${pass === want ? '✓' : '✗'} selftest「量到一半打不開:${name}」→ 判${pass ? '綠' : '紅'}(應${want ? '綠' : '紅'})`)
+  }
   for (const [name, m, want] of TABLE) {
     const pass = judge(m).length === 0
     if (pass !== want) f++
@@ -1269,8 +1279,8 @@ try {
   m.filePad = { list: padList, own: await textInsets(null) }
 } catch (e) {
   if (!(e instanceof StoryRenderInstrumentError)) throw e
-  console.error(`✗ INSTRUMENT-FAIL ${e.message}`)
-  await br.close(); await sv.stop(); process.exit(1)
+  const code = reportNotMeasured(e.message, CONTROL ? [] : judge(measuredSoFar(GOOD, { ...m, ...scanSource() })))
+  await br.close(); await sv.stop(); process.exit(code)
 }
 await br.close(); await sv.stop()
 Object.assign(m, scanSource())

@@ -42,7 +42,7 @@
  *        (2) 真對照組 —— 在頁面上把修法各拆掉一次(K1 Backspace 到不了元件 / K1 播報字清掉後又被放回去 / K3 欄位本身的字到不了元件 /
  *        K2 清空後的反白搬移被擋 / X 修前的 ×(只在有值時出現、單選清完不收)/ C 開著點欄位一律切換 / I 打開時仍是箭頭 /
  *        F1 按在觸發欄位上又被記成「按在外面」(X / C 各列同一下也紅,列上標 alsoUnder F1)/ K4 打開仍是黑字、打字仍並排 / K4 讓位後留下寬的量尺被拿掉 /
- *        K4 多人 1 位那一格又跟搜尋框平分空間),每一組都必須**各自**紅在自己那一族,而守 :384、點外面不搶焦點、
+ *        K4 多人 1 位那一格又跟搜尋框平分空間),每一組都必須**各自**紅在自己那一族、該紅的每一列都紅(CONTROLS 的 reds / rows),而守 :384、點外面不搶焦點、
  *        空白鍵只打開這三條對照列全程綠。修前建置(2026-10-07 實測)本閘紅在 K1–K4 / F1 每一族。
  *        F1 那一組 2026-12-06 起在「按下當下判點外」的環境裡做(dismissable-layer 1.2 / popover 1.3 起延到 click 才判,見 emulatePressTimeOutsideJudgement),
  *        同環境、不拆修法的乾淨對照(CONTROLS 的 clean: true)必須全綠。
@@ -864,9 +864,9 @@ export const CONTROLS = [
   { family: 'X', title: '修前的一鍵清空 ×:只在有值時出現、單選清完不收(2026-12-09 前)', init: [controlClearNeedsValue, controlClearKeepsOpen] },
   { family: 'C', title: '修前的開著點欄位:能打字的也切換收起(2026-12-09 前;Combobox 欄位內搜尋框例外是另一條,這裡一併拆)', init: controlOpenClickToggles },
   { family: 'I', title: '修前的後綴:打開時仍是箭頭(2026-12-09 前)', init: controlNoSearchIcon },
-  { family: 'K4', title: '值的文字打開後不讓位(修前:「不限 fo」/「Alice Chen bo」)', init: controlValueStaysBesideKeyword },
+  { family: 'K4', title: '值的文字打開後不讓位(修前:「不限 fo」/「Alice Chen bo」)', init: controlValueStaysBesideKeyword, reds: ['K4-open', 'K4-typed', 'K4-cleared', 'K4-people-open', 'K4-people-typed', 'K4-people-hug'] },
   { family: 'K4', title: '讓位後留下寬的量尺被拿掉(修前:依內容寬的欄位一打開 / 一打字就縮)', init: controlNoYieldReserve, rows: ['K4-hug-unrestricted', 'K4-people-hug'] },
-  { family: 'K4', title: '多人 1 位那一格又跟搜尋框平分空間(修前:窄欄位名字被切成「Alice C…」)', init: controlNameSplitsWithSearch, rows: ['K4-people-narrow', 'K4-people-hug', 'K4-people-open'] },
+  { family: 'K4', title: '多人 1 位那一格又跟搜尋框平分空間(修前:窄欄位名字被切成「Alice C…」)', init: controlNameSplitsWithSearch, rows: ['K4-people-narrow', 'K4-people-hug', 'K4-people-open'], reds: ['K4-people-narrow', 'K4-people-open'] },
   // K7:Select 搜尋框那一格裡的兩把量尺(關著時值的樣子、打的字)被拿掉 —— 與 K4 那一組同一支(拿掉搜尋框那一格裡看不見的字),只重跑 K7 那一段
   { family: 'K7', title: '單選搜尋框那一格的量尺被拿掉(修前:依內容寬的欄位一打開就撐成搜尋框的固有寬)', init: controlNoYieldReserve, rows: ['K7-people-hug', 'K7-select-hug'] },
   { family: 'F3P', title: '空值時量尺只剩一個插入點寬(修前:依內容寬的欄位提示字被切)', init: controlMirrorCaretOnly },
@@ -1497,9 +1497,12 @@ async function main() {
         ok &&= cleanPass
         continue
       }
-      const caught = red.length > 0 && inst.length === 0
+      // 該紅的每一列都要紅、別的不紅(BL-943):只看有沒有紅的話,十列裡九列壞掉看不出來。沒寫 reds → rows;再沒寫 → 這一族量到的全部
+      const wanted = c.reds ?? c.rows ?? familyRows, redIds = red.map((f) => f.id)
+      const silent = wanted.filter((id) => !redIds.includes(id)), extra = redIds.filter((id) => !wanted.includes(id))
+      const caught = wanted.length > 0 && !silent.length && !extra.length && inst.length === 0
       const pass = caught && guardRed.length === 0 && otherRed.length === 0
-      console.log(`${pass ? '✓' : '✗'} 對照組 [${c.family}] ${c.title}:紅 ${red.length}/${familyRows.length} 列${guardRed.length ? `;對照列被誤紅 ${guardRed.map((f) => f.id).join(', ')}` : ''}${otherRed.length ? `;別族也紅 ${otherRed.map((f) => f.id).join(', ')}` : ''}${inst.length ? `;儀器失效 ${inst.join(' / ')}` : ''}`)
+      console.log(`${pass ? '✓' : '✗'} 對照組 [${c.family}] ${c.title}:紅 ${red.length}/${wanted.length} 列${silent.length ? `;該紅沒紅 ${silent.join(', ')}` : ''}${extra.length ? `;不該紅卻紅 ${extra.join(', ')}` : ''}${guardRed.length ? `;對照列被誤紅 ${guardRed.map((f) => f.id).join(', ')}` : ''}${otherRed.length ? `;別族也紅 ${otherRed.map((f) => f.id).join(', ')}` : ''}${inst.length ? `;儀器失效 ${inst.join(' / ')}` : ''}`)
       ok &&= pass
     }
     if (!ok) { console.error('❌ searchable-field-keys selftest FAIL'); return 1 }

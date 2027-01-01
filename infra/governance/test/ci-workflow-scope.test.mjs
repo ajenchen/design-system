@@ -17,7 +17,7 @@ import { CJK_EM_RANGE, expectedCjkFamily, judgeCjkFont } from '../../../scripts/
 import { browserJobsToScope, commandLines, FAN_IN_JOB, FULL_SUITE_BASE_WAIT_MS, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition, scriptsOfCommand, selectableJobs } from '../../../scripts/gates/static/ci-steps-for-changes.mjs'
 import { managedScriptPathsOnDisk } from '../../../scripts/lib/script-placement.mjs'
 import { runParallelScript } from '../../../scripts/lib/ci-parallel-lines.mjs'
-import { onlyNotMeasured, PASSED_SO_FAR_LINE, TAIL_LINES } from '../../../scripts/lib/product-red-lines.mjs'
+import { measuredSoFar, onlyNotMeasured, PASSED_SO_FAR_LINE, reportNotMeasured, TAIL_LINES } from '../../../scripts/lib/product-red-lines.mjs'
 import { laneFailureSummary, laneLine, redLines } from '../../../scripts/gates/static/ds-range-latest-root.mjs'
 import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, GITHUB_JOB_NAME_MAX_BYTES, JOBS_PER_PAGE, expectedCiJobNames, fullSuiteNameExpression } from '../../../scripts/lib/ci-full-suite.mjs'
 import { MODE_IDS as REGISTRY_INSTALL_MODES, ROUNDS as REGISTRY_INSTALL_ROUNDS } from '../../../scripts/lib/registry-install-verification.mjs'
@@ -2553,6 +2553,46 @@ test('排程監看在分支上合併前就跑、合併後立刻讀回:push 只�
     const parsed = parseScheduledRunRequest(readFileSync(resolve(ROOT, path), 'utf8'))
     assert.ok(parsed.ok, `${path} 形狀不合格:${parsed.errors?.join(' / ')}`)
   }
+})
+
+test('量到一半打不開:先印已經量到的不對,那份輸出就不會被當成「只是沒量到」去重跑(BL-1554)', () => {
+  const printed = (reds) => {
+    const lines = [], real = console.error
+    console.error = (line) => lines.push(line)
+    try { assert.equal(reportNotMeasured('story 打不開', reds), 1) } finally { console.error = real }
+    return lines.join('\n')
+  }
+  assert.equal(onlyNotMeasured(printed([])), true, '前面都對 → 只有沒量到,可以重跑')
+  assert.equal(onlyNotMeasured(printed(['選單左緣 218 ≠ 158'])), false, '前面已經量到不對 → 產品紅')
+  const good = { a: { x: 1 }, cells: { 甲: { ok: true }, 乙: { ok: true } }, mixed: { name: 'n', cell: { ok: true } } }
+  assert.deepEqual(measuredSoFar(good, {}), good)
+  assert.deepEqual(measuredSoFar(good, { a: { x: undefined }, cells: { 甲: { ok: false } }, mixed: { name: '別的' } }), { a: { x: undefined }, cells: { 甲: { ok: false }, 乙: { ok: true } }, mixed: good.mixed }, '量完的照用(含量到 undefined);量一半的整段不判')
+})
+
+test('焦點深度檢查的 PR 範圍:元件檔搬出元件目錄也算改到那個元件(BL-1552)', () => {
+  const step = loadYaml(readWorkflow('focus-deep-gates.yml')).jobs['focus-deep-gates'].steps.find((entry) => String(entry.name).startsWith('Resolve scope'))
+  const repo = realpathSync(mkdtempSync(join(tmpdir(), 'focus-deep-scope-')))
+  const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_AUTHOR_NAME: 'f', GIT_AUTHOR_EMAIL: 'f@example.invalid', GIT_COMMITTER_NAME: 'f', GIT_COMMITTER_EMAIL: 'f@example.invalid', GITHUB_EVENT_NAME: 'pull_request', PR_BASE_REF: 'main', MATRIX_PART: '', GITHUB_ENV: join(repo, '.git/env'), GITHUB_OUTPUT: join(repo, '.git/out'), GITHUB_STEP_SUMMARY: join(repo, '.git/summary') }
+  const git = (...args) => { const r = spawnSync('git', args, { cwd: repo, encoding: 'utf8', env }); assert.equal(r.status, 0, r.stderr) }
+  const put = (path, text) => { mkdirSync(dirname(join(repo, path)), { recursive: true }); writeFileSync(join(repo, path), text) }
+  const scopeOf = (script) => {
+    for (const file of [env.GITHUB_ENV, env.GITHUB_OUTPUT, env.GITHUB_STEP_SUMMARY]) writeFileSync(file, '')
+    writeFileSync(join(repo, '.git/step.sh'), script)
+    const r = spawnSync('bash', ['-eo', 'pipefail', '--', join(repo, '.git/step.sh')], { cwd: repo, encoding: 'utf8', env })
+    assert.equal(r.status, 0, r.stderr)
+    return `${r.stdout}\n${readFileSync(env.GITHUB_ENV, 'utf8')}\n${readFileSync(env.GITHUB_OUTPUT, 'utf8')}`
+  }
+  try {
+    git('init', '-q')
+    put('packages/design-system/src/components/Chip/chip.tsx', 'export const chip = 1\n'.repeat(20))
+    put('packages/design-system/src/components/Tabs/tabs.tsx', "import { OverflowIndicator } from '../OverflowIndicator/overflow-indicator'\n")
+    git('add', '-A'); git('commit', '-q', '-m', 'base'); git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+    mkdirSync(join(repo, 'apps'))
+    git('mv', 'packages/design-system/src/components/Chip/chip.tsx', 'apps/chip.tsx'); git('commit', '-q', '-m', 'move')
+    assert.match(scopeOf(step.run), /--component Chip/)
+    assert.ok(step.run.includes('--no-renames'))
+    assert.doesNotMatch(scopeOf(step.run.replace(' --no-renames', '')), /--component Chip/, '對照組:拿掉 --no-renames,搬出去的檔看不到')
+  } finally { rmSync(repo, { recursive: true, force: true }) }
 })
 
 test('滑鼠點出框的全 DS 掃描拆成四格:--only 正規式恰好分完所有 story、同一 title 落同一格、對照組只跑一次', () => {
