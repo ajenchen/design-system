@@ -22,6 +22,8 @@
  *   同一種放法再量兩件:內層某一列很高,外層同列號的列不跟著變高;格號相同時,選取框畫在外層按下去的那一格。
  *   對照組 = 把「只認自己這張表」拿掉(修前),每一種都必須紅。
  *
+ * **離開視窗後還在捲**(2027-01-01):捲動後的補正用最後一次的滑鼠位置;滑鼠離開視窗不送移動事件,慣性還在捲就把舊位置的列又標亮。對照組 = 離開後送一次舊位置。
+ *
  * 對照組(--selftest)：在取樣前對另一列硬加標記(模擬孤兒),偵測器必須判紅;不紅 = 量具無效。
  * 真對照組:拿修前的 build 跑本閘(`--static=<舊 build>`)必紅 —— 2026-09-16 實測 12 組手勢中 5 組留下兩列。
  * 用法：node scripts/gates/browser/data-table-hover-exclusivity-invariant.mjs [--static=<dir>] [--selftest]
@@ -224,6 +226,22 @@ try {
     if (SELFTEST) rec(st.idx.length >= 2 || st.attr.length >= 2, `對照組 y=${c.y} speed=${c.speed}：硬加孤兒後必須量到 ≥2 列 | ${detail}`)
     else rec(st.idx.length <= 1 && st.attr.length <= 1, `y=${c.y} speed=${c.speed}(合成手勢,指標不動)→ 停下 1.6 秒後最多一列亮 | ${detail}`)
   }
+  // 離開視窗後還在捲(觸控板的慣性):沒有一列該亮。直接寫捲動位置,跟機器快慢無關;對照組 = 離開後位置還留著(修前)
+  {
+    const at = await page.evaluate(() => { const b = document.querySelector('[data-datatable-hscroll]').getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) } })
+    const marked = () => page.evaluate(() => [...new Set([...document.querySelectorAll('[role="row"][data-hovered]')].map((r) => r.dataset.rowIndex))])
+    await page.mouse.move(at.x, -8); await untilSettled(page)
+    if (SELFTEST) await page.evaluate(() => { for (const r of document.querySelectorAll('[data-hovered]')) delete r.dataset.hovered }) // 前面硬加的孤兒
+    await page.mouse.move(at.x, at.y); await untilSettled(page)
+    if ((await marked()).length !== 1) throw new GestureInstrumentError('離開視窗之前,滑鼠底下應該剛好一列亮')
+    await page.mouse.move(at.x, -8); await untilSettled(page); const left = await marked()
+    if (SELFTEST) await page.evaluate(({ x, y }) => window.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y })), at)
+    const moved = await page.evaluate(() => { const b = document.querySelector('[data-datatable-hscroll]'), from = b.scrollTop; b.scrollTop += from > 400 ? -400 : 400; return b.scrollTop !== from })
+    if (!moved) throw new GestureInstrumentError('離開視窗後沒有捲動')
+    await untilSettled(page); const after = await marked(), detail = `離開時亮 [${left}]、再捲之後亮 [${after}]`
+    if (SELFTEST) rec(after.length > 0, `對照組 離開視窗後還在捲:位置還留著時必須量到有列亮 | ${detail}`)
+    else rec(!left.length && !after.length, `滑鼠離開視窗後表格還在捲 → 沒有列亮 | ${detail}`)
+  }
   for (const t of await twoTables(SELFTEST)) {
     if (SELFTEST) rec(!t.ok, `對照組 同頁兩張表,${t.name}:只看列號、格號時必須量到錯的 | ${t.detail}`)
     else rec(t.ok, `同頁兩張表,${t.name} → ${t.what ?? '只有指標底下的列亮,移出去全熄'} | ${t.detail}`)
@@ -242,6 +260,6 @@ if (instrumentFailure) {
   process.exit(1)
 }
 if (failed) printNotFound()
-if (SELFTEST) { const ok = failed === 0; console.log(ok ? `✓ selftest：對照組讓 ${CASES.length} 組手勢與同頁兩張表九種全判紅,量具有效` : '✗ selftest：對照組沒有全紅 —— 量具無效'); process.exit(ok ? 0 : 1) }
+if (SELFTEST) { const ok = failed === 0; console.log(ok ? `✓ selftest：對照組讓 ${CASES.length} 組手勢、離開視窗與同頁兩張表九種全判紅,量具有效` : '✗ selftest：對照組沒有全紅 —— 量具無效'); process.exit(ok ? 0 : 1) }
 console.log(failed ? `✗ data-table-hover-exclusivity ${failed} 組失敗(SSOT：data-table.spec.md「列 hover」互斥不變式)` : `✅ data-table-hover-exclusivity PASS(${CASES.length} 組合成捲動手勢停下後都最多一列亮;同頁兩張表不互相留著)`)
 process.exit(failed ? 1 : 0)
