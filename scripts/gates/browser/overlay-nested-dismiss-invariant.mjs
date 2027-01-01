@@ -2181,32 +2181,32 @@ const outsideRow = (motion, kind) => ({
     }
     return [!got.length, got.join(';') || '三種關法都對']
   } })
-/** 收起途中再按打開它的那一顆 = 重新打開。普通按鈕才會壞:同一下 click 先打開,Radix 接著才判那一下是點外面、又關掉;元件的觸發鈕它認得。放慢到 3 秒,不靠按得快 */
+/** 收起途中再按打開它的那一顆 = 重新打開。普通按鈕才會壞:同一下 click 先打開,Radix 接著才判那一下是點外面、又關掉;元件的觸發鈕它認得。收起動畫停住,不靠按得快 */
 const reopenRow = { id: 'O-reopen', group: 'reopen', show: 'reopen', motion: 'no-preference', what: '不擋頁面的對話框、側板、小面板,由普通按鈕打開:按 Esc、收起途中再按那顆鈕 → 重新打開、留著開、焦點進去',
   run: async ({ page, d }) => {
     const got = []
     for (const kind of ['對話框', '側板', '小面板']) {
-      const slow = await page.addStyleTag({ content: '[role="dialog"][data-state="closed"] { animation-duration: 3s !important }' }), opener = page.locator(`[data-open="${kind}"]`)
+      const exit = await holdExit(page, '[role="dialog"][data-state="closed"]'), opener = page.locator(`[data-open="${kind}"]`)
       await opener.click(); await page.waitForFunction(() => window.__openCount() === 1, null, { timeout: WAIT_CAP_MS }); await d.settle()
       await page.keyboard.press('Escape'); await page.waitForFunction(() => window.__openCount() === 0 && document.querySelector('[role="dialog"][data-state="closed"]'), null, { timeout: WAIT_CAP_MS })
       await opener.click(); await d.settle()
       const { open, inside } = await page.evaluate(() => ({ open: window.__openCount(), inside: !!document.activeElement.closest('[role="dialog"]') }))
       if (open !== 1 || !inside) got.push(`${kind}:開著 ${open} 層,焦點${inside ? '在裡面' : '不在裡面'}`)
-      await slow.evaluate((el) => el.remove())
+      await exit.go()
       if (open) await page.keyboard.press('Escape')
       await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), null, { timeout: WAIT_CAP_MS })
     }
     return [!got.length, got.join(';') || '三種都重新打開、焦點在裡面']
   } }
-/** 按下的以「按下時」為準。收起動畫放慢到 3 秒:「收起途中」那一下不靠按得快;所以收起時只等兩格,不等版面靜止(那會等到動畫播完) */
+/** 按下的以「按下時」為準。收起動畫停住:「收起途中」那一下不靠按得快;所以收起時只等兩格,不等版面靜止(停住就等不到) */
 const outsidePressRow = { id: 'O-outside-press', group: 'outside', show: 'outside-小面板', motion: 'no-preference', what: '小面板:再按一次觸發鈕關掉 → 照樣叫一次(按下時還開著);收起途中按外面 → 不叫(頁面正忙著重畫、收起動畫還沒開始播也一樣);收到一半又打開、再按外面 → 叫一次、關得掉',
   run: async ({ page, d }) => {
-    const got = [], opener = page.locator('[data-open="開"]'), slow = await page.addStyleTag({ content: '[role="dialog"][data-state="closed"] { animation-duration: 3s !important }' })
+    const got = [], opener = page.locator('[data-open="開"]'), exit = await holdExit(page, '[role="dialog"][data-state="closed"]')
     const isOpen = (n) => page.waitForFunction((n) => window.__openCount() === n, n, { timeout: WAIT_CAP_MS })
     const heard = async (name) => { await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))); got.push(`${name}:${await page.evaluate(() => { const names = window.__outside.map((one) => one.slice(2, -7)).join('、'); window.__outside = []; return names || '沒有' })},剩 ${await page.evaluate(() => window.__openCount())} 層`) }
     await page.evaluate(() => { window.__outside = [] }) // 前一列叫過的不算(拆片時前一列是誰會變)
     await opener.click(); await isOpen(1); await d.settle(); await opener.click(); await isOpen(0); await heard('再按觸發鈕')
-    await page.waitForFunction(() => document.querySelector('[role="dialog"]').getAnimations().pop().currentTime > 50, null, { timeout: WAIT_CAP_MS })
+    await page.waitForFunction(() => { const at = document.querySelector('[role="dialog"]').getAnimations().pop(); if (at) at.currentTime = 60; return !!at }, null, { timeout: WAIT_CAP_MS }) // 停在已經播了一小段的地方(下面「頁面忙的時候」那一格才是還沒開始播)
     await page.mouse.click(20, 580); await heard('收起途中按外面')
     await opener.click(); await isOpen(1); await d.settle(); await page.evaluate(() => { window.__outside = [] }); await page.mouse.click(20, 580); await isOpen(0).catch(() => {}); await heard('又打開再按外面')
     // 滑鼠先停在框外;按 Esc 關掉後頁面忙 250 毫秒,頁面回報開始忙了才按下、放開(等 Esc 那一下按完再按的話,頁面早就忙完了)
@@ -2215,7 +2215,7 @@ const outsidePressRow = { id: 'O-outside-press', group: 'outside', show: 'outsid
     await page.evaluate(() => { window.__outside = []; addEventListener('keydown', () => setTimeout(() => { console.debug('開始忙'); const from = performance.now(); while (performance.now() - from < 250); }), { once: true, capture: true }) })
     const busy = page.waitForEvent('console', { predicate: (one) => one.text() === '開始忙', timeout: WAIT_CAP_MS }), escape = page.keyboard.press('Escape'); await busy
     await Promise.all([escape, page.mouse.down(), page.mouse.up()]); await isOpen(0); await heard('頁面忙的時候按外面')
-    await slow.evaluate((el) => el.remove())
+    await exit.go()
     const want = '再按觸發鈕:PointerDown、Interact,剩 0 層;收起途中按外面:沒有,剩 0 層;又打開再按外面:PointerDown、Interact,剩 0 層;頁面忙的時候按外面:沒有,剩 0 層'
     return [got.join(';') === want, got.join(';')]
   } }
