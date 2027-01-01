@@ -4,6 +4,9 @@
  * 固定等幾毫秒再按,在快的機器上碰巧對,在慢的機器上太早或太晚都變成平常的按法 —— 弄壞對照就不紅(2026-12-26,CI 與另一台機器都中過)。
  * 作法:頁面在空檔開始的那一刻叫 `holdForKey(上限)`,它通知外面「現在按」,然後忙到瀏覽器說有輸入在排隊才放手;
  * 外面先 `listenNow(page)`、再做會打開空檔的那一步、`await` 它回傳的函式、按鍵,最後 `mustBeHeld` 確認真的排進去了。等不到一律是儀器失效,不當成通過。
+ *
+ * 空檔 = 「收起途中」(收起動畫播到一半就再打開、再按一下)時用 `holdExit`,不要數格數:收起動畫只有 150 毫秒,雲端機器整台頓一下,
+ * 第一格就播完、第二格已經拆掉(2026-12-30、2027-01-01 CI;隨機把整個瀏覽器暫停 0.25 秒,160 次重現 4 次)。
  */
 import { InstrumentError, WAIT_CAP_MS } from './ds-source-harness.mjs'
 
@@ -28,4 +31,10 @@ export async function listenNow(page) {
 
 export async function mustBeHeld(page, what) {
   if (!await page.evaluate(() => window.__held)) throw new InstrumentError(`${what} Esc 沒有排在頁面忙的那一段裡`)
+}
+
+/** `selector` 的收起動畫停在第一格,`go()` 才往下播(照產品自己的長度):要在「還在收」的時候做的事做完再放,機器多慢都落在裡面。先掛好才做會收起的那一步 */
+export async function holdExit(page, selector) {
+  const style = await page.addStyleTag({ content: `${selector} { animation-play-state: paused !important }` })
+  return { go: () => style.evaluate((el) => el.remove()) }
 }

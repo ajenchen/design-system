@@ -151,6 +151,7 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { DEFAULT_BROWSER_LANES, lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
+import { holdExit } from '../../lib/key-in-gap.mjs'
 import { INSTRUMENT_FAIL_MARKER, closeBrowserBetweenRounds, installPendingTimerLedger, launchBrowserOrSkip, untilSettled } from '../../lib/launch-browser.mjs'
 import { InstrumentError, POPPER_NO_REASSERT_ENV, REACT19_TEMPLATE, REACT_DEV_ENV, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, radixOverlayVersions, replaceOnce, resolveSourceRoot, shardFromArgs } from '../../lib/ds-source-harness.mjs'
 
@@ -170,6 +171,8 @@ const POINTER_GAP = 2
 const TOL = 1
 const WIDE = { width: 1440, height: 900 }
 const SMALL = { width: 400, height: 640 }
+/** 正在收起的那一個浮層:要「收到一半」時先停住它的收起動畫(holdExit),不數格數 */
+const CLOSING = '[data-radix-popper-content-wrapper] > [data-state="closed"]'
 /** D 列:手機寬度;高度取放不下整個面板的值,才量得到面板裡面捲 */
 const NARROW = { width: 390, height: 560 }
 /** 右鍵選單那一列按下去的指標座標(左右置中:兩側都放不下) */
@@ -2273,9 +2276,11 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
     await page.emulateMedia({ reducedMotion: 'no-preference' }) // 要有收合動畫才停得到一半
     try {
       await openVertical(LOW)
+      const exit = await holdExit(page, CLOSING)
       await page.evaluate((x) => new Promise((done) => { window.__scene({ ...x, closed: true }); requestAnimationFrame(() => requestAnimationFrame(done)) }), { kind: 'vertical', ...LOW, big: false })
       if (!(await page.evaluate(() => document.querySelector('[data-probe="content"]')?.dataset.state === 'closed'))) throw new InstrumentError('L-reopen-rejudges:沒有停在收到一半 —— 情境沒造出來')
       const at = await show({ ...LOW, big: false })
+      await exit.go()
       if (!(await node())) throw new InstrumentError('L-reopen-rejudges:收到一半又打開,換了一個節點 —— 情境沒造出來')
       reopened.push({ how: '收到一半又打開', at })
     } finally { await page.emulateMedia({ reducedMotion: 'reduce' }) }
@@ -2559,7 +2564,10 @@ async function runRestlessChecks(code) {
     }, step)
     await page.evaluate((s) => window.__scene(s), { kind: 'half-closed', ...scene })
     await page.waitForFunction((width) => document.querySelector('[data-half]')?.offsetWidth === width, scene.narrows ? 120 : 360)
-    const seen = { ...scene, opened: await run('open'), reopened: await run('reopen'), moved: await run('move') }
+    const seen = { ...scene, opened: await run('open') }, exit = await holdExit(page, CLOSING)
+    seen.reopened = await run('reopen')
+    await exit.go()
+    seen.moved = await run('move')
     await page.setViewportSize({ width: 472, height: 640 })
     seen.shrunk = await run('shrink')
     await page.setViewportSize({ width: 480, height: 640 })
@@ -2600,6 +2608,7 @@ async function runRestlessChecks(code) {
   const read = async (scene) => {
     await ready()
     await page.emulateMedia({ reducedMotion: scene.again === 'closing' ? 'no-preference' : 'reduce' }) // 要有收起動畫才停得到一半
+    const exit = scene.again === 'closing' ? await holdExit(page, CLOSING) : null
     // 打開之後一格一格看:每一格在哪一側
     let timer
     const seen = await Promise.race([
@@ -2633,7 +2642,8 @@ async function runRestlessChecks(code) {
       new Promise((done) => { timer = setTimeout(() => done(null), WAIT_CAP_MS) }),
     ])
     clearTimeout(timer)
-    if (!seen) await close()
+    if (seen) await exit?.go()
+    else await close()
     if (errors.length) throw new InstrumentError(`頁面例外:${errors.join(' | ')}`)
     const sides = seen?.sides
     return { ...scene, frozen: !seen, turns: sides?.filter((side, i) => i && side !== sides[i - 1]).length, late: seen?.late, back: seen?.back, self: seen?.self ?? undefined, broken: seen?.broken, end: sides?.at(-1) }

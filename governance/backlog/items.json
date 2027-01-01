@@ -77365,15 +77365,16 @@
       },
       "title": "有些瀏覽器檢查等固定的短秒數,機器慢時可能誤紅,或漏抓不該出現的東西",
       "rootCause": "browser-gates-wait-fixed-ms",
-      "status": "open",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.170 或以後。延後理由(分診不符):① 使用者看不到,是檢查自己的等法;② CI 沒有因此紅;③ 他沒有單獨說過這一件",
-      "suggestion": "改成等到出現為止,上限用共用的那一個;「不該出現的」改成先等一件會發生的事再看。對照組要求動畫還在跑的,改成停住動畫再量。改哪一支都要附慢機器上的對照",
+      "status": "in-progress",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.170。分診改成 ②:CI 因此紅了(run 53059813475 的浮層擺放對照組)。先前判「分診不符」的三個理由裡,「CI 沒有因此紅」不再成立",
+      "suggestion": "改成等到出現為止,上限用共用的那一個;「不該出現的」改成先等一件會發生的事再看。對照組要求動畫還在跑的,改成停住動畫再量。改哪一支都要附慢機器上的對照。下一步:用同一招(隨機暫停整個瀏覽器)把每一支瀏覽器檢查各跑一遍,找到的一次修完",
       "evidence": [
         "最可疑的 9 處在慢機器上各跑一次都綠,只證明有餘裕",
         "機器慢時會漏抓的 3 處:context-menu-invariant、people-picker 那一支、escape-and-focus-contract-invariant 等「不該出現」的地方",
         "其他幾處:test-open-story 焦點對照組睡 30ms;calendar-month-invariant 與 story-demo-focus 要求 1.5 秒動畫在 400ms 內還在跑;data-table-invariants 隔 50ms 兩次相同就當靜止",
-        "found-by/not-user-followup:0.1.0-beta.169 合併前掃同類問題找到"
+        "found-by/not-user-followup:0.1.0-beta.169 合併前掃同類問題找到",
+        "2027-01-01 run 53059813475:「收到一半又打開」用等兩格畫面造出來,雲端機器整台頓一下,150 毫秒的收起動畫第一格就播完、第二格已經拆掉。隨機把整個瀏覽器暫停 0.25 秒,160 次重現 4 次;只卡頁面主執行緒重現不了。改成先停住收起動畫再放(holdExit,住 scripts/lib/key-in-gap.mjs),同一種寫法四支檢查 8 處一起改"
       ],
       "verifiedAt": "e4d7266bb"
     },

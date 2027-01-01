@@ -1458,8 +1458,15 @@
     },
     {
       "key": "stories|design-system-components-datatable-設計原則--usage-guidance",
-      "change": "0.1.0-beta.168 範例說明改寫",
-      "reason": "2026-12-22 逐張看過 CI run 50956305623(5ef85a9e3)的前後兩張圖:只有範例的標題、說明文字與段落排法不同,文字變短讓下面整段往上;元件本身的框、字級、間距、顏色相同"
+      "change": "0.1.0-beta.170 設計原則補「什麼時候分組、什麼時候換行」",
+      "reason": "「何時用」多兩條(標頭分組、標題換行),「何時不用」多一句,下面整段往下 104。2027-01-01 新舊兩版同一台機器各拍一張看過:只有文字變多,這一頁沒有放表格,元件沒有變。實量(CI run 53059813475):元素 153 → 159、幾何 41、class 19、style 2、像素 106715",
+      "measured": {
+        "elements": "153 → 159",
+        "geo": 41,
+        "class": 19,
+        "style": 2,
+        "pixels": 106715
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--sort-panel-states",
