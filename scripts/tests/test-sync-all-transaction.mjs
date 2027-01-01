@@ -351,6 +351,7 @@ fs.cpSync(selectedDsCanonical, path.join(ds, 'ds-canonical'), { recursive: true 
 fs.mkdirSync(path.join(ds, 'src/tokens'), { recursive: true })
 fs.cpSync(fixture.FAKE_UTILITY_REGISTRY, path.join(ds, 'src/tokens/utility-registry.json'))
 fs.cpSync(selectedSbPackage, path.join(sb, 'package.json'))
+if (fixture.FAKE_SKILL_PACKAGE) fs.cpSync(fixture.FAKE_SKILL_PACKAGE, path.join(process.cwd(), 'node_modules/@example/ios-components'), { recursive: true })
 const lockPath = path.join(process.cwd(), 'package-lock.json')
 const lock = JSON.parse(fs.readFileSync(lockPath, 'utf8'))
 lock.packages[''].dependencies[DS] = selectedVersion
@@ -1833,9 +1834,39 @@ try {
   )
   addedBom.payload.forkCorpusLockSha256 = sha(readFileSync(addedLockPath))
   writeFileSync(addedBomPath, JSON.stringify(addedBom, null, 2) + '\n')
+  // BL-1608:名單裡的套件帶來的 AI 技能,指路檔是 git 忽略的。升級要過、結束後照新裝的版本重生;失敗時也要重生;
+  // 同一個資料夾裡別的忽略檔照舊停 —— 只放行自己產生的那幾個。
+  const { refreshSkillPointers, withdrawSkillPointers } = await import('../lib/package-skills.mjs')
+  const shipSkill = (home, description) => {
+    mkdirSync(join(home, 'skills/build-screen'), { recursive: true })
+    writeFileSync(join(home, 'skills/build-screen/SKILL.md'), `---\nname: build-screen\ndescription: ${description}\n---\n\n# Build\n`)
+  }
+  const skillPackageHome = join(repo, 'node_modules/@example/ios-components')
+  const nextSkillPackage = join(temp, 'next-skill-package')
+  const skillPointers = ['.agents', '.claude'].map((name) => join(repo, name, 'skills/ios-components-build-screen/SKILL.md'))
+  const pointersSay = (text) => skillPointers.every((path) => existsSync(path) && readFileSync(path, 'utf8').includes(text))
+  shipSkill(skillPackageHome, 'Installed version')
+  shipSkill(nextSkillPackage, 'Upgraded version')
+  writeFileSync(join(repo, 'governance/package-skills.json'), '{ "schemaVersion": 1, "packages": ["@example/ios-components"] }\n')
+  must(run('git', ['add', '-A']), 'git add package skill list')
+  must(run('git', ['commit', '-qm', 'package skill list fixture']), 'git commit package skill list')
+  refreshSkillPointers(repo)
+  if (!pointersSay('Installed version') || run('git', ['status', '--porcelain']).stdout.trim()) throw new Error('fixture pointers must exist and stay invisible to Git')
+  const strayIgnored = join(repo, '.claude/skills/local.log')
+  writeFileSync(strayIgnored, 'not ours')
+  must(run('git', ['check-ignore', '--quiet', '--', '.claude/skills/local.log']), 'prove the stray skill file is ignored')
+  const strayRejected = run(process.execPath, [join(repo, 'scripts/sync-all.mjs'), '--apply', '--to', dsVersion, '--json'], {
+    env: { ...baseEnv, FAKE_DS_CANONICAL: addedCanonical, FAKE_NPM_MODE: 'success', FAKE_SKILL_PACKAGE: nextSkillPackage },
+  })
+  const strayReport = parseReport(strayRejected, 'stray ignored file next to skill pointers')
+  if (strayRejected.status === 0 || !strayReport.diagnostics.some((item) => item.message.includes('ignored content outside the reviewable patch boundary:.claude/skills/local.log')) || !existsSync(strayIgnored) || !pointersSay('Installed version')) {
+    throw new Error(`a stray ignored file must still stop the upgrade, by name, and the pointers must come back:${strayRejected.stdout}\n${strayRejected.stderr}`)
+  }
+  rmSync(strayIgnored)
+  console.log('✅ failure: an ignored file that is not a generated skill pointer still stops the upgrade; the pointers come back')
   const addedHeadBefore = run('git', ['rev-parse', 'HEAD']).stdout.trim()
   const added = run(process.execPath, [join(repo, 'scripts/sync-all.mjs'), '--apply', '--to', dsVersion, '--json'], {
-    env: { ...baseEnv, FAKE_DS_CANONICAL: addedCanonical, FAKE_NPM_MODE: 'success' },
+    env: { ...baseEnv, FAKE_DS_CANONICAL: addedCanonical, FAKE_NPM_MODE: 'success', FAKE_SKILL_PACKAGE: nextSkillPackage },
   })
   const addedReport = parseReport(added, 'added managed file')
   const addedUntracked = run('git', ['ls-files', '--others', '--exclude-standard', '--', addedDestination]).stdout.trim()
@@ -1848,6 +1879,11 @@ try {
     || run('git', ['rev-parse', 'HEAD']).stdout.trim() !== addedHeadBefore
     || addedUntracked !== addedDestination
   ) throw new Error(`added managed file did not apply cleanly(新檔必須落地、index 乾淨、HEAD 不動、新檔 untracked):${added.stdout}\n${added.stderr}`)
+  if (!pointersSay('Upgraded version')) throw new Error(`skill pointers must follow the packages installed by the upgrade:${added.stdout}\n${added.stderr}`)
+  console.log('✅ success: skill pointers of listed packages never block an upgrade and follow the newly installed version')
+  withdrawSkillPointers(repo)
+  rmSync(join(repo, 'governance/package-skills.json'))
+  rmSync(join(repo, 'node_modules/@example'), { recursive: true })
   console.log('✅ success: a release that ADDS a managed file applies(live comparison stages like the reconstruction;2026-09-27 beta.146 anchor)')
   must(run('git', ['add', '-A']), 'git add applied added-managed-file fixture')
   if (run('git', ['diff', '--cached', '--quiet']).status !== 0) must(run('git', ['commit', '-qm', 'applied added managed file fixture']), 'git commit applied added managed file')

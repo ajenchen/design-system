@@ -107,6 +107,12 @@ fi
 CONTEXT="治理來源：committed ${COMMON_REL} + governance/lock.json；SessionStart 為唯讀驗證，不會安裝或同步。最終 hard gate = provider-neutral governance check + CI。"
 # Claude never sees a successful hook's stderr, so the pin warning also rides in the visible context.
 [ -z "$SESSION_NODE_NOTE" ] || CONTEXT="${CONTEXT} ⚠️ ${SESSION_NODE_NOTE}"
+# Skills shipped by the packages the product lists: read-only comparison with what is installed (BL-1608).
+# Products without the list run nothing here. A stale result carries the one command that fixes it.
+if [ -f "$PD/governance/package-skills.json" ] && [ -f "$PD/scripts/lib/package-skills.mjs" ]; then
+  SKILL_NOTE=$(node "$PD/scripts/lib/package-skills.mjs" --check "$PD" 2>/dev/null) || SKILL_NOTE=""
+  [ -z "$SKILL_NOTE" ] || CONTEXT="${CONTEXT} ⚠️ ${SKILL_NOTE//$'\n'/ }"
+fi
 TRANSPORT=""
 TRANSPORT=$(/usr/bin/jq -r --arg provider "$PROVIDER" '.providerAdapters[$provider].contextOutputTransport // empty' "$MANIFEST" 2>/dev/null)
 case "$TRANSPORT" in

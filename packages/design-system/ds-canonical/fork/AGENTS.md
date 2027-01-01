@@ -20,6 +20,9 @@
 - `governance/lock.json`, managed provider adapters, and managed skills are generated upstream.
   Product-specific, provider-neutral policy belongs in `governance/overlay.md` (read it when present);
   it may add stricter product rules but never replaces or weakens upstream controls.
+- Skills from installed packages are listed in `governance/package-skills.json`; add a package there only
+  when the user named it. After installing or upgrading one, or on a `GOV-SKILL-005` notice, run
+  `npm run skills:refresh` yourself without asking. They rank last: in a conflict, follow this file.
 - Never install a mutable tag or semver range for internal packages. Upgrades are reviewed exact-version
   PRs with the regenerated lock/adapters (steps: DS package README).
 <!-- canonical-decision-authority:start -->

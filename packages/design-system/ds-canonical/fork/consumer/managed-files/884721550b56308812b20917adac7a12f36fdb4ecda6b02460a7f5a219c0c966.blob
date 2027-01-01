@@ -119,6 +119,26 @@ registered in the product-owned `governance/shared-workspaces.json`:
   their classes, add the layer to `.storybook/main.ts` `stories` and an `@source` for it in
   `.storybook/storybook.css` and in each importing app's CSS entry.
 
+## Skills from other packages
+
+A package can ship AI skills in `skills/<name>/SKILL.md`. To use them, name the package once in the
+product-owned `governance/package-skills.json`, then run `npm run skills:refresh`:
+`{ "schemaVersion": 1, "packages": ["@example/ios-components"] }`.
+
+- It writes one short skill per package skill into each provider's skill directory (under a second; no
+  install, no network; `setup:all` does the same). That skill only tells the agent to read the file in
+  `node_modules`, so after upgrading just that package the agent reads the new text at once.
+- Skills that were added, removed, or described differently: the agent runs `skills:refresh` itself after the
+  upgrade, or when session start or `governance:check` reports that they changed. Nobody has to edit the list,
+  upgrade the design system, or approve again.
+- Package authors only publish `skills/<name>/SKILL.md`: no extra field, registration, or format.
+- The generated folders ignore themselves in Git: do not commit or edit them. Names start with the package
+  name, for example `ios-components-build-screen`.
+- Hooks, `allowed-tools`, and inline shell commands in the package's file have no effect, because it is read
+  as text. Scripts it ships run only as ordinary commands, under the usual permissions.
+- Not installed, no skills inside, or not generated yet: a `GOV-SKILL-005` warning that never blocks. Only a
+  malformed list blocks. Other entries added to a skill directory still block as `GOV-SKILL-004`.
+
 ## Classes that produce no style
 
 Tailwind does not report a class it does not know: `text-fg-link` (the design system has no such
