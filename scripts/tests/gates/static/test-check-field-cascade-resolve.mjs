@@ -159,6 +159,9 @@ const sizeMutants = [
   { file: 'packages/design-system/src/components/Field/field-wrapper.tsx', find: "&& !disabled && name ?", replace: '&& name ?', named: 'submit:selectReadonlyDisabled: 期望「」,實際「country=tw」', what: '明寫唯讀又停用照送' },
   { file: 'packages/design-system/src/components/PeoplePicker/people-picker.tsx', find: "resolvedMode !== 'edit' && !submitsReadonly", replace: "resolvedMode !== 'edit'", named: 'submit:personSameNameReadonly: 期望「owner=u-9」,實際「owner=王小明」', what: '同名的人唯讀送姓名' },
   { file: 'packages/design-system/src/components/Dialog/dialog.tsx', find: '<FieldSurfaceSizeBoundary>{children}</FieldSurfaceSizeBoundary>', replace: '{children}', named: 'Dialog/dialog.tsx', what: 'DialogContent 沒掛邊界' },
+  // 沒登記的新浮層、沒登記的新區域 → 不用先列名單就被點名
+  { file: 'packages/design-system/src/components/Badge/badge.tsx', find: 'const Badge = ', replace: 'export const probePanel = () => <PopoverPrimitive.Content />\nconst Badge = ', named: 'Badge/badge.tsx: 畫了浮層內容的根', what: '沒登記的新浮層' },
+  { file: 'packages/design-system/src/components/Badge/badge.tsx', find: 'const Badge = ', replace: 'export const probeRegion = () => <FieldSurfaceSizeProvider size="sm" kind="region" />\nconst Badge = ', named: 'Badge/badge.tsx: 給了區域預設尺寸', what: '沒登記的新區域' },
   // 2026-12-20(BL-689 / BL-688):標頭不再給區域 → 判定表的標頭格紅;HoverCard 內容根不再是區域 → 區域處數紅
   { file: 'packages/design-system/src/patterns/header-canonical/chrome-header.tsx', find: '<FieldSurfaceSizeProvider size={HEADER_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider>', replace: '<>{children}</>', named: 'header:surfaceProbe', what: 'HeaderSizeRegion 不給預設尺寸' },
   { file: 'packages/design-system/src/components/HoverCard/hover-card.tsx', find: '<FieldSurfaceSizeProvider size={HOVER_CARD_REGION_SIZE} kind="region">{children}</FieldSurfaceSizeProvider>', replace: '{children}', named: 'HoverCard/hover-card.tsx', what: 'HoverCard 內容根不給區域' },

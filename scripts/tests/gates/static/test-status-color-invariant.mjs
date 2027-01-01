@@ -13,7 +13,7 @@
 //   綠: 每一步都照預期時 exit 0;progress-bar.tsx 在 finally 寫回原文,不讀時間,重複跑結果相同
 import { runGateSelftestMeta } from '../../../lib/gate-selftest-meta.mjs'
 import { spawnSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 
 const GATE = 'scripts/gates/static/status-color-invariant.mjs'
 const run = () => spawnSync(process.execPath, ['--', GATE], { stdio: 'pipe' }).status ?? 1
@@ -24,7 +24,7 @@ runGateSelftestMeta(GATE)
 if (process.exitCode) process.exit()
 
 // 2) 注入違規 → 必 FAIL → 還原
-//    target 是 GUARDED[] 之一;注入一行 status 填色回潮 --primary(gate PRIMARY_TOKEN regex 抓 bg-primary)。
+//    target 是呈現狀態的檔之一;注入一行 status 填色回潮 --primary(gate PRIMARY_TOKEN regex 抓 bg-primary)。
 const target = 'packages/design-system/src/components/ProgressBar/progress-bar.tsx'
 const orig = readFileSync(target, 'utf8')
 try {
@@ -42,6 +42,21 @@ try {
 } finally {
   writeFileSync(target, orig)
 }
+
+// 2b) 名單上沒有的新元件:畫進度列卻用 bg-primary → 自己被抓到並指名;一樣用 bg-primary 但不呈現狀態的 → 綠
+const NEW = 'packages/design-system/src/components/Badge/selftest-new-progress.tsx'
+try {
+  for (const [name, source, red] of [
+    ['新的進度元件', `export const P = () => <div role="progressbar"><i className="bg-primary" /></div>\n`, true],
+    ['新的按鈕', `export const B = () => <button className="bg-primary" />\n`, false],
+  ]) {
+    writeFileSync(NEW, source)
+    const r = spawnSync(process.execPath, ['--', GATE], { encoding: 'utf8' })
+    const good = red ? r.status === 1 && r.stdout.includes(NEW) : r.status === 0
+    if (good) console.log(`✓ ${name}:${red ? '沒登記也被抓到並指名' : '不誤報'}`)
+    else { console.error(`✗ ${name}:預期${red ? '紅並指名' : '綠'},實得 exit ${r.status}\n${r.stdout}`); ok = false }
+  }
+} finally { rmSync(NEW, { force: true }) }
 
 // 3) 還原後必 PASS
 if (run() !== 0) { console.error('✗ 還原後應 PASS(restore 失效)'); process.exit(1) }
