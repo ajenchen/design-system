@@ -311,8 +311,10 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, hide = fals
         show(el, 'visible')
         if (!docText) for (const [name, value] of [['background', 'none'], ['border-color', 'transparent'], ['box-shadow', 'none'], ['outline', 'none'], ['backdrop-filter', 'none']]) el.style.setProperty(name, value, 'important')
       }
-      // 每一段字有沒有留在原處(版面單位 1/64 以內),而且沒有捲動過的外層
-      return texts.map((text, i) => { const now = spot(text); for (let up = text.el; up; up = outside(up)) if (scrolled.has(up)) return false; return now.length === before[i].length && now.every((v, k) => Math.abs(v - before[i][k]) <= 1 / 64) })
+      // 展開區的內容盒只能用樣式表蓋,寫在 @layer 裡的 !important 蓋不過:再讀一次,沒真的拿掉就當成會裁
+      const stillCuts = (el) => { if (el.tagName !== 'DETAILS' || !el.open) return false; const cs = getComputedStyle(el, '::details-content'); return cs.overflowX !== 'visible' || cs.overflowY !== 'visible' || cs.clipPath !== 'none' || cs.maskImage !== 'none' || cs.filter !== 'none' || cs.contain !== 'none' }
+      // 每一段字有沒有留在原處(版面單位 1/64 以內),而且外層沒有捲動過、也沒有還在裁的
+      return texts.map((text, i) => { const now = spot(text); for (let up = text.el; up; up = outside(up)) if (scrolled.has(up) || stillCuts(up)) return false; return now.length === before[i].length && now.every((v, k) => Math.abs(v - before[i][k]) <= 1 / 64) })
     }
     window.__showExampleCaptions = () => {
       // 先不准過場再放回,放完才交還:不然帶過場的元件會從藏起來的樣子慢慢變回來,後面拍到半路

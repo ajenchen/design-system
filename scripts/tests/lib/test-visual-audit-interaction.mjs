@@ -422,6 +422,7 @@ test('review example pixels:範例只是換到別的小數位置 → 對齊重�
     ['整頁(裁形)', { ...out(''), css: `${out('').css} html { ${below(-30)} }` }, { ...out(''), css: `${out('').css} html { ${below(20)} }` }],
     ['整頁(遮罩)', { ...out(''), css: `${out('').css} html { ${fade(0)} }` }, { ...out(''), css: `${out('').css} html { ${fade(20)} }` }],
     ['整頁(濾鏡範圍)', { ...area, css: 'html { filter: url(#all) }' }, { ...area, css: 'html { filter: url(#low) }' }],
+    ['展開區的內容盒(@layer)', { ...more, css: `.document-caption { position: relative; top: -9px }` }, { ...more, css: `.document-caption { position: relative; top: -9px } @layer base { details::details-content { overflow: clip !important } }` }],
     ['展開區的內容盒', { ...more, css: `.document-caption { position: relative; top: -9px }` }, { ...more, css: `.document-caption { position: relative; top: -9px } details::details-content { overflow: clip !important }` }],
   ]) {
     const [was, now] = [(await shoot({ gap: 8, ...before })).png, (await shoot({ gap: 8, ...after })).png]
@@ -430,7 +431,7 @@ test('review example pixels:範例只是換到別的小數位置 → 對齊重�
   }
   const folded = { html: `<div><details><summary class="document-summary" style="display: block">看更多</summary><p class="document-caption">收著的字</p></details><p class="document-caption">說明</p>${card()}</div>` }
   for (const [what, page] of [
-    ['圓角與裁形', flat('padding: 12px; overflow: hidden; border-radius: 4px; clip-path: inset(0)')], ['可以捲', flat('padding: 12px; overflow: auto; contain: content')], ['上面有收合的展開區', flat('', folded)],
+    ['圓角與裁形', flat('padding: 12px; overflow: hidden; border-radius: 4px; clip-path: inset(0)')], ['可以捲', flat('padding: 12px; overflow: auto; contain: content')], ['上面有收合的展開區', flat('', folded)], ['在開著的展開區裡', flat('', more)],
   ]) {
     const { aligned } = await prove({ gap: 8, ...page }, { gap: 11.4, ...page })
     assert.equal(aligned.proven, true, `對照:外層會裁,但沒切到說明字(${what}):${aligned.reason}`)
