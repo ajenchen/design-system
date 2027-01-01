@@ -3900,6 +3900,8 @@ function DataTableInner<TData extends RowData>(
       // 最後一小段沒跨過一整列時,虛擬化器不叫重畫,停下那一次重畫才看到新位置 → 會被當成還在捲,兩側一直補不滿(觸控板的尾巴都這樣)。停下就先記住停在哪
       if (!scrolling) shellRef.current.lastOffset = top
       cb(top, scrolling)
+      // 產品在重畫的同一刻自己捲:那次重畫已經照新位置畫、當成還在捲,捲動事件到時虛擬化器看位置沒變就不理,停下也不叫重畫 → 緩衝一直補不滿,這裡補叫
+      if (!scrolling && shellRef.current.scrolling) bumpShellTick()
       shellRef.current.syncHover?.() // 這一筆沒有換列才輪到它(見 onCenterBodyScroll)
       shellRef.current.syncHover = null
     }
@@ -3930,7 +3932,7 @@ function DataTableInner<TData extends RowData>(
       if (quietTimer) clearTimeout(quietTimer)
       if (confirmFrame) cancelAnimationFrame(confirmFrame)
     }
-  }, [])
+  }, [bumpShellTick])
 
   // ── 填滿高度(isFillHeight)的上限:外框裡面交給 CSS,外框在父層裡能拿多少由這裡量 ──
   // 排在虛擬化器前面:layout effect 照寫的順序跑,上限先寫好,虛擬化器第一次量到的才是停住的高;排在後面的話,父層會一直長時它先量到整張表,每一列都畫出來一次
