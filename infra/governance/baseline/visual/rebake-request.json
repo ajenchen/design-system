@@ -1,8 +1,0 @@
-{
-  "schemaVersion": 1,
-  "branch": "claude/170-release",
-  "update_baseline": true,
-  "reference_ref": "311b7756f7584d214bafc9fa8e82088820293e8b",
-  "reason": "0.1.0-beta.170 合併前先拍一次,看哪幾張標準圖會變;只列清單,不換圖",
-  "requestedAt": "2027-01-01T03:43:34Z"
-}
