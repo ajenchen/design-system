@@ -1792,9 +1792,10 @@ function bindEach(attach: (el: HTMLElement | null) => (() => void) | undefined) 
   }
 }
 const rowPointerPos = { x: NaN, y: NaN, tracked: 0, off: () => {} }
-const onRowPointerMove = (e: PointerEvent | MouseEvent) => { rowPointerPos.x = e.clientX; rowPointerPos.y = e.clientY }
+/** `mouseout` 沒有下一個元素 = 滑鼠離開視窗:忘掉位置。留著的話,慣性還在捲時會把那個位置的列又標亮,滑鼠回來才會熄 */
+const onRowPointerMove = (e: PointerEvent | MouseEvent) => { rowPointerPos.x = e.type === 'mouseout' && !e.relatedTarget ? NaN : e.clientX; rowPointerPos.y = e.clientY }
 function trackRowPointer() {
-  if (rowPointerPos.tracked++ === 0) rowPointerPos.off = listen(window, 'pointermove mousemove', onRowPointerMove)
+  if (rowPointerPos.tracked++ === 0) rowPointerPos.off = listen(window, 'pointermove mousemove mouseout', onRowPointerMove)
   return () => { if (--rowPointerPos.tracked === 0) rowPointerPos.off() }
 }
 
