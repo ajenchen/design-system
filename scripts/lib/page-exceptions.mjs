@@ -25,10 +25,18 @@ export function watchPage(page, pageErrors) {
   page.on('pageerror', onError).on('framenavigated', onNavigated).on('crash', onGone).on('close', onGone)
   /** 到現在為止丟過的例外(附最裡面幾層函式名),拿走就清掉;沒有 = null */
   const take = () => { const said = [...new Set(pageErrors.splice(0))]; return said.length ? said.map((one) => (from.get(one) ? `${one}(${from.get(one)})` : one)).join(' | ') : null }
-  /** 這個錯是不是因為頁面不在了。換頁、關掉的通知比錯誤晚到:最多等半秒 */
+  /**
+   * 這個錯是不是因為頁面不在了。換頁、關掉的通知比錯誤晚到:先等半秒;還沒有就直接問頁面,答得出話才算還在
+   * (慢機器上當掉的通知晚過半秒,只等時間會把當掉判成產品紅)。問了 30 秒沒有回答也沒有通知 = 頁面自己卡住,不算不在。
+   */
   const gone = async (error) => {
     if (page.isClosed()) onGone()
     for (let i = 0; i < 25 && !left.size; i++) await new Promise((done) => setTimeout(done, 20))
+    if (!left.size) {
+      let tired
+      await Promise.race([page.evaluate(() => 0).catch((said) => { if (PAGE_GONE.test(String(said?.message))) onGone() }), new Promise((done) => { tired = setTimeout(done, 30_000) })])
+      clearTimeout(tired)
+    }
     return left.size > 0 || PAGE_GONE.test(String(error?.message))
   }
   /** 走不下去的那個錯,是不是頁面先丟了例外造成的:是 = 換成產品裁決,不是 = 原樣 */

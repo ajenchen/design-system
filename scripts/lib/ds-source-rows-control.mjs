@@ -6,6 +6,7 @@
  */
 import { INSTRUMENT_FAIL_MARKER } from './browser-gate-markers.mjs'
 import { runSourceRows } from './ds-source-rows.mjs'
+import { PageException, watchPage } from './page-exceptions.mjs'
 
 const shown = `window.__show = (id) => { document.querySelector('#root').innerHTML = '<div data-case="' + id + '">' + id + '</div>' }`
 const READY = `${shown}; document.querySelector('#root').innerHTML = '<div data-harness-ready>ready</div>'; export {}`
@@ -25,8 +26,20 @@ const CASES = [
   ['頁面沒載入', `${shown}; export {}`, async () => [true, '好'], 'instrument'],
 ]
 
+/**
+ * 慢機器上當掉:走不下去的錯先到,「頁面關掉」的通知與還沒回答的問話都晚 2 秒(2027-01-01 GitHub 上三格被判成產品紅;本機約 0.03 秒,真的瀏覽器重現不出來,所以用假的頁面)。
+ * 另一面:頁面還答得出話 = 真的是那個例外造成的,要判產品。
+ */
+const SLOW_PAGES = [['丟了例外之後頁面當掉,通知晚 2 秒才到', true, false], ['丟了例外,頁面還在', false, true]]
+async function slowNotice([what, dies, product]) {
+  const heard = new Map()
+  const page = { on: (name, told) => { heard.set(name, told); return page }, off: () => page, isClosed: () => false, evaluate: async () => { if (dies) { await new Promise((done) => setTimeout(done, 2000)); throw new Error('page.evaluate: Target page, context or browser has been closed') } return 0 } }
+  const error = await watchPage(page, ['對照用的例外']).judge(async () => { throw new Error('page.goto: net::ERR_ABORTED at chrome://crash') }).then(() => null, (e) => e)
+  return error instanceof PageException === product ? null : `${what}:判成${product ? '沒量到' : '產品紅'}(${error?.message})`
+}
+
 export async function sourceRowsControl({ launch } = {}) {
-  const wrong = []
+  const wrong = (await Promise.all(SLOW_PAGES.map(slowNotice))).filter(Boolean)
   for (const [what, harness, run, want] of CASES) {
     const lines = [], { log, error } = console
     let code = null, thrown = null
@@ -36,5 +49,5 @@ export async function sourceRowsControl({ launch } = {}) {
     const got = code === 0 ? 'green' : instrument ? 'instrument' : /✗ (X .*)?頁面丟出沒接住的例外:對照用的例外/.test(said) ? 'product' : 'other'
     if (got !== want) wrong.push(`${what}:判成 ${got},應為 ${want}(${said.split('\n').filter(Boolean).slice(-2).join(' / ')}${thrown ? ` / ${thrown.message}` : ''})`)
   }
-  return { wrong, count: CASES.length }
+  return { wrong, count: CASES.length + SLOW_PAGES.length }
 }

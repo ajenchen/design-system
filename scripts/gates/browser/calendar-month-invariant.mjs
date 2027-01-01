@@ -4711,7 +4711,7 @@ const BLOCKS = {
       if (!(await openCalendarView(STORY.year, { label: '年檢視 點兩下', mutate }))) return
       const WATCH = () => { const log = window.__frames = []; const tick = () => { const now = `${document.querySelector('[data-calendar-view]')?.dataset.calendarView}${document.querySelector('[data-calendar-more-list]') ? '+清單' : ''}`; if (log.at(-1) !== now) log.push(now); requestAnimationFrame(tick) }; tick() }
       await page.evaluate(WATCH)
-      const dbl = async (iso) => { await day(iso).hover().catch(() => {}); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(120); await page.mouse.down({ clickCount: 2 }); await page.mouse.up({ clickCount: 2 }); await frames(30) } // 固定等待:人點兩下中間的間隔,太快就不像兩下
+      const dbl = async (iso) => { await day(iso).hover().catch(() => {}); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(120); await frames(8); await page.mouse.down({ clickCount: 2 }); await page.mouse.up({ clickCount: 2 }); await frames(30) } // 固定等待:人點兩下中間的間隔,太快就不像兩下;再等 8 格畫面(= 正常機器的 120ms),機器慢、120ms 裡一格都沒畫時,逐幀看的那一支才看得到第一下開了清單
       const WHERE = () => ({ view: document.querySelector('[data-calendar-view]')?.dataset.calendarView, title: document.querySelector('[data-calendar-title]')?.textContent, list: document.querySelector('[data-calendar-more-list][data-state="open"]')?.dataset.calendarMoreList ?? null, stop: Boolean(document.activeElement?.closest('[data-calendar-view]')) && document.activeElement.tabIndex === 0, frames: window.__frames })
       await dbl('2026-07-17')
       const doubled = await page.evaluate(WHERE)
