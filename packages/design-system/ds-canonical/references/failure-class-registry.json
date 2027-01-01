@@ -1947,6 +1947,7 @@
   }
  },
  "textOnlyRules": [
+  {"ref":"packages/design-system/ds-canonical/skills/ui-flow/SKILL.md#先認是網頁還是 iOS app","sha":"a3969bff6e76","reason":"新的一段：專案另外裝了 iOS 元件庫、使用者又沒說是哪一種，先問一次。有沒有說清楚只能讀使用者的話判，機器判不了"},
   {"ref":"packages/design-system/ds-canonical/skills/propose-options/SKILL.md#user 看過的頁要改就出新的成品(原 Sub-rule 10)","sha":"1dc2f13d2434","rest":true,"reason":"「只准拿掉題目,留下的一字不改」與「多一題、改到內容,或題目以外的字多了(件數除外)」:packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs removalProblems(題目指紋、outsideLines)與產生器 asRemoval 擋,一次發好幾頁也擋。其餘靠人:先問這個網址看過沒有、截圖只放這次要看的、給的上一份是不是現在線上那一份"},
   {"ref":"packages/design-system/src/components/SortableList/sortable-list.spec.md#近親分界","sha":"be1829cfd817","reason":"只把「最多帶一層」改成「建議只帶一層子清單」:元件本來就能一層包一層(欄位顯示面板用到),是建議不是限制,仍只有文字"},
   {"ref":"packages/design-system/src/components/DataTable/data-table-header.spec.md#欄位顯示面板照組列","sha":"a251a851f919","rest":true,"reason":"只換出處的連接字:「再一次套到整組」改成「並一次套到整組」(原始碼是同一次按下就套到整組,不是再按一次);「有欄隱藏時按下 = 先整組顯示」等四句判準沒變,scripts/gates/browser/data-table-column-group.mjs 引的四句都在"},
@@ -2304,7 +2305,7 @@
   {"ref":"packages/design-system/ds-canonical/skills/prototype/SKILL.md#Phase 1 — Benchmark research","sha":"432ba1242de5","reason":"拿掉的「Scan 5+ world-class references」：至少 5 家、每家記兩類都在，清單由 benchmark-sources 守"},
   {"ref":"packages/design-system/ds-canonical/skills/prototype/SKILL.md#Phase 0 — Clarify","sha":"9e5b4cc8e802","reason":"「限制（手機、無障礙程度、時程）」的手機換成最窄的螢幕寬:DS 以桌機為準、不為手機另做(ui-development.md)。拿掉的「AI asks user 3-5 targeted questions to lock down」:要整理的五件事都在;需求已講清楚的直接用,找不到使用者或目的才問"},
   {"ref":"packages/design-system/ds-canonical/skills/prototype/SKILL.md#6-Phase Workflow","sha":"c8f5c91c0d32","reason":"拿掉的「Checkpoint 0」：各關卡重複的發問規則收到這裡一處：什麼時候問、怎麼問。「題目備妥就先問，同時備妥的合成一次問」跟 propose-options 同一個做法;原句要等全部題目備妥。"},
-  {"ref":"packages/design-system/ds-canonical/skills/prototype/SKILL.md#Preconditions","sha":"bd75efb4ca13","reason":"拿掉的「Working directory is project root」：兩個前提都在，併成一句。這次改成「讀過根目錄的 `AGENTS.md`」：原本只說共用規則，讀的人不知道是哪一份檔;「在專案根目錄執行（共用規則要在根目錄開才會載入）。」取代點名開場檔的寫法:這支技能不綁任何一家,共用規則開場就載入"},
+  {"ref":"packages/design-system/ds-canonical/skills/prototype/SKILL.md#Preconditions","sha":"1f0720a519c6","reason":"加一句「先認是網頁還是 iOS app，照 `/ui-flow`「先認是網頁還是 iOS app」」：規則只住 ui-flow 那一段，這裡是指路；要看使用者的話與專案裝了什麼才判得出來，機器判不了。原本那句「在專案根目錄執行」沒變"},
   {"ref":"packages/design-system/ds-canonical/skills/prototype/SKILL.md#When to run","sha":"81ea571ca1c8","reason":"拿掉的「**模糊觸發**(先 clarify)」：觸發條件照說明文字；分界改寫成方向定了沒有，跟畫面多少無關。「使用者明說要做原型的照走」放回來;原句會把這種也推去直接實作。"},
   {"ref":"packages/design-system/ds-canonical/skills/prototype/SKILL.md#Prototype Workflow","sha":"c08225996231","reason":"拿掉的「This skill is the **structured version** of shared-governance」：目的留一段；共用規則本來就會讀到，不重述"},
   {"ref":"packages/design-system/ds-canonical/skills/delivery-handoff/references/inventory-checklist.md#範本輸出順序","sha":"396676946bd9","reason":"拿掉的「**Components Used**(按 count 由高至低)」：順序沒有變，併成一行"},
@@ -2327,7 +2328,7 @@
   {"ref":"packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md#Phase 3 — Per-screen spec sheet","sha":"77bce30315d4","reason":"拿掉的「每個 screen / modal / flow step 一頁 spec」：範例規格和 handoff-template「Per-screen Markdown Spec 範本」是同一份東西，只留範本；狀態必寫的理由留在這一段"},
   {"ref":"packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md#Phase 2 — UI flow 圖生成","sha":"ce2a21338580","reason":"拿掉的「用 **Mermaid** 產 flow」：能操作的流程改由 /ui-flow 產生同一份畫布，手寫 Mermaid 只留給不能操作的流程，做法在 flow-diagram。這次改成「不能操作的步驟對回規格，或程式裡的排程與 API」：排程沒有路由和點擊，照原句畫不出來；也補上一半能操作、一半不能時兩種圖都放。「使用者要能操作的流程圖時才跑 `/ui-flow`」:沒有畫布時手寫就夠,原句會多做一張。看有沒有現成畫布由人查。"},
   {"ref":"packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md#Phase 0 — Scope & audience","sha":"c27e81ec5062","reason":"拿掉的「交付**哪個 feature**?」：三個要問的事都在，改成先從需求和程式找，找不到的才問、一次問完。這次改成「格式不必問，沒說就用預設」：原本三件事都寫找不到就問，跟格式有預設互相矛盾。「寫明用了哪一種、可以換成什麼」:沒說就用預設照舊,但要讓對方知道可以換,標 AI 推導。"},
-  {"ref":"packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md#Preconditions","sha":"d65082d67eb7","reason":"拿掉的「有明確 **target audience**」：讀者搬到「Phase 0」第 2 點，而且寫明判定不出來就一定要問"},
+  {"ref":"packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md#Preconditions","sha":"e852eaeb48f2","reason":"前提多一條「做的是網頁；是 iOS app 就不走這支，怎麼認照 `/ui-flow`「先認是網頁還是 iOS app」」：規則只住 ui-flow 那一段，這裡是指路；是不是網頁要看專案與使用者的話，機器判不了。其餘前提沒變"},
   {"ref":"packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md#When to run","sha":"184201e342e9","reason":"拿掉的「Final decision 已下 + product-ui-audit P0 都修完」：定案與 P0 是前提，只留在「Preconditions」一處"},
   {"ref":"packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md#Delivery Handoff Workflow","sha":"dac4cf349b96","reason":"拿掉的「而是**正式交付包**」：第一段改成一句話說明交付包給誰、從哪裡取材；跟原型文件的分界寫在「When to run」"},
   {"ref":"packages/design-system/ds-canonical/skills/deep-audit-cross-codex/SKILL.md#Exact user-waiver route","sha":"844b1912f354","rest":true,"reason":"「loudly-visible trust downgrade」與「結構性永假」看不懂,改成白話:「a label meaning no」 independent reviewer checked this run,不是擋下;過不過只看 promotionEligible。照 `scripts/tools/verify-deep-audit-coverage.mjs` 的算法寫,豁免的做法與後果沒動。"},
