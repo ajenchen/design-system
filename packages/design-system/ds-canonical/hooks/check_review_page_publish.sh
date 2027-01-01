@@ -15,7 +15,8 @@
 #   - Claude Docs 寫入像檢視頁的內容 → 擋(檢視頁只准由產生器出、以 artifact 發布)
 #   - edit_version、Artifact 的 edits 改到檢視頁 → 擋(局部改判不到整頁的項目集合;改完重產生、整頁發布)
 #   - 傳檔送像檢視頁的 .html → 擋(BL-725:手機的檔案檢視只顯示原始碼;產生器出的也擋,一律發 artifact)
-#   - 檢視頁帶 slug(Artifact 是 url)重發(蓋掉舊網址)→ 擋(每一份都是新網址)
+#   - 檢視頁帶 slug(Artifact 是 url)重發(蓋掉舊網址)→ 擋(每一份都是新網址);只有「題目只少不多」放行:題目是上一份的真子集、留下的一字不差,
+#     上一份由產生器寫進 manifest(--removes-from / --same-url);沒記、讀不到、網址對不上、多一題、改到內容 → 照擋
 #   - 工具參數形狀不認得 → 擋並指名要改 lib/review-page-guard.mjs(量不到不當成通過)
 # 判定只住 lib/review-page-guard.mjs(與 scripts/gates/static/user-review-page.mjs --verify-page 同一支)。
 # 豁免:沒有。字表寧寬勿窄,錯擋的代價是改由產生器出頁。

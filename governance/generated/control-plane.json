@@ -133,7 +133,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:5d69342eb2988f987a0cf066c52fb3c58c7ac7b3217ad625537b5f176f32f959",
+      "hash": "sha256:fe2a891526053758376abc5bbf1949d69373ad2563b4afce748e8c80ae777a36",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:c081e17a3bae843a74e673cd0108203c8c64dd3b3fb3661d2228c93cb060ec2d",
+      "hash": "sha256:5d9d7aa873f935cefdb4036dc3cd8ecb811326058e0bdb5fbaae59c4c1e2d0bd",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -177,7 +177,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 152,
-      "hash": "sha256:162fbb8d16f13f8f80b695df36e0c0813045ae91864b5172e30931e9bcab82d1",
+      "hash": "sha256:ca32e865733143239d05ce378d450941d6e408bc61f0a2fa3f69723ff05eb04a",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1672,7 +1672,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:3580f8ec394a37e662381d9175de0b379bb4a83902f5c5c223f26d49e6db1332",
+      "hash": "sha256:fc2a6368f157b6a377a3c3b90f5422094401acc336d4af0ebb6a05215399b4b7",
       "id": "governance-harness-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -1735,7 +1735,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:ee58be861ed65e654ac2ca86c0bdfb659d0d45ebebd3ab472b4339853deeceb3",
+      "hash": "sha256:a006ad85e1fba123e55877affe62a38c0ac37e81040c389cb5fd60fd74c6d981",
       "id": "governance-harness-source-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2415,7 +2415,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:46bf3de2b828cdc1bb00feb37fb05a8e5b645692522054f7daa521011b832e50",
+      "hash": "sha256:03adbe77f40dd9b739232514dd72121b051bac6fc51d316cbec94f7391b59554",
       "id": "provider-compatibility-matrix",
       "mode": "0644",
       "ownerRepo": "design-system",
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 932,
-      "hash": "sha256:1cb0a0321938c272988230c8a0ffdc3427749f4d6736c36765858d183eb139ac",
+      "hash": "sha256:a507f2c1da1e8b51cc7d438aafd2a34934f5484cb8f9e6c7553484f908a71236",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3294,10 +3294,10 @@
           "targetDigest": "sha256:23dcfeb3d37025e27f372be84ce15bd6d94967b03850267543e68da3702f0c3b"
         },
         {
-          "expectedTargetDigest": "sha256:f8ef8ca64941a98ba8295754016910293f432a58fc50093e17920122bf5b7b45",
+          "expectedTargetDigest": "sha256:3862a2b7d36dce33f51e22cad728871921d12ba19367421ff9ec8db6de6028ad",
           "name": "propose-options",
-          "sourceDigest": "sha256:7dcc86d43bda080a43e4d972a64f950c880fc7a41becc63af97a677c84ebc994",
-          "targetDigest": "sha256:f8ef8ca64941a98ba8295754016910293f432a58fc50093e17920122bf5b7b45"
+          "sourceDigest": "sha256:139e461018d481df4351dd785ab587ca3a1edc376609f4f7b13740be422f30d7",
+          "targetDigest": "sha256:3862a2b7d36dce33f51e22cad728871921d12ba19367421ff9ec8db6de6028ad"
         },
         {
           "expectedTargetDigest": "sha256:d4a38bbf4582cc2ccda3a7024200cdc6fa7118d596e680ac52d7c7574ac4242c",
@@ -3336,10 +3336,10 @@
           "targetDigest": "sha256:afd0c1474b10a2b0bf8b641d127eeda96fbe92a382f70712584597b25ea84fe8"
         },
         {
-          "expectedTargetDigest": "sha256:9166a8be722c47dcdf28ccc891ea6c65debef26334f672366c413f044924bfce",
+          "expectedTargetDigest": "sha256:3320972d91fe2243a2604bb4869a71cb8deffa6d3864377336a85849ce314f29",
           "name": "visual-audit",
-          "sourceDigest": "sha256:f4e789134109425b1918938efc80b4d11a96c8f444d7d2865f007ad59a5481b8",
-          "targetDigest": "sha256:9166a8be722c47dcdf28ccc891ea6c65debef26334f672366c413f044924bfce"
+          "sourceDigest": "sha256:c978bd7bdb0d2afcdfc6b1025cd88f9953f6c5c0f265704ab22b3f72edc97254",
+          "targetDigest": "sha256:3320972d91fe2243a2604bb4869a71cb8deffa6d3864377336a85849ce314f29"
         }
       ],
       "sourceDirectory": "packages/design-system/ds-canonical/skills",
@@ -3517,10 +3517,10 @@
           "targetDigest": "sha256:e3a35445d09a54cdca20da78054b296a0e79d4b11c8cb42f897a8adb9675b62e"
         },
         {
-          "expectedTargetDigest": "sha256:f362f1bc1d0fee0f426de9e8ed9c87a3abb4371a404918bdf56fbb44c9cd63cb",
+          "expectedTargetDigest": "sha256:ba5b823463e477efec6c093d509206d879187b1c5d3bc800a4576e2101ca1b15",
           "name": "propose-options",
-          "sourceDigest": "sha256:7dcc86d43bda080a43e4d972a64f950c880fc7a41becc63af97a677c84ebc994",
-          "targetDigest": "sha256:f362f1bc1d0fee0f426de9e8ed9c87a3abb4371a404918bdf56fbb44c9cd63cb"
+          "sourceDigest": "sha256:139e461018d481df4351dd785ab587ca3a1edc376609f4f7b13740be422f30d7",
+          "targetDigest": "sha256:ba5b823463e477efec6c093d509206d879187b1c5d3bc800a4576e2101ca1b15"
         },
         {
           "expectedTargetDigest": "sha256:f23890ffda7a754bb3bc5cefff00b0943f1cba17b6d72c84065784cbeaf00822",
@@ -3559,10 +3559,10 @@
           "targetDigest": "sha256:87ad995213fef2f91d59ce09c2f729a2685457be1237480127f11331f77d8c1f"
         },
         {
-          "expectedTargetDigest": "sha256:a78706185930f2fc1aa4ff6ffc0de9d4a7832e00be391b29477e6148624a4b68",
+          "expectedTargetDigest": "sha256:76638988e4e1dfcca870d2feff64d7f3e070c6bdb664a0a3769e6860c426bb73",
           "name": "visual-audit",
-          "sourceDigest": "sha256:f4e789134109425b1918938efc80b4d11a96c8f444d7d2865f007ad59a5481b8",
-          "targetDigest": "sha256:a78706185930f2fc1aa4ff6ffc0de9d4a7832e00be391b29477e6148624a4b68"
+          "sourceDigest": "sha256:c978bd7bdb0d2afcdfc6b1025cd88f9953f6c5c0f265704ab22b3f72edc97254",
+          "targetDigest": "sha256:76638988e4e1dfcca870d2feff64d7f3e070c6bdb664a0a3769e6860c426bb73"
         }
       ],
       "sourceDirectory": "packages/design-system/ds-canonical/skills",
