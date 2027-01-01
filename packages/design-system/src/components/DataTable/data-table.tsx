@@ -1335,7 +1335,7 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 interface ShellMoment {
   lastOffset: number | null; renderOffset: number | null; committedRenderOffset: number | null; committedRenderStart: number; lastRows: unknown; renderStart: number
   newFull: number; costPerRow: number; costPeak: number; fixedCost: number; overscan: number; aheadDir: number; lead: number; trail: number; outrun: boolean; outran: number
-  batch: boolean; batchRaf: number; speed: number; speedNext: number; rowMs: number; rowMsNext: number; paintedRows: number; busyMs: number; drivenAt: number
+  batch: boolean; batchRaf: number; speed: number; speedNext: number; rowMs: number; rowMsNext: number; paintedRows: number; busyMs: number; drivenAt: number; wheelAt: number
   full: Set<string>; fullNow: Set<string>; wide: number
   wasScrolling: boolean; outrunNext: boolean; batchNext: boolean
   scrollCommit?: boolean; scrolling?: boolean; batchStop?: boolean; shown?: boolean; resized?: boolean
@@ -2573,7 +2573,13 @@ function useRowVirtualizer(options: VirtualizerOptions<HTMLDivElement, Element>)
     const v = new Virtualizer(options), measure = v.measureElement
     v.measureElement = (node) => {
       measuringRows = true
-      try { measure(node) } finally { measuringRows = false }
+      try {
+        measure(node)
+        // 瀏覽器正在通知列高時才掛上的列,虛擬化器排到下一格才量:這一格照估計的高排,跟旁邊的列疊到(BL-1461)→ 沒量過的當場量。
+        // `observer` 是函式庫沒公開的;它改名時照舊下一格才量,data-table-click-outside-invariant.mjs 的 Q-grown-overlap 會紅
+        const index = node && v['observer']?.isDelivering?.() ? v.indexFromElement(node) : -1
+        if (index >= 0 && !v.itemSizeCache.has(v.options.getItemKey(index))) v.resizeItem(index, v.options.measureElement(node!, undefined, v))
+      } finally { measuringRows = false }
     }
     return v
   })
@@ -3673,7 +3679,7 @@ function DataTableInner<TData extends RowData>(
   const shellRef = React.useRef<ShellMoment>({
     lastOffset: null, renderOffset: null, committedRenderOffset: null, committedRenderStart: 0, lastRows: null, renderStart: 0,
     newFull: 0, costPerRow: 3, costPeak: 0, fixedCost: 2, overscan: 5, wasScrolling: false, aheadDir: 1, lead: 0, trail: 0, outrun: false, outrunNext: false, outran: 0,
-    batch: false, batchNext: false, batchRaf: 0, speed: 0, speedNext: 0, rowMs: 8, rowMsNext: 8, paintedRows: 0, busyMs: 0, drivenAt: -Infinity,
+    batch: false, batchNext: false, batchRaf: 0, speed: 0, speedNext: 0, rowMs: 8, rowMsNext: 8, paintedRows: 0, busyMs: 0, drivenAt: -Infinity, wheelAt: -Infinity,
     full: new Set<string>(), fullNow: new Set<string>(), wide: 0,
   })
   // 虛擬化器實例(useVirtualizer 每次 render 回同一個實例):render 開始時要讀它當下的 isScrolling,實例在下面才建,先用 ref 拿上一輪的
@@ -3900,6 +3906,8 @@ function DataTableInner<TData extends RowData>(
       if (document.visibilityState === 'hidden') { tell(offset, false); return }
       confirmFrame = requestAnimationFrame(() => { confirmFrame = 0; tell(instance.scrollElement?.scrollTop ?? offset, false) })
     }
+    // 最後一次轉滾輪(含觸控板)的時間:scrollToFn 補列高時選省時間的寫法(BL-1461)
+    const offWheel = listen(tableRef.current, 'wheel', () => { shellRef.current.wheelAt = performance.now() }, { passive: true })
     const stop = observeElementOffset(instance, (offset, isScrolling) => {
       if (quietTimer) { clearTimeout(quietTimer); quietTimer = 0 }
       if (confirmFrame) { cancelAnimationFrame(confirmFrame); confirmFrame = 0 }
@@ -3910,6 +3918,7 @@ function DataTableInner<TData extends RowData>(
     })
     return () => {
       stop?.()
+      offWheel()
       if (quietTimer) clearTimeout(quietTimer)
       if (confirmFrame) cancelAnimationFrame(confirmFrame)
     }
@@ -4152,8 +4161,13 @@ function DataTableInner<TData extends RowData>(
       // 補的時候頁面還沒長高,瀏覽器會夾住,長高後它再寫一次,那一次不帶 adjustments,只認得出「不是有人叫它捲」(scrollState 空的)。
       // 寫之前位置已經不是我們寫的 = 使用者或產品真的捲了,不記
       const ours = vBarRef.current && (withContent || !instance['scrollState']) && synced.boxY != null && Math.abs(from - synced.boxY) < 1
-      // 換資料那一次不寫 `scrollTop`(會把產品同一刻叫的平滑捲取消),挪不動才寫
-      if (!withContent || options.adjustments !== undefined || !scrollWithContent(instance.scrollElement!, offset)) elementScroll(offset, options, instance)
+      // 換資料那一次不寫 `scrollTop`(會把產品同一刻叫的平滑捲取消),挪不動才寫。往上捲時補列高也一樣(BL-1461):產品平滑捲回最上面,路上的列一量到真高就要補,一寫就停在半路。
+      // 在最底附近補的時候頁面還沒長高:先挪到當下的最底,長高後虛擬化器再叫一次(不帶 adjustments),那一次也不寫
+      // 分不出是不是平滑捲沒關係:停的位置相同,挪的多排一次版 —— 所以剛轉過滾輪(`wheelAt`)、表格自己捲的(`drivenAt`)照舊用寫的;往下不挪(終點在下面,補了也追不上)
+      const box = instance.scrollElement!
+      const keep = withContent && options.adjustments === undefined
+      const up = !called && instance.scrollDirection === 'backward' && performance.now() - Math.max(shellRef.current.wheelAt, shellRef.current.drivenAt) > SCROLL_END_MS
+      if (!(keep || up) || !scrollWithContent(box, Math.min(offset + (options.adjustments ?? 0), box.scrollHeight - box.clientHeight))) elementScroll(offset, options, instance)
       // 列高補償不算 —— 快甩途中每次重畫都會補,算了就等於整段都不分批
       if (called) noteDriven(shellRef)
       if (ours) synced.boxY = instance.scrollElement!.scrollTop
