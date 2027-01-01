@@ -77960,16 +77960,17 @@
       },
       "title": "推最後一輪前該做的知識整理沒有做,也沒有任何檢查會提醒",
       "rootCause": "knowledge-prune-before-final-round-not-enforced",
-      "status": "open",
+      "status": "in-progress",
       "valueGate": "recordOnly",
       "orderReason": "排 0.1.0-beta.170 或以後。延後理由(分診不符):① 使用者看不到;② CI 沒有因此紅,漏跑的那一次 0.1.0-beta.169 已在補做;③ 他問的是這一次整理做完沒有(2026-12-31T01:20Z「此次增刪改該 prune knowledge 的部分都有 prune knowledge ,對嗎」),沒有要求加檢查",
       "suggestion": "release:status 的「防線健康」多一種點名:這一版有使用者原話的項做完了,卻找不到這一版的知識整理紀錄(D1、D4)就列出來,推最後一輪前要清掉。擴既有的 scripts/lib/defense-health.mjs,不新開一支;配一格弄壞",
       "evidence": [
         "found-by/user-followup:使用者 2026-12-31 問了才發現還沒跑",
         "規則早就有:packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md「When to run」寫明這一版有使用者拍板而改過的規格、規則、範例或檢查,推最後一輪前要跑 D1、D4;沒有檢查在守",
-        "同一條規則重犯就補強制面(packages/design-system/ds-canonical/rules/meta-patterns.md)"
+        "同一條規則重犯就補強制面(packages/design-system/ds-canonical/rules/meta-patterns.md)",
+        "2027-01-01 合進整合分支(4b709a18b、bf6cf424e):發版前的知識整理漏做時,release:status 會點名;使用者 2027-01-01 的兩則原話與逐句落地,等這一輪 CI 讀完、合回點記好帳再登記"
       ],
-      "verifiedAt": "e4d7266bb"
+      "verifiedAt": "f4afd7ddc"
     },
     {
       "id": "BL-1574",
