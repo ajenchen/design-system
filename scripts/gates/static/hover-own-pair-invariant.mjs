@@ -72,12 +72,13 @@
 //       `--file=<path>` 只掃一個檔(可搭 `--stdin` 從標準輸入讀內容,用來驗歷史版本;判到 0 組 = NO-EVIDENCE、exit 1,不印 ✓)、
 //       `--no-baseline` 不套已知清單)
 import ts from 'typescript'
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import { join, relative, resolve, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { splitVariants } from '../../lib/class-token.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const REPO = fileURLToPath(new URL('../../..', import.meta.url))
 const SRC = join(REPO, 'packages/design-system/src')
@@ -549,14 +550,8 @@ export function scanCss(css, path, table) {
 
 // ── 全樹掃描 + 已知清單 ──────────────────────────────────────────────────────
 
-const walk = (dir, out = []) => {
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name)
-    if (statSync(p).isDirectory()) { if (name !== 'node_modules') walk(p, out) }
-    else if (/\.(tsx|ts|css)$/.test(name) && !name.endsWith('.d.ts')) out.push(p)
-  }
-  return out
-}
+const isSource = (path) => /\.(tsx|ts|css)$/.test(path) && !path.endsWith('.d.ts')
+const treeFiles = () => sourceFiles('packages/design-system/src', isSource, { inside: ['components', 'patterns'] }).map((path) => [join(REPO, path), undefined])
 
 export function scanFile(abs, table, content = readFileSync(abs, 'utf8')) {
   const rel = relative(SRC, abs).split('\\').join('/')
@@ -711,7 +706,7 @@ export function selftest(table, log = console.log) {
  * 掃一組檔並套已知清單。全樹掃描(預設)與單檔掃描共用;meta-test 直接呼叫它,不必另起子行程。
  * @param {{ table?: object, files?: Array<[string, string|undefined]>, useBaseline?: boolean }} [options]
  */
-export function evaluateTree({ table = loadTable(), files = walk(SRC).map((p) => [p, undefined]), useBaseline = true, fileMode = false } = {}) {
+export function evaluateTree({ table = loadTable(), files = treeFiles(), useBaseline = true, fileMode = false } = {}) {
   const all = { violations: [], unresolved: [], skipped: [], evaluated: [] }
   const scannedRel = new Set()
   for (const [abs, content] of files) {

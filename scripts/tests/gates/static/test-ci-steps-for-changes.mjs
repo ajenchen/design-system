@@ -102,7 +102,7 @@ import { isGateMember } from '../../../lib/gate-meta-test-inventory.mjs'
 import { gateMetaCommandTargets } from '../../../lib/script-placement.mjs'
 import { runNodeWherePermissionBitsBind } from '../../../lib/permission-bits.mjs'
 import { baseCandidates } from '../../../gates/static/story-layer-drift-invariant.mjs'
-import { COVERAGE_BASELINE, coreLaneFitsPr, expandedCiCommandText, hitText, INVENTORY, memberClosure, NIGHTLY_ONLY, nightlyHarnessCandidates, nightlyHarnessShards, nightlyOnlyRemainder, nightlyParts, nightlyPartsToRerun, prepareNightlyHarnessEnvironment, recordSeconds, runNightlyHarnessMember, SECONDS, selectNightlyHarness, spawnedScripts, UNRECORDED_SECONDS } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
+import { COVERAGE_BASELINE, coreLaneFitsPr, expandedCiCommandText, hitText, INVENTORY, memberClosure, NIGHTLY_ONLY, nightlyHarnessCandidates, nightlyHarnessShards, nightlyOnlyRemainder, nightlyParts, nightlyPartsToRerun, prepareNightlyHarnessEnvironment, recordSeconds, runNightlyHarnessMember, SECONDS, selectNightlyHarness, spawnedScripts, UNRECORDED_SECONDS, withinSeconds } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
 
@@ -1554,6 +1554,16 @@ for (const [list, bad] of [
       const { load } = nightlyHarnessShards([{ path: 'new-a.mjs' }, { path: 'new-b.mjs' }, { path: 'light.mjs' }], 2, { 'light.mjs': 1 })
       assert.deepEqual(load, [UNRECORDED_SECONDS + 1, UNRECORDED_SECONDS])
     })
+    check('--max-seconds:只收秒數檔記著不超過那個數的,比它久的與沒有紀錄的不收、支數印得出來;沒給 = 全收;寫壞的參數 → 2', () => {
+      const three = [{ path: 'fast.mjs' }, { path: 'slow.mjs' }, { path: 'new.mjs' }]
+      assert.deepEqual(withinSeconds(three, 10, { 'fast.mjs': 10, 'slow.mjs': 11 }), [three[0]])
+      assert.deepEqual(withinSeconds(three, null, {}), three)
+      const fast = realCands.filter((c) => seconds[c.path] <= 10)
+      const r = cli(['--all', '--list', '--max-seconds=10'])
+      assert.deepEqual([r.status, r.stdout.split('\n').flatMap((l) => /^ {2}▸ (\S+?)〔/.exec(l)?.[1] ?? [])], [0, fast.map((c) => c.path)])
+      assert.ok(fast.length > 0 && fast.length < realCands.length && r.stdout.includes(`其餘 ${realCands.length - fast.length} 支交 CI`), r.stdout.split('\n')[0])
+      for (const bad of ['--max-seconds=0', '--max-seconds=x', '--max-seconds=']) assert.equal(cli([bad, '--list']).status, 2, bad)
+    })
     check('秒數檔:只有現在的候選,每支都是正數;--record 的讀法:同一支取最久的、沒過的不算、不是候選的拿掉、一行都沒有就丟錯', () => {
       const known = new Set(realCands.map((c) => c.path))
       assert.deepEqual(Object.entries(seconds).filter(([path, value]) => !known.has(path) || !(value > 0)), [], '過期或不是正數的;重跑 --record')
@@ -2722,21 +2732,21 @@ syncBuiltinESMExports()
 
 // BL-1021:首紅紀錄 → 推前先跑。紀錄裡的行要跟 ci.yml 原文一致;不看秒數都收、寫了 notFixed 的不收、實測不讀 Storybook 的不為它建;算法省不到時照樣放本機,而且不說「不值得」
 {
-  const { mergePointLinesOf, stepPrep, lineFingerprint, checkedFirstRed, FIRST_RED_DATA } = await import('../../../gates/static/ci-steps-for-changes.mjs')
-  const { firstRedLines } = await import('../../../lib/check-placement.mjs')
+  const { mergePointLinesOf, stepPrep, lineFingerprint, checkedFirstRed } = await import('../../../gates/static/ci-steps-for-changes.mjs')
+  const { FIRST_RED_DATA, firstRedLines } = await import('../../../lib/check-placement.mjs')
   const { readFileSync } = await import('node:fs')
   const at = (p) => readFileSync(new URL(`../../../../${p}`, import.meta.url), 'utf8')
   const data = JSON.parse(at(FIRST_RED_DATA))
   const red = firstRedLines(data)
   const ci = at('.github/workflows/ci.yml').split('\n').map((l) => l.trim().replace(/^(- )?run: /, ''))
   assert.deepEqual([...red.keys()].filter((line) => !ci.includes(line)), [], 'ci.yml 找不到這幾行,推送前就少跑')
-  assert.equal(red.size, 37)
+  assert.equal(red.size, 38)
   assert.deepEqual([...firstRedLines({ reds: [{ line: 'a', localSeconds: 1 }, { line: 'b', localSeconds: 900, notFixed: '太久' }] }).keys()], ['a'], '寫了 notFixed 的不收')
   assert.ok(red.get('npm run test:public-surface').seconds > 60, '固定行不受單支秒數擋')
   const sb = { prep: ['npm run build:lib', 'npm run build-storybook'], prepFixed: [], prepEmbedded: ['npm run build:lib', 'npm run build-storybook'] }
   const reads = { closureOf: (f) => [f], readText: () => "'storybook-static'", firstRed: red }
   const unread = [...red].filter(([, row]) => row.noStorybook).map(([l]) => l)
-  assert.equal(unread.length, 23)
+  assert.equal(unread.length, 24)
   assert.deepEqual(stepPrep(sb, { ...reads, commands: unread }), ['npm run build:lib'])
   assert.deepEqual(stepPrep(sb, { ...reads, commands: [...unread, 'node scripts/other.mjs'] }), sb.prep, '對照:混到沒實測過的行照舊建')
   // 指紋:腳本一改,「不讀 Storybook」就不算數
@@ -2778,6 +2788,11 @@ syncBuiltinESMExports()
   const units = runnerUnits(chosen, { mergePoint: true, cheapOnly: true, measurements: { ciReadable: true, local: new Map() }, mergePointPlacement: place, firstRed: narrowed })
   assert.deepEqual(units.map((u) => [u.index, Boolean(u.skip), u.script]), [[1, false, 'node scripts/a.mjs --quick\n'], [2, true, 'node scripts/a.mjs\n'], [3, true, 'set -e\nnode scripts/b.mjs\n']])
   assert.deepEqual([units[0].prep, units[0].mustMeasure], [[], true])
+  // 窄版要先建的寫在紀錄裡 → 掛在窄版那一格(執行器先建);整條那一格照舊不建。只准寫執行器自己會跑的前置
+  const built = firstRedLines({ reds: [{ line: narrow, localSeconds: 5, localCommand: 'node scripts/a.mjs --quick', localPrep: ['npm run build:lib'] }] })
+  assert.deepEqual(runnerUnits(chosen, { mergePoint: true, cheapOnly: true, measurements: { ciReadable: true, local: new Map() }, mergePointPlacement: place, firstRed: built }).slice(0, 2).map((u) => u.prep), [['npm run build:lib'], []])
+  const { AUTO_PREP } = await import('../../../gates/static/ci-steps-for-changes.mjs')
+  assert.deepEqual([red.get('npm run test:a11y-corpus').localPrep, [...red.values()].flatMap((r) => r.localPrep).filter((l) => !AUTO_PREP.includes(l))], [['npm run build:lib'], []])
   // 窄版過了不能讀成整條過了:名字寫明窄版、秒數記在自己的鍵,整條另列「交 PR CI」
   assert.ok(units[0].step.includes('(窄版):node scripts/a.mjs --quick') && units[0].part !== units[1].part && units[1].skip.includes('整條由 CI 判'))
   // 整行照跑的首紅行,住在有 shell 結構的步驟也收;同一步沒紅過的行不收

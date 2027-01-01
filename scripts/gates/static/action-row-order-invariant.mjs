@@ -54,12 +54,13 @@
  *   node scripts/gates/static/action-row-order-invariant.mjs --list       列出全部操作列與判定結果(不判紅綠)
  */
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, relative, resolve, sep } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { testOnlyRanges } from './story-layer-drift-invariant.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const SCRIPT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const SELF = 'scripts/gates/static/action-row-order-invariant.mjs'
@@ -389,23 +390,12 @@ export function checkActionRows(file, text) {
   return { hits, rows }
 }
 
-function walk(dir, acc = []) {
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name)
-    const st = statSync(p)
-    if (st.isDirectory()) { if (name !== 'node_modules' && name !== 'dist') walk(p, acc) } else if (p.endsWith('.tsx')) acc.push(p)
-  }
-  return acc
-}
 
 export function scanTree(root) {
-  const files = []
-  for (const d of SCAN_DIRS) { const abs = join(root, d); if (existsSync(abs)) files.push(...walk(abs)) }
-  if (!files.length) throw new InstrumentError('掃到 0 個 .tsx —— 儀器讀不到東西,不是通過')
+  const files = sourceFiles(SCAN_DIRS, /\.tsx$/, { root, inside: ['components', 'patterns'], skip: ['dist'] })
   const hits = []; const rows = []
-  for (const abs of files) {
-    const rel = relative(root, abs).split(sep).join('/')
-    const r = checkActionRows(rel, readFileSync(abs, 'utf8'))
+  for (const rel of files) {
+    const r = checkActionRows(rel, readFileSync(join(root, rel), 'utf8'))
     hits.push(...r.hits); rows.push(...r.rows)
   }
   if (rows.length < 50) throw new InstrumentError(`只找到 ${rows.length} 列按鈕 —— 少於 50 列代表判法壞了,不是通過`)

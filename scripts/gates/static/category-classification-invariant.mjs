@@ -28,6 +28,7 @@ import { join, dirname, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { resolveUnitOwnSpec } from '../../lib/unit-own-spec.mjs'
 import { realMarkers } from '../../lib/real-marker.mjs'
+import { requireSubjects } from '../../lib/source-files.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const SRC = join(ROOT, 'packages/design-system/src')
@@ -92,6 +93,7 @@ for (const base of ['components', 'patterns', 'tokens']) {
   }
 }
 
+const storiesOf = new Map()
 for (const relDir of unitDirs) {
   const absDir = join(SRC, relDir)
   const files = readdirSync(absDir)
@@ -107,6 +109,8 @@ for (const relDir of unitDirs) {
     continue
   }
   if (!specFile && storyFiles.length === 0) continue // 非 unit(helper 等)
+  const group = relDir.split('/')[0]
+  storiesOf.set(group, (storiesOf.get(group) ?? 0) + storyFiles.length)
 
   const specSrc = specFile ? readFileSync(join(absDir, specFile), 'utf8') : ''
   if (/category-classify-allow:/.test(realMarkers(specSrc))) { seen.push(`${relDir} (allowlisted)`); continue }
@@ -164,6 +168,7 @@ for (const relDir of unitDirs) {
 
 console.log('\n=== Category Classification Invariant(分類訊號 + Autodocs + sidebar order)===')
 console.log(`Scanned: ${seen.length} units   FAIL: ${failures.length}\n`)
+requireSubjects(['components', 'patterns', 'tokens'].map((base) => [`packages/design-system/src/${base} 的故事檔`, storiesOf.get(base)]))
 if (failures.length) {
   console.log(failures.join('\n'))
   console.error(`\n✗ ${failures.length} 個單元分類訊號不一致(放錯地方 / 標記漂移)。`)

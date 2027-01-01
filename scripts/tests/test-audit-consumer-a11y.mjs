@@ -66,6 +66,7 @@ import { SOURCES as UI_GEOMETRY_SOURCES, buildUiGeometryContract, contractDrift 
 import * as uiGeometryTargets from '../../packages/design-system/tools/ui-geometry/targets.mjs'
 import { TEXT_FIT_RULES, describeTextFit, measureTextFit, UI_GEOMETRY_PROBE, describeUiGeometryViolation, judgeCompressibleGap, judgeUiGeometry, loadAcceptedContrast, loadUiGeometryContract, validateUiGeometryContract } from '../../packages/design-system/tools/ui-geometry/index.mjs'
 import {
+  buildNoticesViolations,
   A11Y_DEBT_BASELINE_PATH,
   DS_DEV_WARNING_CLAIMS_PATH,
   DECLARED_UNMEASURED_MARKER,
@@ -223,6 +224,14 @@ async function runNonWebAppDiscoveryProbe(fixtureRoot) {
   assert.match(mixed.text, /Skipped \(not web apps[^\n]*: agent, repo-health/, `skipped apps must be listed by name\n${mixed.text}`)
   assert.doesNotMatch(mixed.text, /invalid consumer build/, `a library-only app is not a broken build\n${mixed.text}`)
 
+  // BL-1551:app 的 package.json 壞掉 → 一筆違規寫明讀不到,不當成「不必附聲明」
+  {
+    const broken = repoScratchDir('a11y-broken-manifest-')
+    try {
+      writeFileSync(join(broken, 'package.json'), '{壞掉')
+      assert.match(buildNoticesViolations(broken)[0]?.nodes[0].failureSummary ?? '', /package\.json 讀不到或不是 JSON/)
+    } finally { rmSync(broken, { recursive: true, force: true }) }
+  }
   // BL-778:用 vite build 打包 DS 的 app,建出來的 dist 沒有第三方聲明(或外掛寫的那一份對不上已安裝的 DS)→ 一筆 third-party-notices 擋下;
   // 沒有打包 DS 的 app、產品自製的聲明檔不判內容。登記進欠債清單(部署端另附聲明)後不擋。
   assert.doesNotMatch(mixed.text, /THIRD_PARTY_NOTICES/)

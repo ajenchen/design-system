@@ -638,6 +638,22 @@ expect_block "CW1. 真入口:cwd 在別的資料夾、交接檔只在那裡 → 
 cw_runner "$CW_ROOT" "先讀 tmp/notes/r6.md 再開工"
 expect_pass_silent "CW2. 真入口:cwd 是專案根、那裡沒有這份檔 → 放行(CW1 的另一面)"
 
+# HB:背景代理的報告走它自己呼叫的 SubagentHandback(BL-1548)。走真入口:入口只轉交列出的欄位,少了 message 這裡就會綠不起來
+hb_runner() { # <工具> <message>
+  local payload
+  payload=$(jq -n --arg cwd "$CW_ROOT" --arg tn "$1" --arg m "$2" '{hook_event_name:"PostToolUse", session_id:"hb-test", cwd:$cwd, tool_name:$tn, tool_input:{message:$m}, tool_response:{status:"async_launched"}}')
+  set +e
+  STDERR_TEXT=$(cd "$CW_ROOT" && printf '%s' "$payload" | CLAUDE_PROJECT_DIR="$CW_ROOT" node scripts/run-provider-hook.mjs --provider claude --hook check_audit_sample_escape.sh 2>&1 >/dev/null)
+  EXIT=$?
+  set -e
+}
+hb_runner SubagentHandback "audit 完成:DS-wide 範圍,sampled components only"
+expect_block "HB1. 真入口:背景代理交回的報告自己說只看了抽樣 → 擋" "AUDIT NO-SAMPLE ESCAPE CLAUSE BLOCKER"
+hb_runner SubagentHandback "audit 完成:DS-wide 66 個元件全部看過"
+expect_pass_silent "HB2. 真入口:全部看過的報告 → 放行(HB1 的另一面)"
+hb_runner Agent "audit DS-wide sampled components only"
+expect_pass_silent "HB3. 真入口:別的工具的 message 不轉交、不判"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

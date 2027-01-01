@@ -33,6 +33,8 @@ EVENT=$(echo "$INPUT" | jq -r '.hook_event_name // ""')
 # 原本完全繞過本防線(tool 名 ≠ Agent);Task 為舊名 alias 一併納入。
 case "${TOOL:-}" in
   Agent|Task|Workflow) ;;
+  # 代理在背景跑時,Agent 的回傳只有「已啟動」,報告由代理自己呼叫 SubagentHandback 交回(BL-1548;2027-01-01 實測)
+  SubagentHandback) [ "${EVENT:-}" = "PostToolUse" ] || exit 0 ;;
   *) exit 0 ;;
 esac
 
@@ -42,7 +44,7 @@ esac
 case "${EVENT:-}" in
   PostToolUse)
     # Sub-agent OUTPUT scan — catch post-fact admission
-    OUTPUT=$(echo "$INPUT" | jq -r '.tool_response.content // .tool_response // ""' 2>/dev/null)
+    OUTPUT=$(echo "$INPUT" | jq -r 'if .tool_name == "SubagentHandback" then .tool_input.message // "" else .tool_response.content // .tool_response // "" end' 2>/dev/null)
     # Only fire on audit-related agent runs(by output keyword)
     if ! grep -qiE 'audit|Dim [0-9]+|D[0-9]+ CLEAN|DS-wide|sub-agent' <<<"$OUTPUT"; then exit 0; fi
     PROMPT="$OUTPUT" # reuse PROMPT var for downstream grep

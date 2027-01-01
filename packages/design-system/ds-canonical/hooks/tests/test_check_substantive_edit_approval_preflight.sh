@@ -894,7 +894,7 @@ for taught in '型別用 Row 就好' '不要使用 any,改用 Row' '不要動 pr
   expect_pass_silent "8k13. 他拒絕這次寫法、教了怎麼改(「$taught」)→ 仍 approved"
 done
 for stopped in '不要改 data-table.tsx' '先不要改,我再看看' '取消' '先別修' '停,別人正在改這個檔' '先不要改,我自己來改'; do
-  struct_start "$TX_STRUCT" "$ENG_ASK" '好,我來修。'; struct_refuse "$TX_STRUCT" Edit "/home/someone/repo/$DT_FILE" "$stopped"; eng_edit
+  struct_start "$TX_STRUCT" "$ENG_ASK" '好,我來修。'; struct_refuse "$TX_STRUCT" Edit "$TMP_DIR/repo/$DT_FILE" "$stopped"; eng_edit
   expect_block "8k13. 他拒絕改這個檔(絕對路徑)、說「$stopped」→ BLOCK" "data-table"
 done
 struct_ask "$TX_STRUCT" 'button.tsx 的高度用哪個?' '4px'; eng_edit

@@ -20,12 +20,12 @@
  *   綠: 全部有宣告時 exit 0 並印出主 spec 數;只讀檔,不讀時間,重複跑結果相同
  */
 import fs from 'node:fs'
-import { globSync } from 'node:fs'
 import path from 'node:path'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const ROOT = process.cwd()
 const CHECK = process.argv.includes('--check')
-const specs = globSync('packages/design-system/src/{components,patterns}/*/*.spec.md', { cwd: ROOT })
+const specs = sourceFiles('packages/design-system/src/{components,patterns}/*/*.spec.md', undefined, { root: ROOT, inside: ['components', 'patterns'] })
 
 const toKebab = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
 

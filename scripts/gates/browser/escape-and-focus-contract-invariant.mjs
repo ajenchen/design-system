@@ -4680,6 +4680,24 @@ async function runChecks(page, only, claim = () => true) {
     const got = await f2Cell(sheet, col, keys); const want = [true, false, sheet ? '表格' : '格', calls, JSON.stringify(value)]
     ;(JSON.stringify(got) === JSON.stringify(want) ? cellF2 : cellF2Wrong).push(`${sheet ? '試算表 ' : ''}${col} ${got.join('、')}`)
   }
+  /**
+   * 在頁面裡做 `press`(會收起浮層),這一下排的下一格畫面扣到浮層收起、焦點交還之後才放。表格在下一格才補還焦點,平常浮層那一步先到;
+   * 機器頓一下,下一格先到就把錯的落點補對了,「表格沒說好落點」那一種弄壞不紅(2027-01-01 隨機暫停瀏覽器重現)
+   */
+  const framesAfterClose = (press) => page.evaluate(async ([press, capMs]) => {
+    const raf = window.requestAnimationFrame, cancel = window.cancelAnimationFrame, held = new Map(); let id = 0
+    window.requestAnimationFrame = (run) => { held.set(--id, run); return id }
+    window.cancelAnimationFrame = (which) => { if (!held.delete(which)) cancel.call(window, which) }
+    const turn = () => new Promise((done) => setTimeout(done)), until = performance.now() + capMs
+    try {
+      new Function(`return (${press})()`)()
+      while (document.querySelector('[data-radix-popper-content-wrapper] > [data-state="open"]') && performance.now() < until) await turn()
+      for (let i = 0; i < 3; i++) await turn()
+    } finally {
+      window.requestAnimationFrame = raf; window.cancelAnimationFrame = cancel
+      for (const run of held.values()) raf.call(window, run)
+    }
+  }, [String(press), WAIT_CAP_MS])
   // ── E-table-cell-time ──(每段回 [選了第一欄還在編輯, 收尾後還在編輯, 焦點, 送了幾次, 值])
   const timeCell = async (sheet, how, end, lag = 0) => {
     await page.evaluate((ms) => { window.__timeLag = ms }, lag)
@@ -4698,7 +4716,7 @@ async function runChecks(page, only, claim = () => true) {
       await page.keyboard.press('ArrowDown'); kept = await first()
       await page.keyboard.press('Tab'); await page.keyboard.press('ArrowDown'); await d.settle()
     }
-    if (end === '確定') await page.evaluate(() => [...document.querySelectorAll('[data-radix-popper-content-wrapper] button')].find((b) => b.textContent.trim() === '確定')?.click())
+    if (end === '確定') await framesAfterClose(() => [...document.querySelectorAll('[data-radix-popper-content-wrapper] button')].find((b) => b.textContent.trim() === '確定')?.click())
     else if (end === '外面') await d.click('[data-time-out]')
     else if (end === '走到確定') { for (let i = 0; i < 6 && !(await page.evaluate(() => document.activeElement?.textContent.trim() === '確定')); i += 1) await page.keyboard.press('Tab'); await page.keyboard.press('Enter') }
     else await page.keyboard.press(end)
@@ -5006,10 +5024,12 @@ async function runChecks(page, only, claim = () => true) {
   const widgetOk = ({ entered, steps: st }, col) => entered.dialog && entered.focusCell === `r1:${col}` && /^(A|BUTTON)/.test(entered.active)
     && st.length === 3 && st[0].dialog && st[0].cursorId === `r1:${col}` && st[0].focusCell == null
     && st[1].dialog && !st[1].cursor && !st[2].dialog && neverBody(st)
+  const offCard = async () => { await away(); await page.waitForFunction(() => !document.querySelector('[data-radix-popper-content-wrapper]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('滑鼠移開之後名片收不掉') }) }
   // 不分內容種類:點大頭貼、自訂格的按鈕,焦點一樣在格裡;日期欄打了字 → 日曆、還原字各一下(焦點還在格裡),之後才輪到格
   for (const [col, target] of [['owner', '[role="img"]'], ['act', 'button']]) {
     await scene('tableLink'); await openDialog()
     await d.click(`${DIALOG} [data-cell-id="r1:${col}"] ${target}`)
+    await offCard() // 滑鼠留在大頭貼上滿 700 毫秒名片就打開,第一下 Esc 收的是名片;這裡量的是按下去之後的焦點
     widgetRuns[col] = { entered: await snap('table'), steps: await escapeUntilClosed('table') }
   }
   await scene('tableLink'); await openDialog()
@@ -5834,14 +5854,16 @@ async function runChecks(page, only, claim = () => true) {
   await part(STYLED, async () => {
   // ── T-truncated-tag ──(標籤原本不收滑鼠,滑過看不到全文;收了之後點它還要能開清單,清單開著時不出)
   await scene('truncatedTag')
-  /** part = 滑到哪(平常 = 標籤中間);距離從單選的外框、複選的標籤算 */
-  const overTag = async (name, { wait = 2500, part = 'tag' } = {}) => {
-    await page.mouse.move(VIEWPORT.width - 9, VIEWPORT.height - 9)
+  /** part = 滑到哪(平常 = 標籤中間);held = 提示已經由鍵盤叫出來、本來就該留著,不等它收;距離從單選的外框、複選的標籤算 */
+  const overTag = async (name, { wait = 2500, part = 'tag', held = false } = {}) => {
+    await away(); await page.mouse.move(VIEWPORT.width - 4, 4) // Radix 離開那一下先留一塊緩衝區(指標到提示之間),再動到那一塊外面才收
+    // 上一個要先收完:機器頓一下,下面那個等待看到的是還在淡出的上一個,新的還沒出就讀(2027-01-01 隨機暫停瀏覽器重現);平常也可能讀到一直沒收的上一個
+    if (!held) await page.waitForFunction(() => !document.querySelector('[role="tooltip"]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('滑過標籤:上一個提示收不掉') })
     const at = await page.evaluate(([name, part]) => {
       const host = document.querySelector(`[data-host="tag-${name}"]`), text = host.querySelector('[data-tag-text]'), frame = host.querySelector('[data-field-mode]').getBoundingClientRect(), r = part === 'frame' ? { ...frame.toJSON(), left: frame.right - 6 } : (part === 'clear' ? host.querySelector('[data-field-clear] button') : text.closest('[data-tag-root]')).getBoundingClientRect()
       return { x: part === 'frame' ? r.left : r.left + r.width / 2, y: r.top + r.height / 2, cut: text.scrollWidth > text.clientWidth }
     }, [name, part])
-    await page.mouse.move(at.x, at.y, { steps: 3 })
+    await page.mouse.move(at.x, at.y) // 一步到位:分段走會踩過別欄,剛收掉一個的 300 毫秒內,別欄的提示不等就出
     await page.waitForFunction(() => document.querySelector('[role="tooltip"]'), null, { timeout: wait }).catch(() => {}) // 滑過停 500 才出;不該出的等滿才算
     await d.settle()
     return { ...at, tip: await page.evaluate((name) => { const tips = [...document.querySelectorAll('[role="tooltip"]')], host = document.querySelector(`[data-host="tag-${name}"]`); return tips.map((t) => t.textContent).join('|') + (tips.length ? ` ${window.tipGap(host.querySelector('[data-value-by-field]') ? host.querySelector('[data-field-mode]') : host.querySelector('[data-tag-root]'))}` : '') }, name) }
@@ -5891,7 +5913,7 @@ async function runChecks(page, only, claim = () => true) {
   const openTip = {}
   for (const [name, key] of [['long', 'Enter'], ['long', 'ArrowDown'], ['up', 'Enter'], ['up', 'ArrowDown']]) {
     const state = () => page.evaluate((name) => `提示 ${document.querySelectorAll('[role="tooltip"]').length}、清單${document.querySelector(`[data-host="tag-${name}"] [role="combobox"]`).getAttribute('aria-expanded') === 'true' ? '開' : '關'}`, name)
-    await d.focus(`[data-host="tag-${name}"] [role="combobox"]`); await overTag(name)
+    await d.focus(`[data-host="tag-${name}"] [role="combobox"]`); await overTag(name, { held: true })
     const before = await state()
     await d.press(key); await d.settle()
     openTip[`${name} ${key}`] = `${before} → ${await state()}`
