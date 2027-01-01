@@ -13,6 +13,7 @@
  *         Mac 上佔版面的兩條捲軸不保證跟著走(同一節「已知限制」③:照舊抄位置),那兩格改看:不掛底片、停下來代理的位置等於內容的位置(差 ≤ MAX_OFF);印「沒有保證」與實際動了幾次。
  *         另外滾輪、觸控、鍵盤、拖把手、程式捲各捲一次,每一張畫面骨架都要跟內容對齊(差 ≤ MAX_OFF px);沒有捲動時間軸的瀏覽器也一樣。停著不捲、滑鼠移開時,或手指點一下沒有捲、離開後,頁面上不准留著捲動時間軸的動畫(按著時那一列被換掉、程式捲到別處、另一指按在表格外、兩指按在同一格裡外兩層,放開後也一樣);沒有 scrollend 的瀏覽器(Safari 26.0、26.1)也一樣。
  *         拖直捲軸過軌道盡頭 60px 就放開(固定每 8ms 送一下滑鼠、不等頁面,跟真的手一樣),原速與放慢 4 倍、往下往上各 5 次,每次都要停在那一端;停在中間放開,不准被帶到兩端。
+ *         橫捲軸同一套(BL-1598):放慢 4 倍再加上每一張畫面占住 BUSY_MS(它的一張畫面比直的便宜,只放慢重現不出來),往右往左各 5 次到底、中間放開不准被帶走,按箭頭、按軌道、右鍵也不准跳。
  *         按在捲軸最上面的箭頭上、按在把手正下方的軌道上再拖過盡頭放開,各 5 次,都不准跳到那一端(那是捲一點、翻頁,不是拖);右鍵按把手、按著時載入更多列、產品用 `::-webkit-scrollbar` 自訂的窄捲軸(沒有箭頭)按把手下方也一樣。
  *         放開時怎麼判(lib/bar-release.ts)另外逐項問一次,含把手的兩頭差幾 px、往旁邊拉遠、按住沒動、縮放、捲軸浮在上面、沒有箭頭的 Mac 與 ChromeOS。
  *   紅: 位置由程式寫,主執行緒一忙就停在原地(0.1.0-beta.168 收這顆之前就是:0 次);`--selftest` 讓捲動時間軸不能用、沒有它的那一格藏掉跟著內容捲的那一條,五格都必須量到沒動;把帶著骨架的動畫拿掉,五種捲法都必須量到沒對齊;瀏覽器說有 scrollend 卻收不到時,停下來必須還留著動畫;手指離開改聽捲動盒、、分不出離開的是哪一指、或裡面放開就拿掉外面的監聽,放開後必須還留著;放開時收不到滑鼠在哪(= 修前),放慢 4 倍往下、往上都必須有停在半路的;放開時以為滑鼠在很遠的地方,停在中間那兩格必須量到被帶走;按下時以為按在把手上,按箭頭、按軌道那兩格必須量到跳到底;把「只補左鍵」「列數變了不補」「自訂捲軸沒有箭頭」三個條件拿掉,那三格必須量到跳到底。
@@ -196,46 +197,52 @@ const PAST = 60
 const SEND_MS = 8
 const SEND_PX = 12
 const GRAB = 24
+/** 拖橫捲軸那幾格:每一張畫面占住主執行緒幾毫秒(固定忙等,跟機器快慢無關) */
+const BUSY_MS = 120
 /**
- * 拖直捲軸 DRAGS 次,回每次放開、停下來之後在哪(0 = 最頂、1 = 最底),與表格自己把捲動位置寫到最底幾次(`wrote`:放開那一刻起算;`add` 從多載之前起算)。`to`:'過頭' = 過軌道盡頭 PAST px、'中間' = 走一半。
+ * 拖捲軸(`x` = 橫的)DRAGS 次,回每次放開、停下來之後在哪(0 = 最頂、1 = 最底),與表格自己把捲動位置寫到最底幾次(`wrote`:放開那一刻起算;`add` 從多載之前起算)。`to`:'過頭' = 過軌道盡頭 PAST px、'中間' = 走一半。
  * 每一下都不等頁面處理完就送下一下:等的話,同一張畫面永遠只有一下,瀏覽器沒有東西可以丟,這個錯就重現不了。
- * `press`:按在離起點那一端幾 px(預設 24 = 過了箭頭、落在把手上)。`button`:按哪一鍵。`add`:拖過頭還按著時多載 50 列。`custom`:另加的樣式。
+ * `press`:按在離起點那一端幾 px(預設 24 = 過了箭頭、落在把手上)。`button`:按哪一鍵。`add`:拖過頭還按著時多載 50 列。`custom`:另加的樣式。`busy`:每一張畫面占住幾毫秒。
  * `lie`(對照組):頁面看到的滑鼠位置 —— 'lost' = 放開時停在按下的地方(修前等於這樣)、'far' = 放開時在很遠的地方、'grab' = 按下時在把手上、'unguarded' = 頁面照常,表格的三個不補的條件都拿掉、'pinned' = 頁面照常,按著時多了列也照樣貼回最底。
  */
-const drag = async ({ slow, up = false, to, press = GRAB, button = 'left', add = false, custom = '' }, lie) => {
+const drag = async ({ slow, up = false, to, press = GRAB, button = 'left', add = false, custom = '', x: across = false, busy = 0 }, lie) => {
   const browser = await launchBrowserOrSkip({ ignoreDefaultArgs: ['--hide-scrollbars'] }, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
   try {
     const page = await browser.newPage({ viewport: { width: 1000, height: 700 } })
     await page.setContent('<!doctype html><html data-theme="light"><body style="margin:0;padding:20px"><div id="root"></div></body></html>')
     await installPendingTimerLedger(page, { currentDocument: true })
     await page.addStyleTag({ content: css + custom })
-    if (lie && !BROKEN[lie]) await page.evaluate(([lie, shift]) => {
-      const own = Object.getOwnPropertyDescriptor(MouseEvent.prototype, 'clientY').get
+    if (lie && !BROKEN[lie]) await page.evaluate(([lie, shift, client]) => {
+      const own = Object.getOwnPropertyDescriptor(MouseEvent.prototype, client).get
       let down = 0
       window.addEventListener('pointerdown', (e) => { down = own.call(e) }, true)
-      Object.defineProperty(MouseEvent.prototype, 'clientY', { get() { return lie === 'grab' ? own.call(this) + (this.type === 'pointerdown' ? shift : 0) : this.type !== 'pointerup' ? own.call(this) : lie === 'lost' ? down : own.call(this) + 1e5 }, configurable: true })
-    }, [lie, GRAB - press])
+      Object.defineProperty(MouseEvent.prototype, client, { get() { return lie === 'grab' ? own.call(this) + (this.type === 'pointerdown' ? shift : 0) : this.type !== 'pointerup' ? own.call(this) : lie === 'lost' ? down : own.call(this) + 1e5 }, configurable: true })
+    }, [lie, GRAB - press, across ? 'clientX' : 'clientY'])
     await page.addScriptTag({ content: BROKEN[lie] ? await BROKEN[lie]() : code })
     await page.waitForSelector('[data-row-index]', { state: 'attached' })
     await untilSettled(page, '打開表格')
-    const bar = await page.locator('[data-datatable-vscroll-proxy]').boundingBox(), x = bar.x + bar.width / 2, ends = [], wrote = []
+    const look = across ? '[data-datatable-hscroll-proxy]' : '[data-datatable-vscroll-proxy]', box = await page.locator(look).boundingBox(), ends = [], wrote = []
+    // 沿著捲軸走的那一邊叫 at / size,另一邊停在捲軸正中間
+    const bar = across ? { at: box.x, size: box.width } : { at: box.y, size: box.height }, mid = across ? box.y + box.height / 2 : box.x + box.width / 2
+    const move = (to) => across ? page.mouse.move(to, mid) : page.mouse.move(mid, to)
     let unseen = 0
     // 表格要「到最底」時寫的是整份內容的高:放開時的補位(lib/bar-release.ts)寫在捲軸上,按著時長高的貼回寫在表身上;其他地方寫的都是捲得到的位置
-    await page.evaluate(() => {
-      const own = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop')
+    await page.evaluate(([look, pos, all]) => {
+      const own = Object.getOwnPropertyDescriptor(Element.prototype, pos)
       window.__toEnd = 0
-      for (const q of ['[data-datatable-vscroll-proxy]', '[data-datatable-hscroll]']) Object.defineProperty(document.querySelector(q), 'scrollTop', { get() { return own.get.call(this) }, set(y) { if (y === this.scrollHeight) window.__toEnd++; own.set.call(this, y) }, configurable: true })
-    })
+      for (const q of [look, '[data-datatable-hscroll]']) Object.defineProperty(document.querySelector(q), pos, { get() { return own.get.call(this) }, set(y) { if (y === this[all]) window.__toEnd++; own.set.call(this, y) }, configurable: true })
+    }, [look, ...(across ? ['scrollLeft', 'scrollWidth'] : ['scrollTop', 'scrollHeight'])])
     await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: slow })
+    const hold = (ms) => page.evaluate((ms) => { cancelAnimationFrame(window.__busy); if (!ms) return; const spin = () => { const t = performance.now(); while (performance.now() - t < ms); window.__busy = requestAnimationFrame(spin) }; window.__busy = requestAnimationFrame(spin) }, ms)
     for (let i = 0; i < DRAGS; i++) {
-      await page.evaluate((up) => { const box = document.querySelector('[data-datatable-hscroll]'); box.scrollTop = up ? box.scrollHeight : 0 }, up)
+      await page.evaluate(([up, across]) => { const box = document.querySelector('[data-datatable-hscroll]'); if (across) box.scrollLeft = up ? box.scrollWidth : 0; else box.scrollTop = up ? box.scrollHeight : 0 }, [up, across])
       await untilSettled(page, '回到起點')
-      const dir = up ? -1 : 1, edge = up ? bar.y + bar.height : bar.y
-      const from = edge + dir * press, goal = to === '中間' ? edge + dir * bar.height / 2 : (up ? bar.y - PAST : bar.y + bar.height + PAST)
-      await page.mouse.move(x, from); await page.mouse.down({ button })
+      const dir = up ? -1 : 1, edge = up ? bar.at + bar.size : bar.at
+      const from = edge + dir * press, goal = to === '中間' ? edge + dir * bar.size / 2 : (up ? bar.at - PAST : bar.at + bar.size + PAST)
+      await hold(busy); await move(from); await page.mouse.down({ button })
       const steps = Math.ceil(Math.abs(goal - from) / SEND_PX), sent = []
       for (let step = 1; step <= steps; step++) {
-        sent.push(page.mouse.move(x, from + (goal - from) * step / steps))
+        sent.push(move(from + (goal - from) * step / steps))
         if (step < steps) await new Promise((done) => setTimeout(done, SEND_MS)) // 固定等待:照真的滑鼠的間隔送,不等頁面忙完 —— 要驗的就是頁面忙的時候
       }
       let before
@@ -244,7 +251,7 @@ const drag = async ({ slow, up = false, to, press = GRAB, button = 'left', add =
         // 真的到底了才多載:這一格驗的是「按在最底時多了列」,瀏覽器丟掉最後幾下、停在半路的那一次驗不到
         const atEnd = () => page.evaluate(() => { const box = document.querySelector('[data-datatable-hscroll]'); return box.scrollHeight - box.clientHeight - box.scrollTop < 1 })
         await untilSettled(page, '拖過最底')
-        for (let more = 1; more <= 20 && !(await atEnd()); more++) { await page.mouse.move(x, goal + more % 2); await untilSettled(page, '拖過最底') }
+        for (let more = 1; more <= 20 && !(await atEnd()); more++) { await move(goal + more % 2); await untilSettled(page, '拖過最底') }
         if (!(await atEnd())) unseen++
         before = await page.evaluate(() => window.__toEnd)
         await page.evaluate(() => window.__addRows())
@@ -253,18 +260,20 @@ const drag = async ({ slow, up = false, to, press = GRAB, button = 'left', add =
       before ??= await page.evaluate(() => window.__toEnd)
       sent.push(page.mouse.up({ button }))
       await Promise.all(sent)
+      await hold(0)
       await untilSettled(page, '放開')
       wrote.push(await page.evaluate((n) => window.__toEnd - n, before))
-      ends.push(await page.evaluate(() => { const box = document.querySelector('[data-datatable-hscroll]'); return box.scrollTop / (box.scrollHeight - box.clientHeight) }))
+      ends.push(await page.evaluate((across) => { const box = document.querySelector('[data-datatable-hscroll]'); return across ? box.scrollLeft / (box.scrollWidth - box.clientWidth) : box.scrollTop / (box.scrollHeight - box.clientHeight) }, across))
     }
     return Object.assign(ends, { wrote, unseen })
   } finally { await browser.close() }
 }
 const DRAG_CELLS = [1, 4].flatMap((slow) => [{ slow, to: '過頭' }, { slow, to: '過頭', up: true }, { slow, to: '中間' }])
+  .concat([{ to: '過頭' }, { to: '過頭', up: true }, { to: '中間' }].map((cell) => ({ ...cell, slow: 4, x: true, busy: BUSY_MS })))
 /** 對照組:三個「不補」的條件都拿掉 */
 let unguardedCode
 const unguarded = () => {
-  const table = mutantFor(ROOT, 'components/DataTable/data-table.tsx', (src) => replaceOnce(src, / && !down\.button && vBarRef\.current\?\.rows === rowsRef\.current\.length\) snapBarEnd/, ') snapBarEnd'))
+  const table = mutantFor(ROOT, 'components/DataTable/data-table.tsx', (src) => replaceOnce(src, / && !down\.button && \(x \|\| vBarRef\.current\?\.rows === rowsRef\.current\.length\)\) snapBarEnd/, ') snapBarEnd'))
   const bar = mutantFor(ROOT, 'components/DataTable/lib/bar-release.ts', (src) => replaceOnce(src, /\/Mac\|CrOS\|px\//, '/Mac|CrOS/'))
   return unguardedCode ??= bundleDsHarness({ root: ROOT, harness: HARNESS, harnessName: 'data-table-scrollbar-follows-unguarded.tsx', mutate: (path, src) => bar(path, table(path, src)) })
 }
@@ -279,7 +288,9 @@ const BROKEN = { unguarded, pinned }
  * 300 列時把手在 18–42px(自訂的窄捲軸沒有箭頭,在 0–26px) */
 const PRESS_CELLS = [{ slow: 1, to: '過頭', press: 9, on: '最上面的箭頭' }, { slow: 1, to: '過頭', press: 45, on: '把手正下方的軌道' },
   { slow: 1, to: '過頭', button: 'right', on: '把手(右鍵)', unguarded: true }, { slow: 1, to: '過頭', add: true, on: '把手、還按著時多載 50 列', unguarded: true },
-  { slow: 1, to: '過頭', press: 29, custom: '::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#888}', on: '自訂 8px 捲軸的把手正下方', unguarded: true }]
+  { slow: 1, to: '過頭', press: 29, custom: '::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#888}', on: '自訂 8px 捲軸的把手正下方', unguarded: true },
+  // 橫的:16 欄各 300px,把手約 18–145px
+  ...[{ press: 9, on: '橫捲軸最左邊的箭頭' }, { press: 200, on: '橫捲軸把手右邊的軌道' }, { button: 'right', on: '橫捲軸的把手(右鍵)', unguarded: true }].map((cell) => ({ ...cell, slow: 1, to: '過頭', x: true }))]
 /** 放開時怎麼判,逐項直接問:捲軸在 y 100–660、寬 15、箭頭 18、內容 12000,把手 24.5 高(在最頂時 18–42.5)。回「放開後被寫到哪」,null = 沒有動它 */
 const askRelease = async () => {
   const browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
@@ -289,12 +300,18 @@ const askRelease = async () => {
     await page.addScriptTag({ content: code })
     return await page.evaluate(() => {
       const all = 12000, max = all - 560
+      const flip = { offsetWidth: 'offsetHeight', clientWidth: 'clientHeight', clientHeight: 'clientWidth', scrollHeight: 'scrollWidth', scrollTop: 'scrollLeft', top: 'left', bottom: 'right', height: 'width' }
+      const turn = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [flip[k] ?? k, v]))
+      return ['直', '橫'].flatMap((way) => {
+      const across = way === '橫'
       const ask = (from, y, to, dx = 0, over = {}) => {
         const bar = { offsetWidth: 15, clientWidth: 0, clientHeight: 560, scrollHeight: all, scrollTop: null, getBoundingClientRect: () => ({ top: 100, bottom: 660, height: 560 }), ...over }
         Object.defineProperty(navigator, 'userAgent', { get: () => over.ua ?? 'Windows NT 10.0', configurable: true })
         window.getComputedStyle = () => ({ width: over.custom ?? 'auto' })
-        window.__snapBarEnd(bar, from, { clientX: 500, clientY: 100 + y }, { clientX: 500 + dx, clientY: 100 + to })
-        return bar.scrollTop
+        if (!across) { window.__snapBarEnd(bar, from, { clientX: 500, clientY: 100 + y }, { clientX: 500 + dx, clientY: 100 + to }); return bar.scrollTop }
+        const lying = { ...turn(bar), getBoundingClientRect: () => turn(bar.getBoundingClientRect()) }
+        window.__snapBarEnd(lying, from, { clientY: 500, clientX: 100 + y }, { clientY: 500 + dx, clientX: 100 + to }, true)
+        return lying.scrollLeft
       }
       const half = { offsetWidth: 30, clientHeight: 1120, scrollHeight: 2 * all, getBoundingClientRect: () => ({ top: 100, bottom: 1220, height: 1120 }) }
       return [
@@ -306,7 +323,8 @@ const askRelease = async () => {
         ['縮放一半時按在把手上', ask(0, 60, 1200, 0, half), 2 * all], ['縮放一半時按在箭頭上', ask(0, 30, 1200, 0, half), null], ['捲軸浮在上面', ask(0, 30, 620, 0, { offsetWidth: 0 }), all], ['捲軸浮在上面,按在箭頭上', ask(0, 9, 620, 0, { offsetWidth: 0 }), null],
         ['自訂 8px 捲軸:最上面就是把手', ask(0, 5, 620, 0, { offsetWidth: 8, custom: '8px' }), all], ['自訂 8px 捲軸:把手正下方', ask(0, 29, 620, 0, { offsetWidth: 8, custom: '8px' }), null],
         ...['Macintosh', 'X11; CrOS'].flatMap((ua) => [[`${ua}:最上面就是把手`, ask(0, 5, 620, 0, { ua }), all], [`${ua}:把手正下方`, ask(0, 30, 620, 0, { ua }), null]]),
-      ].filter(([, got, want]) => got !== want).map(([name, got, want]) => `${name}:${got}(要 ${want})`)
+      ].filter(([, got, want]) => got !== want).map(([name, got, want]) => `${way} ${name}:${got}(要 ${want})`)
+      })
     })
   } finally { await browser.close() }
 }
@@ -414,7 +432,7 @@ for (const cell of DRAG_CELLS) {
   const ends = await drag(cell, selftest ? (cell.to === '過頭' ? 'lost' : 'far') : undefined), reached = ends.filter((at) => (cell.up ? at < 0.001 : at > 0.999)).length
   const ok = cell.to === '過頭' ? reached === DRAGS : reached === 0 && ends.every((at) => at > 0)
   if (selftest ? ok : !ok) rc ||= selftest ? 2 : 1
-  console.log(`${ok !== selftest ? '✓' : '✗'} ${selftest ? `[對照:${cell.to === '過頭' ? '放開時不看滑鼠在哪' : '放開時以為滑鼠在很遠的地方'}] ` : ''}${cell.slow === 1 ? '原速' : `放慢 ${cell.slow} 倍`}${cell.up ? '往上' : '往下'}拖直捲軸,${{ 過頭: `過盡頭 ${PAST}px 放開`, 中間: '停在中間放開' }[cell.to]}:${DRAGS} 次有 ${reached} 次到那一端(${ends.map((at) => `${Math.round(at * 100)}%`).join('、')};${selftest ? '必須不合' : cell.to === '過頭' ? `要 ${DRAGS}` : '要 0'})`)
+  console.log(`${ok !== selftest ? '✓' : '✗'} ${selftest ? `[對照:${cell.to === '過頭' ? '放開時不看滑鼠在哪' : '放開時以為滑鼠在很遠的地方'}] ` : ''}${cell.slow === 1 ? '原速' : `放慢 ${cell.slow} 倍`}${cell.x ? `、每張畫面占住 ${cell.busy}ms,${cell.up ? '往左' : '往右'}拖橫捲軸` : `${cell.up ? '往上' : '往下'}拖直捲軸`},${{ 過頭: `過盡頭 ${PAST}px 放開`, 中間: '停在中間放開' }[cell.to]}:${DRAGS} 次有 ${reached} 次到那一端(${ends.map((at) => `${Math.round(at * 100)}%`).join('、')};${selftest ? '必須不合' : cell.to === '過頭' ? `要 ${DRAGS}` : '要 0'})`)
 }
 const LIES = { unguarded: '不補的條件拿掉', pinned: '按著時多了列也照樣貼回最底', grab: '按下時以為按在把手上' }
 for (const cell of PRESS_CELLS) for (const lie of selftest ? [cell.unguarded ? 'unguarded' : 'grab', ...(cell.add ? ['pinned'] : [])] : [undefined]) {
@@ -460,5 +478,5 @@ if (selftest) {
   if (stuck.length) rc ||= 1
   console.log(`${stuck.length ? '✗' : '✓'} 停著不捲時,頁面上沒有留著捲動時間軸的動畫(留著的話,等「動畫都停了」的程式會一直等):${stuck.join('、') || '0 支'}`)
 }
-console.log(rc === 0 ? '✓ 通過' : rc === 1 ? '✗ 把手或骨架沒有跟著手走,或拖直捲軸沒到底' : '✗ 量具不可信')
+console.log(rc === 0 ? '✓ 通過' : rc === 1 ? '✗ 把手或骨架沒有跟著手走,或拖捲軸沒到底' : '✗ 量具不可信')
 process.exit(rc)

@@ -7,7 +7,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#快滾時分批補列 「焦點在列裡、按住翻頁鍵的重複鍵由表格自己捲」
 // @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#`open` 控制而非條件 wrap(canonical) 「指標進到那段字之前不量截斷、不掛提示的觸發層」
 // @implements packages/design-system/src/components/DataTable/data-table.spec.md#十一、Cell 單行截斷原則 「內建的文字、數字格只有一層截斷提示」
-// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 固定 10 列 「停住、還沒捲過的內容只掛 consumer 的 overscan(預設 5),第一次捲動停下的那次重畫才把兩側補到 10」
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 固定 10 列 「停住、還沒捲過的內容只掛 consumer 的 overscan(預設 5),第一次捲動停下那一次才補到 10:反向靠捲動途中留著的列(最多 10),停下只補捲動方向;捲太快、反向中間沒畫過的,同一次補完」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「首次渲染與排序後停住,可視窗下方多掛的列 ≤ 6」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「拖曳中重算的列元素 0、表格元件函式每步 1 次(拖釘選欄 2 次:中段可用寬也變)、掛著的每一格每一步都和欄頭同寬」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「虛擬捲動每一步**只准新掛載的列與它自己的副作用執行**,步前就存在的列與表頭不得有任何元件 render。」
@@ -20,6 +20,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**S2 名片開著時開始捲動只換那一列:滑到頭像等名片打開後用滾輪捲,名片 1000ms 內收起而且那一列換成輕量版、收起後滾輪照常捲動表格、別列的頭像節點不換(名片沒打開或捲動盒沒動 = 儀器失效)**」 value:OPEN_CARD_CLOSE_MS
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「只有開始捲動那一刻名片開著的那一列照舊換成輕量版」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**S3 名片正要開時慢慢捲,捲動期間名片不打開:滑到頭像後立刻用滾輪連續慢捲 1500ms(每 25ms 一小步、來回 1px,淨往下慢慢移,指標一直在同一個頭像上),捲動期間名片不打開、緊接著再滾兩格表格多捲 150px 以上(名片打開的那一趟,打開之前相鄰兩次捲動隔了 140ms 以上 = 中途停過,那一趟不算、重量;連 3 趟都這樣、滑到時指標底下不是有名片的頭像、慢捲結束時指標已經不在頭像上或慢捲的捲動不到 10 次 = 儀器失效)**」 value:CRAWL_MS
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**S8 停下後馬上滑到頭像,名片照開:捲動剛停、那一列還沒換成帶名片的時候滑鼠就到了頭像上,新頭像一換上就補送滑進來,第一次停與第二次停名片都要在 4000ms 內打開**」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「捲動途中才打開的名片(開啟延遲在捲動中才到)打開的那一刻同樣只換那一列 —— 捲動期間沒有名片開著」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「在有外框(預設)的表格上開始捲動時,合成執行緒自己判得出要捲哪一個盒,不把命中測試丟回主執行緒 —— 追蹤裡 Chromium 的 PostingHitTestToMainThread 事件是 0 筆。」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**列首拖曳把手自己一個合成層**(`will-change: transform`;2026-12-23)」
@@ -46,9 +47,12 @@
  *         試算表模式用方向鍵把格游標移出可視範圍(每按一下捲一列)時只動換進來的那一列(S1:原本掛著的列節點增刪 0 筆、單次樣式重算 ≤ 300 個元素)。
  *   紅: 任一結構斷言 R0–R6 超預算(R6 = 勾一列 / 點一格進編輯 / 送出一格編輯只重算那一列的元素;試算表範例的方向鍵移格游標、Shift+方向鍵拉範圍、Shift+點格
  *        只重算答案變了的那幾列,同一趟的對照組(拿掉「格層級狀態」那一項每列依賴)必須紅)、1px 段超 12、或 1px 段開始前等不到穩態(儀器失效,不指控產品)
- *        → 印出該項與最兇呼叫點並 exit 1;--selftest 把預算全設 0 必紅。
+ *        → 印出該項與最兇呼叫點並 exit 1;--selftest 把預算全設 0(本來就量到 0 的設 -1),每一項預算都要紅過,沒紅過的指名。
  *        R7:沒有人在拖時捲 20 步,拖曳容器(dnd-kit DndContext)重跑 > 0 次、或蓋住不只一列的 context 換了 > 2 次值(捲動開始與停下各一次)→ 紅,印出是哪一個值;
  *        同一頁真的拖起一列時兩個計數器任一個不動 = 紅(對照組,--selftest 車道也紅)。
+ *        R4 / R5 / R7 判的是連續捲動:整台機器頓住、隔了 STOP_MS 沒有捲動,表格停下再重新開始捲是正常行為,那幾步不算、往下補滿 STEPS 步;
+ *        走了 MAX_WALK 步還湊不滿 = 儀器失效(紅)。隔不到 STOP_MS 就停下再開始 = 表格的錯,照算。兩個對照組(隔夠久必須認得出來、
+ *        沒隔夠久的同一件事必須照算而且超標)任一不成立 = 紅,--selftest 車道也紅。
  *        S0:6 格滾輪後追蹤裡有任何一筆回主執行緒的命中測試 → 紅,並指名祖先鏈上「圓角 + 裁切」或 clip-path 的那一層;
  *        滾輪沒讓表格捲動、或追蹤裡不到 6 次捲動開始 = 儀器失效(紅,不當成通過);
  *        S0 對照組(注入「圓角 + overflow:hidden」)量不到回主執行緒 = 這支閘看不見它要防的事(紅,--selftest 車道也紅)。
@@ -83,6 +87,8 @@
  *        S3:滑到頭像後立刻連續慢捲 1.5 秒,捲動期間名片打開了 / 之後再滾兩格沒有多捲到 150px(滾輪被名片接走)→ 紅;
  *        名片打開的那一趟,打開之前慢捲中途停過(相鄰兩次捲動隔 ≥ 140ms)就不算、重量,連 3 趟都這樣、滑到時指標底下不是有名片的頭像、慢捲結束時指標已經不在頭像上、
  *        慢捲的捲動不到 10 次 = 儀器失效(紅);名片沒打開的那一趟不看間隔,次數與間隔都只算慢捲那一段。
+ *        S8:停下後馬上滑到頭像(那一列還沒換成帶名片的),第一次、第二次停名片都要開,不開 → 紅;
+ *        滑到時那一列已經換好連 4 趟、離開再滑回來也不開、對照組(補送的那一次寫成從 React 名下的元素滑進來,一定被丟掉)名片還是開了 = 儀器失效(紅)。
  *   綠: 上述全在預算內。**每一趟**另跑 1px 儀器三面對照組(掛載暫態:舊法假紅、新法 0 /
  *        捲動引發的真回歸:仍紅且呼叫點指名 / 與捲動無關的背景噪音:不誤報);三面任一不成立即紅,
  *        且 --selftest 車道也會紅(對照組失敗不得被「預算 0 必紅」的判定吸收)。
@@ -136,7 +142,7 @@ const STATIC = process.env.DT_STATIC || join(REPO, 'storybook-static')
 const SELFTEST = process.argv.includes('--selftest')
 const KEY_SCROLL_STYLE_BUDGET = 300
 const BUDGET = SELFTEST
-  ? { attrPerRow: 0, nodesPerRow: 0, nodesBase: 0, commits: 0, gbcrFine: 0, touchedOld: 0, renderedHeader: 0, rowOpFresh: 0, commitHeader: -1, keyScrollStyle: 0, dndRuns: -1, scrollLost: -1, barGap: -1, barFilm: -1, truncReads: -1, nestedTrunc: -1, restBuffer: 0, dragFresh: -1, dragRuns: 0, ctxAbove: -1, dragRunsPinned: 0 }
+  ? { attrPerRow: 0, nodesPerRow: 0, nodesBase: 0, commits: 0, gbcrFine: 0, touchedOld: -1, renderedHeader: -1, rowOpFresh: 0, commitHeader: -1, keyScrollStyle: 0, dndRuns: -1, scrollLost: -1, barGap: -1, barFilm: -1, truncReads: -1, nestedTrunc: -1, restBuffer: 0, dragFresh: -1, dragRuns: 0, ctxAbove: -1, dragRunsPinned: 0 }
   // 修後實測值 × 餘裕,見檔尾記錄。commits 是「固定版本的回歸預算」(Codex R6):實測 6.0–6.15/步 = 1 次虛擬捲動
   // + 5 次新列掛載副作用鏈(Radix Tooltip 觸發器 ref-state / Radix Checkbox button ref + useSize / RowDragHandle
   // portal / dnd droppable 註冊 + Popper anchor + Tag 摺疊量測 / Avatar 圖片載入),全部只碰新列,不是整表。
@@ -144,12 +150,23 @@ const BUDGET = SELFTEST
   // commitHeader(R6)= 送出一格編輯時表頭重畫的元件數:修後 0,修前每次把每個欄頭都重畫一遍
   // keyScrollStyle(S1)= 鍵盤捲一列時單次樣式重算的元素數上限:修後實測最多 55(換進來的那一列),修前每次 1532 以上(整張表)
   : { attrPerRow: 2, nodesPerRow: 400, nodesBase: 8, commits: 8, gbcrFine: 12, touchedOld: 12, renderedHeader: 4, rowOpFresh: 3, commitHeader: 0, keyScrollStyle: KEY_SCROLL_STYLE_BUDGET, dndRuns: 0, ctxAbove: 2, scrollLost: 1, barGap: 2, barFilm: 0, truncReads: 0, nestedTrunc: 0, restBuffer: 6, dragFresh: 0, dragRuns: 1.25, dragRunsPinned: 2.25 }
+/** 每一項預算判過幾次、紅過幾次。--selftest 把預算全設 0,逐項都要紅過:只看「有沒有紅」的話,十幾項裡壞掉一項沒有人知道(BL-943) */
+const budgetReds = new Map()
+const within = (keys, value, limit = BUDGET[keys]) => {
+  const ok = value <= limit
+  for (const key of [keys].flat()) budgetReds.set(key, (budgetReds.get(key) ?? 0) + (ok ? 0 : 1))
+  return ok
+}
 // ctxAbove(R7)= 捲 20 步裡,蓋住不只一列的 context 換了幾次值;2 = 「正在捲」開始與停下各換一次
 // scrollLost(S5)= 送進去的捲動距離與真的捲到的差(px);1 = 捲動位置的取整
 // barFilm(S5)= 表格自己補發的捲動事件裡掛了幾次骨架動畫、位置沒動的那一筆留下幾支
 // barGap(S5)= 拖直捲軸途中,送出的畫面裡可視範圍沒有列的比例(%);2 = 列高與盒高的捨入
 // truncReads / nestedTrunc(S6)= 沒有人滑過時讀文字格寬度的次數、包兩層截斷提示的文字格數
 // restBuffer(S4)= 停住沒捲過時可視窗下方多掛的列:元件預設 overscan 5 + 1(列高估算的捨入);dragFresh / dragRuns = 拖欄寬中重算的列元素 / 每步元件函式跑幾次(拖釘選欄多一次:中段可用寬真的變了)
+// R4 / R5 / R7:隔多久沒捲動,表格才准當成停下(data-table.tsx SCROLL_END_MS)/ 要量滿幾步連續捲動 / 最多走幾步
+const STOP_MS = 150
+const STEPS = 20
+const MAX_WALK = 60
 const SCROLL_BUFFER = 10 // 捲過之後每一側的緩衝(data-table.tsx AG_GRID_ROW_BUFFER)
 const STORIES = ['design-system-components-datatable-展示--roadmap-all-in-one', 'design-system-components-datatable-展示--virtual-scroll']
 // R6 三項單列操作:單獨一則沒有可操作的對象可以略過(那一則沒有勾選欄 / 沒有可編輯格),但兩則加起來每一項至少要量到一次 ——
@@ -832,6 +849,73 @@ const pendingCardCrawlProbe = async (page) => {
   return { found: true, onTrigger: true, onAvatarEnd: end.onAvatar, crawled: end.top - start.top, reached, ...st, top: [start.top, end.top, st.topEnd] }
 }
 
+// ── S8 停下後馬上滑到頭像,名片照開(2027-01-01)──
+// 捲動中新掛上的頭像不帶名片外層,停下那一次重畫才換成帶名片的新節點。滑鼠在那之前就到了的話,名片只靠瀏覽器替新節點補送的那一次 pointerover;
+// 它的 relatedTarget 是剛拿掉的舊節點,React 還沒清掉舊節點時整筆丟掉(react-dom 19.3.1 `getClosestInstanceFromNode`)→ 名片不開,要離開再滑回來。
+// 清理排在重畫之後(passive effects),跟瀏覽器補送誰先到看當下多忙,等瀏覽器自己送會時紅時綠。所以量「補送得再早都要開」:新節點換上的那一刻
+// (MutationObserver,同一輪重畫的 JS 剛跑完)就替它補送一次,瀏覽器自己送的那次擋掉。表格把「已經不在頁面上的來處」當成沒有來處,這一筆 React 就收得到。
+// `dropped` = 對照組:relatedTarget 換成還掛著的那一列(React 名下的節點),React 一定丟掉,名片必須不開;離開再滑回來要開(不開是因為丟了那一次,不是這一格本來就開不了)。
+// 走對路的條件:滑到的那一刻,指標底下是做了記號、還沒有名片外層的頭像;慢的機器滑到時已經換好,那一趟不算、再捲一次重量。
+const STOP_HOVER_ATTEMPTS = 4
+const STOP_HOVER_OPEN_MS = 4000
+// 照片載不到的頭像才看得出差別(照片載得到、或本來就沒有照片的,舊節點都來得及清;2027-01-01 量 0.1.0-beta.169 的第二次停:載不到 7/8 不開,另外兩種 0)。
+// 開頁工具自己供示範照片(lib/launch-browser.mjs `DEMO_IMAGE_HOSTS`),所以開好之後讓這一頁新畫的圖片一律載不到;換下一則就沒了。
+const breakNewImages = (page) => page.evaluate(() => {
+  const broken = 'data:image/png;base64,AA', set = Element.prototype.setAttribute, src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')
+  Element.prototype.setAttribute = function (name, value) { return set.call(this, name, name === 'src' && this.tagName === 'IMG' ? broken : value) }
+  Object.defineProperty(HTMLImageElement.prototype, 'src', { ...src, set() { src.set.call(this, broken) } }) // React 掛上 <img> 之後會再直接寫一次
+})
+const cardAfterStopProbe = async (page, dropped = false) => {
+  const cardGone = () => page.waitForFunction((sel) => !document.querySelector(sel), NAME_CARD, { timeout: 3000, polling: 'raf' }).then(() => true).catch(() => false)
+  const cardOpens = () => page.waitForSelector(NAME_CARD, { timeout: STOP_HOVER_OPEN_MS }).then(() => true).catch(() => false)
+  const release = () => page.evaluate(() => { window.__s8?.off(); window.__s8 = null })
+  const rest = await page.evaluate(() => { const b = document.querySelector('[data-datatable-hscroll]').getBoundingClientRect(); return { x: b.left + b.width * 0.25, y: b.top + b.height * 0.5 } })
+  for (let attempt = 1; attempt <= STOP_HOVER_ATTEMPTS; attempt++) {
+    await page.mouse.move(rest.x, rest.y)
+    if (!(await cardGone())) return { why: '上一張名片收不掉' }
+    await untilSettled(page)
+    for (let k = 0; k < 8; k++) { await page.mouse.wheel(0, 150); await page.waitForTimeout(25) } // 固定等待:滾輪的輸入節奏
+    // 位置連續兩張畫面沒變 = 剛停下;停捲判定(150ms)還沒到,新掛上的列都還是輕量版
+    const at = await page.evaluate((dropped) => new Promise((done) => {
+      const box = document.querySelector('[data-datatable-hscroll]')
+      let top = NaN, still = 0
+      const tick = () => {
+        still = box.scrollTop === top ? still + 1 : 0; top = box.scrollTop
+        if (still < 2) { requestAnimationFrame(tick); return }
+        const b = box.getBoundingClientRect()
+        const el = [...document.querySelectorAll('[data-datatable-rows] [data-cell-id] [data-avatar-size]')].find((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top > b.top + 200 && r.bottom < b.bottom - 120 && !e.parentElement.hasAttribute('data-state') && !e.querySelector('img') })
+        if (!el) { done(null); return }
+        const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2
+        const from = document.elementFromPoint(x, y) // 滑鼠真正壓著的最裡層元素,瀏覽器補送時寫的 relatedTarget 是它,不是頭像外框
+        const mute = (e) => { if (e.isTrusted && window.__s8.sent) e.stopImmediatePropagation() } // 換上之後才擋:滑到頭像那一筆照樣要給頁面
+        const watch = new MutationObserver(() => {
+          if (el.isConnected) return
+          const fresh = document.elementFromPoint(x, y)?.closest('[data-avatar-size]')
+          if (!fresh) return
+          watch.disconnect(); st.sent = true
+          fresh.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, composed: true, pointerType: 'mouse', isPrimary: true, clientX: x, clientY: y, relatedTarget: dropped ? fresh.closest('[data-row-index]') : from }))
+        })
+        const st = (window.__s8 = { el, sent: false, off: () => { watch.disconnect(); window.removeEventListener('pointerover', mute, true) } })
+        window.addEventListener('pointerover', mute, true)
+        watch.observe(document.querySelector('[data-datatable-rows]'), { childList: true, subtree: true })
+        done({ x, y })
+      }
+      requestAnimationFrame(tick)
+    }), dropped)
+    if (!at) continue
+    await page.mouse.move(at.x - 12, at.y); await page.mouse.move(at.x, at.y, { steps: 2 })
+    if (!(await page.evaluate(() => window.__s8.el.matches(':hover')))) { await release(); continue }
+    const sent = await page.waitForFunction(() => window.__s8.sent, null, { timeout: 3000, polling: 'raf' }).then(() => true).catch(() => false)
+    if (!sent) { await release(); return { why: '停下 3 秒後那一列還沒換成帶名片的' } }
+    const opened = await cardOpens()
+    await release()
+    if (opened) return { opened, attempt }
+    await page.mouse.move(rest.x, rest.y); await page.mouse.move(at.x, at.y, { steps: 4 })
+    return { opened, attempt, again: await cardOpens() }
+  }
+  return { why: `連續 ${STOP_HOVER_ATTEMPTS} 趟滑到頭像時那一列都已經換好(或找不到照片載不到、還沒換成帶名片的頭像)` }
+}
+
 // 從本次獨佔的建置快照供檔(lib/a11y-static-server.mjs),不再讀活的 storybook-static —— 2026-09-24 別的 agent 同時 build-storybook 清空目錄,導致本機誤紅。
 // ── S4 停住時只掛看得到的列與預設緩衝、拖欄寬不重畫別的列(2026-12-22;data-table-scroll-performance.spec.md「預掛緩衝」現況 / 六之三)──
 // 首次渲染、排序、篩選、拖欄寬的時間大半是「畫幾列 × 重畫幾次」。這兩個數字和機器快慢無關,所以閘數它們、不量毫秒
@@ -991,8 +1075,8 @@ try {
   browser = await launchBrowser()
   const page = await browser.newPage({ viewport: { width: 1400, height: 800 } })
   await installPendingTimerLedger(page, { currentDocument: true })
-  await page.addInitScript((traceOn) => {
-    window.__gbcrTraceOn = traceOn
+  await page.addInitScript(({ trace, stopMs }) => {
+    window.__gbcrTraceOn = trace
     window.__gbcr = 0
     const orig = Element.prototype.getBoundingClientRect
     window.__gbcrBy = {}
@@ -1009,6 +1093,9 @@ try {
     // R7:蓋住不只一列的 context 換了幾次值。React 19 只要列上面有一個 context 換值,就把每一列從頭走到尾找讀它的人(原速每次捲動 3.5ms),
     // 元件一個都沒重跑,上面兩個計數都看不到;拖曳容器沒重跑也不代表沒有(BL-1477:容器 0 次,我們自己遞內容的那個 context 照樣每步換)。
     window.__ctxAbove = {}
+    // 表格上一次收到捲動事件的時間:它就是從那時起算停下的。量「上一次寫捲動位置」不準 —— 頓完醒來,下一步可能先寫、停下的計時器才到期
+    window.__stopMs = stopMs; window.__lastScrollAt = -Infinity
+    addEventListener('scroll', (e) => { if (e.target.matches?.('[data-datatable-hscroll]')) window.__lastScrollAt = performance.now() }, true)
     const ctxSeen = new WeakMap()
     const overRows = (f) => {
       const rows = new Set(), st = [f.child]
@@ -1046,7 +1133,12 @@ try {
             }
             if (f.tag === 10) {
               const value = f.memoizedProps.value, seen = ctxSeen.get(f) ?? ctxSeen.get(f.alternate)
-              if (seen && !Object.is(seen.value, value) && overRows(f)) { const name = value && typeof value === 'object' ? `{${Object.keys(value).slice(0, 4)}}` : String(value).slice(0, 40); window.__ctxAbove[name] = (window.__ctxAbove[name] || 0) + 1 }
+              if (seen && !Object.is(seen.value, value) && overRows(f)) {
+                // 真的隔了 stopMs 沒捲動才停下(true → false),與它之後重新開始捲的那一次:正常行為,那一步不算連續捲動
+                const stopped = value === false && performance.now() - window.__lastScrollAt >= window.__stopMs, resumed = value === true && window.__stoppedByGap
+                if (stopped || resumed) { window.__stoppedByGap = stopped; window.__gapStep = true }
+                else { const name = value && typeof value === 'object' ? `{${Object.keys(value).slice(0, 4)}}` : String(value).slice(0, 40); window.__ctxAbove[name] = (window.__ctxAbove[name] || 0) + 1 }
+              }
               const box = seen ?? {}; box.value = value; ctxSeen.set(f, box)
             }
             if (f.child) st.push(f.child); if (f.sibling) st.push(f.sibling)
@@ -1056,7 +1148,7 @@ try {
       }, onCommitFiberUnmount() {}, onPostCommitFiberRoot() {},
       checkDCE() {}, on() {}, off() {}, emit() {}, sub() { return () => {} },
     }
-  }, process.argv.includes('--gbcr-trace'))
+  }, { trace: process.argv.includes('--gbcr-trace'), stopMs: STOP_MS })
   const cdp = await page.context().newCDPSession(page)
   // 2026-09-09:`--cpu-throttle=<rate>` 模擬 CI 慢機器(CDP Emulation.setCPUThrottlingRate);`--gbcr-trace` 把 getBoundingClientRect 的呼叫者取樣印出(診斷用,不影響判定)
   const CPU_THROTTLE = Number((process.argv.find((a) => a.startsWith('--cpu-throttle=')) || '').split('=')[1] || 1)
@@ -1080,7 +1172,7 @@ try {
     const hasHook = await page.evaluate(() => window.__REACT_DEVTOOLS_GLOBAL_HOOK__.renderers.size > 0)
     if (!hasHook) { instrument(id, ':React 沒接上 DevTools hook 樁,commit 計數器無效'); continue }
     const m0 = await metrics()
-    const r = await page.evaluate(async (FINE_BUDGET) => {
+    const r = await page.evaluate(async ({ STEPS, MAX_WALK }) => {
       const el = document.querySelector('[data-datatable-hscroll]')
       if (!el) return { crashed: true }
       if (el.scrollHeight <= el.clientHeight + 1) return null
@@ -1138,8 +1230,8 @@ try {
       await frame(); attrs = 0; nodes = 0; window.__commits = 0; window.__rendered = {}; window.__touched = {}; window.__dndRuns = 0; window.__ctxAbove = {}; window.__dtRowRenderStats.fresh = 0;
       const perStep = { renderedOld: [], touchedOld: [], header: [] }; for (const k of Object.keys(attrNames)) delete attrNames[k]
       let changed = 0
-      const steps = 20
-      for (let i = 0; i < steps; i++) {
+      let steps = 0
+      for (; perStep.touchedOld.length < STEPS && steps < MAX_WALK; steps++) {
         const before = rowsNow()
         // 「舊列」= 步前就存在、而且不是最近 2 步內才掛載的列:新列的掛載副作用鏈(Radix ref-state → 量測 → 雙 rAF 標籤摺疊 →
         // 圖片載入結果)會跨到下一步的量測窗,那是新列自己的成本,不是舊列被碰到。
@@ -1152,16 +1244,29 @@ try {
         window.__rowsBefore = new Set([...nowRows].filter((k) => !recentSet.has(k)))
         const snap = () => ({ ro: window.__rendered.rowOld || 0, to: window.__touched.rowOld || 0, h: (window.__rendered.header || 0) + (window.__touched.header || 0) })
         const s0 = snap()
-        el.scrollTop += 60; await frame()
-        const s1 = snap(); perStep.renderedOld.push(s1.ro - s0.ro); perStep.touchedOld.push(s1.to - s0.to); perStep.header.push(s1.h - s0.h)
+        window.__gapStep = false; el.scrollTop += 60; await frame()
+        const s1 = snap(); if (!window.__gapStep) { perStep.renderedOld.push(s1.ro - s0.ro); perStep.touchedOld.push(s1.to - s0.to); perStep.header.push(s1.h - s0.h) }
         const after = rowsNow()
         let diff = 0; for (const k of after) if (!before.has(k)) diff++; for (const k of before) if (!after.has(k)) diff++
         changed += diff
       }
       await frame()
       mo.disconnect()
-      return { dndRuns: window.__dndRuns, ctxAbove: window.__ctxAbove, dndRunsPerStep: window.__dndRuns / steps, gbcrFine, gbcrCallers, settled, settleFrames, idlePerStep, scrollPerStep, attrsPerStep: attrs / steps, nodesPerStep: nodes / steps, changedPerStep: changed / steps, commitsPerStep: window.__commits / steps, renderedOldPerStep: (window.__rendered.rowOld || 0) / steps, renderedHeaderPerStep: (window.__rendered.header || 0) / steps, touchedOldPerStep: (window.__touched.rowOld || 0) / steps, renderedOldMax: Math.max(0, ...perStep.renderedOld), touchedOldMax: Math.max(0, ...perStep.touchedOld), headerMax: Math.max(0, ...perStep.header), renderedNewPerStep: (window.__rendered.rowNew || 0) / steps, renderedOtherPerStep: (window.__rendered.other || 0) / steps, renderedErr: window.__renderedErr || null, visible: visibleRows(), freshPerStep: window.__dtRowRenderStats.fresh / steps, attrNames }
-    }, BUDGET.gbcrFine)
+      const mean = (list) => list.reduce((a, b) => a + b, 0) / (list.length || 1)
+      return { steps, measured: perStep.touchedOld.length, dndRuns: window.__dndRuns, ctxAbove: window.__ctxAbove, dndRunsPerStep: window.__dndRuns / steps, gbcrFine, gbcrCallers, settled, settleFrames, idlePerStep, scrollPerStep, attrsPerStep: attrs / steps, nodesPerStep: nodes / steps, changedPerStep: changed / steps, commitsPerStep: window.__commits / steps, renderedOldPerStep: mean(perStep.renderedOld), renderedHeaderPerStep: (window.__rendered.header || 0) / steps, touchedOldPerStep: mean(perStep.touchedOld), renderedOldMax: Math.max(0, ...perStep.renderedOld), touchedOldMax: Math.max(0, ...perStep.touchedOld), headerMax: Math.max(0, ...perStep.header), renderedNewPerStep: (window.__rendered.rowNew || 0) / steps, renderedOtherPerStep: (window.__rendered.other || 0) / steps, renderedErr: window.__renderedErr || null, visible: visibleRows(), freshPerStep: window.__dtRowRenderStats.fresh / steps, attrNames }
+    }, { STEPS, MAX_WALK })
+    // 「頓了一下」認得對不對:捲一步、等表格自己停下,兩面都量。隔夠久 → 認得出來而且舊列真的被走過;同一件事當成沒隔夠久 → 不准認,走過的數量要超標(= 會紅)
+    const gapCtrl = r && !r.crashed && await page.evaluate(async () => {
+      const el = document.querySelector('[data-datatable-hscroll]'), out = {}
+      const until = async (ok) => { for (const t = performance.now(); !ok() && performance.now() - t < 5000;) await new Promise((done) => requestAnimationFrame(done)) }
+      for (const [name, stopMs, ok] of [['gap', window.__stopMs, () => window.__stoppedByGap], ['noGap', Infinity, () => window.__ctxAbove.false > 0]]) {
+        window.__rowsBefore = new Set([...document.querySelectorAll('[data-row-index]')].map((e) => e.getAttribute('data-row-index')))
+        window.__gapStep = false; window.__stoppedByGap = false; window.__touched = {}; window.__ctxAbove = {}
+        window.__stopMs = stopMs; el.scrollTop += 60; await until(ok)
+        out[name] = { seen: window.__gapStep, touched: window.__touched.rowOld || 0 }
+      }
+      return out
+    })
     // R6 單列操作只重畫那一列(2026-12-17,BL-011;效能規格六之三「單列操作只重畫那一列」):在可視範圍中段真的用滑鼠勾一列、點一格進編輯,
     // 各數「列元素快取沒命中、真的重算」的次數(data-table.tsx `__dtRowRenderStats.fresh`,每一段算一次)。先量這個再跑下面的全選對照組(那個會改選取)。
     // 那一則沒有逐列選取框 / 沒有標題可編輯格 = 那一則略過(印出來),兩則都沒有 = 儀器失效(迴圈後面的下限);按下去卻 0 = 沒按到(儀器失效,不當成通過)。
@@ -1220,45 +1325,52 @@ try {
     }
     if (r && r.crashed) { instrument(id, ':story 沒有渲染出捲動區(story 崩潰或 build 壞了),閘不能當「不適用」放行'); continue }
     if (!r) { instrument(id, ':捲動區沒有垂直溢出(這兩則都是 500+ 列,沒溢出 = 版面沒排出來),量不到捲動路徑,不是「不適用」'); continue }
+    if (r.measured < STEPS) { instrument(id, `:走了 ${r.steps} 步,只有 ${r.measured} 步是連續捲動(要 ${STEPS} 步;其餘每一步前後都隔了 ${STOP_MS}ms 以上沒捲動)—— 量不到連續捲動`); continue }
     const m1 = await metrics()
     const renderedInfo = `重繪元件/步:舊列 ${r.renderedOldPerStep.toFixed(1)} 表頭 ${r.renderedHeaderPerStep.toFixed(1)} 新列 ${r.renderedNewPerStep.toFixed(1)} 其他 ${r.renderedOtherPerStep.toFixed(1)}${r.renderedErr ? ' ERR ' + r.renderedErr : ''}`
     const info = `${renderedInfo};script ${((m1.script - m0.script) * 1000 / 50).toFixed(1)}ms/步 layout ${((m1.layout - m0.layout) / 50).toFixed(1)}/步 style ${((m1.style - m0.style) / 50).toFixed(1)}/步(含暖機與 1px 段,機器相關,只印)`
     const short = id.replace('design-system-components-datatable-展示--', '')
     const checks = [
       ['R0 既有列不重新執行:每步真的重算的列數 ≤ 換列數 + 2(結構斷言,Codex R6)', r.freshPerStep, r.changedPerStep + 2, `${r.freshPerStep.toFixed(1)} ≤ ${r.changedPerStep.toFixed(1)} + 2`],
-      ['R1 舊列不重繪:屬性變動/步', r.attrsPerStep, BUDGET.attrPerRow * r.visible, `${r.attrsPerStep.toFixed(1)} ≤ ${BUDGET.attrPerRow}×${r.visible} 可見列`],
-      ['R2 只建拆換進換出的列:節點增減/步', r.nodesPerStep, BUDGET.nodesPerRow * r.changedPerStep + BUDGET.nodesBase, `${r.nodesPerStep.toFixed(0)} ≤ ${BUDGET.nodesPerRow}×${r.changedPerStep.toFixed(1)} 換列 + ${BUDGET.nodesBase}`],
-      ['R3 React commits/步', r.commitsPerStep, BUDGET.commits, `${r.commitsPerStep.toFixed(2)} ≤ ${BUDGET.commits}`],
+      ['R1 舊列不重繪:屬性變動/步', r.attrsPerStep, BUDGET.attrPerRow * r.visible, `${r.attrsPerStep.toFixed(1)} ≤ ${BUDGET.attrPerRow}×${r.visible} 可見列`, ['attrPerRow']],
+      ['R2 只建拆換進換出的列:節點增減/步', r.nodesPerStep, BUDGET.nodesPerRow * r.changedPerStep + BUDGET.nodesBase, `${r.nodesPerStep.toFixed(0)} ≤ ${BUDGET.nodesPerRow}×${r.changedPerStep.toFixed(1)} 換列 + ${BUDGET.nodesBase}`, ['nodesPerRow', 'nodesBase']],
+      ['R3 React commits/步', r.commitsPerStep, BUDGET.commits, `${r.commitsPerStep.toFixed(2)} ≤ ${BUDGET.commits}`, ['commits']],
       // R4/R5 結構斷言(2026-09-08 fiber 歸因):舊列(步前就存在的列)與表頭在捲動時不該有任何元件 render。
       // 修前 roadmap 每步舊列 2754 + 表頭 593 個元件重繪(dnd sensor options 每 render 換新 → 每列 listeners/ctxValue 換新
       // → render-prop 重產整列;表頭每 render 重呼叫 renderHeaderRow)。舊列容許值 10 = Avatar 圖片晚到的 state 更新。
       // 逐步最大值而不是平均(Codex R7:平均 10 可容許單一步 200);touched 含 bailout(PerformedWork 會漏算)。
-      ['R4 舊列零重繪:單步內步前既有列裡被碰到的元件 fiber 數(最大值)', r.touchedOldMax, BUDGET.touchedOld, `max ${r.touchedOldMax} ≤ ${BUDGET.touchedOld}(render 最大 ${r.renderedOldMax},平均 render ${r.renderedOldPerStep.toFixed(1)} / touched ${r.touchedOldPerStep.toFixed(1)})`],
-      ['R5 表頭零重繪:單步內表頭裡被碰到 + render 的元件數(最大值)', r.headerMax, BUDGET.renderedHeader, `max ${r.headerMax} ≤ ${BUDGET.renderedHeader}`],
-      ['1px 步進 getBoundingClientRect/步', r.gbcrFine, BUDGET.gbcrFine, `${r.gbcrFine.toFixed(1)} ≤ ${BUDGET.gbcrFine}`
+      ['R4 舊列零重繪:單步內步前既有列裡被碰到的元件 fiber 數(最大值)', r.touchedOldMax, BUDGET.touchedOld, `max ${r.touchedOldMax} ≤ ${BUDGET.touchedOld}(render 最大 ${r.renderedOldMax},平均 render ${r.renderedOldPerStep.toFixed(1)} / touched ${r.touchedOldPerStep.toFixed(1)})`, ['touchedOld']],
+      ['R5 表頭零重繪:單步內表頭裡被碰到 + render 的元件數(最大值)', r.headerMax, BUDGET.renderedHeader, `max ${r.headerMax} ≤ ${BUDGET.renderedHeader}`, ['renderedHeader']],
+      // 實測本來就是 0;儀器的三面對照還要拿 BUDGET.gbcrFine 當「不超標」,所以只在這一列改成 -1
+      ['1px 步進 getBoundingClientRect/步', r.gbcrFine, SELFTEST ? -1 : BUDGET.gbcrFine, `${r.gbcrFine.toFixed(1)} ≤ ${BUDGET.gbcrFine}`
         + `(捲動 ${r.scrollPerStep.toFixed(1)} − 不捲動 ${r.idlePerStep.toFixed(1)};等穩態用了 ${r.settleFrames} 幀)`
         // 追蹤是全程開著的,所以超標時這裡一定有東西;空的代表計數器或 stack 抓取壞了,而不是「沒有呼叫點」。
         + (r.gbcrCallers?.length ? `;最兇呼叫點 ${JSON.stringify(r.gbcrCallers)}`
-          : (r.gbcrFine > 0 ? ';⚠️ 有呼叫卻抓不到呼叫點 —— 追蹤本身壞了' : ''))],
+          : (r.gbcrFine > 0 ? ';⚠️ 有呼叫卻抓不到呼叫點 —— 追蹤本身壞了' : '')), ['gbcrFine']],
     ]
     rowOps.push(rowOp)
     for (const [key, label] of ROW_OPS) {
       const v = rowOp?.[key], did = { toggle: true, edit: rowOp?.editing, commit: rowOp?.committed }[key]
       if (v == null) { console.log(`⏭  ${short} R6 ${label}:這一則沒有可操作的對象(兩則都沒有 = 儀器失效,見下)`); continue }
       if (v === 0 || !did) { console.log(`✗ ${short} R6 ${label}:按了卻沒有任何列重算${did ? '' : '(畫面也沒有到預期的狀態:沒進編輯器 / 格裡的字沒變)'}—— 沒按到(儀器失效),不當成通過`); failed++; instrumentBad++; continue }
-      checks.push([`R6 單列操作只重畫那一列:${label},真的重算的列元素`, v, BUDGET.rowOpFresh, `${v} ≤ ${BUDGET.rowOpFresh}(一列的左 / 中 / 右三段)`])
+      checks.push([`R6 單列操作只重畫那一列:${label},真的重算的列元素`, v, BUDGET.rowOpFresh, `${v} ≤ ${BUDGET.rowOpFresh}(一列的左 / 中 / 右三段)`, ['rowOpFresh']])
     }
     if (rowOp?.commitHeader && rowOp.committed) {
       if (!rowOp.commitHeader.alive) { console.log(`✗ ${short} R6 送出一格編輯:重畫計數器一個元件都沒數到 —— 儀器失效`); failed++; instrumentBad++ }
-      else checks.push(['R6 送出一格編輯時表頭重畫的元件數(資料換了、可選的列沒換)', rowOp.commitHeader.header, BUDGET.commitHeader, `${rowOp.commitHeader.header} ≤ ${BUDGET.commitHeader}`])
+      else checks.push(['R6 送出一格編輯時表頭重畫的元件數(資料換了、可選的列沒換)', rowOp.commitHeader.header, BUDGET.commitHeader, `${rowOp.commitHeader.header} ≤ ${BUDGET.commitHeader}`, ['commitHeader']])
     }
     if (r.changedPerStep === 0 && !SELFTEST) { console.log(`✗ ${short}:60px 步進沒有換列,量到的不是換列路徑(儀器對照失敗)`); failed++ }
     // 等不到穩態 = **儀器失效**,不是產品壞了。不得默默放行(那就是「沒量到當成沒發生」),
     // 也不得把它算成 1px 超標去指控產品 —— 指控一個不存在的問題比沉默更貴。
     if (!r.settled) { console.log(`✗ ${short}:1px 段開始前等不到穩態(120 幀內 getBoundingClientRect 一直有新呼叫)—— 儀器失效,這一趟的 1px 數字無效,不據此判定產品`); failed++; instrumentBad++ }
+    const gapOk = gapCtrl.gap.seen && gapCtrl.gap.touched > 0, noGapOk = !gapCtrl.noGap.seen && gapCtrl.noGap.touched > BUDGET.touchedOld
+    if (r.steps > r.measured) console.log(`   ${short} 捲動途中機器頓住、表格照規格停下再開始:${r.steps - r.measured} 步不算,補滿 ${r.measured} 步`)
+    console.log(`${gapOk ? '✓' : '✗'} ${short} R4 對照組(捲一步、等表格停下):${gapCtrl.gap.seen ? '認得出來、不算連續捲動' : '沒有認出來'},舊列被走過 ${gapCtrl.gap.touched} 個(要 > 0)`)
+    console.log(`${noGapOk ? '✓' : '✗'} ${short} R4 對照組(同一件事當成沒隔夠久 = 表格自己亂停):${gapCtrl.noGap.seen ? '被當成機器頓住放過了' : '照算'},舊列被走過 ${gapCtrl.noGap.touched} 個(必須 > ${BUDGET.touchedOld})`)
+    for (const ok of [gapOk, noGapOk]) if (!ok) { failed++; controlBad++ }
     if (r.renderedErr) { console.log(`✗ ${short}:fiber 歸因計數器丟例外(${r.renderedErr}),R4/R5 無效`); failed++ }
-    for (const [name, v, budget, detail] of checks) {
-      const ok = v <= budget
+    for (const [name, v, budget, detail, keys] of checks) {
+      const ok = keys ? within(keys, v, budget) : v <= budget
       if (!ok) failed++
       console.log(`${ok ? '✓' : '✗'} ${short} ${name}:${detail}`)
     }
@@ -1279,9 +1391,9 @@ try {
         if (!runs || !ctxRuns) { console.log(`✗ ${short} R7 對照組(真的拖起一列):計數器沒動(拖曳容器 ${runs} 次、列上面的 context ${ctxRuns} 次)—— 認不到,下面的 0 次不構成證據`); failed++; controlBad++ }
         else {
           dndMeasured++
-          const ok = r.dndRuns <= BUDGET.dndRuns
+          const ok = within('dndRuns', r.dndRuns)
           if (!ok) failed++
-          const ctx = sum(r.ctxAbove), ctxOk = ctx <= BUDGET.ctxAbove
+          const ctx = sum(r.ctxAbove), ctxOk = within('ctxAbove', ctx)
           if (!ctxOk) failed++
           console.log(`${ctxOk ? '✓' : '✗'} ${short} R7 沒有人在拖的時候捲動,列上面的 context 不換值(一換,React 就把每一列走一遍):20 步共 ${ctx} 次 ≤ ${BUDGET.ctxAbove}${ctx ? ` ${JSON.stringify(r.ctxAbove)}` : ''}(對照組:拖起一列 ${ctxRuns} 次)`)
           console.log(`${ok ? '✓' : '✗'} ${short} R7 沒有人在拖的時候捲動,拖曳容器不重跑:20 步共 ${r.dndRuns} 次 ≤ ${BUDGET.dndRuns}(對照組:拖起一列 ${runs} 次)`)
@@ -1742,7 +1854,7 @@ try {
         if (real.moved < KEY_SCROLL_PRESSES || real.fresh === 0 || real.recalcs === 0) instrument(KEY_SCROLL_STORY, `:S1 按了 ${KEY_SCROLL_PRESSES} 下,捲動盒動了 ${real.moved} 次、看到新節點 ${real.fresh} 個、追蹤裡的樣式重算 ${real.recalcs} 筆 —— 沒量到換列`)
         else {
           const keptOk = real.kept === 0
-          const styleOk = real.maxStyle <= BUDGET.keyScrollStyle
+          const styleOk = within('keyScrollStyle', real.maxStyle)
           const againOk = real.again === 0
           if (!keptOk) failed++
           if (!styleOk) failed++
@@ -1810,6 +1922,30 @@ try {
       console.log(`${r.reached ? '✓' : '✗'} ${short} S3 慢捲之後再滾兩格:捲動盒${r.reached ? `照常捲動(多捲 ≥ ${CRAWL_AFTER_PX}px)` : `少捲了(沒有多捲到 ${CRAWL_AFTER_PX}px,滾輪被名片接走)`}(捲動位置 ${r.top.join(' → ')})`)
       break
     }
+    // ── S8 停下後馬上滑到頭像,名片照開 ──
+    if (opened) {
+      try {
+        await openStory(page, `${BASE}/iframe.html?id=${encodeURIComponent(OPEN_CARD_STORY)}&viewMode=story`, { waitFor: '[data-datatable-hscroll] [data-cell-id] [data-state] > [data-avatar-size]', settleFrames: SETTLE_FRAMES, notFound: server.notFound })
+        await breakNewImages(page)
+        for (const stop of ['第一次停', '第二次停']) {
+          const r = await cardAfterStopProbe(page)
+          if (r.why) { instrument(OPEN_CARD_STORY, `:S8 ${stop}:${r.why}`); break }
+          if (!r.opened && !r.again) { instrument(OPEN_CARD_STORY, `:S8 ${stop}:名片沒開,離開再滑回來也沒開 —— 分不出是漏了滑進來還是這一格開不了名片`); break }
+          if (!r.opened) failed++
+          console.log(`${r.opened ? '✓' : '✗'} ${short} S8 ${stop}後馬上滑到頭像:名片${r.opened ? '打開了' : ` ${STOP_HOVER_OPEN_MS}ms 內沒有打開,離開再滑回來才開`}(第 ${r.attempt} 趟滑到時那一列還沒換成帶名片的;要打開)`)
+        }
+        const ctrl = await cardAfterStopProbe(page, true)
+        if (ctrl.why) instrument(OPEN_CARD_STORY, `:S8 對照組:${ctrl.why}`)
+        else {
+          const ctrlOk = !ctrl.opened && ctrl.again
+          if (!ctrlOk) { failed++; controlBad++ }
+          console.log(`${ctrlOk ? '✓' : '✗'} ${short} S8 對照組(補送的那一次寫成從 React 名下的元素滑進來):名片${ctrl.opened ? '還是開了 —— 這一格量的不是那條路' : ctrl.again ? '沒有開,離開再滑回來就開' : '沒有開,滑回來也沒開'}(要沒開、滑回來要開)`)
+        }
+      } catch (error) {
+        if (!(error instanceof StoryRenderInstrumentError)) throw error
+        instrumentFailures.push(OPEN_CARD_STORY); console.log(`✗ ${withoutMarker(error.message)}`)
+      }
+    }
   }
   // ── S5 同樣的捲動輸入要捲滿 ──
   {
@@ -1829,7 +1965,7 @@ try {
       const g = await page.evaluate(() => { const b = document.querySelector('[data-datatable-hscroll]'); return { top: b.scrollTop, max: b.scrollHeight - b.clientHeight, proxy: document.querySelector('[data-datatable-vscroll-proxy]')?.scrollTop ?? -1 } })
       if (g.max < GESTURE_PX || g.top === 0) instrument(REST_STORY, `:S5 可捲 ${g.max}px、捲到 ${g.top}px —— 不夠捲或沒捲到`)
       else {
-        const lost = Math.max(Math.abs(GESTURE_PX - g.top), Math.abs(g.proxy - g.top)); const ok = lost <= BUDGET.scrollLost
+        const lost = Math.max(Math.abs(GESTURE_PX - g.top), Math.abs(g.proxy - g.top)); const ok = within('scrollLost', lost)
         console.log(`${ok ? '✓' : '✗'} ${short} S5 手勢捲 ${GESTURE_PX}px:捲到 ${g.top}、代理捲軸在 ${g.proxy}(差 ≤ ${BUDGET.scrollLost}px)`)
         if (!ok) failed++
       }
@@ -1837,14 +1973,14 @@ try {
         const name = `${axis === 'y' ? '直向' : '橫向'}、${from === 'box' ? '捲內容' : '拖捲軸'}`
         const m = await scrollRace(page, { axis, from })
         if (!m) { instrument(REST_STORY, `:S5 ${name}:沒有代理捲軸或捲不動`); continue }
-        const lost = Math.max(Math.abs(m.box - m.want), Math.abs(m.proxy - m.want)); const ok = lost <= BUDGET.scrollLost
+        const lost = Math.max(Math.abs(m.box - m.want), Math.abs(m.proxy - m.want)); const ok = within('scrollLost', lost)
         console.log(`${ok ? '✓' : '✗'} ${short} S5 ${name},事件到之前又捲了一步(共 6 步):要到 ${m.want},內容在 ${m.box}、捲軸在 ${m.proxy}`)
         if (!ok) failed++
       }
       const bar = await barDrag(page)
       if (!bar || bar.moved < 6 || bar.far < 8) instrument(REST_STORY, `:S5 拖直捲軸的途中:位置只變了 ${bar?.moved} 次、總高只有可視高的 ${bar?.far?.toFixed(1)} 倍 —— 沒量到一次拖過好幾個視窗高`)
       else {
-        const ok = bar.worst <= BUDGET.barGap
+        const ok = within('barGap', bar.worst)
         console.log(`${ok ? '✓' : '✗'} ${short} S5 拖直捲軸的途中:送出 ${bar.of} 張,最空的一張 ${bar.worst}% 沒有列、${bar.empty} 張缺列(≤ ${BUDGET.barGap}%)`)
         if (!ok) failed++
         const late = await barDrag(page, { late: true }); const lateOk = !!late && late.worst > 50
@@ -1853,14 +1989,14 @@ try {
         const key = await barDrag(page, { by: 'key' })
         if (!key || key.moved < 6) instrument(REST_STORY, `:S5 按住 PageDown:位置只變了 ${key?.moved} 次 —— 沒捲到`)
         else {
-          const keyOk = key.worst <= BUDGET.barGap
+          const keyOk = within('barGap', key.worst)
           console.log(`${keyOk ? '✓' : '✗'} ${short} S5 按住 PageDown 的途中:送出 ${key.of} 張,最空的一張 ${key.worst}% 沒有列、${key.empty} 張缺列(≤ ${BUDGET.barGap}%)`)
           if (!keyOk) failed++
           // 合成的按鍵瀏覽器自己不捲,所以沒有動 = 表格沒有接重複鍵(交給瀏覽器跑捲動動畫,修前),是產品的錯,不是沒量到
           const row = await barDrag(page, { by: 'row' })
           if (!row?.held) instrument(REST_STORY, ':S5 焦點在列裡按住 PageDown:列裡沒有勾選框,或焦點沒留在上面')
           else {
-            const rowOk = row.moved >= 6 && row.worst <= BUDGET.barGap && !row.first
+            const rowOk = row.moved >= 6 && within('barGap', row.worst) && !row.first
             console.log(`${rowOk ? '✓' : '✗'} ${short} S5 焦點在列裡的勾選框、按住 PageDown:重複鍵讓表格捲了 ${row.moved} 個位置(≥ 6;不到 = 交給瀏覽器跑捲動動畫,列跟不上),最空的一張 ${row.worst}% 沒有列(≤ ${BUDGET.barGap}%);不是重複鍵的那幾下${row.first ? '被表格攔下(按一次要等整頁畫完才動)' : '照舊交給瀏覽器'}`)
             if (!rowOk) failed++
           }
@@ -1873,7 +2009,7 @@ try {
       const film = await barFilm(page)
       if (!film?.dispatched || !(film.sent + film.real) || film.before) instrument(REST_STORY, `:S5 補發的捲動事件:補發 ${film?.dispatched} 筆、兩種捲動事件裡共掛了 ${film && film.sent + film.real} 次、量之前還有 ${film?.before} 支動畫 —— 沒量到`)
       else {
-        const ok = Math.max(film.sent, film.left) <= BUDGET.barFilm
+        const ok = within('barFilm', Math.max(film.sent, film.left))
         console.log(`${ok ? '✓' : '✗'} ${short} S5 補發的捲動事件(拖直捲軸 ${film.dispatched} 筆):在裡面掛骨架動畫 ${film.sent} 次、位置沒動的那一筆留下 ${film.left} 支(≤ ${BUDGET.barFilm};瀏覽器自己的捲動事件裡掛了 ${film.real} 次)`)
         if (!ok) failed++
       }
@@ -1914,10 +2050,10 @@ try {
       const nested = await page.evaluate(() => [...document.querySelectorAll('[data-datatable-rows] [data-cell-id] span.truncate[data-state] span.truncate[data-state]')].map((e) => e.closest('[data-column-id]')?.dataset.columnId))
       if (before === after) instrument(REST_STORY, ':S6 篩選之後第一列沒變 —— 沒有換掉一批列')
       else {
-        const ok = reads <= BUDGET.truncReads
+        const ok = within('truncReads', reads)
         console.log(`${ok ? '✓' : '✗'} ${short} S6 篩選換掉整批列:沒有人滑過的文字格讀寬度 ${reads} 次 ≤ ${BUDGET.truncReads}`)
         if (!ok) failed++
-        const one = nested.length <= BUDGET.nestedTrunc
+        const one = within('nestedTrunc', nested.length)
         console.log(`${one ? '✓' : '✗'} ${short} S6 包了兩層截斷提示的文字格 ${nested.length} 格 ≤ ${BUDGET.nestedTrunc}${one ? '' : `(欄:${[...new Set(nested)].join('、')})`}`)
         if (!one) failed++
       }
@@ -1957,7 +2093,7 @@ try {
       })
       if (!m || m.grew < 50 || m.box === 0) instrument(GROW_STORY, `:S5 一次捲到底:內容只長了 ${m?.grew}px(要 ≥ 50 才造得出「寫的時候還沒長好」)、捲到 ${m?.box}`)
       else {
-        const lost = Math.abs(m.proxy - m.box); const ok = lost <= BUDGET.scrollLost
+        const lost = Math.abs(m.proxy - m.box); const ok = within('scrollLost', lost)
         console.log(`${ok ? '✓' : '✗'} ${short} S5 換行欄一次捲到底(內容邊捲邊長了 ${m.grew}px):內容在 ${m.box}、捲軸在 ${m.proxy}(差 ≤ ${BUDGET.scrollLost}px)`)
         if (!ok) failed++
       }
@@ -1966,7 +2102,7 @@ try {
       const bar = await barDrag(page)
       if (!bar) instrument(GROW_STORY, ':S5 換行欄拖直捲軸:沒有捲得動的表')
       else {
-        const ok = bar.worst <= BUDGET.barGap
+        const ok = within('barGap', bar.worst)
         console.log(`${ok ? '✓' : '✗'} ${short} S5 換行欄拖直捲軸的途中:最空的一張 ${bar.worst}% 沒有列、${bar.of} 張裡 ${bar.empty} 張缺列(≤ ${BUDGET.barGap}%)`)
         if (!ok) failed++
       }
@@ -1985,7 +2121,7 @@ try {
     }
     if (opened) {
       const rest = (label, m) => {
-        const ok = m.below <= BUDGET.restBuffer && m.above === 0
+        const ok = within('restBuffer', m.below) && m.above === 0
         if (!ok) failed++
         console.log(`${ok ? '✓' : '✗'} ${short} S4 ${label}:掛著 ${m.mounted} 列 = 看得到 ${m.visible} + 可視窗下方 ${m.below}(≤ ${BUDGET.restBuffer})+ 上方 ${m.above}(要 0)`)
       }
@@ -2053,7 +2189,7 @@ try {
           const key = await read()
           if (w1 - w0 < DRAG_STEPS * 5 - 2 || cells === 0) { instrument(REST_STORY, `:S4 拖${name} ${DRAG_STEPS} 步,欄寬 ${w0} → ${w1},量到 ${cells} 格 —— 沒拖到`); continue }
           const perStep = id === targets.left ? BUDGET.dragRunsPinned : BUDGET.dragRuns
-          const freshOk = during.fresh <= BUDGET.dragFresh; const runOk = during.renders <= DRAG_STEPS * perStep; const offOk = off === 0
+          const freshOk = within('dragFresh', during.fresh); const runOk = within(id === targets.left ? 'dragRunsPinned' : 'dragRuns', during.renders, DRAG_STEPS * perStep); const offOk = off === 0
           for (const ok of [freshOk, runOk, offOk]) if (!ok) failed++
           console.log(`${freshOk ? '✓' : '✗'} ${short} S4 拖${name}寬 ${DRAG_STEPS} 步:拖曳中重算的列元素 ${during.fresh} ≤ ${BUDGET.dragFresh}(放開後補 ${after.fresh - during.fresh})`)
           console.log(`${runOk ? '✓' : '✗'} ${short} S4 拖${name}寬 ${DRAG_STEPS} 步:表格元件函式跑了 ${during.renders} 次 ≤ ${DRAG_STEPS * perStep}(每步 ${perStep} 次;再多就是量測值沒變的空跑)`)
@@ -2153,7 +2289,8 @@ const overBudget = SELFTEST ? 0 : failed - controlBad - instrumentBad
 const closing = closingLines({ product: overBudget, control: controlBad, bad: instrumentBad, unmeasured: instrumentFailures })
 // 有 story 沒量到:兩種模式都紅,selftest 的「預算 0 必紅」不得吸收它
 if (instrumentFailures.length) { for (const line of closing) console.log(line); printNotFound(); process.exit(1) }
-if (SELFTEST) { const ok = failed > 0 && controlBad === 0 && controlSeen > 0; console.log(ok ? '✓ selftest:預算 0 時計數器讓閘變紅,且正向對照組(全選)有量到表頭與舊列 render' : `✗ selftest:${failed ? '' : '預算 0 仍綠;'}${controlBad ? '對照組沒量到;' : ''}${controlSeen ? '' : '沒有任何 story 跑到對照組'}`); if (!ok) printNotFound(); process.exit(ok ? 0 : 1) }
+const neverRed = Object.keys(BUDGET).filter((key) => !budgetReds.get(key))
+if (SELFTEST) { const ok = failed > 0 && controlBad === 0 && controlSeen > 0 && neverRed.length === 0; console.log(ok ? `✓ selftest:預算 0 時 ${Object.keys(BUDGET).length} 項預算逐項都紅過,且正向對照組(全選)有量到表頭與舊列 render` : `✗ selftest:${failed ? '' : '預算 0 仍綠;'}${neverRed.length ? `這幾項預算 0 也沒紅過(判定壞了、沒判到,或實測本來就是 0 而預算該設 -1):${neverRed.join('、')};` : ''}${controlBad ? '對照組沒量到;' : ''}${controlSeen ? '' : '沒有任何 story 跑到對照組'}`); if (!ok) printNotFound(); process.exit(ok ? 0 : 1) }
 if (failed) printNotFound()
 for (const line of closing) console.log(line)
 if (!failed) console.log('✓ 捲動成本:舊列不重繪、只建拆換進換出的列')

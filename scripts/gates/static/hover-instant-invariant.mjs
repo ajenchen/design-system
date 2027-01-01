@@ -68,14 +68,15 @@
 //
 // Run: `node scripts/gates/static/hover-instant-invariant.mjs`(`--selftest` 跑正反例)
 import ts from 'typescript'
-import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { dirname, join, relative } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { splitVariants, utilityBase } from '../../lib/class-token.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { realMarkers } from '../../lib/real-marker.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
-const ROOT = fileURLToPath(new URL('../../../packages/design-system/src', import.meta.url))
+const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 /** escape 註解要寫在過渡那一行上方幾行內 */
 const LOOKBACK = 3
 
@@ -421,14 +422,8 @@ export function scanProject(files) {
   return hits
 }
 
-const walkDir = (dir, out = []) => {
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name)
-    if (statSync(p).isDirectory()) walkDir(p, out)
-    else if ((name.endsWith('.tsx') || name.endsWith('.ts')) && !name.endsWith('.d.ts')) out.push(p)
-  }
-  return out
-}
+const DS_SRC = 'packages/design-system/src'
+const isSource = (path) => /\.tsx?$/.test(path) && !path.endsWith('.d.ts')
 
 // 被 import 當模組時不得有副作用(判定函式要能單獨拿來驗)
 const isMain = isDirectRun(import.meta.url)
@@ -515,7 +510,7 @@ if (isMain && process.argv.includes('--selftest')) {
 }
 
 if (isMain) {
-  const files = new Map(walkDir(ROOT).map((p) => [relative(ROOT, p).split('\\').join('/'), readFileSync(p, 'utf8')]))
+  const files = new Map(sourceFiles(DS_SRC, isSource, { inside: ['components', 'patterns'] }).map((path) => [path.slice(DS_SRC.length + 1), readFileSync(join(ROOT, path), 'utf8')]))
   const hits = scanProject(files)
   if (hits.length) {
     console.error('✗ hover 造成的變化仍有過渡(底色 user 2026-09-10 拍板;字色 / 外框 / 滑過淡入 2026-09-26 同意 —— 一律瞬間;SSOT = tokens/motion/motion.spec.md):')

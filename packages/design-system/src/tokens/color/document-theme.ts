@@ -34,7 +34,8 @@ function flushStyle(root: HTMLElement) {
 export function setDocumentTheme(theme: DocumentTheme): void {
   if (typeof document === 'undefined') return
   const root = document.documentElement
-  if (root.getAttribute('data-theme') === theme) return
+  if (root.dataset.theme === theme) return
+  const first = !root.dataset.theme
   const pause = document.createElement('style')
   pause.textContent = PAUSE_TRANSITIONS
   ;(document.head ?? root).appendChild(pause)
@@ -44,6 +45,9 @@ export function setDocumentTheme(theme: DocumentTheme): void {
     flushStyle(root)
     pause.remove()
   }
-  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(resume)
-  else setTimeout(resume, 0)
+  // 等兩次:第一次 requestAnimationFrame 在這一張畫面畫出來之前就跑,恢復會讓整頁樣式再算一遍,
+  // 放在那裡使用者要等兩遍才看到新顏色;第二次才真的是下一幀(Chakra `getColorModeUtils` 同樣等兩次)
+  const next = globalThis.requestAnimationFrame ?? setTimeout
+  // 整頁第一次寫主題(剛打開)不是切換,沒有舊顏色要趕著換掉 → 照舊下一次就恢復;晚一張恢復會排在第一批內容之後,剛打開就操作要多等它
+  next(first ? resume : () => next(resume))
 }

@@ -198,6 +198,8 @@ export function shardProblems(runs, lane = RANGE_LATEST_LANE) {
 export const redLines = (text) => { const lines = text.split('\n'); return lines.filter((line, i) => /^\s*(?:✗|❌)/.test(line) || (/^\s*實得[::]/.test(line) && /^\s*(?:✗|❌)/.test(lines[i - 1] ?? ''))) }
 /** 這一片有沒有真的量到列(每列一行 `  ✓ 列名`)。閘在某一片自己提早結束、結束碼 0 → 那幾列沒人量,不准算綠 */
 export const measuredRows = (text) => /^ {2}[✓✗] \S/m.test(text)
+/** 結束碼 0 卻什麼都沒量:拆片的要有列;不拆片的各支寫法不同,至少要有一行說量到什麼過了 */
+export const ranEmpty = (code, args, text) => code === 0 && !(args.some((a) => a.startsWith('--shard=')) ? measuredRows(text) : /[✓✅]/.test(text))
 
 /** 排到表單驗證後面就開始的:原本排在名單尾端,別支都做完了還剩它一支在跑(run 53015019937:最後 135 到 152 秒),把它提前整格少約 1.7 分。只換順序,一趟都沒少 */
 export const START_EARLIER = { after: 'form-validation-contract-invariant.mjs', gates: ['overlay-shortcut-scope-invariant.mjs', 'datepicker-typeable-open.mjs'] }
@@ -620,6 +622,7 @@ function shardSelftest() {
     ...(refused ? [] : ['分列:秒數寫了不存在的列應該丟錯']),
     ...(JSON.stringify(redLines(['── 原始碼 ──', '  ✓ A-row 綠', '  ✗ B-row 紅', '      實得:{"open":1}', '  ✓ C-row 綠', '      實得:不該帶上', '  ✗ D-row 紅 | 開了 2 層', ...Array(60).fill('  ✓ 後面還很長'), '✗ 1 條不符'].join('\n'))) === JSON.stringify(['  ✗ B-row 紅', '      實得:{"open":1}', '  ✗ D-row 紅 | 開了 2 層', '✗ 1 條不符']) ? [] : ['紅的那幾行要原樣挑出來,不管後面還有多長']),
     ...(measuredRows('── 原始碼 ──\n  ✓ A-row   說明') && !measuredRows('· 分片 0/3 不跑\n✓ 沒有列') ? [] : ['一列都沒量的那一片要認得出來']),
+    ...(ranEmpty(0, [], '· 範例改名,提早結束') && ranEmpty(0, ['--shard=0/2'], '✓ 沒有列') && !ranEmpty(0, [], '✓ 3 格都對') && !ranEmpty(1, [], '') ? [] : ['不拆片的那幾支什麼都沒量就結束,也要認得出來']),
   ]
 }
 
@@ -777,8 +780,8 @@ if (isMain) {
       child.on('close', (exitCode) => {
         clearTimeout(timer)
         const code = timedOut ? 124 : exitCode
-        const empty = code === 0 && args.some((a) => a.startsWith('--shard=')) && !measuredRows(text)
-        if (empty) text += '\n✗ 這一片結束碼 0、卻一列都沒量:拆片的閘每一片都要量到列'
+        const empty = ranEmpty(code, args, text)
+        if (empty) text += '\n✗ 結束碼 0、卻一列都沒量到(拆片的每一片都要有列;不拆片的至少要有一行 ✓)'
         if (timedOut) text += `\n✗ 逾時:${GATE_TIMEOUT_S} 秒內沒有結束(已砍掉;--gate-timeout 可調)`
         const label = [gate, ...args].join(' ')
         writeFileSync(join(logDir, `${label.replace(/[^\w.-]+/g, '_')}.log`), text)

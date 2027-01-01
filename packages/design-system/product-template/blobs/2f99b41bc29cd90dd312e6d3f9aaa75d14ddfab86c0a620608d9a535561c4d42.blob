@@ -59,6 +59,7 @@ import {
   resolveClosedPrivateRuntimeBase,
   runClosedGit,
 } from './lib/closed-tool-execution.mjs'
+import { refreshSkillPointers } from './lib/package-skills.mjs'
 import { PRE_PUSH_HOOK_TEXT, isOwnPrePushHook, prePushHookPath } from './lib/verify-consumer-gate.mjs'
 
 export const SETUP_GOVERNANCE_SCRIPT = 'node scripts/setup-governance.mjs'
@@ -752,10 +753,13 @@ export async function runGovernanceSetup({
       runner,
       runtimeFactory,
     })
+    // 名單裡的套件帶來的 AI 技能(BL-1608):相依套件剛裝好,先照裝著的版本重生指路檔(git 看不到)再檢查。沒有名單就什麼都不做。
+    const packageSkills = refreshSkillPointers(root)
+    for (const notice of packageSkills.notices) console.error(`ℹ️  GOV-SKILL-005:${notice}`)
     await runInstalledGovernanceCheck({ root, baseEnvironment, runner, callerWorktree })
     return {
       root,
-      steps: ['verified-exact-npm-runtime', 'locked-install', 'exact-npm-signature-audit', 'high-vulnerability-audit', 'installed-hooks-off-check'],
+      steps: [...(packageSkills.present ? ['package-skills'] : []), 'verified-exact-npm-runtime', 'locked-install', 'exact-npm-signature-audit', 'high-vulnerability-audit', 'installed-hooks-off-check'],
       // checker 驗過的那棵 git 看得到的樹(runInstalledGovernanceCheck 跑完斷言沒變);CLI 印成收據,
       // 讓呼叫端判「同一棵樹已驗過、governance:check 不必重跑」(BL-541;registry-install-verification.mjs governanceCheckAlreadyVerified)
       checkedWorktree: { digest: callerWorktree.digest, indexSha256: callerWorktree.indexSha256 },

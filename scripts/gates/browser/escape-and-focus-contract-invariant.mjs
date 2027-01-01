@@ -602,6 +602,7 @@ import {
   shardFromArgs,
 } from '../../lib/ds-source-harness.mjs'
 import { holdExit } from '../../lib/key-in-gap.mjs'
+import { PageException, pageExceptionControl, productLine, watchPage } from '../../lib/page-exceptions.mjs'
 import { MUTANTS } from '../../lib/escape-and-focus-mutants.mjs'
 import { radixOverlayVersions } from '../../lib/ds-source-harness.mjs'
 import { spreadBySeconds } from '../../lib/spread-by-seconds.mjs'
@@ -4680,6 +4681,24 @@ async function runChecks(page, only, claim = () => true) {
     const got = await f2Cell(sheet, col, keys); const want = [true, false, sheet ? '表格' : '格', calls, JSON.stringify(value)]
     ;(JSON.stringify(got) === JSON.stringify(want) ? cellF2 : cellF2Wrong).push(`${sheet ? '試算表 ' : ''}${col} ${got.join('、')}`)
   }
+  /**
+   * 在頁面裡做 `press`(會收起浮層),這一下排的下一格畫面扣到浮層收起、焦點交還之後才放。表格在下一格才補還焦點,平常浮層那一步先到;
+   * 機器頓一下,下一格先到就把錯的落點補對了,「表格沒說好落點」那一種弄壞不紅(2027-01-01 隨機暫停瀏覽器重現)
+   */
+  const framesAfterClose = (press) => page.evaluate(async ([press, capMs]) => {
+    const raf = window.requestAnimationFrame, cancel = window.cancelAnimationFrame, held = new Map(); let id = 0
+    window.requestAnimationFrame = (run) => { held.set(--id, run); return id }
+    window.cancelAnimationFrame = (which) => { if (!held.delete(which)) cancel.call(window, which) }
+    const turn = () => new Promise((done) => setTimeout(done)), until = performance.now() + capMs
+    try {
+      new Function(`return (${press})()`)()
+      while (document.querySelector('[data-radix-popper-content-wrapper] > [data-state="open"]') && performance.now() < until) await turn()
+      for (let i = 0; i < 3; i++) await turn()
+    } finally {
+      window.requestAnimationFrame = raf; window.cancelAnimationFrame = cancel
+      for (const run of held.values()) raf.call(window, run)
+    }
+  }, [String(press), WAIT_CAP_MS])
   // ── E-table-cell-time ──(每段回 [選了第一欄還在編輯, 收尾後還在編輯, 焦點, 送了幾次, 值])
   const timeCell = async (sheet, how, end, lag = 0) => {
     await page.evaluate((ms) => { window.__timeLag = ms }, lag)
@@ -4698,7 +4717,7 @@ async function runChecks(page, only, claim = () => true) {
       await page.keyboard.press('ArrowDown'); kept = await first()
       await page.keyboard.press('Tab'); await page.keyboard.press('ArrowDown'); await d.settle()
     }
-    if (end === '確定') await page.evaluate(() => [...document.querySelectorAll('[data-radix-popper-content-wrapper] button')].find((b) => b.textContent.trim() === '確定')?.click())
+    if (end === '確定') await framesAfterClose(() => [...document.querySelectorAll('[data-radix-popper-content-wrapper] button')].find((b) => b.textContent.trim() === '確定')?.click())
     else if (end === '外面') await d.click('[data-time-out]')
     else if (end === '走到確定') { for (let i = 0; i < 6 && !(await page.evaluate(() => document.activeElement?.textContent.trim() === '確定')); i += 1) await page.keyboard.press('Tab'); await page.keyboard.press('Enter') }
     else await page.keyboard.press(end)
@@ -5006,10 +5025,12 @@ async function runChecks(page, only, claim = () => true) {
   const widgetOk = ({ entered, steps: st }, col) => entered.dialog && entered.focusCell === `r1:${col}` && /^(A|BUTTON)/.test(entered.active)
     && st.length === 3 && st[0].dialog && st[0].cursorId === `r1:${col}` && st[0].focusCell == null
     && st[1].dialog && !st[1].cursor && !st[2].dialog && neverBody(st)
+  const offCard = async () => { await away(); await page.waitForFunction(() => !document.querySelector('[data-radix-popper-content-wrapper]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('滑鼠移開之後名片收不掉') }) }
   // 不分內容種類:點大頭貼、自訂格的按鈕,焦點一樣在格裡;日期欄打了字 → 日曆、還原字各一下(焦點還在格裡),之後才輪到格
   for (const [col, target] of [['owner', '[role="img"]'], ['act', 'button']]) {
     await scene('tableLink'); await openDialog()
     await d.click(`${DIALOG} [data-cell-id="r1:${col}"] ${target}`)
+    await offCard() // 滑鼠留在大頭貼上滿 700 毫秒名片就打開,第一下 Esc 收的是名片;這裡量的是按下去之後的焦點
     widgetRuns[col] = { entered: await snap('table'), steps: await escapeUntilClosed('table') }
   }
   await scene('tableLink'); await openDialog()
@@ -5834,14 +5855,16 @@ async function runChecks(page, only, claim = () => true) {
   await part(STYLED, async () => {
   // ── T-truncated-tag ──(標籤原本不收滑鼠,滑過看不到全文;收了之後點它還要能開清單,清單開著時不出)
   await scene('truncatedTag')
-  /** part = 滑到哪(平常 = 標籤中間);距離從單選的外框、複選的標籤算 */
-  const overTag = async (name, { wait = 2500, part = 'tag' } = {}) => {
-    await page.mouse.move(VIEWPORT.width - 9, VIEWPORT.height - 9)
+  /** part = 滑到哪(平常 = 標籤中間);held = 提示已經由鍵盤叫出來、本來就該留著,不等它收;距離從單選的外框、複選的標籤算 */
+  const overTag = async (name, { wait = 2500, part = 'tag', held = false } = {}) => {
+    await away(); await page.mouse.move(VIEWPORT.width - 4, 4) // Radix 離開那一下先留一塊緩衝區(指標到提示之間),再動到那一塊外面才收
+    // 上一個要先收完:機器頓一下,下面那個等待看到的是還在淡出的上一個,新的還沒出就讀(2027-01-01 隨機暫停瀏覽器重現);平常也可能讀到一直沒收的上一個
+    if (!held) await page.waitForFunction(() => !document.querySelector('[role="tooltip"]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('滑過標籤:上一個提示收不掉') })
     const at = await page.evaluate(([name, part]) => {
       const host = document.querySelector(`[data-host="tag-${name}"]`), text = host.querySelector('[data-tag-text]'), frame = host.querySelector('[data-field-mode]').getBoundingClientRect(), r = part === 'frame' ? { ...frame.toJSON(), left: frame.right - 6 } : (part === 'clear' ? host.querySelector('[data-field-clear] button') : text.closest('[data-tag-root]')).getBoundingClientRect()
       return { x: part === 'frame' ? r.left : r.left + r.width / 2, y: r.top + r.height / 2, cut: text.scrollWidth > text.clientWidth }
     }, [name, part])
-    await page.mouse.move(at.x, at.y, { steps: 3 })
+    await page.mouse.move(at.x, at.y) // 一步到位:分段走會踩過別欄,剛收掉一個的 300 毫秒內,別欄的提示不等就出
     await page.waitForFunction(() => document.querySelector('[role="tooltip"]'), null, { timeout: wait }).catch(() => {}) // 滑過停 500 才出;不該出的等滿才算
     await d.settle()
     return { ...at, tip: await page.evaluate((name) => { const tips = [...document.querySelectorAll('[role="tooltip"]')], host = document.querySelector(`[data-host="tag-${name}"]`); return tips.map((t) => t.textContent).join('|') + (tips.length ? ` ${window.tipGap(host.querySelector('[data-value-by-field]') ? host.querySelector('[data-field-mode]') : host.querySelector('[data-tag-root]'))}` : '') }, name) }
@@ -5891,7 +5914,7 @@ async function runChecks(page, only, claim = () => true) {
   const openTip = {}
   for (const [name, key] of [['long', 'Enter'], ['long', 'ArrowDown'], ['up', 'Enter'], ['up', 'ArrowDown']]) {
     const state = () => page.evaluate((name) => `提示 ${document.querySelectorAll('[role="tooltip"]').length}、清單${document.querySelector(`[data-host="tag-${name}"] [role="combobox"]`).getAttribute('aria-expanded') === 'true' ? '開' : '關'}`, name)
-    await d.focus(`[data-host="tag-${name}"] [role="combobox"]`); await overTag(name)
+    await d.focus(`[data-host="tag-${name}"] [role="combobox"]`); await overTag(name, { held: true })
     const before = await state()
     await d.press(key); await d.settle()
     openTip[`${name} ${key}`] = `${before} → ${await state()}`
@@ -6922,19 +6945,21 @@ async function runChecks(page, only, claim = () => true) {
   await part(STYLED, async () => {
   const reopenFromAlert = async (name) => {
     await scene(name)
-    // 收起動畫拉長:機器再忙,第二次打開也趕在它播完之前(對話框沿用同一個節點,才會改記成從 Alert 打開的)
-    const slow = await page.addStyleTag({ content: '#scene-dialog[data-state="closed"] { animation-duration: 5s !important }' })
+    // 收起動畫停住:機器再忙,第二次打開也趕在它播完之前(對話框沿用同一個節點,才會改記成從 Alert 打開的)
+    const exit = await holdExit(page, '#scene-dialog[data-state="closed"]')
     // 弄壞時頁面會丟「Maximum call stack」:這裡自己收下來判,不讓它變成整趟的頁面例外
     await page.evaluate(() => { window.__loopErrors = []; window.addEventListener('error', window.__onLoopError = (e) => { window.__loopErrors.push(e.message); e.preventDefault() }) })
     await d.focus('[data-open]'); await d.press('Enter'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開')
     await d.focus('[data-act="done"]')
     await page.evaluate(() => { window.__loopNode = document.querySelector('#scene-dialog') })
     await page.keyboard.press('Escape')
-    await page.waitForFunction(() => document.activeElement.matches('[data-act="update"]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('對話框關閉後,產品沒有把焦點放到 Alert 的按鈕') })
+    const onAlert = () => page.waitForFunction(() => document.activeElement.matches('[data-act="update"]'), null, { timeout: WAIT_CAP_MS })
+    // 停著的時候焦點沒過來 = 產品播完才還焦點:放它播完再接著走,下面的 `reopened` 判它紅
+    await onAlert().catch(async () => { await exit.go(); await onAlert() }).catch(() => { throw new InstrumentError('對話框關閉後,產品沒有把焦點放到 Alert 的按鈕') })
     await page.keyboard.press('Enter')
     await waitSel(`${DIALOG}[data-state="open"]`, '從 Alert 的按鈕沒有再打開對話框')
     const reopened = await page.evaluate(() => window.__loopNode === document.querySelector('#scene-dialog')) // 收起那一刻就還焦點,才趕得上在動畫播完之前再打開
-    await slow.evaluate((el) => el.remove())
+    await exit.go()
     await d.focus('[data-act="done"]'); await d.press('Enter')
     await page.waitForSelector(`${DIALOG}, [data-act="update"]`, { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('按「完成」之後對話框或 Alert 還在') })
     await d.settle(); await d.focusStable()
@@ -9098,9 +9123,15 @@ async function runChecks(page, only, claim = () => true) {
     await scene('hoverCardFocus')
     await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開'); await d.focus('[data-search]')
     await page.mouse.move(2, 700); await page.hover(`[data-person="${who}"]`); await waitSel(PERSON_CARD, '滑過沒開名片')
+    // 收起的那一刻就記下來,不等收完再回頭看:收起後又自己打開的(0.7 秒後)正是這一條要抓的,機器慢過那 0.7 秒時回頭只看得到又開著的那一張,會說成「沒收起」
+    await page.evaluate((card) => {
+      window.__cardShut = false
+      const ref = new WeakRef(document.querySelector(card))
+      new MutationObserver((_, o) => { if (ref.deref()?.isConnected && ref.deref().dataset.state === 'open') return; window.__cardShut = true; o.disconnect() }).observe(document, { childList: true, subtree: true, attributeFilter: ['data-state'] })
+    }, PERSON_CARD)
     if (press) await d.click(`[${press}="${who}"]`)
     await leave()
-    await page.waitForFunction((card) => !document.querySelector(card), PERSON_CARD, { timeout: 3000 }).catch(() => needs(false, `名片沒收起(${who} / ${press})`))
+    await page.waitForFunction(() => window.__cardShut, null, { timeout: 3000 }).catch(() => needs(false, `名片沒收起(${who} / ${press})`))
     await d.settle()
     const now = await page.evaluate(() => {
       const el = document.activeElement
@@ -9837,15 +9868,15 @@ async function needStamp(page, want, when) {
 }
 
 /** 走一份:開乾淨的頁、只走這幾段 */
-async function walk(page, code, want, only, nos) {
-  const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene="ctrl"]')
+async function walk(page, code, want, only, nos, steps = runChecks) {
+  const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene="ctrl"]'), watch = watchPage(page, pageErrors)
   try {
     await needStamp(page, want, '開頁之後')
-    const { checks } = await runChecks(page, only, (no) => nos.has(no))
+    const { checks } = await watch.judge(() => steps(page, only, (no) => nos.has(no)))
     await needStamp(page, want, '走完之後')
-    if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
     return checks
   } finally {
+    watch.dispose()
     dispose()
   }
 }
@@ -9964,6 +9995,8 @@ try {
     }
   } else {
     const problems = []
+    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟驗(跟基準同一片)
+    if ((!SHARD || SHARD.k === 0) && !LOCKED18 && !ONLY) problems.push(...await pageExceptionControl({ open: async () => { const b = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }); return { page: await (await b.newContext({ viewport: VIEWPORT })).newPage(), close: () => b.close() } }, go: async (p, steps) => walk(p, `${await bundle(null)}\n;window.__variant = '對照'`, '對照', null, new Set(), steps) }))
     // 基準只在不分片或第 0 片跑(見 SHARD 的說明);其他片 contractIds = null,靜態覆蓋也由第 0 片驗
     let contractIds = null
     const withBaseline = !SHARD || SHARD.k === 0
@@ -10040,7 +10073,10 @@ try {
     }
   }
 } catch (error) {
-  if (error instanceof InstrumentError) {
+  if (error instanceof PageException) {
+    console.error(productLine(error))
+    process.exitCode = 1
+  } else if (error instanceof InstrumentError) {
     console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
     process.exitCode = 1
   } else {

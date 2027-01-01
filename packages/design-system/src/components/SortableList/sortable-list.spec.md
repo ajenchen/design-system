@@ -63,7 +63,7 @@ benchmark:
 | 近親 | 差別 |
 |---|---|
 | `DataTableColumnVisibilityPanel` | 它是本元件的一個消費者:搜尋框、眼睛、全部顯示 / 隱藏、恢復預設都是它自己的固定零件;要「眼睛可以不要」的產品清單用本元件。 |
-| `TreeView` | 樹:一棵一站 + 方向鍵、可拖進資料夾;本元件是短清單,最多帶一層子清單(`nested`),每一列的控件各自一站(見「A11y 預設」)。 |
+| `TreeView` | 樹:一棵一站 + 方向鍵、可拖進資料夾;本元件是短清單,建議只帶一層子清單(`nested`),每一列的控件各自一站(見「A11y 預設」)。 |
 | `TabsList enableReorder` | 水平、被拖的是分頁本身(沒有把手),鍵盤是 Ctrl+Shift+Page Up / Page Down;本元件垂直、有把手、鍵盤是把手的抓取模式。兩者共用同一套感測器與接線(`lib/drag-sortable-list.ts`)。 |
 | `MenuItem` | 本元件的列就是 `MenuItem`(role="presentation");`MenuItem` 自己不會排序。 |
 

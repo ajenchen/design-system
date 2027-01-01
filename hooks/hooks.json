@@ -363,7 +363,7 @@
         ]
       },
       {
-        "matcher": "mcp__claude-code-remote__send_message",
+        "matcher": "mcp__claude-code-remote__send_message|PushNotification",
         "hooks": [
           {
             "type": "command",
@@ -445,7 +445,7 @@
               "--group",
               "4",
               "--group-id",
-              "gb60d08a55aa2448c",
+              "ge336bdbc8d35e79a",
               "--target-role",
               "ds-author"
             ]
@@ -995,7 +995,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Agent|Task|Workflow",
+        "matcher": "Agent|Task|Workflow|SubagentHandback",
         "hooks": [
           {
             "type": "command",
@@ -1077,7 +1077,7 @@
               "--group",
               "0",
               "--group-id",
-              "g64180587a73770c0",
+              "g4d0358642ed0142d",
               "--target-role",
               "ds-author"
             ]

@@ -1,5 +1,5 @@
 {
-  "description": "_generated: build-fork-governance.mjs; provider=codex; sourceDigest=f53d4b60459a84cdc0edc5b6099bf431b8eec6f0115883ddcde22dbc00260be3; exact npm corpus; native hooks are feedback only, provider-neutral check + protected CI are authoritative.",
+  "description": "_generated: build-fork-governance.mjs; provider=codex; sourceDigest=4c76fa85ebb6c709a8ce45f98393f05fb6bff435afaa747be132ada9a8c67792; exact npm corpus; native hooks are feedback only, provider-neutral check + protected CI are authoritative.",
   "hooks": {
     "SessionStart": [
       {

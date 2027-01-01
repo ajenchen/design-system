@@ -25,7 +25,7 @@
     "entries": [
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
-        "sha256": "d99e9e4a2040e7c3bdd81995e42c446d9d584fb505f9e136942c9aad90fe5a7f",
+        "sha256": "4de80e35b2302df8f47004d9480e2af02db866d630282343a8b7d0853f960dc7",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_substantive_edit_approval_preflight.sh",
           "packages/design-system/ds-canonical/hooks/lib/_turn_boundary.sh",
@@ -71,7 +71,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs",
-        "sha256": "964747540f14b3f0aff43ea347dfad7b4f0aaa8efb813f3e7ca9274c567f25a8",
+        "sha256": "9189d8cd23938d559ef7323ff4f07cdeba6a00abd0b6c43145f853d5ae3475bf",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_review_page_publish.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_review_page_publish.sh"
@@ -392,6 +392,7 @@
         "scripts/tests/lib/test-repo-scratch.mjs",
         "scripts/tests/lib/test-scroll-benchmark-target.mjs",
         "scripts/tests/lib/test-source-comments.mjs",
+        "scripts/tests/lib/test-source-files.mjs",
         "scripts/tests/lib/test-static-route-registry.mjs",
         "scripts/tests/lib/test-storybook-static-snapshot.mjs",
         "scripts/tests/lib/test-verified-exact-npm-runtime.mjs",

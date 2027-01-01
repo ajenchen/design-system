@@ -23,7 +23,7 @@ description: Build UI prototypes / MVPs via a structured UX workflow — benchma
 
 ## Preconditions
 
-在專案根目錄執行（共用規則要在根目錄開才會載入）。
+在專案根目錄執行（共用規則要在根目錄開才會載入）。先認是網頁還是 iOS app，照 `/ui-flow`「先認是網頁還是 iOS app」。
 
 ## 6-Phase Workflow
 

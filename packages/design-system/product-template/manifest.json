@@ -20,7 +20,7 @@
     },
     {
       "path": ".agents/skills/delivery-handoff/SKILL.md",
-      "sha256": "c07447f04190d26d4b2abc81b628bf8e4942e7d3d0e5f885221773bf5f3efc75",
+      "sha256": "8e2100755b0ffc57007e89ca19677ba9a0473abd8a178278abcef0f128fa882d",
       "mode": "644"
     },
     {
@@ -530,12 +530,12 @@
     },
     {
       "path": ".agents/skills/propose-options/SKILL.md",
-      "sha256": "7a2ba3847d50e519f1d23f72ce72c6624736a3c369e0a1b929384368b357305d",
+      "sha256": "0cc9c2426ff83ebeabfcf035b4bef28bd66caba3aa4d344d05632f5d80d795a3",
       "mode": "644"
     },
     {
       "path": ".agents/skills/prototype/SKILL.md",
-      "sha256": "5657eaa7c21031b8938e710059dfeb4c0ce5161182c5b78a42a46b7069472b90",
+      "sha256": "4525b62e1b74f6072076b9f03a0f0796e496a8eb7cb9b2c25a32dc54451864da",
       "mode": "644"
     },
     {
@@ -570,7 +570,7 @@
     },
     {
       "path": ".agents/skills/ui-flow/SKILL.md",
-      "sha256": "530381e5a05fd2440ada7b40b1ebb2cd308f3ed4700e53d60f1281650b0a9d3f",
+      "sha256": "4862fdacd57862ed41f715eeed43006f7e447b4b5878168348445ff6fed2f089",
       "mode": "644"
     },
     {
@@ -590,7 +590,7 @@
     },
     {
       "path": ".agents/skills/visual-audit/SKILL.md",
-      "sha256": "7586b54cf7654e6d11b75494f5d50ad6e81d1180d16859c978a40c8c72ac5251",
+      "sha256": "953b26935dbb4da755e35eb4de49bfeae355dde12c61460e1059842ba8e45b99",
       "mode": "644"
     },
     {
@@ -630,7 +630,7 @@
     },
     {
       "path": ".claude/skills/delivery-handoff/SKILL.md",
-      "sha256": "6e4a4a25e874bf0c227a7b4376d906e6a0e18e5f2ea4f930db53b31d419356b9",
+      "sha256": "d28660145096bde74155ac8dc47174e1f563656578a24d7f6ee5e75e9aee0ea1",
       "mode": "644"
     },
     {
@@ -1140,12 +1140,12 @@
     },
     {
       "path": ".claude/skills/propose-options/SKILL.md",
-      "sha256": "ae0ef546ce5c768af2aff1684592c8bda9baa88e7c1aafdf591b44486f7911e8",
+      "sha256": "6fa6935ceae33dce85e707b6bba4fe37c0bb7c09bb90105cb4148e4c5589419b",
       "mode": "644"
     },
     {
       "path": ".claude/skills/prototype/SKILL.md",
-      "sha256": "5accd6c6a785b06e003c0c37e8c42e55404338bcd1a49d179c8e9c9b08b9e114",
+      "sha256": "0f8d2015d70a7446534d18aa121c3c15e94cf24f370eedd828723dac564fe4e2",
       "mode": "644"
     },
     {
@@ -1180,7 +1180,7 @@
     },
     {
       "path": ".claude/skills/ui-flow/SKILL.md",
-      "sha256": "dea79070ec4482e911bf2e5d5154054e65561ec30b2dbc5f6daeb0edbaf41b90",
+      "sha256": "704ea566774e0f3a25f9347ca61c8dce7ca7e6de808984323dd76f026517ece8",
       "mode": "644"
     },
     {
@@ -1200,7 +1200,7 @@
     },
     {
       "path": ".claude/skills/visual-audit/SKILL.md",
-      "sha256": "c76c5700e681b9b93c566be5eff6da7dca006228322ddd4cab7ad62bc8f8021b",
+      "sha256": "369b641b4a39ffcd8de94c8e8f13c73d5c0457d809596bb782f6de4e69c5346d",
       "mode": "644"
     },
     {
@@ -1220,7 +1220,7 @@
     },
     {
       "path": ".codex/hooks.json",
-      "sha256": "684f6dfb4978014184da22416ab567efe108530eb9a68cfdf67f295f0fd47a88",
+      "sha256": "673ed8a90b039f37d3900619f74293842542b2b574fbf54c99ea4bcd5ea71898",
       "mode": "644"
     },
     {
@@ -1310,7 +1310,7 @@
     },
     {
       "path": "AGENTS.md",
-      "sha256": "04cb1ea81f35f0fc1b3cef61d409bdd180814ddbd7c189f9cd1dbab5d4e720b3",
+      "sha256": "c2465971dc5db416edc95c3a7712d6d8cf45844ff9dbccd0b4049e2fc1eceb3d",
       "mode": "644"
     },
     {
@@ -1325,7 +1325,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "4068c606576cfa72e52001c770c8e4146a0fd9abc21d47d2e62688d503f717a6",
+      "sha256": "808f83f43ce29f42a55aa6c12336364ab1268d5a1604021455abee86549bdafd",
       "mode": "644"
     },
     {
@@ -1425,7 +1425,7 @@
     },
     {
       "path": "governance/bin/approval-evidence.mjs",
-      "sha256": "d99e9e4a2040e7c3bdd81995e42c446d9d584fb505f9e136942c9aad90fe5a7f",
+      "sha256": "4de80e35b2302df8f47004d9480e2af02db866d630282343a8b7d0853f960dc7",
       "mode": "644"
     },
     {
@@ -1455,7 +1455,7 @@
     },
     {
       "path": "governance/bin/inject_fork_governance_preamble.sh",
-      "sha256": "8ec1b8ed51c000bc1aa63a4a82c734c6df748aa41390afa64c451bad8473332a",
+      "sha256": "c0e8bda58707a3abb8c4b2c256ecda1e7b9937c80eb747efa5206b1c56f584b8",
       "mode": "644"
     },
     {
@@ -1480,12 +1480,12 @@
     },
     {
       "path": "governance/consumer-governance.md",
-      "sha256": "d3d20d687c4597b32645784563c5696e2ca95c3c08fef9ddb0ad7569a17f0325",
+      "sha256": "bf7f10a8cd5290bd92e8a66f19295af039c3f047a23182ea7a3a43d6c4efdbd5",
       "mode": "644"
     },
     {
       "path": "governance/lock.json",
-      "sha256": "d02b7e2d5593c4a77778a0a1ade21407781fd5e85c90a7e12364fc4ecddc91f9",
+      "sha256": "8fbb86f539b878969e705d41a31363087faf833583d0d16250ffe2f4018324b8",
       "mode": "644"
     },
     {
@@ -1545,7 +1545,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "af15347da8e02d7329092e46619afcc0496111f5b528ef4a493fbb182a6664f3",
+      "sha256": "9e0c96f50c12f80b2d9a0cfc1d15f08ac636782b444b7628b219320ccb7dfc16",
       "mode": "644"
     },
     {
@@ -1560,7 +1560,7 @@
     },
     {
       "path": "scripts/audit-consumer-a11y.mjs",
-      "sha256": "b20b6460f07e17467ad2cb4708ea1e33843ed26a44b3d48411a909e2174623c8",
+      "sha256": "c24080a8405dbd6884c3763e7d65a9f00a8c34df014f275190303041998164ae",
       "mode": "755"
     },
     {
@@ -1590,7 +1590,7 @@
     },
     {
       "path": "scripts/governance-check.mjs",
-      "sha256": "7fb08c0938ac35db0295270cf4585014b61fe4a98edb767850f9856acd43382e",
+      "sha256": "0ae1f7e8180d488d52a4da4a2adbc7e4182500ca4240cd51c8c47047694ef190",
       "mode": "755"
     },
     {
@@ -1651,6 +1651,11 @@
     {
       "path": "scripts/lib/npm-registry-mirror.mjs",
       "sha256": "5375e4c028567756ca4478512b4d5602afaa127a0c83d52ffac19dd278686813",
+      "mode": "644"
+    },
+    {
+      "path": "scripts/lib/package-skills.mjs",
+      "sha256": "98522e7f9b7adb9f7632a3f902b45c157b700ebb26dd65a6b6a89356d24f86ec",
       "mode": "644"
     },
     {
@@ -1770,7 +1775,7 @@
     },
     {
       "path": "scripts/setup-governance.mjs",
-      "sha256": "f2c7583dc0a2f14b1400bb11badc7f1ab3011b1024badc9478f2e30f5c2e5caf",
+      "sha256": "2f99b41bc29cd90dd312e6d3f9aaa75d14ddfab86c0a620608d9a535561c4d42",
       "mode": "644"
     },
     {
@@ -1790,7 +1795,7 @@
     },
     {
       "path": "scripts/sync-all.mjs",
-      "sha256": "a8a7cf4d77502be4cee8ffc0851024d3028b50ebbb5bdc00bf1e1ebeaa3afe8a",
+      "sha256": "7aa8857dda6ecdb6cc759e275176f713aa5c60fbd2e69682f78b16ed0b5ca11c",
       "mode": "644"
     },
     {

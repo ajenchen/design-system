@@ -4,6 +4,7 @@
  * @implements packages/design-system/src/components/DataTable/data-table-header.spec.md#標頭分組 「**每一組的左右都是上、下各一段短線**」
  * @implements packages/design-system/src/components/DataTable/data-table-header.spec.md#標頭分組 「組裡的欄叫「群組名 欄名」(「本季 目標」)」
  * @implements packages/design-system/src/components/DataTable/data-table-header.spec.md#標頭標題換行 「欄拉寬到放得下,標頭自己變矮;左右釘選區一起變。」
+ * @implements packages/design-system/src/components/DataTable/data-table-header.spec.md#標頭標題換行 「標頭變高時,每一欄的排序區都跟著長到底,欄名下面那一截也按得到」
  * @implements packages/design-system/src/components/DataTable/data-table-header.spec.md#欄位顯示面板照組列 「整組一起搬,組裡調過的先後不變」
  * @implements packages/design-system/src/components/DataTable/data-table-header.spec.md#欄位顯示面板照組列 「有欄隱藏時按下 = 先整組顯示」
  * @implements packages/design-system/src/components/DataTable/data-table-header.spec.md#欄位顯示面板照組列 「只在自己那一組裡換位置,拖不出去」
@@ -16,7 +17,8 @@
  *         G5 藏欄後標題變窄、整組藏掉回到一行高、G6 換行:第一行對齊、排序箭頭在第一行、拉寬後標頭變矮、G7 讀屏名稱與列序號、G8 橫捲時標題留在左緣、
  *         G9 沿著標題那一列水平拖也落得到沒分組的欄旁邊、G10 滑過換行的欄名時標頭不變高、⌄ 按得到而且不蓋住排序箭頭、
  *         G11 鍵盤搬整組與拉群組寬(連按之後比例不跑掉)、G12 只畫看得到的列時,捲到中間標頭還在、跟底下的欄對齊、列序號接得上、
- *         G13 「欄位顯示」面板照組列:眼睛先補齊再整組收、組內換位拖不出去、整組搬時組裡的先後不變、搜尋帶著組名、讀屏念「組名 欄名」、拖曳中列高不變、G14 組裡有鎖定欄:整組不能拖、組名維持正文色、組名的眼睛不動鎖定欄、沒鎖的欄照樣換位、「恢復預設」不把鎖定欄搬出自己那一組
+ *         G13 「欄位顯示」面板照組列:眼睛先補齊再整組收、組內換位拖不出去、整組搬時組裡的先後不變、搜尋帶著組名、讀屏念「組名 欄名」、拖曳中列高不變、G14 組裡有鎖定欄:整組不能拖、組名維持正文色、組名的眼睛不動鎖定欄、沒鎖的欄照樣換位、「恢復預設」不把鎖定欄搬出自己那一組、
+ *         G15 標頭因為一欄換行而變高時,別欄的欄名下面那一截也按得到
  *   紅: --selftest 每一條各注入一種破法(RIGS),指名的那一條必須紅
  *   綠: 現行兩則範例與「標頭分組各種情況」全部符合
  * 用法: node scripts/gates/browser/data-table-column-group.mjs [--static=<Storybook 建置>] [--selftest]
@@ -42,7 +44,8 @@ const RIGS = {
   G3: { css: '[data-dt-column-group] [role="separator"]{pointer-events:none!important}' },
   G4: { css: '.dtHeaderRowGroup [role="columnheader"]{pointer-events:none!important}' },
   G5: { css: '.dtHeaderRowGroup{min-height:120px}' },
-  G6: { css: '.dtHeaderRowGroup [role="columnheader"]{align-items:center!important}' },
+  // 標題格與它裡面的排序區都要置中:排序區跟標頭一樣高,只弄標題格,字還是在第一行
+  G6: { css: '.dtHeaderRowGroup [role="columnheader"],.dtHeaderRowGroup [role="columnheader"]>[role="button"]{align-items:center!important}' },
   G7: { js: () => document.querySelectorAll('[role="columnheader"][aria-label]').forEach((el) => el.removeAttribute('aria-label')) },
   G8: { css: '[data-dt-column-group]>.sticky{position:static!important}' },
   G9: { css: '[data-dt-column-group]{pointer-events:none!important}' },
@@ -51,6 +54,7 @@ const RIGS = {
   G12: { css: '[data-case="virtual"] [data-dt-column-group]{margin-left:3px}' },
   G13: { css: '[data-case="panel"] [role="group"]{pointer-events:none!important}' },
   G14: { css: '[data-case="panel-locked"] [role="group"]{pointer-events:none!important}' },
+  G15: { css: '.dtHeaderRowGroup [role="columnheader"]>[role="button"]{align-self:flex-start!important}' },
 }
 
 const server = await startA11yStaticServer({ rootDirectory: STATIC, defaultFile: 'iframe.html' })
@@ -217,6 +221,13 @@ const CHECKS = {
       const wide = await read('body')
       if (wide.height !== 40) out.push(`拉寬到放得下之後標頭高 ${wide.height},應該是 40`)
       if (!near(names(wide)[0].text.y, first)) out.push('標頭變矮時字跟著跳')
+      // 範例的欄寬要留到排序後行數不變:按下去標頭一變高,整張表就往下移
+      await open('header-wrap', '.dtHeaderRowGroup [data-column-id="rate"]')
+      const before = (await read('body')).height
+      await page.locator('.dtHeaderRowGroup [data-column-id="rate"] [role="button"]').first().click(); await settle()
+      const after = await read('body')
+      if (!names(after).at(-1).sort) out.push('點「達成率」沒有排序,量不到排序後的高')
+      if (!near(after.height, before)) out.push(`範例按下排序,標頭高 ${before} → ${after.height}`)
       return out
     } }
   },
@@ -372,6 +383,22 @@ const CHECKS = {
       is(await sort(row('達成率'), row('實際')), 'customer,owner,target,rate,actual,lastTarget,lastActual,lastRate', '沒鎖的欄在組裡換位')
       if (await reset.count() === 0) return [...out, '在組裡換過位,卻沒有「恢復預設」']
       await reset.click(); await settle(); is(await P.locator('[data-panel-order]').textContent(), 'customer,owner,target,actual,rate,lastTarget,lastActual,lastRate', '按「恢復預設」')
+      return out
+    } }
+  },
+  async G15() {
+    await open('header-wrap', '.dtHeaderRowGroup [data-column-id="rate"]')
+    return { run: async () => {
+      const out = []
+      // 只有「達成率」換行、把標頭撐高;其他能排序的欄,欄名下面那一截也要按得到
+      const others = await page.locator('.dtHeaderRowGroup [data-column-id]:has([role="button"])').evaluateAll((els) => els.map((el) => el.dataset.columnId).filter((id) => id !== 'rate'))
+      if (others.length < 2) out.push(`只找到 ${others.length} 個沒換行、能排序的欄,量不到`)
+      for (const id of others) {
+        const cell = page.locator(`.dtHeaderRowGroup [data-column-id="${id}"]`), b = await cell.boundingBox(), was = await cell.getAttribute('aria-sort')
+        if (b.height < 55) out.push(`「${id}」標題格只有 ${b.height} 高,沒有被撐高`)
+        await page.mouse.click(b.x + 20, b.y + b.height - 12); await settle()
+        if (await cell.getAttribute('aria-sort') === was) out.push(`「${id}」欄名下面那一截按了沒有排序`)
+      }
       return out
     } }
   },

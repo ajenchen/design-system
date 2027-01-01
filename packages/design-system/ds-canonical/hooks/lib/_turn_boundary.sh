@@ -10,7 +10,7 @@
 #     human     user 本人說的話(開新回合)。
 #     wake      不是 user 說的話,但會在沒人看著的情況下叫醒 AI 回一則:背景工作通知(origin.kind = task-notification
 #               或內文有 <task-notification> / [SYSTEM NOTIFICATION)、別的代理傳來的訊息(origin.kind = peer)、
-#               排程叫醒(turnOrigin scheduled / wakeupSource;BL-693 定案 2026-12-22,先前算 meta → 排程回合的回覆不必自己推播)。
+#               排程叫醒(turnOrigin scheduled / wakeupSource;BL-693 定案 2026-12-22,先前算 meta)。
 #     feedback  Stop hook 回饋(內文以「Stop hook feedback」開頭):hook 擋下 turn 之後塞回來的理由,一律不算新回合。
 #     meta      其餘注入:isMeta、對話接續摘要(isCompactSummary;2026-12-14 BL-497 補 —— 摘要開頭若先有
 #               `<artifact-content-authored-by-others/>` 通知,舊判法的「This session is being continued」字首比不到,
@@ -26,8 +26,9 @@
 #                                       Mechanism 15 的「答了 → 等待類工具」先後(同一次等待以 tool_use id 去重)、
 #                                       (「user 原話」另加上回合中途送來的訊息 governance_queued_human_lines,BL-700;切片起點不變)
 #                                       check_propose_discipline r2(本回合全部回覆)與 r3(本回合寫入)。背景通知、hook 回饋都不切回合。
-#   最後一個 human 或 wake            = Mechanism 6 推播的起點:背景通知叫醒的回覆沒人在看,要自己推播;hook 回饋不切,
-#                                       所以「推播 → 被別的 hook 擋 → 補正回覆」不必再推一次。
+#   最後一個 human 或 wake            = Mechanism 6 推播與 Mechanism 17 續跑長度的起點。Mechanism 6 只要求 human 起的回合(wake 之後使用者又
+#                                       中途送訊息進來也算);wake 叫醒的不要求(2027-01-01,先前也要求:實查一位協調者 12 次推播有 11 次在這種回合)。
+#                                       hook 回饋不切,所以「推播 → 被別的 hook 擋 → 補正回覆」不必再推一次。
 #   最後一筆(任何種類)              = 「這一則回覆」的起點:M1 拿來取代 LAST_ASSISTANT 的回覆文字、M9 例外的「最後一次查證之後的文字」、
 #                                       M10 的交辦管道、check_propose_discipline r1 的中途文字。說出口的話收不回來,被擋之後只看補正那一則,
 #                                       否則被擋的那句永遠留在範圍裡,turn 結束不了。

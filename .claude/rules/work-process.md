@@ -1,5 +1,5 @@
 # 多包 / 多步工作流程
-> **v38(2026-12-30)**。本檔是多包 / 多步工作流程的唯一住處:怎麼實作、怎麼審查、審查幾輪、什麼時候再修、合回怎麼走。其他檔只放指向本檔,不重述步驟、門檻或數字。改本檔照文末「迭代」。
+> **v39(2027-01-01)**。本檔是多包 / 多步工作流程的唯一住處:怎麼實作、怎麼審查、審查幾輪、什麼時候再修、合回怎麼走。其他檔只放指向本檔,不重述步驟、門檻或數字。改本檔照文末「迭代」。
 
 ## 適用
 
@@ -17,12 +17,13 @@
 - 不用 `rm`、寫完整路徑;被 hook、分類器或沙箱擋就停下回報,不繞過。
 - 途中新發現預設只記錄、排下一版;排這一版要在 orderReason 寫分診依據(AGENTS.md「分診與預算」)。同一個錯的同類不算新發現,一起修。
 - 模型不高於協調者,投入程度照工作內容寫明:重跑檢查、拍圖、收檔 = 低到中,只讀、不找根因的派不載規則的代理(如 Explore);規格寫清楚的實作 = 高;找根因、規格衝突、user 看得到的畫面、核對 = 同協調者。
-- 交件前記花費(DS repo 專用):`scripts/tools/agent-token-readback.mjs --usage-for=<草稿或報告> --since=<開工> --until=<交件>`。
+- 派出去的工作階段與子代理不推播(不呼叫 `PushNotification`),結果、被擋、要使用者決定的都回報協調者,由它統一通知。開工作階段時「共用規則」那一行寫進第一則訊息(DS repo 專用)。
+- 交件前記花費(DS repo 專用):`scripts/tools/agent-token-readback.mjs --usage-for=<草稿或報告> --since=<開工> --until=<交件> --agents=<代理>`。
 - 派工單或協調者訊息跟本檔衝突 → 先回報,不照做。
 
 ## 每一包
 
-1. **實作**:一位實作者照該包規格(= `node scripts/generators/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)與 repo 規則實作,依 `rules/self-verify.md` 自驗後 commit;檢查照「本機檢查」,回報附每支的 commit、指令、結束碼。(到「紅」為止 DS repo 專用;使用端照「本機檢查」5 項)改到預覽看得見的元件原始碼(`scripts/tools/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE`;範例檔、只改註解的與新元件不算)時,交件另附逐狀態對照收據(在本機拍,CI 沒有這一步;「要瀏覽器的交 CI」不含它):`scripts/tools/state-compare.mjs` 在起點與修後兩份建置上各拍一次(靜止 / 滑過 / 點擊或進編輯 / 鍵盤焦點 × 淺深色,逐像素 + 讀屏樹 + 焦點落點),每處差異寫原因,收據列進草稿 `stateCompare`;缺收據或有沒寫原因的差異,`merge-point.mjs --check-draft` 紅。規則落地若改變 user 已定過的畫面(決策紀錄 / 規格出處有 user 原話),停下回報,不得自行接受;user 沒要求的不動。交件草稿另填三欄 `goalAlignment` / `consumerImpact` / `basis`(各欄怎麼填只寫在 `scripts/schemas/shared-drafts.schema.json`,`merge-point.mjs --check-draft` 驗)。交件夾 `tmp/merge<版>/<包>/` 放草稿、`<包>-handin.md`、核對報告 `<包>-review.md`。
+1. **實作**:一位實作者照該包規格(= `node scripts/generators/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)與 repo 規則實作,依 `rules/self-verify.md` 自驗後 commit;檢查照「本機檢查」,回報附每支的 commit、指令、結束碼。(到「紅」為止 DS repo 專用;使用端照「本機檢查」5 項)改到預覽看得見的元件原始碼(`scripts/tools/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE`;範例檔、只改註解的與新元件不算)時,交件另附逐狀態對照收據(在本機拍,CI 沒有這一步;「要瀏覽器的交 CI」不含它):`scripts/tools/state-compare.mjs` 在起點與修後兩份建置上各拍一次(靜止 / 滑過 / 點擊或進編輯 / 鍵盤焦點 × 淺深色,逐像素 + 讀屏樹 + 焦點落點),每處差異寫原因,收據列進草稿 `stateCompare`;缺收據或有沒寫原因的差異,`merge-point.mjs --check-draft` 紅。(DS repo 專用)改到 DataTable 或它用到的共用浮層時,另用 `state-compare.mjs --timing` 排整張反應快慢的表(同樣不交 CI),收據列進草稿 `timing`;變慢或修後看不到的格先找根因;缺表只提醒、不擋。規則落地若改變 user 已定過的畫面(決策紀錄 / 規格出處有 user 原話),停下回報,不得自行接受;user 沒要求的不動。交件草稿另填三欄 `goalAlignment` / `consumerImpact` / `basis`(各欄怎麼填只寫在 `scripts/schemas/shared-drafts.schema.json`,`merge-point.mjs --check-draft` 驗)。交件夾 `tmp/merge<版>/<包>/` 放草稿、`<包>-handin.md`、核對報告 `<包>-review.md`。
 2. **審查(規格核對)**:一位沒參與實作的審查者只做兩件事 ——
    - 規格逐項判「做到 / 漏做 / 做錯 / 做多」,每項附 檔:行;基準同第 1 點,user 類的報告第一張表 = 逐句覆蓋表逐列判定,協調者寫回 `review`(`governance/backlog/README.md` 第 11 條);同時逐列判草稿的 `goalAlignment` / `consumerImpact` / `basis` / `derivedShown`(同意 / 不同意 + 檔:行);有逐狀態對照收據的,逐處差異判原因跟規格對不對得上,對不上 = 做錯。
    - 跑改到的檔在 CI 對應的檢查,附指令與結果;實作者同一個 commit 有紀錄的引用、不重跑,只跑缺紀錄、commit 不符、與自己判「做錯」有關的。畫面有改另照 `visual-audit` 十問操作。
@@ -88,4 +89,4 @@ DS repo 專用。對使用者說了完成時間就當場記帳(`scripts/tools/ag
 
 | 版本 | 日期 | 改了什麼 | 證據 |
 |---|---|---|---|
-| v38 | 2026-12-30 | 畫面十問 | `governance/planning/2026-12-30-work-process-evidence-v38.md` |
+| v39 | 2027-01-01 | 反應快慢的表;不推播 | `governance/planning/2027-01-01-work-process-evidence-v39.md` |

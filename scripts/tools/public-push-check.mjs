@@ -7,7 +7,8 @@
  * @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「600 秒內沒有結論就當掃不了;掃不了不算過。」
  * @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「從 fork 來的 PR 由維護者以 `--head=<commit>` 補掃」
  * @implements packages/design-system/ds-canonical/skills/standard-release/references/public-text-check.md#公開前的禁用字檢查 「- **推送**:`.husky/pre-push` 自動叫 `scripts/tools/public-push-check.mjs`,掃 main 之後到要推的 head 之間的每一個 commit(訊息、路徑、內容、新圖片上的字),已經推上去但沒掃過的也算;同一個 head 掃過就沿用。」
- * @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「PR 已是正式時 pre-push 不送出(草稿不判);讀不到也不放行」
+ * @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「PR 已是正式時 pre-push 不送出(草稿不判這一項);讀不到也不放行」
+ * @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「PR 開著(草稿也算)時 pre-push 先跑首輪紅過的那幾支(`scripts/data/first-red-lines.json`),有紅或沒量到就不送出」
  *
  * 為什麼在推送前:推上去那一刻就已經公開,事後 CI 才紅來不及。禁用字清單是私密的,只放在私有 repo 的 Actions secret,
  * 這裡讀不到也不該讀到;所以把「main 之後到這個 head 的 commit」包成一份 git bundle,推到私有 repo 的暫存分支 `outgoing`
@@ -22,10 +23,13 @@
  * 誰會被擋:要推進這個公開 repo 的人。沒有私有 repo 權限的協作者推自己的 fork 再開 PR(那個網址不是這個 repo,這支不跑)。
  * 發版流程在 GitHub Actions 裡的推送(CI=true)來源就是已掃過的 commit,不跑。
  *
- * 推送前另判一件事(BL-1513):這一推會不會開一輪注定要重來的整輪檢查。只在目標分支的 PR 已經是正式(不是草稿)時判 ——
- * 那時每推一次就開一輪合併前整輪;草稿照常推、不多花時間。判法見 checkRound:合併會停的事現在就停,不等整輪跑完。
- * 停點都清了,再把首輪紅過的那幾支先跑一次(BL-1021;哪幾支 = scripts/data/first-red-lines.json,約 8 分):有紅或沒量到就不送。
- * 為什麼由掛鉤跑:0.1.0-beta.169 第九輪,名單上的「同名常數」1 秒就量得到,推之前沒有人跑,照樣紅到雲端。
+ * 推送前另判一件事(BL-1513):這一推會不會開一輪注定要重來的檢查。判法見 checkRound:
+ *   - 合併會停的事:只在目標分支的 PR 已經是正式(不是草稿)時判 —— 那時每推一次就開一輪合併前整輪,現在就停,不等整輪跑完。
+ *   - 首輪紅過的那幾支先跑一次(BL-1021;哪幾支、各幾秒、整份多久 = scripts/data/first-red-lines.json):PR 開著就跑,草稿也算;有紅或沒量到就不送。
+ *     同一個 commit 剛跑過而且全過、主線、發布標籤、套件、名單也沒變 → 沿用那一筆,不重跑(check-placement priorFirstRedPass)。
+ * 為什麼由掛鉤跑:0.1.0-beta.169 第九輪,名單上的「同名常數」一下就量得到,推之前沒有人跑,照樣紅到雲端。
+ * 草稿為什麼也跑:草稿推一次一樣開一輪,實測牆鐘 38 到 47 分、機器約 1,100 分。0.1.0-beta.170 第三個合回點(14b308fd1)是草稿,名單上的
+ *   弄壞對照與發版說明登記推之前沒有在那個 commit 跑,兩支都紅到雲端;整份名單在推之前跑過的兩次,兩次都先抓到真的紅。
  *
  * 合併前再認一次:`release:auto` 合併前用 headVerdict 查這個 head 有沒有掃過而且過了(有人用 --no-verify 或從網頁推的,在這裡停下)。
  *
@@ -42,6 +46,7 @@ import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
+import { firstRedState, priorFirstRedPass } from '../lib/check-placement.mjs'
 
 export const PUBLIC_REPOSITORY = 'ajenchen/design-system'
 export const SCAN_REPOSITORY = 'ajenchen/workspace'
@@ -69,35 +74,47 @@ export const pushedBranches = (stdin) => stdin.split('\n').map((line) => line.tr
 const RETRY = '再推一次就會重讀;一直讀不到,先看 gh api rate_limit 與登入的帳號有沒有這個 repo 的權限'
 
 /**
- * 這一推會不會開一輪注定重來的整輪(BL-1513)。只管 PR 已是正式的分支;規則都是合併那一步的那一份(deps.stops),這裡不另寫。
+ * 這一推會不會開一輪注定重來的檢查(BL-1513)。合併會停的事只管 PR 已是正式的分支,規則都是合併那一步的那一份(deps.stops),這裡不另寫;
+ * 首輪紅過的那幾支,PR 開著就先跑(草稿也算,BL-1021)。
  *   PR 讀不到、停點讀不到 → 擋(讀不到 ≠ 沒事;跟合併那一步同一個方向)
  *   上一輪還沒結束 → 照推:停點用「還在跑的那幾輪、和這一推要開的那一輪都算進去」的讀數判(deps.stops 的 live),
  *   因為每跑完一輪,看最近幾百次的窗就移一格。只多了帳或說明、可以沿用前一輪(BL-1506)的那一推也走同一條,不另開例外
  *   停點清了才跑首輪紅過的那幾支(deps.firstRed):紅(1)、沒量到(2)、起不來都擋 —— 沒量到不算過。
  *   跑之前先抓主線(deps.fetchMain:git push 不會更新 origin/main,舊的會假紅假綠),抓不到 = 沒量到
- *   要推的不是現在這份工作樹 → 擋:停點讀的是工作樹裡的待辦與帳,判的會是別份內容
- * @returns {{ ok: boolean, message: string | null }} message null = 不歸這裡管(沒有 PR、草稿)
+ *   抓完主線再看上一筆全過的(deps.priorPass):commit、工作樹、主線、發布標籤、裝好的套件、名單六樣都沒變才沿用,任一樣不同照跑
+ *   要推的不是現在這份工作樹 → 擋:停點讀的是工作樹裡的待辦與帳,首輪紅過的那幾支跑的也是工作樹,判的會是別份內容
+ * @returns {{ ok: boolean, message: string | null }} message null = 不歸這裡管(沒有 PR)
  */
 export function checkRound(pushes, deps) {
   const ready = []
+  const open = []
   for (const push of pushes) {
     const pull = deps.pullRequest(push.branch)
     if (pull.state === 'unreadable') return { ok: false, message: `讀不到 ${push.branch} 的 PR 是草稿還是正式,不知道這一推會不會開整輪(${pull.detail ?? '沒有訊息'};不是不合格)。${RETRY}` }
     if (pull.state === 'ready') ready.push(push)
+    if (pull.state === 'ready' || pull.state === 'draft') open.push(push)
   }
-  if (!ready.length) return { ok: true, message: null }
-  for (const { sha } of ready) {
+  if (!open.length) return { ok: true, message: null }
+  for (const { sha } of open) {
     if (sha !== deps.head() || deps.dirty()) return { ok: false, message: `要推的 ${sha.slice(0, 12)} 不是這個資料夾現在的內容(HEAD 不同,或有沒提交的改動)。到那個 commit、提交乾淨再推` }
   }
-  const live = deps.liveRounds()
-  if (live === null) return { ok: false, message: `讀不到現在有哪幾輪檢查還在跑(不是不合格)。${RETRY}` }
-  const stops = deps.stops({ live, sha: ready[0].sha, branch: ready[0].branch })
-  if (stops.length) return { ok: false, message: `PR 已經是正式,這一推會開一輪整輪檢查,但合併那一步會停在下面 ${stops.length} 項。先一次清完再推(還要分次推就先把 PR 轉回草稿):\n${stops.map((line) => `  - ${line}`).join('\n')}${stops.some((line) => line.startsWith('讀不到')) ? `\n讀不到的那幾項:${RETRY}` : ''}` }
+  const stopped = ready.length ? roundStops(ready[0], deps) : null
+  if (stopped) return stopped
   const main = deps.fetchMain()
   if (!main.ok) return { ok: false, message: `抓不到最新的主線,首輪紅過的那幾支不知道跟哪一版比(沒量到,不算過):${main.detail}。${RETRY}` }
+  const prior = deps.priorPass()
+  if (prior.at && !prior.drift.length) return { ok: true, message: `${ready.length ? '合併會停的事都清了,' : ''}首輪紅過的那幾支不重跑,沿用這個 commit 在 ${prior.at} 全過的那一筆(工作樹乾淨,主線、發布標籤、套件、名單都沒變)` }
   const first = deps.firstRed()
   if (first.status !== 0) return { ok: false, message: `首輪紅過的那幾支先跑,${first.status === 1 ? '有紅' : `沒量到(結束碼 ${first.status ?? '無'};不算過)`}。修好、提交再推;單獨重跑:${FIRST_RED_COMMAND}\n${firstRedReport(first.output)}` }
-  return { ok: true, message: '合併會停的事都清了,首輪紅過的那幾支也過了' }
+  return { ok: true, message: ready.length ? '合併會停的事都清了,首輪紅過的那幾支也過了' : '首輪紅過的那幾支過了' }
+}
+
+/** PR 已是正式的那一推:合併那一步會停在哪幾項(沒有 = null) */
+function roundStops({ sha, branch }, deps) {
+  const live = deps.liveRounds()
+  if (live === null) return { ok: false, message: `讀不到現在有哪幾輪檢查還在跑(不是不合格)。${RETRY}` }
+  const stops = deps.stops({ live, sha, branch })
+  return stops.length ? { ok: false, message: `PR 已經是正式,這一推會開一輪整輪檢查,但合併那一步會停在下面 ${stops.length} 項。先一次清完再推(還要分次推就先把 PR 轉回草稿):\n${stops.map((line) => `  - ${line}`).join('\n')}${stops.some((line) => line.startsWith('讀不到')) ? `\n讀不到的那幾項:${RETRY}` : ''}` } : null
 }
 
 /** 推送前先跑首輪紅過的那幾支:挑哪幾支、怎麼跑、結束碼都住 ci-steps-for-changes,這裡不另寫 */
@@ -191,8 +208,9 @@ async function liveRoundDeps(root) {
       const run = spawnSync('git', ['fetch', '--quiet', '--tags', 'origin', 'main:refs/remotes/origin/main'], { cwd: root, encoding: 'utf8' })
       return { ok: run.status === 0, detail: (run.stderr || run.error?.message || '沒有訊息').trim().split('\n').at(-1) }
     },
+    priorPass: () => { try { return priorFirstRedPass(root, firstRedState(root, { main: git('rev-parse', 'refs/remotes/origin/main^{commit}'), tags: git('for-each-ref', 'refs/tags') })) } catch { return { at: null, drift: [] } } },
     firstRed: () => {
-      console.error('· 開整輪之前:先跑首輪紅過的那幾支(約 8 分)。指令的時限不夠就改在背景推;中途被停掉 = 還沒送出去,重推即可')
+      console.error('· 推上去會開一輪檢查,之前先跑首輪紅過的那幾支(整份多久見 scripts/data/first-red-lines.json)。指令的時限不夠就改在背景推;中途被停掉 = 還沒送出去,重推即可')
       const run = spawnSync(process.execPath, FIRST_RED_ARGS, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 })
       return { status: run.status, output: `${run.stdout ?? ''}${run.stderr ?? ''}${run.error ? `\n${run.error.message}` : ''}` }
     },

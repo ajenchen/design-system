@@ -90,6 +90,7 @@ import { DEFAULT_BROWSER_LANES, lanesFromArgs, pageLanes, runLanes } from '../..
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
+import { PageException, freshPage, pageExceptionControl, productLine, watchPage } from '../../lib/page-exceptions.mjs'
 import { InstrumentError, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, dsSourceDir, mountHarness, radixOverlayVersions, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
@@ -853,16 +854,16 @@ async function runChecks(page) {
   return checks
 }
 
-async function runVariant(page, label, mutate) {
+async function runVariant(page, label, mutate, steps = runChecks) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'inner-click-outside-dismiss-harness.tsx', mutate })
   mutate?.assertApplied?.()
-  const { pageErrors, dispose } = await mountHarness(page, code, '#ready')
+  const { pageErrors, dispose } = await mountHarness(page, code, '#ready'), watch = watchPage(page, pageErrors)
   try {
     await page.addStyleTag({ content: STYLE })
-    const checks = await runChecks(page)
-    if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
+    const checks = await watch.judge(() => steps(page))
     return { label, checks }
   } finally {
+    watch.dispose()
     dispose()
   }
 }
@@ -991,6 +992,8 @@ try {
     const problems = []
     const withBaseline = !SHARD || SHARD.k === 0
     if (withBaseline) problems.push(...declaredCoverageProblems())
+    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟驗(跟基準同一片)
+    if (withBaseline && !VERSION_DEPENDENT) problems.push(...await pageExceptionControl({ open: freshPage(() => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }), { viewport: VIEWPORT }), go: (p, steps) => runVariant(p, '對照', null, steps) }))
     const mine = VERSION_DEPENDENT ? MUTANTS.filter((m) => m.versionDependent) : MUTANTS.filter((m, i) => !SHARD || i % SHARD.n === SHARD.k)
     if (VERSION_DEPENDENT && versions.deferOutside == null) throw new InstrumentError('這棵樹讀不出 Popover 是否延到 click 才判點外 —— 版本相依突變該紅哪幾列無從決定')
     const announceShard = () => { if (SHARD) console.log(`\n· 分片 ${SHARD.k}/${SHARD.n}:跑 ${mine.length} / ${MUTANTS.length} 個突變(${mine.map((m) => m.id).join(', ')})`) }
@@ -1029,7 +1032,10 @@ try {
     }
   }
 } catch (error) {
-  if (error instanceof InstrumentError) {
+  if (error instanceof PageException) {
+    console.error(productLine(error))
+    process.exitCode = 1
+  } else if (error instanceof InstrumentError) {
     console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
     process.exitCode = 1
   } else throw error

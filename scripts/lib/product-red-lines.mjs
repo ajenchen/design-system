@@ -1,4 +1,9 @@
 /**
+ * @takes-over packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「儀器自己宣告「不是被測物」的也是沒量到:閘印 INSTRUMENT-FAIL、照樣紅,不算過也不默默放行;同一輪 CI 只有這種紅時由 `.github/workflows/ci-instrument-rerun.yml` 在另一台 runner 重跑一次,判準不動。」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「儀器自己宣告「不是被測物」的也是沒量到:閘印 INSTRUMENT-FAIL、照樣紅,不算過也不默默放行」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「同一輪 CI 只有這種紅時」
+ * 真正決定要不要重跑的是 .github/workflows/ci-instrument-rerun.yml;這支是同一套判法的 JS 版,只供本機與各支檢查判自己的輸出;測試拿同一張表對兩邊。
+ *
  * 一份失敗輸出裡「不是沒量到」的紅行。只要有一行,這份輸出就有裁決,不得當成「沒量到」去重跑或略過。
  *
  * 為什麼(2026-12-30):讀「沒量到」標記的工具原本只問「有沒有標記」。同一步裡一支印 INSTRUMENT-FAIL、另一支是產品真的紅時,
@@ -51,4 +56,53 @@ export const onlyNotMeasured = (text) => {
     return /INSTRUMENT-FAIL/.test(line) && (RED_LINE.test(line) || (i >= lines.length - TAIL_LINES && !/^(?:✓|✅|✔|ok )/.test(line)))
   })
   return declared && productRedLines(text).length === 0
+}
+
+/**
+ * 量到一半打不開時,先印已經量到的不對,再印沒量到(BL-1554):只印沒量到 = 產品的錯被當成儀器問題重跑,第二次剛好綠就放過。
+ * @param {string} message 沒量到什麼 @param {string[]} reds 已經量到的不對 @returns {number} 結束碼
+ */
+export function reportNotMeasured(message, reds = []) {
+  for (const red of reds) console.error(`✗ ${red}`)
+  if (reds.length) console.error(`✗ 上面 ${reds.length} 項是中斷前就量到的不對`)
+  console.error(`✗ INSTRUMENT-FAIL ${message}`)
+  return 1
+}
+
+const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+const fill = (good, measured) => (isRecord(good) && isRecord(measured) ? Object.fromEntries(Object.keys({ ...good, ...measured }).map((key) => [key, key in measured ? fill(good[key], measured[key]) : good[key]])) : measured)
+/**
+ * 量到一半打不開時,已經量到的不對有哪些。同一份量測判兩次:沒量到的格一次用好樣本補、一次留空;兩次都說的同一句,才跟沒量到的無關。
+ * 不猜「這一段量完了沒」:猜錯就把已經量到的紅丟掉(2027-01-01 核對,六種)。
+ * @param {(m: object) => string[]} judge @param {object} good 好樣本 @param {object} measured
+ */
+export function redsSoFar(judge, good, measured) {
+  const whole = judge(fill(good, measured))
+  let bare
+  try { bare = new Set(judge({ ...good, ...measured })) } catch { return whole } // 留空那次判不下去:寧可多印,不可少印
+  return whole.filter((red) => bare.has(red))
+}
+
+/** 壞樣本只留壞的那幾格。一段裡全是獨立的小格才往下拆;混著別的值 = 一次量完的,整段留。整格都是數字的是座標,不算小格 */
+const isCell = (value) => isRecord(value) && !Object.values(value).every((v) => typeof v === 'number')
+const onlyBad = (good, bad) => Object.fromEntries(Object.entries(bad).filter(([key, value]) => value !== good[key] && (value === undefined || JSON.stringify(value) !== JSON.stringify(good[key])))
+  .map(([key, value]) => [key, isRecord(value) && isRecord(good[key]) && Object.values(value).every(isCell) ? onlyBad(good[key], value) : value]))
+
+/**
+ * redsSoFar 在這支檢查上成不成立(--selftest 用):好樣本拿掉任何一格都不得紅;判定表每一種壞法只剩壞的那一格(同一段的其他格都還沒量)也要紅。
+ * @param {[string, object, boolean][]} table [名稱, 樣本, 該不該綠] @returns {string[]}
+ */
+export function soFarProblems(judge, good, table) {
+  const problems = []
+  const drop = (node, [key, ...rest]) => Object.fromEntries(Object.entries(node).filter(([k]) => k !== key || rest.length).map(([k, v]) => [k, k === key ? drop(v, rest) : v]))
+  const paths = (node) => Object.entries(node).flatMap(([key, value]) => [[key], ...(isRecord(value) ? paths(value).map((rest) => [key, ...rest]) : [])])
+  for (const path of paths(good)) {
+    const reds = redsSoFar(judge, good, drop(good, path))
+    if (reds.length) problems.push(`沒量到 ${path.join('.')} 就亂紅:${reds[0]}`)
+  }
+  for (const [name, bad] of table.filter(([, , green]) => !green)) {
+    const measured = onlyBad(good, bad)
+    if (!redsSoFar(judge, good, measured).length) problems.push(`已經量到「${name}」,後面打不開就看不到`)
+  }
+  return problems
 }

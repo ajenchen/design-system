@@ -35,6 +35,11 @@ try {
   mkdirSync(specs, { recursive: true })
   const target = join(rules, 'self-verify.md')
   const productSpec = join(specs, 'button.spec.md')
+  // 閘要看的每一個夾都要有檔(BL-1551:少一個就紅,不說沒有問題)
+  for (const path of ['packages/design-system/ds-canonical/skills/a.md', 'packages/design-system/ds-canonical/references/a.md', 'packages/design-system/ds-canonical/commands/a.md', 'governance/benchmarks/a.md', 'packages/design-system/src/patterns/a/a.spec.md']) {
+    mkdirSync(join(fixture, path, '..'), { recursive: true })
+    writeFileSync(join(fixture, path), '# Fixture\n')
+  }
   writeFileSync(target, '# Fixture\n')
   writeFileSync(productSpec, '# Button\nCanonical: `AGENTS.md` `# 4-Family Layout Model`.\n')
   if (run(fixture) !== 0) {

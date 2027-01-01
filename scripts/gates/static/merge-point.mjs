@@ -19,6 +19,9 @@
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「新項要寫排程,並先查同族(`orderReason` / `familyOf` / `notFamily`,判法見 `merge-point.mjs` 檔頭)」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「改到預覽看得見的元件原始碼(`scripts/tools/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE`;範例檔、只改註解的與新元件不算)時,交件另附逐狀態對照收據」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「收據列進草稿 `stateCompare`;缺收據或有沒寫原因的差異,`merge-point.mjs --check-draft` 紅」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「改到 DataTable 或它用到的共用浮層時」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「收據列進草稿 `timing`」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「缺表只提醒、不擋」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「例外只有一種:本包搬動被引用的段落時」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「更新正本裡指向它的落地處(只限覆蓋表已落地列的 at / anchor,`--apply-landing`);其餘直接改正本 → 紅」
@@ -104,6 +107,7 @@
 //       另驗這個工作樹接上了 commit 前檢查(hookBindingProblems:core.hooksPath = .husky;git clone 開的副本沒有)→ 沒接上 = 紅。
 //       另驗逐狀態對照收據(BL-509 (2);stateCompareProblems):改到預覽看得見的元件原始碼 → 草稿 stateCompare: [{ receipt: <收據檔,相對草稿>, note? }]
 //       (node scripts/tools/state-compare.mjs --diff 寫的),缺收據、收據有沒寫原因的差異、收據拍的不是這一包的起點 / 修後 → 紅。
+//       改到表格或共用浮層另看反應快慢的表(timingReminders):草稿 timing: [{ receipt, note? }](state-compare.mjs --timing 寫的),缺表、不是整張、有格變慢 / 看不出來 / 沒量到 → 只印提醒、不擋。
 //       --report(BL-537;work-process.md「每一包」第 6 點「非必修發現以合回草稿交件」):報告裡每一行標了「記追蹤」的,
 //       都要寫一個這份草稿裡有的待辦編號(backlog[].id 或 newItems[].id,佔號 BL-NEW-<n> 也算);沒寫或寫的不在草稿 → 紅並指名行號
 //       (reportTrackingProblems)。錨:0.1.0-beta.165 審查與核對報告寫「記追蹤」的 7 件只在散文,沒進待辦正本。
@@ -253,6 +257,7 @@ import { QUOTE_MIN_CHARS, cutQuoteProblem, findSessionTranscripts, goalUnjudgedP
 import { sessionAsksProblems } from '../../lib/session-asks.mjs'
 import { derivedShownLines, derivedShownList } from '../../lib/defense-health.mjs'
 import { changedCode } from '../../lib/mutant-list-changes.mjs'
+import { countTiming, timingConcerns, timingDoubts, timingWatched, TIMING_VERSION } from '../../lib/timing-table.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const DRAFT_SCHEMA_PATH = 'scripts/schemas/shared-drafts.schema.json'
@@ -1916,6 +1921,30 @@ export async function stateCompareProblems({ repo, raw, changed, draftDir, deps 
   return { problems, logs, triggered }
 }
 /**
+ * 表格反應快慢(state-compare.mjs --timing 的收據):第一版只提醒、不擋 —— 缺表、表不是整張、量的不是這一包、有格變慢、看不出來或沒量到,各點名。
+ * 「沒變慢」以外的每一類都要念出來:只念變慢幾格,整張沒量到也會讀成「變慢 0 格」。幾格從每一格的判定重算,不信收據自己寫的數。
+ * triggered = stateCompareProblems 判過的看得見的檔(只改註解與範例不算)。回要印的行。
+ */
+export function timingReminders({ repo, raw, changed, triggered, draftDir }) {
+  const watched = triggered.filter(timingWatched), entries = raw.timing ?? []
+  if (!watched.length && !entries.length) return []
+  if (!entries.length) return [`timing 提醒(不擋):改到表格或共用浮層(${watched.slice(0, 3).join('、')}${watched.length > 3 ? ` 等 ${watched.length} 支` : ''}),還沒附反應快慢的表 —— node scripts/tools/state-compare.mjs --timing --base=<起點建置> --head=<修後建置> --receipt=<收據.json>,草稿 timing 列收據路徑`]
+  /** 那份建置的表格與共用浮層跟這一包的那一版一不一樣(這一包沒改到它們也驗:量錯版的表不算數) */
+  const off = (side, rev) => { const diff = /^[0-9a-f]{40}$/.test(side?.commit ?? '') ? git(repo, ['diff', '--name-only', side.commit, rev, '--', 'packages/design-system/src']) : { ok: false }; return !diff.ok || diff.out.split('\n').some(timingWatched) }
+  return entries.flatMap((entry, i) => {
+    const label = `timing[${i}](${entry.receipt})`
+    let receipt
+    try { receipt = JSON.parse(readFileSync(resolve(draftDir, entry.receipt), 'utf8')) } catch (e) { return [`${label} 提醒(不擋):讀不到收據(${e.message.slice(0, 80)})`] }
+    if (receipt?.mode !== 'timing' || !Array.isArray(receipt.cells)) return [`${label} 提醒(不擋):不是 state-compare.mjs --timing 寫的收據`]
+    if (receipt.version !== TIMING_VERSION) return [`${label} 提醒(不擋):舊版工具量的表(第 ${receipt.version ?? '?'} 版,現在是第 ${TIMING_VERSION} 版),重量`]
+    const count = countTiming(receipt.cells), said = [...timingDoubts(receipt), ...timingConcerns(count, { ref: receipt.ref?.version ?? (receipt.ref ? '更早那版' : null) })]
+    if (!count.cells) said.unshift('一格都沒量')
+    else if (!receipt.whole) said.unshift('不是整張量過的表')
+    if (off(receipt.base, changed.base) || off(receipt.head, changed.head)) said.push('量的兩份建置不是這一包的起點與修後')
+    return [`${label}${said.length ? ' 提醒(不擋)' : ''}:${[`量了 ${count.cells} 格,沒變慢 ${count.ok.length} 格`, ...said].join(';')}`]
+  })
+}
+/**
  * 逐狀態對照摘要(BL-708;--apply 算,寫進包 × 目標表那一包的列 stateCompare)。性質(逐字):合回後帳本留得住哪幾包交了、幾處差異、收據路徑。
  * 回 { required, submitted, receipts: [{ path, diffs, unexplained }], reason? }:
  *   required = 這一包改到預覽看得見的檔(與 --check-draft stateCompareProblems 同一套觸發)→ true / 沒改到 → false / 讀不到改了哪些檔 → null(reason 寫為什麼);
@@ -2398,7 +2427,7 @@ export async function runCheckDraft({ repo = ROOT, file, pkg, base: baseRef = nu
   else {
     const sc = await stateCompareProblems({ repo, raw, changed: changedForStates, draftDir: dirname(resolve(file)) })
     res.problems.push(...sc.problems.map((p) => `${pkg ?? file} ${p}`))
-    res.logs.push(...sc.logs.map((l) => `${pkg ?? file} ${l}`))
+    res.logs.push(...[...sc.logs, ...timingReminders({ repo, raw, changed: changedForStates, triggered: sc.triggered, draftDir: dirname(resolve(file)) })].map((l) => `${pkg ?? file} ${l}`))
   }
   if (!others.length) res.logs.push('沒帶 --others:新項同族只比了正本的未結項,沒比別包草稿的新項(合回時 --apply 會比全部草稿)')
   for (const p of hookProblems(repo)) res.problems.push(`${pkg ?? file} 工作樹:${p}`)
@@ -3626,6 +3655,8 @@ async function selftest() {
     // 逐狀態對照收據接上交件檢查(BL-509 (2)):寫了 stateCompare 就照驗(讀不到收據 → 紅);判定本身在下面 (i) 段的臨時 repo 兩面驗
     const sc = await checkWith({ ...noReceipt, stateCompare: [{ receipt: 'no-such-state-compare-receipt.json' }] })
     expect(sc.code === 1 && sc.said.includes('stateCompare[0](no-such-state-compare-receipt.json):讀不到收據'), `交件:stateCompare 指到讀不到的收據 → 紅(runCheckDraft 真的呼叫 stateCompareProblems;實得 exit ${sc.code})`)
+    const slow = await checkWith({ ...noReceipt, timing: [{ receipt: 'no-such-timing-receipt.json' }] })
+    expect(slow.code === 0 && slow.said.includes('timing[0](no-such-timing-receipt.json) 提醒(不擋):讀不到收據'), `交件:反應快慢的收據讀不到 → 印提醒、不紅(runCheckDraft 真的呼叫 timingReminders;實得 exit ${slow.code})`)
   }
   {
     // 派工預算必填(BL-338 G-04;budgetProblems 接在三欄同一處,--check-draft 與 --apply 同一套):沒寫 → 紅並指名;寫了 → 綠;形狀不對 → schema 紅
@@ -4009,6 +4040,29 @@ async function selftest() {
     expect(j.problems.some((p) => p.includes('不在這個 repo')), '修後建置的 commit 不在這個 repo → 紅')
     j = await judge(range(rBase, rHead), null)
     expect(j.problems.some((p) => p.includes('讀不到收據')), 'stateCompare 指到不存在的收據檔 → 紅(量不到不是相同)')
+    // 表格反應快慢的表(timingReminders):只提醒、不擋 —— 「沒變慢」以外的每一類都要點名;沒改到表格或共用浮層不提
+    {
+      const TABLE = 'packages/design-system/src/components/DataTable/lib/film.tsx'
+      sg('checkout', '-q', '--detach', rBase)
+      const from = commit({ [TABLE]: 'export const a = 1\n' }, '表格改前'), to = commit({ [TABLE]: 'export const a = 2\n' }, '表格改後')
+      const remind = (raw, triggered = [TABLE]) => timingReminders({ repo: sdir, raw, changed: { base: from, head: to }, triggered, draftDir: sdir }).join('|')
+      const cellOf = (op, versus, more = {}) => ({ op, state: 'idle', metric: 'enter', base: 2, head: 3, versus: { base: { state: 'ok', ...versus } }, rounds: [5, 0], seen: {}, ...more })
+      const fine = [cellOf('hovercell'), cellOf('hoverrow')]
+      const table = (over = {}) => { writeFileSync(join(sdir, 't.json'), JSON.stringify({ tool: RECEIPT_TOOL, mode: 'timing', version: TIMING_VERSION, whole: true, base: { storybook: 'a', commit: from, dirty: [] }, head: { storybook: 'b', commit: to, dirty: [] }, count: { cells: 2, slow: [] }, cells: fine, ...over })); return remind({ timing: [{ receipt: 't.json' }] }) }
+      expect(remind({}).includes('還沒附反應快慢的表') && remind({}).includes(TABLE) && remind({}, [FOO]) === '' && ['lib/overlay-order.ts', 'lib/layout-box.ts', 'components/Select/select.tsx', 'patterns/element-anatomy/item-anatomy.tsx'].every((path) => remind({}, [`packages/design-system/src/${path}`]).includes('還沒附')), '改到表格、共用浮層或表格會用到的那幾支,沒附反應快慢的表 → 提醒並指名那支檔;別的元件不提')
+      expect(table() === 'timing[0](t.json):量了 2 格,沒變慢 2 格', `整張表、量對兩份建置、每一格都沒變慢 → 一行結果、不提醒(實得 ${table()})`)
+      const unlike = (state, more) => table({ cells: [fine[0], cellOf('hoverrow', { state }, more)] })
+      const said = [unlike('slow'), unlike('unclear'), unlike('missing'), unlike('few'), unlike('missing', { lost: true }), table({ cells: [fine[0], cellOf('hoverrow', {}, { state: 'scrolling' })] }), table({ cells: [fine[0], cellOf('hoverrow', {}, { seen: { head: [1, 10] } })] }), unlike('unclear', { seen: { base: [80, 80], head: [50, 80] } }), unlike('ok', { seen: { base: [79, 80], head: [80, 80] } })]
+      const want = ['變慢 1 格:滑過列', '看不出來 1 格:滑過列', '沒量到 1 格:滑過列', '可用的配對太少 1 格:滑過列', '可疑,起點看得到、修後看不到 1 格:滑過列', '只量到一部分 1 格:滑過列', '送出的輸入有的沒看到 1 格(其中看到不到一半 1 格):滑過列', '送出的輸入有的沒看到 1 格:滑過列', '送出的輸入有的沒看到 1 格:滑過列']
+      expect(said.every((line, i) => line.includes('提醒(不擋)') && line.includes(want[i])), `變慢、看不出來、沒量到、配對太少、修後看不到、只量到一部分、十下只看到一下、有的沒看到(沒變慢的也算) → 各自點名(實得 ${said.join(' | ')})`)
+      const bad = [table({ whole: false }), table({ cells: [] }), table({ head: { storybook: 'b', commit: from, dirty: [] } }), table({ head: { storybook: 'b', commit: to, dirty: ['a.tsx'] } }), table({ version: 1 }), table({ mode: undefined })]
+      expect(['不是整張量過的表', '一格都沒量', '量的兩份建置不是這一包的起點與修後', '1 個沒提交的改動', '舊版工具量的表', '不是 state-compare.mjs --timing'].every((text, i) => bad[i].includes(text)) && bad[2].includes('起點與修後是同一份建置'), `不是整張、0 格、量錯建置(連量到同一份)、有沒提交的改動、舊版收據、別種收據 → 各自提醒(實得 ${bad.join(' | ')})`)
+      writeFileSync(join(sdir, 't.json'), JSON.stringify({ mode: 'timing', version: TIMING_VERSION, whole: true, base: { commit: from }, head: { commit: 'f'.repeat(40) }, cells: fine }))
+      expect(remind({ timing: [{ receipt: 't.json' }] }, []).includes('不是這一包的起點與修後'), '這一包沒改到表格、卻附了表 → 照樣驗量的是不是這一包的兩版')
+      sg('checkout', '-q', 'main')
+      // 表本身怎麼排、怎麼判也在這裡驗(不開瀏覽器):CI 只有這一步跑得到它
+      await (await import('../../lib/timing-table.mjs')).timingSelftest(expect)
+    }
     // 新元件沒有改前可比(newComponentDirs):放行要有範例證據;改名、既有元件、入口檔夾帶別的改動照舊要收據
     {
       const DS = 'packages/design-system/src'

@@ -97,11 +97,12 @@
  * 逐筆分類的結果寫在待辦總帳 OE23 的回報裡。
  */
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, posix, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 // @value-source: packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md:24 「上次 prune 超過 180 天」
@@ -358,39 +359,21 @@ export function classify(marker, now, anchorOptions = {}) {
 
 function keyOf(m) { return `${m.family}|${m.file}|${m.marker}|${hash12(m.window)}` }
 
-function walkFiles(rootRel, exts) {
-  const out = []
-  const walk = (dir) => {
-    let entries
-    try { entries = readdirSync(dir, { withFileTypes: true }) } catch { return }
-    for (const e of entries) {
-      if (e.isSymbolicLink()) continue
-      const p = join(dir, e.name)
-      if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name)) walk(p); continue }
-      const rel = relative(REPO, p)
-      if (exts.has(ext(e.name)) && !SELF_FILES.has(rel)) out.push(rel)
-    }
-  }
-  const abs = join(REPO, rootRel)
-  if (existsSync(abs) && statSync(abs).isDirectory()) walk(abs)
-  return out.sort()
-}
+const walkFiles = (roots, exts, inside) => sourceFiles(roots, (rel) => exts.has(ext(rel.split('/').at(-1))) && !SELF_FILES.has(rel), { skip: SKIP_DIRS, inside })
 
 /** 預設要掃的檔:[{ rel, scope }] */
 export function defaultFiles() {
   return [
-    ...CONTENT_ROOTS.flatMap((r) => walkFiles(r, CONTENT_EXT).map((rel) => ({ rel, scope: 'content' }))),
-    ...SCRIPT_ROOTS.flatMap((r) => walkFiles(r, SCRIPT_EXT).map((rel) => ({ rel, scope: 'script' }))),
+    ...walkFiles(CONTENT_ROOTS, CONTENT_EXT, ['components', 'patterns']).map((rel) => ({ rel, scope: 'content' })),
+    ...walkFiles(SCRIPT_ROOTS, SCRIPT_EXT).map((rel) => ({ rel, scope: 'script' })),
   ]
 }
 
 export function registryMarkers(registries = REGISTRIES) {
   const out = []
   for (const r of registries) {
-    const abs = join(REPO, r.file)
-    if (!existsSync(abs)) continue
     let json
-    try { json = JSON.parse(readFileSync(abs, 'utf8')) } catch { continue }
+    try { json = JSON.parse(readFileSync(join(REPO, r.file), 'utf8')) } catch (error) { throw new Error(`登記檔 ${r.file} 讀不到或不是 JSON(${error.message})—— 那一份的豁免沒有複查到,不是通過`) }
     for (const e of r.pick(json)) out.push({ family: 'registry', marker: e.label, file: r.file, line: 0, window: String(e.reason ?? '') })
   }
   return out
@@ -409,8 +392,7 @@ export function evaluate({ now, files = defaultFiles(), registries = REGISTRIES,
   const markers = []
   let scannedFiles = 0
   for (const f of files) {
-    const text = f.text ?? (() => { try { return readFileSync(join(REPO, f.rel), 'utf8') } catch { return null } })()
-    if (text === null) continue
+    const text = f.text ?? readFileSync(join(REPO, f.rel), 'utf8')
     scannedFiles++
     markers.push(...scanText(text, f.rel, { scope: f.scope ?? 'content' }))
   }

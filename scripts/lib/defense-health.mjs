@@ -52,8 +52,12 @@
 // 規則出處(段落改一字 → 紅,lib/implements-trace.mjs)。值綁句子:有 @value-source 的常數(下方 DEFENSE_ESCALATE_NON_GREEN_STREAK /
 // SCAN_SIMILAR_BUGS_FIX_COMMITS)不再寫 value:,一個常數一種標記;SHOULD_FIRE_MIN 是別名、@value-source 掃不到,留 value:
 // @takes-over packages/design-system/ds-canonical/skills/knowledge-prune/references/prune-dimensions-d5-d10.md#整理 goals
+// @implements governance/backlog/README.md#怎麼加一項 「發布當天收到的:`source` 的 `ref` 寫得出時刻(例 `2026-12-30T07:10Z`)就跟發布時刻比,分到前後兩版(`itemReceivedAt`);只有日期的算當天發布的那一版。」
 // @implements packages/design-system/ds-canonical/skills/knowledge-prune/references/prune-dimensions-d5-d10.md#整理 goals 「觸發:`release:status`「防線健康」列出 `defense-health/skill-due/knowledge-prune/goals-<句數>`(`governance/backlog/goal-coverage.json` 現行目標句超過 `goalLimit`)。目標句是 user 的長期目標原話,**不刪**;整理只有三種動作(前兩種由 `scripts/generators/backlog.mjs` goalRowProblems 把關):」
 // @implements packages/design-system/ds-canonical/skills/knowledge-prune/references/prune-dimensions-d5-d10.md#整理 goals 「整理完仍超過上限才調高 `goalLimit`;調高與拿掉任何一列都會被防線健康點名(`goal-limit-raised` / `goal-removed`),要有未結項寫理由。」
+// @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#When to run 「**這一版有 user 拍板而改過的規格、規則、範例或檢查** → 推最後一輪前跑 D1、D4,只看那些改動」
+// @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#When to run 「沒有這一行,或之後又有帶原話的項做完,防線健康就列 `defense-health/skill-due/knowledge-prune/release-<版號>`,合併前停」
+// @implements packages/design-system/ds-canonical/skills/knowledge-prune/references/phase5-report-template.md#prune commit 訊息 「防線健康拿那個 commit 當時的待辦正本比:它還看不到的項,之後做完照樣點名」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「連續 3 次排程沒綠起,點名還要對得上最近一次紅在哪」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」 value:SHOULD_FIRE_MIN
@@ -80,7 +84,7 @@ import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 
@@ -95,6 +99,7 @@ import { parseNameStatusZ, splitNulPaths } from './git-nul-paths.mjs'
 import { createGitPathReader } from './git-path-at-rev.mjs'
 import { isNarrowStep, PLACE_LABEL, PLACEMENT_BLIND, placementFindings } from './check-placement.mjs'
 import { discoverRuleFiles, ruleUnits } from './implements-trace.mjs'
+import { countTiming, TIMING_RECORD_DIR, TIMING_VERSION, timingConcerns, timingWatched } from './timing-table.mjs'
 import { USER_ITEM_KINDS, corpusTextsFrom, deferrals, reasonOf, scheduledVersionLabel, versionNumber } from './schedule-deferral.mjs'
 // release-orchestrator.mjs 從這裡一併匯入(不在它檔頭另加一行:那支檔被其他檔以行號引用,加行會讓引用移位)
 export { readFailureClassCoverage } from './failure-class-coverage.mjs'
@@ -989,6 +994,8 @@ export function formatPreToolStopLine(reading) {
 
 /** 包名 goal-review 的每版覆蓋核對,在合回點紀錄裡讀到的模型(純函式)。ledger 讀不到 = null;這一版沒有那一包 = { found: false }。 */
 export const GOAL_REVIEW_PACKAGE = 'goal-review'
+/** 這一包只讀到核對那一支、實作花費沒讀到(純函式;分類裡的「產品類 0」因此不算數)。每版目標覆蓋核對那一包本來就只有核對者,不算沒讀到。 */
+export const implementUnread = (pkg) => pkg?.roles?.implement === 0 && pkg.name !== GOAL_REVIEW_PACKAGE
 /** 每版目標覆蓋核對那一段的發現 detail 結尾(BL-719):release:auto 停下時印的處理方式是「修好或點名」,這一段點名不算。 */
 export const GOAL_REVIEW_LOCKED = '(點名不能放行,BL-719:只有重做核對、把接手項做完或寫上 user 原話同意延後才解)'
 export function goalReviewRun(ledger, version) {
@@ -1132,7 +1139,7 @@ export function currentSessionFile({ env = process.env, home = homedir() } = {})
   if (!/^[0-9A-Za-z][\w.-]*$/.test(id) || !existsSync(root)) return null
   return readdirSync(root).map((name) => join(root, name, `${id}.jsonl`)).find((file) => existsSync(file)) ?? null
 }
-/** 載入判定(純函式):結束前檢查跑過 = loaded;起點沒掛 = absent;起點有掛但還沒看到它跑、或起點讀不到 = unknown(量不到)。 */
+/** 載入判定(純函式):結束前檢查跑過(認得出本 repo 的那一支,或擋下帶本 repo 的 [stop:<id>] 標籤)= loaded;起點沒掛 = absent;起點有掛但還沒看到它跑、或起點讀不到 = unknown(量不到)。 */
 export const hookLoadState = ({ start = null, stopRuns = 0 } = {}) => (stopRuns > 0 ? 'loaded' : start === false ? 'absent' : 'unknown')
 /**
  * 合回點那一筆的主 session 有沒有載入本 repo 的 hook(純函式;G-05)。多 repo 的雲端工作階段開在各 checkout 的上一層,不讀各 repo 的 hook ——
@@ -1379,6 +1386,7 @@ export function governanceShare({ merges, backlogItems, version = undefined, rea
     // 帳本寫了補不回的理由(--usage-unmeasured;沒有花費,或只讀到核對者):同一個理由併成一句,仍是量不到
     if (pkg?.usageUnmeasured) { noted.set(pkg.usageUnmeasured, [...(noted.get(pkg.usageUnmeasured) ?? []), pkg.name]); continue }
     if (reading.gap) { blind.push(`${pkg?.name}(${reading.gap})`); continue }
+    if (implementUnread(pkg)) { blind.push(`${pkg.name}(實作花費沒讀到)`); continue }
     if (!split) { blind.push(`${pkg?.name}(花費分類)`); continue }
     if (!Array.isArray(pkg.backlog)) { blind.push(`${pkg.name}(沒有 BL 編號欄,C1 之前的紀錄)`); continue }
     const minus = reading.minus.map((k) => splitOf(counted[k]))
@@ -1463,6 +1471,10 @@ export function defenseFindings(health, backlogItems) {
         if (overlap.scheduledUnread?.length) push('unmeasured', U('overlap/scheduled'), `檢查重疊的排程讀不到:${overlap.scheduledUnread.join('、')}`)
       }
     }
+    // 這一版的知識整理(BL-1573):鍵帶版號,跟「整理 goals」「180 天全盤」是不同的到期原因
+    const releasePrune = health.releasePrune
+    if (releasePrune?.state === 'due') push('skill-due', `${FINDING_KEY_PREFIX}skill-due/knowledge-prune/release-${health.releasePruneVersion}`, `/knowledge-prune 該跑(推最後一輪前):${releasePrune.reason}`)
+    else if (releasePrune?.state === 'unmeasured') push('unmeasured', U('knowledge-prune/release'), `/knowledge-prune(推最後一輪前):${releasePrune.reason}`)
     for (const item of health.aiSkills || []) {
       const skill = String(item.skill).replace(/^\//, '')
       if (item.state === 'due') push('skill-due', `${FINDING_KEY_PREFIX}skill-due/${skill}`, `/${skill} 到期:${item.reason}`)
@@ -1645,6 +1657,38 @@ export const isFixCommit = (subject) => /(?:^|[^a-z])fix(?:e[sd])?(?![a-z])|修/
 /** 「這條分支做過相似 bug 掃描」的紀錄 = commit 訊息裡獨立一行 `Similar-Bugs-Scan: <範圍與結果>`(不認提到技能名的子字串)。純函式。 */
 export const SIMILAR_BUGS_SCAN_TRAILER = 'Similar-Bugs-Scan'
 export const recordsSimilarBugsScan = (message) => new RegExp(String.raw`^${SIMILAR_BUGS_SCAN_TRAILER}:[ \t]*\S`, 'm').test(String(message ?? ''))
+
+/** 「這一版的知識整理(D1、D4)做過」的紀錄 = 這條分支 commit 訊息裡獨立一行 `Prune-Release: <版號>`(寫法住 knowledge-prune 的 phase5-report-template.md「prune commit 訊息」)。純函式。 */
+export const PRUNE_RELEASE_TRAILER = 'Prune-Release'
+export const recordsReleasePrune = (message, version) => String(message ?? '').split('\n').some((line) => new RegExp(String.raw`^${PRUNE_RELEASE_TRAILER}:[ \t]*(\S+)[ \t]*$`).exec(line)?.[1] === version)
+/** 這一版做完、有使用者原話的項(要整理的清單):done、doneRef 是這一版或排在這一版(合回途中 doneRef 還是 commit),而且 source 有 quote。純函式。 */
+export const releaseQuotedDone = (items, version) => items
+  .filter((item) => item?.status === 'done' && (item.doneRef === version || (!/^\d+\.\d+\.\d+/.test(String(item.doneRef ?? '')) && scheduledVersionLabel(item) === version)) && (Array.isArray(item.source) ? item.source : [item.source]).some((entry) => String(entry?.quote ?? '').trim()))
+  .map((item) => item.id).sort()
+/**
+ * 推最後一輪前的知識整理做了沒(BL-1573)。不只看有沒有那一行:整理那個 commit 當時的待辦正本裡還沒做完的項,整理看不到它,之後做完的照列。
+ * log = `git log --format=%H%x1f%B%x1e origin/main..HEAD` 的輸出(null = 讀不到);itemsAt(sha) = 那個 commit 的 items 陣列,讀不到回 null。
+ * 回 { state: 'ok' | 'due' | 'unmeasured', reason };讀不到一律 unmeasured,不當成做過。純函式。
+ */
+export function releasePruneDue({ version, backlogItems, log, itemsAt }) {
+  const skill = '/knowledge-prune'
+  const blind = (reason) => ({ skill, state: 'unmeasured', reason: `${reason} —— 判不了這一版的知識整理做了沒,不當成做過` })
+  if (!version) return blind('這一版的版號讀不到')
+  if (!Array.isArray(backlogItems)) return blind('待辦正本讀不到')
+  const wanted = releaseQuotedDone(backlogItems, version)
+  if (!wanted.length) return { skill, state: 'ok', reason: `${version} 還沒有做完而且有使用者原話的項` }
+  if (typeof log !== 'string') return blind('這條分支相對 origin/main 的 commit 讀不到')
+  const runs = log.split('\x1e').map((chunk) => chunk.trim().split('\x1f')).filter(([, message]) => recordsReleasePrune(message, version)).map(([sha]) => sha)
+  const seen = new Set()
+  for (const sha of runs) {
+    const then = itemsAt(sha)
+    if (!Array.isArray(then)) return blind(`整理那個 commit ${sha.slice(0, 9)} 的待辦正本讀不到`)
+    for (const id of releaseQuotedDone(then, version)) seen.add(id)
+  }
+  const missed = wanted.filter((id) => !seen.has(id))
+  if (!missed.length) return { skill, state: 'ok', reason: `${version} 的 ${wanted.length} 項都整理過(${runs.map((sha) => sha.slice(0, 9)).join('、')})` }
+  return { skill, state: 'due', reason: `${version} 做完、有使用者原話的 ${missed.length} 項還沒做知識整理(D1、D4):${missed.join('、')};做完在收尾的 prune commit 訊息加一行 ${PRUNE_RELEASE_TRAILER}: ${version}` }
+}
 
 /**
  * 到期的 T5 技能:觸發是機械條件(rule-placement.md 觸發層級 T5),由這裡提出。
@@ -1956,7 +2000,7 @@ export function formatDefenseHealthLines(health) {
     lines.push(`   ${health.overlap?.state !== 'measured' ? '⚠️' : health.overlap.candidates?.length ? '🔴' : 'ⓘ'} ${head}(候選交 /knowledge-prune D1 檢查版判;有候選或量不到而沒有未結待辦點名 → 合併前停)`, ...rest.map((line) => `     ${line.trim()}`))
   }
   lines.push(...formatCheckTotalLines(health?.checkTotal))
-  for (const item of health?.aiSkills || []) {
+  for (const item of [...(health?.releasePrune ? [health.releasePrune] : []), ...(health?.aiSkills || [])]) {
     const mark = item.state === 'due' ? '🔔' : item.state === 'unmeasured' ? '⚠️' : 'ⓘ'
     lines.push(`   ${mark} ${item.skill}:${item.state === 'due' ? '到期 —— 這一批收尾前跑一次。' : item.state === 'unmeasured' ? '量不到 —— ' : ''}${item.reason}`)
   }
@@ -2037,7 +2081,7 @@ export function formatDefenseHealthLines(health) {
   }
   lines.push(...formatCheckLedgerLines(health?.checkLedger, health))
   lines.push(...formatAdapterFailureLines(health?.adapterFailures), ...formatConsumerReportLines(health?.consumerReports), ...formatUserFollowupLines(health?.userFollowups))
-  lines.push(...formatContextCostLines(health?.contextCost), ...formatMainFolderLagLines(health?.mainFolderLag))
+  lines.push(...formatContextCostLines(health?.contextCost), ...formatMainFolderLagLines(health?.mainFolderLag), ...formatTimingTableLines(health?.timingTable))
   lines.push(...formatCiCostLines(health?.ciCost), ...formatPrCiCostLines(health?.ciCostPr), ...formatVerdictLines(health?.verdicts), ...formatHookLatencyLines(health?.hookLatency), ...formatHookDebtLines(health?.hookDebt), ...formatHandinLines(health?.handins), ...formatCiRedUnreadLines(health?.ciRedUnread))
   const findings = Array.isArray(health?.findings) ? health.findings : null
   if (!findings) lines.push('   🚫 發現清單:沒有讀回 —— release:auto 不合併(證明不了每一項發現都有人點名)')
@@ -2213,7 +2257,7 @@ function readOverlap({ historyError, history, scheduleFiles, ciWorkflowFile, rea
  * readBacklog() → items 陣列或 null;deepAuditLastAt() → Date 或 null;workflowRunFiles = on: workflow_run 的 workflow 檔名。
  * 篩選寫在網址上 ≠ 回來的就是那種東西(GitHub 對不認得的參數靜默忽略):每一筆都拿自己的欄位對一次篩選,對不上 = 量不到。
  */
-export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, readHookRegistrations = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/hooks/registrations.json'), 'utf8')), readFailureRegistry = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8')), readProtections = null, ciHeadroom, version = null, thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'data', 'gate-reachability-baseline.json'), 'utf8')), readRepoText = (path) => readFileSync(join(REPO_ROOT, path), 'utf8'), readFailureClasses = () => readFailureClassCoverageAt(REPO_ROOT), readConsumerLedger = () => readConsumerLedgerAt(REPO_ROOT), readAdapterFailures, readMainFolder = null, readWorkflowDoc = readWorkflowYaml, measureStepOverlap = measureOverlap, readCiDocsAt = null, readHookLatencyReading = null, readHookDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, HOOK_REPLAY_BASELINE_FILE), 'utf8')), readHandins = null, readVerdicts = () => JSON.parse(readFileSync(join(REPO_ROOT, DEFENSE_VERDICTS_FILE), 'utf8')), componentNames = () => readdirSync(join(REPO_ROOT, 'packages/design-system/src/components'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name), readGoalDeferralCorpus = () => readDeferralCorpus(REPO_ROOT), now = new Date() }) {
+export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, readHookRegistrations = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/hooks/registrations.json'), 'utf8')), readFailureRegistry = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8')), readProtections = null, ciHeadroom, version = null, thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'data', 'gate-reachability-baseline.json'), 'utf8')), readRepoText = (path) => readFileSync(join(REPO_ROOT, path), 'utf8'), readFailureClasses = () => readFailureClassCoverageAt(REPO_ROOT), readConsumerLedger = () => readConsumerLedgerAt(REPO_ROOT), readAdapterFailures, readMainFolder = null, readTimingTables = null, readWorkflowDoc = readWorkflowYaml, measureStepOverlap = measureOverlap, readCiDocsAt = null, readHookLatencyReading = null, readHookDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, HOOK_REPLAY_BASELINE_FILE), 'utf8')), readHandins = null, readVerdicts = () => JSON.parse(readFileSync(join(REPO_ROOT, DEFENSE_VERDICTS_FILE), 'utf8')), componentNames = () => readdirSync(join(REPO_ROOT, 'packages/design-system/src/components'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name), readGoalDeferralCorpus = () => readDeferralCorpus(REPO_ROOT), now = new Date() }) {
   const backlogItems = (() => { try { return readBacklog() } catch { return null } })()
   const health = { schedules: monitors ? escalateScheduledMonitors({ monitors, backlogItems }) : null, shouldFire: [], falseReds: null, zeroCatch: null, aiSkills: [] }
   const base = `repos/${repository}/actions/workflows`
@@ -2336,6 +2380,12 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   let branchCommits = null
   const log = git(['log', '--format=%s%x1f%b%x1e', 'origin/main..HEAD'])
   if (log?.ok) branchCommits = String(log.stdout).split('\x1e').map((chunk) => chunk.trim()).filter(Boolean).map((chunk) => { const [subject, body] = chunk.split('\x1f'); return { subject, body } })
+  {
+    const full = git(['log', '--format=%H%x1f%B%x1e', 'origin/main..HEAD'])
+    const itemsAt = (sha) => { const shown = git(['show', `${sha}:${BACKLOG_ITEMS_FILE}`]); try { return shown?.ok ? JSON.parse(shown.stdout).items ?? null : null } catch { return null } }
+    health.releasePruneVersion = version
+    health.releasePrune = releasePruneDue({ version, backlogItems, log: full?.ok ? String(full.stdout) : null, itemsAt })
+  }
   let lastAudit = null
   try { lastAudit = deepAuditLastAt() } catch { lastAudit = null }
   let healthRun
@@ -2349,8 +2399,10 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   if (readAdapterFailures) { try { health.adapterFailures = readAdapterFailures() } catch (error) { health.adapterFailures = { state: 'unreadable', reason: error.message } } }
   // BL-500:主資料夾落後 origin/main(沒注入 = 用同一個 git 讀,主資料夾 = GOVERNANCE_RELEASE_CONSENT_DIR 指的那份或這一份;只印不擋)
   try { health.mainFolderLag = readMainFolder ? readMainFolder() : readMainFolderLag({ git, now }) } catch (error) { health.mainFolderLag = { state: 'unreadable', reason: error.message } }
-  const tagList = git(['for-each-ref', '--format=%(refname:short)%09%(creatordate:short)', 'refs/tags/v*'])
+  const tagList = git(['for-each-ref', '--format=%(refname:short)%09%(creatordate:short)%09%(creatordate:iso-strict)', 'refs/tags/v*'])
   const tagDates = tagList?.ok ? parseReleaseTagDates(tagList.stdout) : null
+  // 表格反應快慢的整張表跟上這一版沒有(注入才讀;只印不擋)
+  if (readTimingTables) { try { health.timingTable = timingTableHealth({ git, version, tags: tagDates, records: readTimingTables() }) } catch (error) { health.timingTable = { state: 'unreadable', reason: error instanceof Error ? error.message : String(error) } } }
   let components = []
   try { components = componentNames() } catch { components = [] }
   health.consumerReports = consumerReportTrend({ items: backlogItems, tags: tagDates, version, components })
@@ -2763,15 +2815,66 @@ export function formatMainFolderLagLines(lag) {
   return [`   ⚠️ 主資料夾落後 origin/main:${lag.behind} 個 commit,最舊一個 ${lag.days ?? '量不到'} 天前(${lag.oldestAt})—— session 的 hook 跑的是主資料夾檢出的舊程式(${where})`]
 }
 
-/** `git for-each-ref --format=%(refname:short)%09%(creatordate:short) refs/tags/v*` 的輸出 → [{ version, date }](依版號排序)。 */
-export function parseReleaseTagDates(stdout) {
-  return String(stdout || '').split('\n').map((line) => line.trim().split('\t')).filter(([tag, date]) => /^v\d/.test(tag || '') && /^\d{4}-\d{2}-\d{2}$/.test(date || ''))
-    .map(([tag, date]) => ({ version: tag.slice(1), date })).sort((a, b) => compareVersions(a.version, b.version))
+/**
+ * 表格反應快慢的整張表(state-compare.mjs --timing 量完寫的執行紀錄)有沒有跟上這一版。只列出、不擋合併,不進 findings。
+ * 要保證的性質:這一版改過的表格與共用浮層,量過一張「上一個發布版 → 現在」的整張表。拿來判的是兩份建置的 commit 跟發布版 tag、跟 HEAD
+ * 之間那些檔有沒有不同(不是版號字樣,也不是量的日期):起點的那些檔要跟 tag 一樣,修後的要跟 HEAD 一樣。量的工具也要是現在這一版(判法變了,舊紀錄的判定不算數)。
+ * 紀錄跟工作樹走(在哪一份工作樹量就寫在那一份的 git 目錄),所以連同同一個 repo 的其他工作樹一起讀。
+ */
+export function readTimingRecords(gitDirectories, { fs = { existsSync, readdirSync, readFileSync } } = {}) {
+  const list = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir) : [])
+  const roots = new Set(gitDirectories.filter(Boolean).flatMap((dir) => {
+    const common = basename(dirname(dir)) === 'worktrees' ? dirname(dirname(dir)) : dir
+    return [dir, common, ...list(join(common, 'worktrees')).map((name) => join(common, 'worktrees', name))]
+  }))
+  return [...roots].map((root) => join(root, 'governance-runtime', 'evidence', TIMING_RECORD_DIR)).flatMap((dir) => list(dir).filter((name) => name.endsWith('.json')).flatMap((name) => {
+    try { return [JSON.parse(fs.readFileSync(join(dir, name), 'utf8'))] } catch { return [] }
+  }))
+}
+export function timingTableHealth({ git, version = null, tags = null, records = null }) {
+  const previous = tags?.filter((tag) => !version || compareVersions(tag.version, version) < 0).at(-1)
+  if (!previous) return { state: 'unreadable', reason: '找不到上一個發布版的 tag' }
+  const released = `v${previous.version}`
+  const moved = (from, to) => { const diff = git(['diff', '--name-only', '-z', from, to, '--', 'packages/design-system/src']); return diff?.ok ? splitNulPaths(diff.stdout).filter(timingWatched) : null }
+  const touched = moved(released, 'HEAD')
+  if (!touched) return { state: 'unreadable', released, reason: `讀不到 ${released} 到現在改了哪些檔` }
+  if (!touched.length) return { state: 'idle', released }
+  if (!records) return { state: 'unreadable', released, reason: '讀不到執行紀錄' }
+  const short = (side) => `${side.version ?? '版號不明'}(${side.commit.slice(0, 9)})`, few = (files) => `${files.slice(0, 2).join('、')}${files.length > 2 ? ` 等 ${files.length} 支` : ''}`
+  const whole = records.filter((r) => r?.whole === true && r.base?.commit && r.head?.commit && Array.isArray(r.cells)).sort((a, b) => String(b.at).localeCompare(String(a.at)))
+  let why = null
+  for (const record of whole) {
+    const { base, head } = record, from = moved(released, base.commit), since = moved(head.commit, 'HEAD')
+    const off = record.version !== TIMING_VERSION ? `舊版工具量的(第 ${record.version ?? '?'} 版,現在是第 ${TIMING_VERSION} 版)` : base.dirty?.length || head.dirty?.length ? '量的建置帶著沒提交的改動' : !from || !since ? '量的那一版 commit 不在這個 repo' : from.length ? '起點不是上一個發布版' : since.length ? `量完之後又改了 ${few(since)}` : null
+    if (!off) return { state: 'covered', released, at: record.at, between: `${short(base)} → ${short(head)}`, count: countTiming(record.cells) }
+    why ??= `最後一張完整的表(${String(record.at).slice(0, 10)},${short(base)} → ${short(head)}):${off}`
+  }
+  return { state: 'due', released, touched, files: few(touched), reason: why ?? '還沒有一張完整的表' }
+}
+export function formatTimingTableLines(table) {
+  if (table === undefined) return []
+  if (table?.state === 'idle') return [`   ⓘ 表格反應快慢:${table.released} 之後沒改到表格與共用浮層,不用量`]
+  if (table?.state === 'covered') return [`   ⓘ 表格反應快慢:這一版量過(${String(table.at).slice(0, 10)},${table.between});${[`沒變慢 ${table.count.ok.length} / ${table.count.cells} 格`, ...timingConcerns(table.count)].join(';')}`]
+  if (table?.state !== 'due') return [`   ⚠️ 表格反應快慢:量不到這一版量過沒有(${table?.reason || '沒有讀回'})`]
+  return [`   🔔 表格反應快慢:該量 —— ${table.released} 之後改了 ${table.files};${table.reason}(只列出,不擋合併)。跑(約半小時,別同時跑別的重工作):`,
+    `      node scripts/tools/state-compare.mjs --timing --base=<${table.released} 建的 storybook-static> --head=<現在這一版建的 storybook-static>`]
 }
 
-/** 某天收到的事算哪一版:第一個發布日 ≥ 那天的版;比最新 tag 還晚 = 這一版(current,還沒發)。發布當天收到的算那一版(近似,tag 只有日期)。 */
+/** `git for-each-ref --format=%(refname:short)%09%(creatordate:short)%09%(creatordate:iso-strict) refs/tags/v*` 的輸出 → [{ version, date, at }](依版號排序;at = 發布時刻的毫秒數,沒有第三欄就不帶)。 */
+export function parseReleaseTagDates(stdout) {
+  return String(stdout || '').split('\n').map((line) => line.trim().split('\t')).filter(([tag, date]) => /^v\d/.test(tag || '') && /^\d{4}-\d{2}-\d{2}$/.test(date || ''))
+    .map(([tag, date, at]) => ({ version: tag.slice(1), date, ...(Number.isFinite(Date.parse(at || '')) ? { at: Date.parse(at) } : {}) })).sort((a, b) => compareVersions(a.version, b.version))
+}
+
+/**
+ * 某天(或某一刻)收到的事算哪一版:第一個在那之後發布的版;比最新 tag 還晚 = 這一版(current,還沒發)。
+ * 帶時刻(ISO)而且 tag 也有時刻 → 比時刻,發布當天前後收到的分到兩版;只有日期 → 第一個發布日 ≥ 那天的版,發布當天收到的算那一版(近似)。
+ * 錨例:0.1.0-beta.168 在 2026-12-30 下午發布、隔天就發 0.1.0-beta.169,只比日期時 12-30 收到的全算進 168,169 印成 0 項。
+ */
 export function versionOfDate(date, tags, current) {
   if (!/^\d{4}-\d{2}-\d{2}/.test(String(date || ''))) return null
+  const moment = /T\d{2}:\d{2}/.test(String(date)) ? Date.parse(date) : NaN
+  if (Number.isFinite(moment) && tags.every((tag) => tag.at !== undefined)) return tags.find((tag) => tag.at >= moment)?.version ?? current ?? null
   const day = String(date).slice(0, 10)
   return tags.find((tag) => tag.date >= day)?.version ?? current ?? null
 }
@@ -2806,6 +2909,18 @@ export function itemReceivedOn(item) {
   return null
 }
 
+/**
+ * 分版用的收到時間:最早那天的 source,ref 寫得出同一天的時刻(ISO、Z)就回時刻(好幾則取最早的),寫不出就回那一天(itemReceivedOn)。
+ * 只認跟 date 同一天的:ref 裡常順便提到別則的時間。evidence 的日期沒有時刻可讀,照舊只用日期。
+ */
+export function itemReceivedAt(item) {
+  const day = itemReceivedOn(item)
+  if (!day) return null
+  const moments = (item.source || []).filter((entry) => String(entry?.date || '').slice(0, 10) === day)
+    .map((entry) => String(entry.ref || '').match(new RegExp(`${day}T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?Z`))?.[0]).filter((moment) => Number.isFinite(Date.parse(moment)))
+  return moments.sort((a, b) => Date.parse(a) - Date.parse(b))[0] ?? day
+}
+
 const CLOSED_STATUSES = new Set(['done', 'dropped'])
 const lastVersions = (tags, current, count) => [...new Set([...tags.map((tag) => tag.version), ...(current ? [current] : [])])].sort(compareVersions).slice(-count)
 
@@ -2824,7 +2939,7 @@ export function consumerReportTrend({ items, tags, version, components = [], rec
   if (!reports.length) return { ok: false, reason: '待辦正本裡 0 筆 consumer-report —— 證明不了讀得到' }
   const versions = lastVersions(tags, version, recent)
   const rows = versions.map((v) => {
-    const received = reports.filter((item) => versionOfDate(itemReceivedOn(item), tags, version) === v)
+    const received = reports.filter((item) => versionOfDate(itemReceivedAt(item), tags, version) === v)
     return { version: v, received: received.length, done: reports.filter((item) => item.status === 'done' && item.doneRef === v).length, stillOpen: received.filter((item) => !CLOSED_STATUSES.has(item.status)).map((item) => item.id) }
   })
   const undated = reports.filter((item) => !itemReceivedOn(item)).map((item) => item.id)
@@ -2837,12 +2952,12 @@ export function consumerReportTrend({ items, tags, version, components = [], rec
     if (item.rootCause) add(`根因 ${item.rootCause}`, item)
   }
   const recentSet = new Set(versions)
-  const recurring = [...groups].filter(([, list]) => list.length >= 2 && list.some((item) => recentSet.has(versionOfDate(itemReceivedOn(item), tags, version))))
+  const recurring = [...groups].filter(([, list]) => list.length >= 2 && list.some((item) => recentSet.has(versionOfDate(itemReceivedAt(item), tags, version))))
     .map(([subject, list]) => ({ subject, ids: list.map((item) => item.id), count: list.length })).sort((a, b) => b.count - a.count)
   const broken = items.filter((item) => (item?.evidence || []).includes(INSTALL_BROKEN_MARKER))
   const installBroken = broken.length ? {
     total: broken.length, open: broken.filter((item) => !CLOSED_STATUSES.has(item.status)).map((item) => item.id),
-    rows: versions.map((v) => ({ version: v, ids: broken.filter((item) => versionOfDate(itemReceivedOn(item), tags, version) === v).map((item) => item.id) })),
+    rows: versions.map((v) => ({ version: v, ids: broken.filter((item) => versionOfDate(itemReceivedAt(item), tags, version) === v).map((item) => item.id) })),
   } : null
   return { ok: true, total: reports.length, installBroken, open: reports.filter((item) => !CLOSED_STATUSES.has(item.status)).map((item) => item.id), rows, recurring, undated, doneWithoutVersion }
 }
@@ -2872,7 +2987,7 @@ export function userFollowupCount({ items, tags, version, recent = 3 }) {
   const versions = lastVersions(tags, version, recent)
   return {
     ok: true, total: marked.length,
-    rows: versions.map((v) => ({ version: v, ids: marked.filter((item) => versionOfDate(itemReceivedOn(item), tags, version) === v).map((item) => item.id) })),
+    rows: versions.map((v) => ({ version: v, ids: marked.filter((item) => versionOfDate(itemReceivedAt(item), tags, version) === v).map((item) => item.id) })),
     undated: marked.filter((item) => !itemReceivedOn(item)).map((item) => item.id),
   }
 }

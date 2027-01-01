@@ -35,12 +35,13 @@
  *
  * 用法:node scripts/gates/static/ds-dev-warning-invariant.mjs [--selftest]
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import ts from 'typescript'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const SRC = 'packages/design-system/src'
@@ -55,19 +56,7 @@ export function isShippedSource(rel) {
   return true
 }
 
-function readTree() {
-  const files = new Map()
-  const walk = (dir) => {
-    for (const name of readdirSync(join(ROOT, dir))) {
-      const rel = `${dir}/${name}`
-      const st = statSync(join(ROOT, rel))
-      if (st.isDirectory()) walk(rel)
-      else if (isShippedSource(rel)) files.set(rel, readFileSync(join(ROOT, rel), 'utf8'))
-    }
-  }
-  walk(SRC)
-  return files
-}
+const readTree = () => new Map(sourceFiles(SRC, isShippedSource, { inside: ['components', 'patterns'] }).map((rel) => [rel, readFileSync(join(ROOT, rel), 'utf8')]))
 
 const parse = (rel, text) => ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true, rel.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
 const lineOf = (sf, node) => sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1

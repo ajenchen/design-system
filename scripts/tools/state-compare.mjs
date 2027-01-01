@@ -2,18 +2,26 @@
 /**
  * @takes-over packages/design-system/ds-canonical/rules/work-process.md#每一包 「(到「紅」為止 DS repo 專用;使用端照「本機檢查」5 項)改到預覽看得見的元件原始碼(`scripts/tools/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE`;範例檔、只改註解的與新元件不算)時,交件另附逐狀態對照收據(在本機拍,CI 沒有這一步;「要瀏覽器的交 CI」不含它):`scripts/tools/state-compare.mjs` 在起點與修後兩份建置上各拍一次(靜止 / 滑過 / 點擊或進編輯 / 鍵盤焦點 × 淺深色,逐像素 + 讀屏樹 + 焦點落點),每處差異寫原因,收據列進草稿 `stateCompare`;缺收據或有沒寫原因的差異,`merge-point.mjs --check-draft` 紅。」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「`scripts/tools/state-compare.mjs` 在起點與修後兩份建置上各拍一次(靜止 / 滑過 / 點擊或進編輯 / 鍵盤焦點 × 淺深色,逐像素 + 讀屏樹 + 焦點落點),每處差異寫原因」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「另用 `state-compare.mjs --timing` 排整張反應快慢的表(同樣不交 CI)」
  * @gate-contract
  *   保證: 同一套動作在「起點」與「修後」兩份 Storybook 建置上各做一次(靜止 / 逐格滑過 / 逐格點擊或進編輯後 Esc / 從頁首按 Tab 的焦點落點;
  *         淺色與深色),每一格記整頁截圖、讀屏樹(Playwright ariaSnapshot)與焦點落點;--diff 逐格比三種(逐像素 / 讀屏樹文字 / 焦點落點),
  *         每一處差異要嘛在 --explain 寫了原因、要嘛算「沒寫原因」;收據寫兩份建置的 commit(build-info.json)、格數與每一處差異。
  *         逐像素 = 任一色版差 ≥ 2 階就算不同,低對比的底色與 1px 的線都算得到(判法與理由見 pixelDelta)。
  *         收據只描述量到的事:拍不到的格、讀屏樹讀取失敗或焦點紀錄缺失都記在 missing,不算相同。
- *   紅: --selftest 兩面對照 —— (1) 純函式:兩份輸出完全相同 → 0 差異;改一張圖的一個像素 / 讀屏樹一個字 / 焦點落點一個欄位 → 各報一處、
+ *         --timing:表格的每一種操作在四個時候各快還是慢,起點與修後同一輪輪流量,整張表一次排出來(操作清單、判法、門檻的理由 → ../lib/timing-table.mjs);
+ *         還沒有量法的操作也各印一列;真的慢了也看不出來的寫「看不出來」,量不到的寫「沒量到」,都跟「沒變慢」分開計、逐格點名。
+ *         第一版只印表、寫收據,變慢不擋(exit 0);大半的格沒有數字 → exit 1,不算量過。整張量過的另存一份在 git 目錄,release:status「防線健康」讀它。
+ *   紅: --selftest 兩面對照 —— (0) 反應快慢的排程與判定(假的量測,不開瀏覽器):同版對同版、兩邊一起忙、只慢前三輪 → 0 格變慢;真退步的樣子 → 變慢;
+ *       真的慢 10 毫秒但機器太吵 → 只能是看不出來,寫成沒變慢的不到兩成;沒量到、只量到一部分、配對太少、十下只看到一下、修後看不到 → 各自點名;
+ *       (1) 純函式:兩份輸出完全相同 → 0 差異;改一張圖的一個像素 / 讀屏樹一個字 / 焦點落點一個欄位 → 各報一處、
  *       沒寫原因;寫了原因 → 0 處沒寫原因;一邊少一格 → missing;整塊底色 245 → 255、1px 線 208 → 255 → 各自紅,差 1 階 → 0;
  *       (2) 有 --storybook 時:同一份建置拍兩次 → 0 差異(儀器穩定);視窗以下同樣那兩種低對比改動 → 靜止格紅;
  *       第二次注入「滑過時底色變」的 CSS → 只有滑過那幾格紅、靜止格不紅;注入改 aria-label → 讀屏樹紅;拿掉第一個停點 → 焦點落點紅;
  *       換掉提示的底色 → 滑過格紅(延後才開的提示真的有拍到);圖、檢視器的程式片段故意晚到 → 等到才拍、0 差異,拿掉那一步等待 → 點開那一格紅;
  *       (3) 有 --source 時(不用建置):產品寫法同一棵樹拍兩次 → 0 差異;元件佔掉產品自己的 `after:` → 只有那一種組法紅。
+ *       一步一步變的組法:同一棵樹兩次 → 0 差異;多人欄不看外層 → 只有拖外框那幾步紅;小窗多丟錯誤(畫面一樣)→ 只有「頁面的錯」紅;頁面卡死 → 只有那一格沒量到、其他照拍。
+ *       只守 0.1.0-beta.168 真的壞過的 14 種情況。沒列進去的情況抓不到(拿同一段時間另外 9 顆修正試,0 顆抓到),全綠不等於沒改壞。
  *   綠: 同一份建置拍兩次、或兩份建置真的看不出差,0 差異;每一處差異都寫了原因 → unexplained 0。
  */
 // 逐狀態對照(BL-509 (2);0.1.0-beta.168):「改壞沒有」不只看靜止圖 —— 滑過、點進編輯、鍵盤焦點才出現的改動,靜止圖拍不到
@@ -26,9 +34,13 @@
 //        [--inject-css=<css>] [--inject-js=<js>](只給 --selftest 造對照組)
 //   node scripts/tools/state-compare.mjs --shoot --source=<DS 工作樹> --out=<輸出資料夾> [--filter=<組法 id 子字串>] [--themes=…] [--jobs=3] [--dpr=1]
 //        拍「產品會這樣寫」的組法(scripts/lib/product-compositions.mjs:會捲的容器 × 產品加的 class / style / 內容,公開範例沒有的寫法),
-//        每種拍靜止、捲過、鍵盤聚焦捲動區三格;不用建 Storybook,改前改後各給一棵樹(都要先 `npm ci`,用自己鎖住的依賴)。這種輸出只給人比對用,不能當交件收據(沒有滑過、點擊格,receiptProblems 會擋)。
+//        每種拍靜止、捲過、鍵盤聚焦捲動區三格;id 以 seq- 開頭的是一步一步變的(拖窄再放寬、資料晚到、停用、開著時長高、換到一半就操作…),每走一步拍一格,
+//        另比頁面丟的錯(含 ResizeObserver loop)。改到元件時兩族都跑;只跑這一族 --filter=seq-。不用建 Storybook,改前改後各給一棵樹(都要先 `npm ci`,用自己鎖住的依賴)。這種輸出只給人比對用,不能當交件收據(沒有滑過、點擊格,receiptProblems 會擋)。
 //   node scripts/tools/state-compare.mjs --diff --base=<起點的 --shoot 輸出> --head=<修後的 --shoot 輸出> --receipt=<收據.json>
 //        [--explain=<說明.json>](`{ "<格的 key 或結尾 * 的前綴>": "原因" }`;key 形如 `<story>|<theme>|<state>|<kind>`)
+//   node scripts/tools/state-compare.mjs --timing --base=<起點 storybook-static> --head=<修後 storybook-static> [--ref=<更早一版>] [--receipt=<收據.json>]
+//        表格反應快慢的整張表(操作 × 剛打開 / 捲動中 / 剛停下 / 靜止)。量的時候別跑別的重工作:4 核、別的工作也在跑時,一張表實測 37 分,而且大半的格只能寫「看不出來」;機器閒著會快一些。--ref 另比「跟更早那一版比有沒有慢」。
+//        查一格時才用:[--ops=<操作 id,逗號分隔>] [--states=open,scrolling,stopped,idle](這種收據記 whole: false,不算整張表)、[--cpu=4](處理器放慢幾倍)
 //   node scripts/tools/state-compare.mjs --selftest [--storybook=<storybook-static>](沒給建置只跑純函式那一半,並印「瀏覽器那一半沒量到」)[--source](加跑產品寫法那一段)
 //
 // 格的命名:static / hover-c<欄> / click-c<欄> / tab-<第幾下>;有 `[role=row][data-row-index=0]` 的範例滑過 / 點擊第 0 列的格,
@@ -97,6 +109,9 @@ export function compareShoots(baseStates, headStates, { pixelDiff, explain = {} 
     else { counts.aria.differ++; diffs.push({ key: `${key}|aria`, detail: firstLineDiff(ariaA, ariaB), reason: reasonOf(`${key}|aria`) }) }
     if (a.focus === b.focus) counts.focus.same++
     else { counts.focus.differ++; diffs.push({ key: `${key}|focus`, detail: `${a.focus} → ${b.focus}`, reason: reasonOf(`${key}|focus`) }) }
+    // 頁面丟的錯(只有一步一步變的組法有收;畫面一樣、主控台卻多了錯也是改壞)
+    const [errorsA, errorsB] = [a, b].map((x) => (x.errors ?? []).join(' / '))
+    if (errorsA !== errorsB) diffs.push({ key: `${key}|errors`, detail: `頁面的錯:${errorsA || '沒有'} → ${errorsB || '沒有'}`, reason: reasonOf(`${key}|errors`) })
   }
   return { counts, diffs, missing, unexplained: diffs.filter((d) => !d.reason).length }
 }
@@ -279,30 +294,50 @@ function sourceInfo(source) {
 /** 頁面裡第一個真的捲得動的東西;找不到 = null(這種組法沒有可捲的區塊) */
 const FIND_SCROLLER = `[...document.querySelectorAll('[data-t], [data-t] *, [role=dialog] *')].find((e) => e.scrollHeight > e.clientHeight + 8 && /auto|scroll/.test(getComputedStyle(e).overflowY)) ?? null`
 
-export async function shootSource({ source, out, filter = [], themes = ['light', 'dark'], jobs = 3, dpr = 1, injectCss = '', mutate, log = console.log }) {
-  const { closeBrowserBetweenRounds, launchBrowser, installPendingTimerLedger, settleAfterInteraction, prepareStableScreenshot } = await import('../lib/launch-browser.mjs')
+/** 一格最多等多久(毫秒):超過 = 頁面卡死。卡死的那一版這一格是 missing,會紅;不等的話整支工具跟著卡住 */
+const STEP_CAP_MS = 20_000
+
+export async function shootSource({ source, out, filter = [], themes = ['light', 'dark'], jobs = 3, dpr = 1, injectCss = '', mutate, stepCapMs = STEP_CAP_MS, log = console.log }) {
+  const { closeBrowserBetweenRounds, launchBrowser, installPendingTimerLedger, settleAfterInteraction, parkPointer, prepareStableScreenshot } = await import('../lib/launch-browser.mjs')
   const { bundleDsHarness, compileDsCss } = await import('../lib/ds-source-harness.mjs')
-  const { compositions, COMPOSITION_HARNESS, COMPOSITION_CSS, COMPOSITION_CSS_SOURCES, COMPOSITION_HTML } = await import('../lib/product-compositions.mjs')
+  const { compositions, sequences, COMPOSITION_HARNESS, COMPOSITION_CSS, COMPOSITION_CSS_SOURCES, COMPOSITION_HTML, SEQUENCE_HARNESS, SEQUENCE_HTML } = await import('../lib/product-compositions.mjs')
   mkdirSync(out, { recursive: true })
-  const [code, css] = await Promise.all([
-    bundleDsHarness({ root: source, harness: COMPOSITION_HARNESS, harnessName: 'product-compositions.tsx', mutate }),
-    compileDsCss({ root: source, extraSources: COMPOSITION_CSS_SOURCES }),
+  const [still, moving] = [compositions(filter), sequences(filter)]
+  const bundle = (picked, harness, harnessName) => (picked.length ? bundleDsHarness({ root: source, harness, harnessName, mutate }) : null)
+  const [stillCode, movingCode, css] = await Promise.all([
+    bundle(still, COMPOSITION_HARNESS, 'product-compositions.tsx'),
+    bundle(moving, SEQUENCE_HARNESS, 'product-sequences.tsx'),
+    compileDsCss({ root: source, extraSources: [...COMPOSITION_CSS_SOURCES, SEQUENCE_HARNESS] }),
   ])
-  const picked = compositions(filter)
   const states = {}
-  const queue = themes.flatMap((theme) => picked.map((c) => ({ ...c, theme })))
+  // 一步一步變的比較久,排前面:不會剩最後一種讓別的工人空等
+  const queue = [...moving, ...still].flatMap((c) => themes.map((theme) => ({ ...c, theme })))
   const worker = async () => {
-    const browser = await launchBrowser({ args: dpr === 1 ? [] : [`--force-device-scale-factor=${dpr}`] })
+    const launch = () => launchBrowser({ args: dpr === 1 ? [] : [`--force-device-scale-factor=${dpr}`] })
+    let browser = await launch()
+    let pages = {}
+    const closing = []
+    /** 換一個新的瀏覽器;舊的(可能卡死、關不掉)不等它,收工時一起等 */
+    const restart = async () => { closing.push(closeBrowserBetweenRounds(browser).catch(() => {})); pages = {}; browser = await launch() }
     try {
-      const page = await (await browser.newContext({ viewport: { width: 620, height: 420 }, deviceScaleFactor: dpr, reducedMotion: 'reduce' })).newPage()
       let thrown = null
-      page.on('pageerror', (e) => { thrown ??= e.message.slice(0, 100) })
-      await page.setContent(COMPOSITION_HTML)
-      await installPendingTimerLedger(page, { currentDocument: true })
-      await page.addStyleTag({ content: css + COMPOSITION_CSS + injectCss })
-      await page.addScriptTag({ content: code })
-      await page.waitForSelector('[data-harness-ready]')
+      const openPage = async (sequence) => {
+        const page = await (await browser.newContext({ viewport: sequence ? { width: 1280, height: 1000 } : { width: 620, height: 420 }, deviceScaleFactor: dpr, reducedMotion: 'reduce' })).newPage()
+        page.on('pageerror', (e) => { thrown ??= e.message.slice(0, 100) })
+        await page.setContent(sequence ? SEQUENCE_HTML : COMPOSITION_HTML)
+        await installPendingTimerLedger(page, { currentDocument: true })
+        await page.addStyleTag({ content: css + COMPOSITION_CSS + injectCss })
+        await page.addScriptTag({ content: sequence ? movingCode : stillCode })
+        await page.waitForSelector('[data-harness-ready]')
+        return page
+      }
       for (let c = queue.shift(); c; c = queue.shift()) {
+        const kind = c.steps ? 'sequence' : 'still'
+        // 一步一步變的每一種都從全新的瀏覽器開始:焦點、滑鼠停的位置、「上一下是不是鍵盤」都會帶到下一種,同一版換個順序拍就不一樣
+        // 瀏覽器只有一個行程,開不了第二個獨立的視窗,所以整個換掉
+        // 換到另一族也一樣:已經開過任何一頁就換
+        if (c.steps ? Object.keys(pages).length : pages.sequence) await restart()
+        const page = pages[kind] ??= await openPage(Boolean(c.steps))
         const record = async (state) => {
           const key = `${c.id}|${c.theme}|${state}`
           const file = `${c.id}__${c.theme}__${state}.png`
@@ -313,9 +348,31 @@ export async function shootSource({ source, out, filter = [], themes = ['light',
           try { await prepareStableScreenshot(page, { label: key }) } catch (e) { states[key] = { error: `畫面沒有穩定:${String(e.message).slice(0, 80)}` }; return }
           await page.screenshot({ path: join(out, file) })
           const focus = await page.evaluate(() => { const a = document.activeElement; if (!a || a === document.body) return 'body'; const r = a.getBoundingClientRect(); return `${a.tagName.toLowerCase()}[${a.getAttribute('role') ?? ''}]@${[r.x, r.y, r.width, r.height].map(Math.round).join()}` })
-          states[key] = { shot: file, aria: await page.locator('body').ariaSnapshot({ timeout: 5000 }), focus }
+          const errors = await page.evaluate(() => [...new Set((window.__errors ?? []).splice(0))].sort())
+          states[key] = { shot: file, aria: await page.locator('body').ariaSnapshot({ timeout: 5000 }), focus, ...(errors.length ? { errors } : {}) }
+        }
+        /** 在上限內做完;頁面卡死就記下來、換一頁,後面的組法照拍 */
+        const capped = async (state, run) => {
+          let timer
+          const stuck = new Promise((done) => { timer = setTimeout(() => done('stuck'), stepCapMs) })
+          const work = run().then(() => null, (e) => `做不到這一步:${String(e.message).split('\n')[0].slice(0, 120)}`)
+          const outcome = await Promise.race([work, stuck])
+          clearTimeout(timer)
+          if (outcome === null) return true
+          states[`${c.id}|${c.theme}|${state}`] = { error: outcome === 'stuck' ? `頁面 ${stepCapMs / 1000} 秒沒有反應` : outcome }
+          if (outcome === 'stuck') await restart()
+          return false
         }
         thrown = null
+        if (c.steps) {
+          if (!await capped('static', async () => {
+            await parkPointer(page)
+            await page.evaluate(([theme, id]) => { document.documentElement.dataset.theme = theme; window.__scene(id) }, [c.theme, c.scene])
+            await record('static')
+          })) continue
+          for (const step of c.steps) if (!await capped(step.name, async () => { await takeStep(page, step); await record(step.name) })) break
+          continue
+        }
         await page.evaluate(([theme, composition]) => { document.documentElement.dataset.theme = theme; window.__show(...composition) }, [c.theme, c.args])
         await record('static')
         if (!await page.evaluate(`!!(${FIND_SCROLLER})`)) continue
@@ -326,12 +383,26 @@ export async function shootSource({ source, out, filter = [], themes = ['light',
         if (!await page.evaluate(`(() => { const e = ${FIND_SCROLLER}; e.scrollTop = 0; e.focus({ preventScroll: true }); return document.activeElement === e })()`)) continue
         await record('tab-1')
       }
-    } finally { await closeBrowserBetweenRounds(browser) }
+    } finally { await Promise.all([closeBrowserBetweenRounds(browser), ...closing]) }
   }
   await Promise.all(Array.from({ length: Math.max(1, Math.min(jobs, queue.length)) }, worker))
+  const picked = [...still, ...moving]
   writeFileSync(join(out, 'states.json'), JSON.stringify({ source: resolve(source), ...sourceInfo(source), themes, stories: picked.map((c) => c.id), storyFiles: {}, states }, null, 1))
   log(`  ${picked.length} 種組法(${themes.join('/')})`)
   return { stories: picked.length, shots: Object.keys(states).length }
+}
+
+/** 一步一步變的組法走一步(步驟的寫法見 lib/product-compositions.mjs SEQUENCES)。找不到元素會丟錯 → 那一格記成沒量到 */
+async function takeStep(page, { set, later, drag, scroll, focus, hover, click, press }) {
+  const find = { timeout: 5000 }
+  if (set) await page.evaluate(([next, wait]) => window.__set(next, wait), [set, later])
+  if (drag !== undefined) await page.evaluate((px) => window.__drag(px), drag)
+  if (scroll) await page.evaluate(`(() => { const e = ${FIND_SCROLLER}; e.scrollTop = e.scrollHeight })()`)
+  if (focus) await page.locator(focus).first().focus(find)
+  // force:停用的那一項不接指標,一般的 hover 會一直等它
+  if (hover) await page.locator(hover).first().hover({ ...find, force: true })
+  if (click) await page.locator(click).first().click(find)
+  if (press) await page.keyboard.press(press)
 }
 
 /**
@@ -414,6 +485,10 @@ async function selftest() {
   expect(r.diffs.length === 1 && /focus$/.test(r.diffs[0].key), '焦點落點不同 → 報焦點')
   r = compareShoots(st(), st({ 's|light|tab-1': { shot: 'd', aria: 'x', focus: 'body' } }), { pixelDiff: same, explain: { 's|light|tab*': '預期:停點順序改了(合成說明)' } })
   expect(r.unexplained === 0 && r.diffs[0].reason, '前綴說明涵蓋 → 0 處沒寫原因')
+  const noisy = { 's|light|static': { shot: 'a', aria: '- button "存檔"', focus: 'body', errors: ['ResizeObserver loop'] } }
+  r = compareShoots(st(), st(noisy), { pixelDiff: same })
+  expect(r.unexplained === 1 && r.diffs[0].key === 's|light|static|errors' && r.diffs[0].detail.includes('沒有 → ResizeObserver loop'), '畫面一樣、頁面多丟一個錯 → 報頁面的錯')
+  expect(compareShoots(st(noisy), st(noisy), { pixelDiff: same }).diffs.length === 0, '兩邊丟同一個錯 → 0 差異')
   const lack = st(); delete lack['s|light|tab-1']
   r = compareShoots(st(), lack, { pixelDiff: same })
   expect(r.missing.length === 1 && r.counts.shots === 3, '修後少一格 → missing,不算相同')
@@ -451,6 +526,7 @@ async function selftest() {
   expect(block.px === 1200 && block.max === 10, `整塊底色 245 → 255 → ${block.px} 像素不同`)
   expect(line.px === 30 && line.box.join() === '20,0,20,29', `1px 直線 208 → 255 → ${line.px} 像素不同`)
   expect(step.px === 0 && pixelDelta(white, white).px === 0 && pixelDelta(white, image(() => 255, 41)).px === -1, '差 1 階、完全相同 → 0;尺寸不同 → -1')
+  await (await import('../lib/timing-table.mjs')).timingSelftest(expect)
   // (2) 瀏覽器:同一份建置拍兩次 + 注入三種改動
   const sb = arg('storybook', '')
   if (!sb) { console.log('  ⚠ 沒給 --storybook:瀏覽器那一半沒量到(不是通過)') }
@@ -538,6 +614,34 @@ async function selftest() {
     d = diffDirs({ base: join(tmp, 'a'), head: join(tmp, 'c') })
     const red = [...new Set(d.diffs.filter((x) => x.key.endsWith('|static|pixel')).map((x) => x.key.split('|')[0]))]
     expect(red.join() === 'sa_afterBar', `框圖層佔掉產品的 after: → 只有自己寫 after: 的那一種紅(${red.join('、') || '0 種'})`)
+    // 一步一步變的組法:同一棵樹兩次 0 差異;三種 0.1.0-beta.168 真的壞過的寫法各自紅在對的那一步,別種不紅
+    const steps = { source: ROOT, filter: ['seq-peopleFixed-block', 'seq-popGrow', 'seq-popSide'], themes: ['light'], jobs: 1, log: () => {} }
+    await shootSource({ ...steps, out: join(tmp, 's0') })
+    await shootSource({ ...steps, out: join(tmp, 's1') })
+    d = diffDirs({ base: join(tmp, 's0'), head: join(tmp, 's1') })
+    expect(d.counts.shots === 12 && !d.diffs.length && !d.missing.length, `一步一步變,同一棵樹兩次 → 0 差異(${d.counts.shots} 格${d.missing[0] ? `;${d.missing[0].key} ${d.missing[0].why}` : ''})`)
+    await shootSource({ ...steps, filter: ['seq-popGrow', 'sa_plain'], out: join(tmp, 'both') })
+    const both = JSON.parse(readFileSync(join(tmp, 'both', 'states.json'), 'utf8')).states
+    expect(Object.keys(both).length === 6 && Object.values(both).every((x) => !x.error), `兩族一起拍、只用一個瀏覽器的工人 → 都拍到(${Object.keys(both).length} 格)`)
+    const broke = async (name, file, apply, extra = {}) => {
+      const mutant = mutantFor(ROOT, file, apply)
+      await shootSource({ ...steps, ...extra, out: join(tmp, name), mutate: mutant })
+      mutant.assertApplied()
+      return diffDirs({ base: join(tmp, 's0'), head: join(tmp, name) })
+    }
+    const scenesOf = (list) => [...new Set(list.map((x) => x.key.split('|')[0]))].join('、')
+    d = await broke('unwatched', 'lib/hug-room.ts', (src) => replaceOnce(src, /, \.\.\.\(entry\.outer \? \[entry\.outer\] : \[\]\)\]/, ']'))
+    expect(scenesOf(d.diffs) === 'seq-peopleFixed-block' && d.diffs.every((x) => /narrow|back/.test(x.key)) && !d.missing.length, `寫死寬的多人欄不看外層 → 只有拖外框的那幾步紅(${d.diffs.map((x) => x.key.split('|').slice(2).join(' ')).join('、') || '0 處'})`)
+    // 深色也要看得見:同一個弄壞,深色那幾步的畫面也要不同(底色寫死白的時候,深色的淺色字全看不見,只有讀屏不同)
+    const dark = { ...steps, filter: ['seq-peopleFixed-block'], themes: ['dark'] }
+    await shootSource({ ...dark, out: join(tmp, 'd0') })
+    await broke('unwatched-dark', 'lib/hug-room.ts', (src) => replaceOnce(src, /, \.\.\.\(entry\.outer \? \[entry\.outer\] : \[\]\)\]/, ']'), dark)
+    d = diffDirs({ base: join(tmp, 'd0'), head: join(tmp, 'unwatched-dark') })
+    expect(d.diffs.some((x) => x.key.endsWith('|pixel')), `深色:同一個弄壞,畫面也紅(${d.diffs.map((x) => x.key.split('|').slice(2).join(' ')).join('、') || '0 處'})`)
+    d = await broke('loud', 'lib/watch-scrollable.ts', (src) => replaceOnce(src, /\n {2}changed\.observe\(region\.closest\([^\n]*/, ''))
+    expect(scenesOf(d.diffs) === 'seq-popGrow' && d.diffs.every((x) => x.key.endsWith('|errors')), `小窗開著、觸發鈕變高時多丟錯誤(畫面一樣)→ 只有頁面的錯紅(${d.diffs.map((x) => x.key).join('、') || '0 處'})`)
+    d = await broke('stuck', 'components/Popover/popover.tsx', (src) => replaceOnce(src, /(avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached[^\n]*=> \{\n)/, "$1  if (className === 'by-side') for (;;);\n"), { stepCapMs: 5000 })
+    expect(d.missing.length === 1 && d.missing[0].key.startsWith('seq-popSide|') && d.missing[0].why.includes('沒有反應') && d.counts.shots === 11 && !d.diffs.length, `頁面卡死 → 只有那一格沒量到,其他照拍(${d.missing.map((m) => `${m.key} ${m.why}`).join('、') || '0 格'};拍到 ${d.counts.shots} 格)`)
   }
   console.log(fails ? `✗ selftest FAIL ${fails}` : '✓ selftest PASS')
   return fails ? 1 : 0
@@ -559,8 +663,65 @@ function printSourceDiff(r, receipt) {
   return r.unexplained || r.missing.length ? 1 : 0
 }
 
+const TIMING_MODE = 'timing'
+/** 表格反應快慢的整張表(操作與判法 → ../lib/timing-table.mjs;怎麼量 → ../lib/timing-measure.mjs)。第一版只印表、寫收據,變慢也回 0;大半的格沒有數字 = 1 */
+async function timing() {
+  const dirs = Object.fromEntries(['base', 'head', 'ref'].map((side) => [side, arg(side)]).filter(([, dir]) => dir).map(([side, dir]) => [side, resolve(dir)]))
+  const bad = Object.values(dirs).filter((dir) => !existsSync(join(dir, 'index.json')))
+  if (!dirs.base || !dirs.head || bad.length) { console.error(`用法:--timing --base=<起點 storybook-static> --head=<修後 storybook-static> [--ref=<更早一版>] [--receipt=<收據.json>]${bad.length ? `;不是 Storybook 建置:${bad.join('、')}` : ''}`); return 2 }
+  const [{ runTimingTable, formatTimingTable, countTiming, timingSummary, timingDoubts, wholeTable, timingRecordFile, TIMING_VERSION, MIN_DIFF_MS, ACCEPT_MS, ACCEPT_SHARE, STATES }, { prepareBuild, measureOnce, STORY }, { startA11yStaticServer }, { loadavg, cpus }] = await Promise.all([import('../lib/timing-table.mjs'), import('../lib/timing-measure.mjs'), import('../lib/a11y-static-server.mjs'), import('node:os')])
+  const cpu = Number(arg('cpu', '1')), only = arg('ops') ? arg('ops').split(',') : null, states = arg('states') ? arg('states').split(',') : STATES.map(([id]) => id)
+  const load = () => +loadavg()[0].toFixed(1), loads = [load()], from = Date.now()
+  if (loads[0] > cpus().length / 2) console.log(`⚠ 機器正在忙(負載 ${loads[0]}、${cpus().length} 核):兩邊會一起慢,抖動變大,小的差會看不出來`)
+  const builds = {}, spent = {}
+  try {
+    for (const [side, dir] of Object.entries(dirs)) {
+      let info = {}
+      try { info = JSON.parse(readFileSync(join(dir, 'build-info.json'), 'utf8')) } catch {}
+      const build = { label: side, dir, commit: info.commit ?? null, version: info.version ?? null, dirty: info.dirty ?? [], server: await startA11yStaticServer({ rootDirectory: dir, defaultFile: 'iframe.html' }) }
+      builds[side] = build
+    }
+    // 比的是不是兩份不一樣、說得出是哪一版的建置:開跑前先講,不要等半小時
+    const sideOf = (b) => b && { storybook: b.dir, commit: b.commit, version: b.version, dirty: b.dirty }
+    const doubts = timingDoubts(Object.fromEntries(Object.entries(builds).map(([side, b]) => [side, sideOf(b)])))
+    for (const doubt of doubts) console.log(`⚠ ${doubt}`)
+    for (const build of Object.values(builds)) build.geometry = await prepareBuild(build)
+    const sides = Object.fromEntries(Object.entries(builds).map(([side, b]) => [side, b.version ?? side]))
+    const all = !only && states.length === STATES.length
+    // 每一輪都寫一次:一張表要半小時上下,中途停掉還有已經量到的(whole: false = 不是整張量過的表)
+    const receiptOf = (cells, done) => { const count = countTiming(cells); return { tool: RECEIPT_TOOL, mode: TIMING_MODE, version: TIMING_VERSION, at: new Date().toISOString(), story: STORY, base: sideOf(builds.base), head: sideOf(builds.head), ...(builds.ref ? { ref: sideOf(builds.ref) } : {}), ...(doubts.length ? { doubts } : {}), whole: wholeTable(count, { done, all }), cpu, minDiffMs: MIN_DIFF_MS, accept: [ACCEPT_MS, ACCEPT_SHARE], seconds: Math.round((Date.now() - from) / 1000), load: loads, count, cells } }
+    const write = (receipt) => writeFileSync(arg('receipt'), JSON.stringify(receipt, null, 1))
+    const cells = await runTimingTable({
+      sides, only, states,
+      measure: async (side, state, ops, round) => {
+        const began = Date.now()
+        try { return await measureOnce({ build: builds[side === 'again' ? 'base' : side], state, ops, round, cpu }) } finally { spent[state] = (spent[state] ?? 0) + (Date.now() - began) / 1000 }
+      },
+      onRound: ({ batch, round, cells: ran, left, snapshot }) => { loads.push(load()); if (arg('receipt')) write(receiptOf(snapshot(), false)); console.log(`  ${batch ? '可疑的重量' : '篩選'} 第 ${round + 1} 輪:量了 ${ran} 個數字,還沒定的 ${left} 個(${Math.round((Date.now() - from) / 1000)} 秒,負載 ${loads.at(-1)})`) },
+    })
+    const receipt = receiptOf(cells, true), { count, seconds } = receipt, nameOf = (side) => `${sides[side]}${builds[side].commit ? `(${builds[side].commit.slice(0, 9)})` : ''}`
+    console.log(`\n表格反應快慢:${nameOf('base')} → ${nameOf('head')}${builds.ref ? `,另比 ${nameOf('ref')}` : ''};毫秒,中位${cpu > 1 ? `;處理器放慢 ${cpu} 倍` : ''};範例 ${STORY}\n`)
+    for (const line of formatTimingTable(cells, sides, { only, states })) console.log(line)
+    console.log('')
+    for (const line of timingSummary(count, { ref: builds.ref ? sides.ref : null })) console.log(line)
+    console.log(`花了 ${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒(負載 ${Math.min(...loads)}–${Math.max(...loads)};${STATES.filter(([id]) => spent[id]).map(([id, label]) => `${label} ${Math.round(spent[id])} 秒`).join('、')})`)
+    console.log(`差不到 ${MIN_DIFF_MS} 毫秒的不算變慢;慢 ${ACCEPT_MS} 毫秒或起點的 ${ACCEPT_SHARE * 100}%(取大的)以內就看得出來,才寫「沒變慢」。這次只印表、不擋`)
+    for (const doubt of doubts) console.log(`⚠ ${doubt}`)
+    if (arg('receipt')) { write(receipt); console.log(`收據 ${arg('receipt')}`) }
+    // 整張量過的另存一份在 git 目錄(跟技能執行紀錄同一個根),release:status「防線健康」拿它判這一版的表格量過沒有
+    if (receipt.whole) {
+      const { ensureRuntimeEvidenceRoot, prepareRuntimeEvidenceFile } = await import('../lib/governance-runtime-evidence.mjs')
+      ensureRuntimeEvidenceRoot({ repoRoot: ROOT })
+      const file = prepareRuntimeEvidenceFile({ repoRoot: ROOT, relativePath: timingRecordFile(receipt) })
+      writeFileSync(file, `${JSON.stringify(receipt)}\n`, { mode: 0o600 }); console.log(`執行紀錄 ${file}`)
+    } else if (all) console.log('⚠ 大半的格沒有數字,不算量過整張表:不記執行紀錄')
+    return count.cells && (!all || receipt.whole) && count.missing.length + count.few.length < count.cells ? 0 : 1
+  } finally { for (const build of Object.values(builds)) await build.server.stop() }
+}
+
 async function main() {
   if (flag('selftest')) return selftest()
+  if (flag('timing')) return timing()
   if (flag('shoot')) {
     const sb = arg('storybook'); const out = arg('out'); const source = arg('source')
     if (source && out) {

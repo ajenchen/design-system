@@ -26,7 +26,7 @@ import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleSto
 import { readReuseEvidence, readReusePlan } from '../lib/ci-round-reuse-github.mjs'
 import { classifyFullSuite, expectedCiJobNames, readBaseCiEvidence as readBaseCiEvidenceVia, readRunJobs, runIsFullSuiteGreen, skippableJobs } from '../lib/ci-full-suite.mjs'
 import { fullOutputRequested, summarizeReleaseReport, writeFullOutput } from '../lib/output-summary.mjs'
-import { DEFENSE_MERGE_STOP, adapterFailureGitDir, defenseMergeStop, mainFolderGitDir, formatDefenseHealthLines, lastSkillRunAcross, newestDeepAuditEvidenceAcross, remoteRepositoryKey, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readLocalHookLatency, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage, readHandinFolders, readJobPages, parseCandidateRecord } from '../lib/defense-health.mjs'
+import { DEFENSE_MERGE_STOP, adapterFailureGitDir, defenseMergeStop, mainFolderGitDir, formatDefenseHealthLines, lastSkillRunAcross, newestDeepAuditEvidenceAcross, remoteRepositoryKey, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readLocalHookLatency, readTimingRecords, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage, readHandinFolders, readJobPages, parseCandidateRecord } from '../lib/defense-health.mjs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, resolve, join } from 'node:path'
@@ -2370,8 +2370,10 @@ export function squashMessageFor(pull, headSha, readCommitMessages, repository =
     ...records,
   ].join('\n\n')
   const fits = (text) => Buffer.byteLength(text) <= SQUASH_MESSAGE_MAX_BYTES
-  // 由長到短,放得下就用:逐則列 → 主線還要讀的行全留 → 只留最近一次知識整理(messages 由舊到新,最後一則)
-  const latest = brief(readOnMain.filter((record) => PRUNE_RECORD.test(record)).slice(-1))
+  // 由長到短,放得下就用:逐則列 → 主線還要讀的行全留 → 只留最近一次知識整理,加最近一次全盤的(算 180 天只認全盤;messages 由舊到新)
+  const prunes = readOnMain.filter((record) => PRUNE_RECORD.test(record))
+  const lastFull = prunes.findLast((record) => /^Prune-Scope:[ \t]*full[ \t]*$/m.test(record))
+  const latest = brief(prunes.filter((record) => record === lastFull || record === prunes.at(-1)))
   const message = [every, brief(readOnMain), latest].find(fits)
   if (message === undefined) return { ok: false, reason: `PR 有 ${total} 個 commit,合併說明只留最近一次知識整理還有 ${Buffer.byteLength(latest)} 位元組,超過上限 ${SQUASH_MESSAGE_MAX_BYTES} 位元組 —— 不合併` }
   return { ok: true, fields: { commit_title: title, commit_message: message } }
@@ -5682,7 +5684,7 @@ export function defenseHealthForReport(repository, monitorsReadout, { read = rea
         return readAdapterFailureLog(adapterFailureGitDir(common.status === 0 ? common.stdout.trim() : null)) // BL-500:副本跑時讀主資料夾那一份
       },
       // BL-526:hook 延遲讀本機對話紀錄(主資料夾那一份;沒有紀錄 = 儀器量不到,照發現點名)
-      readHookLatencyReading: () => readLocalHookLatency(),
+      readHookLatencyReading: () => readLocalHookLatency(), readTimingTables: () => readTimingRecords(skillDirectories), // 後者 = 表格反應快慢的整張表(只列出)
       // BL-744:每個工作樹的交件夾(tmp/merge<版>/<包>/)裡,已交件、還沒派規格核對的包
       readHandins: () => {
         const listed = run('git', ['worktree', 'list', '--porcelain'], { allowFailure: true })

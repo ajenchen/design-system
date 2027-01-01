@@ -132,6 +132,7 @@
         {"pattern": "scripts/lib/governance-dependency-bootstrap.mjs", "mode": "upstream-managed", "owner": "design-system-governance"},
         {"pattern": "scripts/lib/npm-registry-mirror.mjs", "mode": "upstream-managed", "owner": "design-system-governance"},
         {"pattern": "scripts/lib/product-workspaces.mjs", "mode": "upstream-managed", "owner": "design-system-governance"},
+        {"pattern": "scripts/lib/package-skills.mjs", "mode": "upstream-managed", "owner": "design-system-governance"},
         {"pattern": "scripts/lib/verify-consumer-gate.mjs", "mode": "upstream-managed", "owner": "design-system-governance"},
         {"pattern": "scripts/lib/source-comments.mjs", "mode": "upstream-managed", "owner": "design-system-governance"},
         {"pattern": "scripts/lib/tailwind-utility.cjs", "mode": "upstream-managed", "owner": "design-system-governance"},

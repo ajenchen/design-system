@@ -119,6 +119,32 @@ registered in the product-owned `governance/shared-workspaces.json`:
   their classes, add the layer to `.storybook/main.ts` `stories` and an `@source` for it in
   `.storybook/storybook.css` and in each importing app's CSS entry.
 
+## Skills from other packages
+
+A package can ship AI skills in `skills/<name>/SKILL.md`. To use them, name the package once in the
+product-owned `governance/package-skills.json`, then run `npm run skills:refresh`:
+`{ "schemaVersion": 1, "packages": ["@example/ios-components"] }`.
+
+- It writes one short skill per package skill into each provider's skill directory (under a second; no
+  install, no network; `setup:all` does the same). That skill only tells the agent to read the file in
+  `node_modules`, so after upgrading just that package the agent reads the new text at once.
+- Skills that were added, removed, or described differently need `skills:refresh`. An agent that upgrades the
+  package does both in one command: `npm install @example/ios-components@1.1.0 && npm run skills:refresh`.
+  After someone upgrades it in a terminal, session start and `governance:check` report the change and the
+  agent runs `skills:refresh` then. Nobody has to edit the list or upgrade the design system.
+- In auto mode nobody is asked. In the default permission mode the agent asks once for that one command.
+- The design system itself is still upgraded only with `sync-all`, which refreshes the skills too.
+- On a branch that still uses 0.1.0-beta.169 or older, the generated folders block `governance:check`: remove
+  them there, and run `skills:refresh` after switching back.
+- Package authors only publish `skills/<name>/SKILL.md`: no extra field, registration, or format.
+- The generated folders ignore themselves in Git: do not commit or edit them. Names come from the
+  full package name, so other packages never change them: `example-ios-components-build-screen`; names are cut at 64 characters and descriptions at 1024,
+  the limits of the Agent Skills format. Edited ones are written back by the next `skills:refresh`.
+- Hooks, `allowed-tools`, and inline shell commands in the package's file have no effect, because it is read
+  as text; its description is copied without backticks or `--`, so it cannot run anything either. Scripts it ships run only as ordinary commands, under the usual permissions.
+- Not installed, no skills inside, or not generated yet: a `GOV-SKILL-005` warning that never blocks. Only a
+  malformed list blocks. Other entries added to a skill directory still block as `GOV-SKILL-004`.
+
 ## Classes that produce no style
 
 Tailwind does not report a class it does not know: `text-fg-link` (the design system has no such

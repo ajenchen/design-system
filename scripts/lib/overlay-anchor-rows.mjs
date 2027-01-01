@@ -6,6 +6,7 @@
  */
 import { DEFAULT_BROWSER_LANES, finishWithin, lanesFromArgs, pageLanes, runLanes, stuckLocator } from './browser-lanes.mjs'
 import { INSTRUMENT_FAIL_MARKER } from './launch-browser.mjs'
+import { PageException, freshPage, pageExceptionControl, productLine, watchPage } from './page-exceptions.mjs'
 import { InstrumentError, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, replaceOnce, shardFromArgs } from './ds-source-harness.mjs'
 
 const VIEWPORT = { width: 1280, height: 720 }
@@ -1071,14 +1072,14 @@ async function bundleVariant(root, mutate) {
   mutate?.assertApplied?.()
   return code
 }
-async function walkVariant(page, label, code, stops, style) {
-  const { pageErrors, dispose } = await mountHarness(page, await code, '#ready')
+async function walkVariant(page, label, code, stops, style, steps = runChecks) {
+  const { pageErrors, dispose } = await mountHarness(page, await code, '#ready'), watch = watchPage(page, pageErrors)
   try {
     await page.addStyleTag({ content: style })
-    const checks = await runChecks(page, stops)
-    if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
+    const checks = await watch.judge(() => steps(page, stops))
     return { label, checks }
   } finally {
+    watch.dispose()
     dispose()
   }
 }
@@ -1171,6 +1172,8 @@ export async function runOverlayAnchor(part, { root, selftest, launch }) {
     const known = Object.values(PARTS).flatMap((each) => each.groups.flat())
     const problems = MUTANTS.filter((m) => !m.expectRed.length || (m.only && !known.includes(m.only)))
       .map((m) => `${m.id}:${m.expectRed.length ? `沒有「${m.only}」這一站` : '沒寫該紅哪幾列'}`)
+    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟驗
+    problems.push(...await pageExceptionControl({ open: freshPage(launch, { viewport: VIEWPORT, reducedMotion: 'reduce' }), go: (p, steps) => walkVariant(p, '對照', bundleVariant(root, null), stops, style, steps) }))
     const covered = new Set()
     let allIds, contractIds
     const onBaseline = (baseline) => {
@@ -1211,6 +1214,6 @@ export async function runOverlayAnchor(part, { root, selftest, launch }) {
   }
 }
 
-/** 儀器失效帶標記印一行(不是產品裁決);其他非預期的例外原樣印 */
+/** 頁面丟例外 = 產品紅;儀器失效帶標記印一行(不是產品裁決);其他非預期的例外原樣印 */
 export const explainFailure = (error) =>
-  error instanceof InstrumentError ? `\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過` : error
+  error instanceof PageException ? productLine(error) : error instanceof InstrumentError ? `\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過` : error
