@@ -2349,7 +2349,7 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   if (readAdapterFailures) { try { health.adapterFailures = readAdapterFailures() } catch (error) { health.adapterFailures = { state: 'unreadable', reason: error.message } } }
   // BL-500:主資料夾落後 origin/main(沒注入 = 用同一個 git 讀,主資料夾 = GOVERNANCE_RELEASE_CONSENT_DIR 指的那份或這一份;只印不擋)
   try { health.mainFolderLag = readMainFolder ? readMainFolder() : readMainFolderLag({ git, now }) } catch (error) { health.mainFolderLag = { state: 'unreadable', reason: error.message } }
-  const tagList = git(['for-each-ref', '--format=%(refname:short)%09%(creatordate:short)', 'refs/tags/v*'])
+  const tagList = git(['for-each-ref', '--format=%(refname:short)%09%(creatordate:short)%09%(creatordate:iso-strict)', 'refs/tags/v*'])
   const tagDates = tagList?.ok ? parseReleaseTagDates(tagList.stdout) : null
   let components = []
   try { components = componentNames() } catch { components = [] }
@@ -2763,15 +2763,21 @@ export function formatMainFolderLagLines(lag) {
   return [`   ⚠️ 主資料夾落後 origin/main:${lag.behind} 個 commit,最舊一個 ${lag.days ?? '量不到'} 天前(${lag.oldestAt})—— session 的 hook 跑的是主資料夾檢出的舊程式(${where})`]
 }
 
-/** `git for-each-ref --format=%(refname:short)%09%(creatordate:short) refs/tags/v*` 的輸出 → [{ version, date }](依版號排序)。 */
+/** `git for-each-ref --format=%(refname:short)%09%(creatordate:short)%09%(creatordate:iso-strict) refs/tags/v*` 的輸出 → [{ version, date, at }](依版號排序;at = 發布時刻的毫秒數,沒有第三欄就不帶)。 */
 export function parseReleaseTagDates(stdout) {
   return String(stdout || '').split('\n').map((line) => line.trim().split('\t')).filter(([tag, date]) => /^v\d/.test(tag || '') && /^\d{4}-\d{2}-\d{2}$/.test(date || ''))
-    .map(([tag, date]) => ({ version: tag.slice(1), date })).sort((a, b) => compareVersions(a.version, b.version))
+    .map(([tag, date, at]) => ({ version: tag.slice(1), date, ...(Number.isFinite(Date.parse(at || '')) ? { at: Date.parse(at) } : {}) })).sort((a, b) => compareVersions(a.version, b.version))
 }
 
-/** 某天收到的事算哪一版:第一個發布日 ≥ 那天的版;比最新 tag 還晚 = 這一版(current,還沒發)。發布當天收到的算那一版(近似,tag 只有日期)。 */
+/**
+ * 某天(或某一刻)收到的事算哪一版:第一個在那之後發布的版;比最新 tag 還晚 = 這一版(current,還沒發)。
+ * 帶時刻(ISO)而且 tag 也有時刻 → 比時刻,發布當天前後收到的分到兩版;只有日期 → 第一個發布日 ≥ 那天的版,發布當天收到的算那一版(近似)。
+ * 錨例:0.1.0-beta.168 在 2026-12-30 下午發布、隔天就發 0.1.0-beta.169,只比日期時 12-30 收到的全算進 168,169 印成 0 項。
+ */
 export function versionOfDate(date, tags, current) {
   if (!/^\d{4}-\d{2}-\d{2}/.test(String(date || ''))) return null
+  const moment = /T\d{2}:\d{2}/.test(String(date)) ? Date.parse(date) : NaN
+  if (Number.isFinite(moment) && tags.every((tag) => tag.at !== undefined)) return tags.find((tag) => tag.at >= moment)?.version ?? current ?? null
   const day = String(date).slice(0, 10)
   return tags.find((tag) => tag.date >= day)?.version ?? current ?? null
 }
@@ -2806,6 +2812,18 @@ export function itemReceivedOn(item) {
   return null
 }
 
+/**
+ * 分版用的收到時間:最早那天的 source,ref 寫得出同一天的時刻(ISO、Z)就回時刻(好幾則取最早的),寫不出就回那一天(itemReceivedOn)。
+ * 只認跟 date 同一天的:ref 裡常順便提到別則的時間。evidence 的日期沒有時刻可讀,照舊只用日期。
+ */
+export function itemReceivedAt(item) {
+  const day = itemReceivedOn(item)
+  if (!day) return null
+  const moments = (item.source || []).filter((entry) => String(entry?.date || '').slice(0, 10) === day)
+    .map((entry) => String(entry.ref || '').match(new RegExp(`${day}T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?Z`))?.[0]).filter((moment) => Number.isFinite(Date.parse(moment)))
+  return moments.sort((a, b) => Date.parse(a) - Date.parse(b))[0] ?? day
+}
+
 const CLOSED_STATUSES = new Set(['done', 'dropped'])
 const lastVersions = (tags, current, count) => [...new Set([...tags.map((tag) => tag.version), ...(current ? [current] : [])])].sort(compareVersions).slice(-count)
 
@@ -2824,7 +2842,7 @@ export function consumerReportTrend({ items, tags, version, components = [], rec
   if (!reports.length) return { ok: false, reason: '待辦正本裡 0 筆 consumer-report —— 證明不了讀得到' }
   const versions = lastVersions(tags, version, recent)
   const rows = versions.map((v) => {
-    const received = reports.filter((item) => versionOfDate(itemReceivedOn(item), tags, version) === v)
+    const received = reports.filter((item) => versionOfDate(itemReceivedAt(item), tags, version) === v)
     return { version: v, received: received.length, done: reports.filter((item) => item.status === 'done' && item.doneRef === v).length, stillOpen: received.filter((item) => !CLOSED_STATUSES.has(item.status)).map((item) => item.id) }
   })
   const undated = reports.filter((item) => !itemReceivedOn(item)).map((item) => item.id)
@@ -2837,12 +2855,12 @@ export function consumerReportTrend({ items, tags, version, components = [], rec
     if (item.rootCause) add(`根因 ${item.rootCause}`, item)
   }
   const recentSet = new Set(versions)
-  const recurring = [...groups].filter(([, list]) => list.length >= 2 && list.some((item) => recentSet.has(versionOfDate(itemReceivedOn(item), tags, version))))
+  const recurring = [...groups].filter(([, list]) => list.length >= 2 && list.some((item) => recentSet.has(versionOfDate(itemReceivedAt(item), tags, version))))
     .map(([subject, list]) => ({ subject, ids: list.map((item) => item.id), count: list.length })).sort((a, b) => b.count - a.count)
   const broken = items.filter((item) => (item?.evidence || []).includes(INSTALL_BROKEN_MARKER))
   const installBroken = broken.length ? {
     total: broken.length, open: broken.filter((item) => !CLOSED_STATUSES.has(item.status)).map((item) => item.id),
-    rows: versions.map((v) => ({ version: v, ids: broken.filter((item) => versionOfDate(itemReceivedOn(item), tags, version) === v).map((item) => item.id) })),
+    rows: versions.map((v) => ({ version: v, ids: broken.filter((item) => versionOfDate(itemReceivedAt(item), tags, version) === v).map((item) => item.id) })),
   } : null
   return { ok: true, total: reports.length, installBroken, open: reports.filter((item) => !CLOSED_STATUSES.has(item.status)).map((item) => item.id), rows, recurring, undated, doneWithoutVersion }
 }
@@ -2872,7 +2890,7 @@ export function userFollowupCount({ items, tags, version, recent = 3 }) {
   const versions = lastVersions(tags, version, recent)
   return {
     ok: true, total: marked.length,
-    rows: versions.map((v) => ({ version: v, ids: marked.filter((item) => versionOfDate(itemReceivedOn(item), tags, version) === v).map((item) => item.id) })),
+    rows: versions.map((v) => ({ version: v, ids: marked.filter((item) => versionOfDate(itemReceivedAt(item), tags, version) === v).map((item) => item.id) })),
     undated: marked.filter((item) => !itemReceivedOn(item)).map((item) => item.id),
   }
 }

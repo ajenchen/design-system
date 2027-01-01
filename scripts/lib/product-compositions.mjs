@@ -139,6 +139,8 @@ const SCENES:any={
 for(const subject of Object.keys(SUBJECTS))for(const place of Object.keys(PLACES))SCENES[subject+'-'+place]=sweep(subject,place)
 // 瀏覽器把「ResizeObserver loop」只丟成 window 的 error 事件,不算例外,要自己收
 w.__errors=[];addEventListener('error',(e)=>{w.__errors.push(String(e.message).slice(0,120))})
+// 底色、字色跟主題走:寫死白底,深色的淺色字與框全都看不見,比像素等於沒比
+document.body.className='bg-canvas text-foreground'
 const root=createRoot(document.getElementById('root')!);let n=0,put:any=noop
 class Catch extends React.Component<any,any>{state={e:null as any};static getDerivedStateFromError(e:any){return{e}}render(){return this.state.e?<div data-t>ERR {String(this.state.e).slice(0,80)}</div>:this.props.children}}
 function Scene({id}:any){const[s,set]=React.useState<any>({});put=set;const Body=SCENES[id];return <Body {...s}/>}
@@ -150,7 +152,7 @@ root.render(<div data-harness-ready>ready</div>)`
 // 拖外框:只改 CSS,不重畫元件 —— 拖視窗、拖面板就是這樣。順便重畫的話,「沒有人通知它重量」的錯會被那次重畫蓋掉
 const DRAG = [{ name: 'narrow', drag: -140 }, { name: 'back', drag: 0 }]
 const LOCK = [{ name: 'readonly', set: { mode: 'readonly' } }, { name: 'disabled', set: { mode: 'disabled' } }, { name: 'edit-again', set: { mode: 'edit' } }]
-// 停用時也拖一次:只有外層變窄、欄位自己的寬沒變,可編輯時對、停用時回不來(0.1.0-beta.168 真的壞過)
+// 停用時也拖一次:只有外層變窄、欄位自己的寬沒變,沒有人通知它重量(0.1.0-beta.168 真的壞過)
 const LOCKED_DRAG = [{ name: 'disabled-narrow', set: { mode: 'disabled' }, drag: -140 }, { name: 'disabled-back', drag: 0 }]
 const PLACE_IDS = ['block', 'hug', 'pad', 'grid', 'row']
 /**
@@ -173,7 +175,7 @@ const SEQUENCES = {
   listHide: [{ name: 'hover-disabled', hover: '[cmdk-item][aria-disabled=true]' }, { name: 'hidden', set: { hide: true } }, { name: 'shown', set: { hide: false } }, { name: 'enter', focus: '[cmdk-input]', press: 'Enter' }],
 }
 export const SEQUENCE_HARNESS = SEQUENCE_HARNESS_SOURCE
-export const SEQUENCE_HTML = COMPOSITION_HTML.replace('<div id="root"></div>', '<div id="root"></div><p id="log"></p>').replace('background:#ddd', 'background:#fff')
+export const SEQUENCE_HTML = COMPOSITION_HTML.replace('<div id="root"></div>', '<div id="root"></div><p id="log"></p>').replace('background:#ddd', '')
 /** 每一種:{ id, steps };第一格一律是剛打開的 static */
 export function sequences(filter = []) {
   return Object.entries(SEQUENCES).map(([id, steps]) => ({ id: `seq-${id}`, scene: id, steps })).filter(({ id }) => !filter.length || filter.some((f) => id.includes(f)))

@@ -1880,7 +1880,7 @@ test('檢查的帳讀真的合回點紀錄(161 的兩筆,C1 之前的形狀):讀
 // ── 只印不擋的三個讀數:BL-337 入口出錯 / BL-350 下游回報趨勢 / BL-341 G-13 user 追問才查出 ──
 // 兩面:讀得到的照實數、讀不到的印「量不到」;三個都不得進 findings(不進合併前停點,rule-placement.md「檢查的帳」沒列成發現)。
 import {
-  ADAPTER_FAILURE_DIR, consumerReportTrend, INSTALL_BROKEN_MARKER, formatAdapterFailureLines, formatConsumerReportLines, formatUserFollowupLines, itemReceivedOn,
+  ADAPTER_FAILURE_DIR, consumerReportTrend, INSTALL_BROKEN_MARKER, formatAdapterFailureLines, formatConsumerReportLines, formatUserFollowupLines, itemReceivedAt, itemReceivedOn,
   parseReleaseTagDates, readAdapterFailureLog, summarizeAdapterFailures, USER_FOLLOWUP_MARKER, userFollowupCount, versionOfDate,
 } from '../../lib/defense-health.mjs'
 
@@ -1923,6 +1923,23 @@ test('BL-350 / G-13 分版:tag 依版號排(beta.10 在 beta.9 後面);收到那
   assert.equal(versionOfDate(null, tags, '0.1.0-beta.12'), null)
   assert.equal(itemReceivedOn({ source: [{ date: '2026-12-08' }, { date: '2026-12-03' }], evidence: ['2026-11-01'] }), '2026-12-03', 'source 取最早')
   assert.equal(itemReceivedOn({ evidence: ['workspace 2026-12-05 回報', '2026-11-01 舊事'] }), '2026-12-05', '沒有 source 取 evidence 第一個日期')
+})
+
+test('分版:同一天發布前、後各收一件 → 分到兩版;ref 沒有時刻的照舊算發布那一版', () => {
+  const tags = parseReleaseTagDates('v0.1.0-beta.11\t2026-12-07\t2026-12-07T14:43:51+09:00\nv0.1.0-beta.12\t2026-12-08\t2026-12-08T13:02:26+08:00\n')
+  const got = (id, ...refs) => ({ id, kind: 'consumer-report', status: 'open', title: id, source: refs.map((ref) => ({ date: '2026-12-07', ref })), evidence: [USER_FOLLOWUP_MARKER] })
+  const before = got('BL-01', 'session x 2026-12-07T03:45:50.434Z')
+  const after = got('BL-02', 'session x 約 2026-12-07T07:10Z(對話)')
+  const dayOnly = got('BL-03', 'session x user 訊息')
+  const other = got('BL-04', 'session x(答的是 2026-12-06T01:00:00Z 那一題)')
+  const both = got('BL-05', '2026-12-07T09:00:00Z', '2026-12-07T05:43:00Z')
+  assert.equal(itemReceivedAt(other), '2026-12-07', 'ref 提到別天的時刻不算')
+  assert.equal(itemReceivedAt(both), '2026-12-07T05:43:00Z', '好幾則取最早')
+  const items = [before, after, dayOnly, other, both]
+  const want = [['0.1.0-beta.11', ['BL-01', 'BL-03', 'BL-04', 'BL-05']], ['0.1.0-beta.12', ['BL-02']], ['0.1.0-beta.13', []]]
+  assert.deepEqual(userFollowupCount({ items, tags, version: '0.1.0-beta.13' }).rows.map((row) => [row.version, row.ids]), want)
+  assert.deepEqual(consumerReportTrend({ items, tags, version: '0.1.0-beta.13' }).rows.map((row) => row.received), [4, 1, 0], '下游回報的新收同一個判法')
+  assert.equal(versionOfDate('2026-12-07T07:10Z', parseReleaseTagDates(tagOut), 'x'), '0.1.0-beta.11', 'tag 讀不到時刻 → 退回比日期')
 })
 
 test('收到那天:資料夾名裡的日期不算(162 規格核對必修 1),檔名裡的照算;只有資料夾名裡有日期 = 分不了版,照實印', () => {

@@ -326,7 +326,8 @@ export async function shootSource({ source, out, filter = [], themes = ['light',
         const kind = c.steps ? 'sequence' : 'still'
         // 一步一步變的每一種都從全新的瀏覽器開始:焦點、滑鼠停的位置、「上一下是不是鍵盤」都會帶到下一種,同一版換個順序拍就不一樣
         // 瀏覽器只有一個行程,開不了第二個獨立的視窗,所以整個換掉
-        if (c.steps && pages.sequence) await restart()
+        // 換到另一族也一樣:已經開過任何一頁就換
+        if (c.steps ? Object.keys(pages).length : pages.sequence) await restart()
         const page = pages[kind] ??= await openPage(Boolean(c.steps))
         const record = async (state) => {
           const key = `${c.id}|${c.theme}|${state}`
@@ -609,6 +610,9 @@ async function selftest() {
     await shootSource({ ...steps, out: join(tmp, 's1') })
     d = diffDirs({ base: join(tmp, 's0'), head: join(tmp, 's1') })
     expect(d.counts.shots === 12 && !d.diffs.length && !d.missing.length, `一步一步變,同一棵樹兩次 → 0 差異(${d.counts.shots} 格${d.missing[0] ? `;${d.missing[0].key} ${d.missing[0].why}` : ''})`)
+    await shootSource({ ...steps, filter: ['seq-popGrow', 'sa_plain'], out: join(tmp, 'both') })
+    const both = JSON.parse(readFileSync(join(tmp, 'both', 'states.json'), 'utf8')).states
+    expect(Object.keys(both).length === 6 && Object.values(both).every((x) => !x.error), `兩族一起拍、只用一個瀏覽器的工人 → 都拍到(${Object.keys(both).length} 格)`)
     const broke = async (name, file, apply, extra = {}) => {
       const mutant = mutantFor(ROOT, file, apply)
       await shootSource({ ...steps, ...extra, out: join(tmp, name), mutate: mutant })
@@ -618,6 +622,12 @@ async function selftest() {
     const scenesOf = (list) => [...new Set(list.map((x) => x.key.split('|')[0]))].join('、')
     d = await broke('unwatched', 'lib/hug-room.ts', (src) => replaceOnce(src, /, \.\.\.\(entry\.outer \? \[entry\.outer\] : \[\]\)\]/, ']'))
     expect(scenesOf(d.diffs) === 'seq-peopleFixed-block' && d.diffs.every((x) => /narrow|back/.test(x.key)) && !d.missing.length, `寫死寬的多人欄不看外層 → 只有拖外框的那幾步紅(${d.diffs.map((x) => x.key.split('|').slice(2).join(' ')).join('、') || '0 處'})`)
+    // 深色也要看得見:同一個弄壞,深色那幾步的畫面也要不同(底色寫死白的時候,深色的淺色字全看不見,只有讀屏不同)
+    const dark = { ...steps, filter: ['seq-peopleFixed-block'], themes: ['dark'] }
+    await shootSource({ ...dark, out: join(tmp, 'd0') })
+    await broke('unwatched-dark', 'lib/hug-room.ts', (src) => replaceOnce(src, /, \.\.\.\(entry\.outer \? \[entry\.outer\] : \[\]\)\]/, ']'), dark)
+    d = diffDirs({ base: join(tmp, 'd0'), head: join(tmp, 'unwatched-dark') })
+    expect(d.diffs.some((x) => x.key.endsWith('|pixel')), `深色:同一個弄壞,畫面也紅(${d.diffs.map((x) => x.key.split('|').slice(2).join(' ')).join('、') || '0 處'})`)
     d = await broke('loud', 'lib/watch-scrollable.ts', (src) => replaceOnce(src, /\n {2}changed\.observe\(region\.closest\([^\n]*/, ''))
     expect(scenesOf(d.diffs) === 'seq-popGrow' && d.diffs.every((x) => x.key.endsWith('|errors')), `小窗開著、觸發鈕變高時多丟錯誤(畫面一樣)→ 只有頁面的錯紅(${d.diffs.map((x) => x.key).join('、') || '0 處'})`)
     d = await broke('stuck', 'components/Popover/popover.tsx', (src) => replaceOnce(src, /(avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached[^\n]*=> \{\n)/, "$1  if (className === 'by-side') for (;;);\n"), { stepCapMs: 5000 })
