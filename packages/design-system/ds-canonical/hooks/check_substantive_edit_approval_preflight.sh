@@ -85,7 +85,7 @@ EVENT=$(printf '%s' "$INPUT" | jq -r '.hook_event_name // ""' 2>/dev/null) \
 # BL-1268(2026-12-26,§21):`git stash pop / apply / branch` 照那一筆暫存動到的檔判(問 git,只讀);`git` 後面夾全域選項(`-c`、`--no-pager`)的
 # apply / am / checkout / restore 照樣認;補丁檔是同一則指令前面才寫的 → 不照磁碟上的舊內容判;`&&` 後面、if 或函式裡給值的變數也代進去判(只加不減)。
 # cherry-pick / merge / rebase / switch 不在此列:寫進來的是已經提交過、看得到紀錄的內容。
-# BL-1604(2027-01-01,§22):`git checkout HEAD -- $(…)` / `-- $F` / `--pathspec-from-file`、`git restore $(…)` 還原哪些檔由指令、變數或清單決定 → 算整批寫入;
+# BL-1604(2027-01-01,§22):`git checkout HEAD -- $(…)` / `-- $F` / `--pathspec-from-file`、`git restore $(…)` 還原哪些檔由指令、變數或清單決定 → 算得出是哪些檔就只算那些,算不出來才算整批寫入;
 # 用 `$'…'`、`$"…"` 拆開的檔名換成一般引號再判一次。兩者都只多擋。
 # 已知漏擋(照實):目的地整個或目錄那一段是由指令替換指派的變數(`f=$(…); … > "$f"`、`ROOT=$(git rev-parse --show-toplevel); … > "$ROOT/$f"`)、
 # 執行時才組出來的路徑(eval、printf 組字)。判準看的是指令文字,這幾種的值要跑了才知道。

@@ -4601,14 +4601,15 @@ function codeReceiverIsString(receiver, context) {
 
 // BL-1604:`git checkout HEAD -- $(git diff --name-only …)`、`-- $F`、`--pathspec-from-file=清單`、`git restore $(…)`:還原哪些檔由指令、變數或清單決定,
 // 字面上沒有受管路徑,原本算出 0 個目標而放行。這裡只認「整個路徑就是展開出來的」;`$D/a.mjs` 這種帶字面檔名的照原本判。
-// 不算:提交的位置(`git checkout $(git rev-parse HEAD)`、`--source=$(…)`、`-b x $(…)`、`--detach`);清單由 `git diff|ls-files … -- <字面路徑>` 產生、
-// 後面只接篩選,而那些路徑底下沒有受管檔(listsOnly)。讀不懂 → 算。
-const COMMIT_PRODUCER = /^\s*git(?:\s+-C\s+\S+)?\s+(?:rev-parse|merge-base|rev-list|describe|log|symbolic-ref|branch|show-ref|for-each-ref)\b/u
-function restoresUnlistedPaths(form, listsOnly) {
-  if (!/^git(?:\s+-C\s+\S+)?\s+(?:checkout|restore)(?:\s|$)/u.test(form)) return false
+// 不算提交的位置(`--source=$(…)`、`-b x $(…)`、`--detach`);沒有 `--`、只有一個 `$(…)` 時兩種都可能,會產生檔案清單的(FILE_LISTER)才算檔案。
+// 回傳:null = 沒有這種路徑;{ bulk } = 有一個算不出是哪些檔 → 呼叫端算整批;{ paths } = 算得出來的字面路徑(檔或目錄),只算這些。
+const FILE_LISTER = new RegExp(String.raw`(?:^|[;&|(\n\x60])\s*(?:git\s+(?:-\S+\s+(?:\S+\s+)?)*?(?:diff|ls-files|ls-tree|status)\b|(?:ls|find|fd)(?=\s|$)|(?:git\s+grep|[ef]?grep|rg)\s[^;|&\n]*?\s?(?:-[A-Za-z]*[lL]|--files(?:-with(?:out)?-match(?:es)?)?)(?=\s|$))|\s--name-(?:only|status)\b`, 'u')
+function restoredPaths(form, { listed, variable }) {
+  if (!/^git(?:\s+-C\s+\S+)?\s+(?:checkout|restore)(?:\s|$)/u.test(form)) return null
+  const bulk = { bulk: true, paths: [] }
   const substitutions = commandSubstitutions(form, (index) => `__SUBSTITUTION_${index}__`)
   const words = substitutions && shellWords(substitutions.stripped)
-  if (!words) return /\$|`|--pathspec-from-file/u.test(form)
+  if (!words) return /\$|`|--pathspec-from-file/u.test(form) ? bulk : null
   const start = words.findIndex((word, index) => index > 0 && (word === 'checkout' || word === 'restore') && words[index - 1] !== '-C')
   const restore = words[start] === 'restore'
   const operands = []
@@ -4616,7 +4617,7 @@ function restoresUnlistedPaths(form, listsOnly) {
   let commitOnly = false
   for (let index = start + 1; index < words.length; index += 1) {
     const word = words[index]
-    if (!afterDashes && /^--pathspec-from-file(?:=|$)/u.test(word)) return true
+    if (!afterDashes && /^--pathspec-from-file(?:=|$)/u.test(word)) return bulk
     if (!afterDashes && word === '--') {
       if (!restore) operands.length = 0
       afterDashes = true
@@ -4625,17 +4626,94 @@ function restoresUnlistedPaths(form, listsOnly) {
       if (/^(?:-[bBs]|--orphan|--source|--conflict)$/u.test(word)) index += 1
     } else operands.push({ word, expands: words.expands[index] })
   }
+  const bodyOf = (word) => substitutions.bodies[/^__SUBSTITUTION_(\d+)__$/u.exec(word)?.[1]]
   if (!afterDashes && !restore) {
-    if (commitOnly) return false
+    if (commitOnly) return null
     if (operands.length > 1) operands.shift()
-    else if (!/^__SUBSTITUTION_\d+__$/u.test(operands[0]?.word ?? '')) return false
+    else if (!FILE_LISTER.test(bodyOf(operands[0]?.word) ?? '')) return null
   }
-  const single = !afterDashes && !restore && operands.length === 1
-  return operands.some(({ word, expands }) => {
-    const body = substitutions.bodies[/^__SUBSTITUTION_(\d+)__$/u.exec(word)?.[1]]
-    if (body !== undefined) return !(single && COMMIT_PRODUCER.test(body)) && !listsOnly(body)
-    return expands && /^(?:\$(?:\w+|[@*]|\{[^}]*\}))+$/u.test(word)
+  const lists = operands.flatMap(({ word, expands }) => {
+    const body = bodyOf(word)
+    if (body !== undefined) return [listed(body)]
+    if (!expands || !/^(?:\$(?:\w+|[@*]|\{[^}]*\}))+$/u.test(word)) return []
+    const name = /^\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)(?:\[[@*]\])?\})$/u.exec(word)
+    return [name && variable(name[1] ?? name[2])]
   })
+  if (!lists.length) return null
+  return lists.every(Boolean) ? { bulk: false, paths: lists.flat() } : bulk
+}
+
+// 列檔指令的輸出落在哪些字面路徑底下(`git diff|ls-files … -- docs`、`ls docs/*.md`、`find docs`、`echo <檔>`,後面只接篩選)。
+// 萬用字元取它前面那一層目錄。算不出來(沒限定路徑、帶展開、`git -C`、sed 改寫、`cat 清單`、`ls <目錄>` 只印檔名)→ null。
+function literalPathsListed(body) {
+  const split = splitShellSegments(body)
+  const [producer, ...filters] = split?.segments ?? []
+  if (!producer || split.separators.some((each) => each !== '|')
+    || !filters.every((filter) => /^\s*(?:grep|head|tail|sort|uniq)(?:\s[^<>$`]*)?$/u.test(filter))) return null
+  const words = shellWords(producer)
+  if (!words || words.expands.some(Boolean)) return null
+  const [command, ...rest] = words
+  const dashes = rest.indexOf('--')
+  const plain = rest.filter((word) => !word.startsWith('-'))
+  let paths = null
+  if (command === 'git' && /^(?:diff|ls-files)$/u.test(rest[0])) {
+    if (dashes > 0) paths = rest.slice(dashes + 1)
+    else if (rest[0] === 'ls-files' && rest.every((word) => !word.startsWith('-') || /^(?:-[cdmoz]+|--(?:cached|deleted|modified|others|exclude-standard))$/u.test(word))) paths = plain.slice(1)
+  } else if (command === 'echo') paths = rest.length === plain.length ? rest : null
+  else if (command === 'printf') paths = /^(?:%s(?:\\n| ))+$/u.test(rest[0] ?? '') ? rest.slice(1) : null
+  else if (command === 'ls') paths = plain.every((word) => /[*?]|\.\w+$/u.test(word)) ? plain : null
+  else if (command === 'find' && !rest.some((word) => /^-(?:exec|ok|printf|fprintf)/u.test(word))) {
+    const tests = rest.findIndex((word) => /^[-(!]/u.test(word))
+    paths = tests < 0 ? rest : rest.slice(0, tests)
+  }
+  return literalPaths(paths)
+}
+function literalPaths(words) {
+  if (!words?.length || words.some((word) => !word || /^[-:~]|[$`{}()\\]/u.test(word))) return null
+  return words.map((word) => (/[*?[]/u.test(word) ? word.slice(0, word.search(/[*?[]/u)).replace(/[^/]*$/u, '') || '.' : word))
+}
+
+// 變數在這則指令裡拿到的字面路徑:`for f in a b`、`F="a b"`、`F=(a b)`、`F=$(列檔指令)`、`列檔指令 | while read f`。
+// 給值的地方全部合起來算;有一處算不出來(含 `F+=`:原本有什麼不知道)、或一處都找不到 → null。
+function variableLiteralPaths(name, rawSegments, separators) {
+  const found = []
+  for (const [index, raw] of rawSegments.entries()) {
+    const statement = raw.trim().replace(/^(?:(?:then|do|else|if|while|until|!|[({]|\w[\w-]*\s*\(\s*\)|(?:export|readonly|local|typeset|declare)(?:\s+-\w+)*)(?:\s+|(?<=[({)])))+/u, '')
+    const list = new RegExp(`^for\\s+${name}\\s+in\\b(.*)$`, 'su').exec(statement)
+    const array = new RegExp(`^${name}=\\((.*)\\)$`, 'su').exec(statement)
+    const assigned = new RegExp(`(?<![\\w$])${name}(?:\\[[^\\]]*\\])?\\+?=`, 'gu')
+    if (list || array) found.push(wordListPaths((list ?? array)[1]))
+    else if (new RegExp(`^(?:\\w+=\\S*\\s+)*read\\s+(?:-r\\s+)?${name}\\s*$`, 'u').test(statement) && /^\s*while\s/u.test(raw) && separators[index - 1] === '|') {
+      let start = index - 1
+      while (separators[start - 1] === '|') start -= 1
+      found.push(literalPathsListed(rawSegments.slice(start, index).join('|')))
+    } else if (new RegExp(`\\b(?:read|for|select|mapfile|readarray|getopts|eval|printf\\s+-v)\\b.*\\b${name}\\b`, 'su').test(raw)) return null
+    else if (assigned.test(raw)) {
+      const value = new RegExp(`^${name}=`, 'u').exec(statement)
+      const read = value && readShellWord(statement, value[0].length)
+      if (!read || read.end !== statement.length || raw.match(assigned).length !== 1) return null
+      found.push(read.expands ? wordListPaths(statement.slice(value[0].length)) : literalPaths(read.word.split(/\s+/u).filter(Boolean)))
+    }
+  }
+  return found.length && found.every(Boolean) ? found.flat() : null
+}
+function wordListPaths(text) {
+  const substitutions = commandSubstitutions(text, (index) => `__SUBSTITUTION_${index}__`)
+  const words = substitutions && shellWords(substitutions.stripped)
+  if (!words?.length || words.expands.some((expands, index) => expands && !/^__SUBSTITUTION_\d+__$/u.test(words[index]))) return null
+  const lists = words.map((word) => {
+    const body = substitutions.bodies[/^__SUBSTITUTION_(\d+)__$/u.exec(word)?.[1]]
+    return body === undefined ? literalPaths([word]) : literalPathsListed(body)
+  })
+  return lists.every(Boolean) ? lists.flat() : null
+}
+// `T=$(mktemp -d); git -C "$T" …`:剛建出來的暫存目錄,不在受管的樹裡。
+function isFreshTemporaryDirectory(word, rawSegments) {
+  const name = /^["']?\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})(?:\/(?!\S*\.\.)[\w./-]*)?["']?$/u.exec(word)
+  if (!name) return false
+  const variable = name[1] ?? name[2]
+  const mentions = rawSegments.filter((raw) => new RegExp(`(?<![$\\w{])${variable}(?!\\w)`, 'u').test(raw))
+  return mentions.length > 0 && mentions.every((raw) => new RegExp(`^\\s*${variable}=["']?\\$\\(\\s*mktemp(?:\\s+(?:-d|--directory))+\\s*\\)["']?\\s*$`, 'u').test(raw))
 }
 
 export function bashCommandWriteTargets(command, cwd, options = {}) {
@@ -5028,15 +5106,18 @@ function analyzeWrites(command, cwd, { isDirectory = isExistingDirectory }, anyw
     }
     const word = segment.split(/\s/u, 1)[0]
     const restoreRoots = gitDirectory && !segmentUnresolved ? segmentDirectories.slice(workingDirectories.length) : segmentDirectories
-    const listsNothingGoverned = (body) => {
-      const [list, ...filters] = splitShellSegments(body)?.segments ?? []
-      const paths = /^\s*git\s+(?:diff|ls-files)(?:\s+[\w./@^~-]+)*\s+--((?:\s+[\w.@][\w./@-]*)+)\s*$/u.exec(list ?? '')?.[1]
-      return Boolean(paths) && filters.every((filter) => /^\s*(?:grep|head|tail|sort|uniq)\s[^<>$`]*$/u.test(filter))
-        && paths.trim().split(/\s+/u).every((path) => restoreRoots.every((current) => !isGovernedApprovalTarget(resolvePath(current, path))
-          && !governedTargetsUnderDirectory(resolvePath(current, path), isDirectory).length))
-    }
-    if (restoresUnlistedPaths(gitForm, listsNothingGoverned)) {
-      for (const current of restoreRoots) for (const target of governedTargetsUnderDirectory(current, isDirectory)) addSegmentTarget(target)
+    const restored = restoredPaths(gitForm, { listed: literalPathsListed, variable: (name) => variableLiteralPaths(name, rawSegments, separators) })
+    const entered = rawSegments.slice(0, segmentIndex).findLastIndex((raw) => /\b(?:cd|pushd|popd)\b/u.test(raw))
+    const runsIn = gitDirectory?.[1] ?? (entered >= 0 && !rawSegments.slice(entered + 1, segmentIndex).some((raw) => /[()]/u.test(raw))
+      && ['&&', ';', '\n'].includes(separators[entered]) && /^\s*cd\s+(\S+)\s*$/u.exec(rawSegments[entered])?.[1])
+    if (restored && !(runsIn && isFreshTemporaryDirectory(runsIn, rawSegments))) {
+      for (const current of restoreRoots) {
+        for (const path of restored.bulk ? ['.'] : restored.paths) {
+          const target = resolvePath(current, path)
+          if (isGovernedApprovalTarget(target)) addSegmentTarget(target)
+          else for (const inside of governedTargetsUnderDirectory(target, isDirectory)) addSegmentTarget(inside)
+        }
+      }
     }
     let directoryArguments = resultsFeedAnotherCommand
       || SHELL_BULK_WRITER_WORDS.has(word)
