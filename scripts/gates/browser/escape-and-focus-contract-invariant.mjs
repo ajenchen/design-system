@@ -6944,19 +6944,21 @@ async function runChecks(page, only, claim = () => true) {
   await part(STYLED, async () => {
   const reopenFromAlert = async (name) => {
     await scene(name)
-    // 收起動畫拉長:機器再忙,第二次打開也趕在它播完之前(對話框沿用同一個節點,才會改記成從 Alert 打開的)
-    const slow = await page.addStyleTag({ content: '#scene-dialog[data-state="closed"] { animation-duration: 5s !important }' })
+    // 收起動畫停住:機器再忙,第二次打開也趕在它播完之前(對話框沿用同一個節點,才會改記成從 Alert 打開的)
+    const exit = await holdExit(page, '#scene-dialog[data-state="closed"]')
     // 弄壞時頁面會丟「Maximum call stack」:這裡自己收下來判,不讓它變成整趟的頁面例外
     await page.evaluate(() => { window.__loopErrors = []; window.addEventListener('error', window.__onLoopError = (e) => { window.__loopErrors.push(e.message); e.preventDefault() }) })
     await d.focus('[data-open]'); await d.press('Enter'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開')
     await d.focus('[data-act="done"]')
     await page.evaluate(() => { window.__loopNode = document.querySelector('#scene-dialog') })
     await page.keyboard.press('Escape')
-    await page.waitForFunction(() => document.activeElement.matches('[data-act="update"]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('對話框關閉後,產品沒有把焦點放到 Alert 的按鈕') })
+    const onAlert = () => page.waitForFunction(() => document.activeElement.matches('[data-act="update"]'), null, { timeout: WAIT_CAP_MS })
+    // 停著的時候焦點沒過來 = 產品播完才還焦點:放它播完再接著走,下面的 `reopened` 判它紅
+    await onAlert().catch(async () => { await exit.go(); await onAlert() }).catch(() => { throw new InstrumentError('對話框關閉後,產品沒有把焦點放到 Alert 的按鈕') })
     await page.keyboard.press('Enter')
     await waitSel(`${DIALOG}[data-state="open"]`, '從 Alert 的按鈕沒有再打開對話框')
     const reopened = await page.evaluate(() => window.__loopNode === document.querySelector('#scene-dialog')) // 收起那一刻就還焦點,才趕得上在動畫播完之前再打開
-    await slow.evaluate((el) => el.remove())
+    await exit.go()
     await d.focus('[data-act="done"]'); await d.press('Enter')
     await page.waitForSelector(`${DIALOG}, [data-act="update"]`, { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('按「完成」之後對話框或 Alert 還在') })
     await d.settle(); await d.focusStable()
