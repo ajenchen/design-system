@@ -3725,7 +3725,7 @@ function DataTableInner<TData extends RowData>(
     // **停住、還沒捲過的內容只掛 consumer 的 overscan(預設 5),捲過才放寬到 10**(2026-12-22):每側 10 列是給捲動用的,
     // 而首次渲染、排序、篩選換掉整批列時,多掛的每一列都是當場要畫、要排版的成本(500 列範例 31 列對 25 列,篩選慢 1.20 倍)。
     // 第一次捲動**停下的那一次重畫**才補(2026-12-28):跟起步擠在同一格,那一格要多畫 10 列,第一下就晚動。
-    // 反向那一側不用補(BL-1477):捲過去的列捲動途中留著(下方 laneRangeExtractor);捲太快、中間沒畫過而缺的,停下那一次一起補。
+    // 兩側同一次補。第一次捲動途中反向就先留到 10 列,停下可以少補一側,但途中每張畫面多 5 列,滑過列、格確定變慢 → 不做(BL-1477,規格「預掛緩衝」)。
     // 之後停住也留著(不為了收回幾列再重畫一次);掛著的列換掉一半以上(排序、篩選、換頁)才從頭算。`wide`:0 沒捲過、1 正在第一次捲、2 停過、兩側補滿。
     // 只看「換掉大半」不看 rows 身分:送出一格編輯、刪一列也會換身分,那時縮回去只會讓下一次捲動重掛同一批列。
     if (scrolling) S.wide ||= 1
@@ -3820,8 +3820,7 @@ function DataTableInner<TData extends RowData>(
     }
     const lead = scrollingNow && outrunNow ? Math.min(range.overscan, SCROLL_OUTRUN_ROW_BUFFER) : range.overscan
     const down = S.aheadDir >= 0
-    // 第一次捲動也留到 10 列:捲過去的列本來就掛著,先拆掉、停下再掛回來,會撞上他停下後馬上做的動作(BL-1477)
-    const trailMax = scrollingNow && outrunNow ? 0 : scrollingNow ? Math.max(range.overscan, AG_GRID_ROW_BUFFER) : range.overscan
+    const trailMax = scrollingNow && outrunNow ? 0 : range.overscan
     const trail = !scrollingNow ? trailMax : trailingRowsToKeep({
       edgeIndex: down ? range.startIndex : range.endIndex, step: down ? -1 : 1, maxRows: trailMax, belowFold: down ? 0 : rowsBelowFold,
       isMounted: (i) => mountedRowIndexesRef.current.has(i),
