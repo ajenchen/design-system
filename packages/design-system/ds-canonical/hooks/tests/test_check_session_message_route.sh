@@ -23,6 +23,11 @@ PASS=0
 FAIL=0
 FAILED_TESTS=""
 
+# Test 9 的對話紀錄放這裡。一開始就建:沒有 node 時 Test 9 整段不跑,建暫存夾失敗也要在第一時間停下
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/message-route-XXXXXX")
+[ -n "${WORK:-}" ] && [ -d "$WORK" ] || { echo "❌ mktemp -d failed(WORK;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
+trap 'rm -rf "$WORK"' EXIT
+
 SEND='{"hook_event_name":"PreToolUse","session_id":"route-test","tool_name":"mcp__claude-code-remote__send_message","tool_input":{"session_id":"session_x","message":"hi"}}'
 OTHER='{"hook_event_name":"PreToolUse","session_id":"route-test","tool_name":"SendMessage","tool_input":{"to":"tt","message":"hi"}}'
 
@@ -97,9 +102,6 @@ expect "direct push passes" 0 ""
 
 echo "Test 9: 真實入口從對話紀錄第一則訊息判(弄壞入口的判定或登記的 matcher,這裡會紅)"
 if [ -f "$RUNNER" ] && command -v node >/dev/null 2>&1; then
-  WORK=$(mktemp -d "${TMPDIR:-/tmp}/message-route-XXXXXX")
-  [ -n "${WORK:-}" ] && [ -d "$WORK" ] || { echo "❌ mktemp -d failed(WORK;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
-  trap 'rm -rf "$WORK"' EXIT
   first() { jq -nc --arg t "$1" '{type:"user",message:{role:"user",content:$t}}'; }
   first '你是驗證台。共用規則:work-process.md「派工單」。' > "$WORK/dispatched.jsonl"
   first '幫我看一下表格為什麼會跳' > "$WORK/direct.jsonl"
