@@ -50,6 +50,7 @@ export function readPair({ root = ROOT, base = 'origin/main' } = {}) {
 const texts = (root, after = null) => {
   const files = new Map()
   const ls = spawnSync('git', ['ls-files', '-z', 'governance/memory'], { cwd: root, encoding: 'utf8' })
+  if (ls.status !== 0) throw new Error(`git 列不出 governance/memory 的檔(${ls.error?.message ?? String(ls.stderr).trim()})—— 原話查不到出處,不是沒有出處`)
   for (const p of splitNulPaths(ls.stdout)) files.set(p, () => { try { return readFileSync(join(root, p), 'utf8') } catch { return '' } })
   const extra = after ? after.items.flatMap((i) => (i.source ?? []).map((q) => q.quote)) : []
   // 套用後正本的 source 也算(這個 PR 才記進正本的 user 原話);新寫進來的 source 本身由 quotes 包的判準(verifyQuotesAgainstTranscripts)把關
@@ -96,6 +97,10 @@ async function selftest() {
   const expect = (cond, label) => { console.log(`${cond ? '✓' : '✗'} ${label}`); if (!cond) fails.push(label) }
   // 合成編號寫成 BL~9xx、進正本前換成 BL-9xx(寫成 BL-9xx 會被 governance:check 當成「指向不存在的待辦」)
   const fx = (x) => String(x).replaceAll('BL~', 'BL-')
+  // BL-1551:git 列不出檔 → 丟錯,不當成沒有出處
+  let listing = ''
+  try { texts('/no-such-root') } catch (error) { listing = error.message }
+  expect(listing.includes('git 列不出 governance/memory'), 'git 列不出記憶檔 → 紅並寫明')
   // scope id 從正本讀(HUMAN_ONLY_SCOPES = approval-evidence.mjs humanOnlyAuthorityScopes()),對照組不寫死
   const [SCOPE_A, SCOPE_B] = HUMAN_ONLY_SCOPES
   const mk = (id, order, extra = {}) => ({ id: fx(id), title: `項 ${fx(id)}`, status: 'open', orderReason: fx(order), source: [], ...extra })

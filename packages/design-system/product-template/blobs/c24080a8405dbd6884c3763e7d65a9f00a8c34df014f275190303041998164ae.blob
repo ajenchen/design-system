@@ -206,16 +206,18 @@ const NOTICES_RULE = 'third-party-notices'
 export function buildNoticesViolations(appPath) {
   const manifest = resolveA11yStaticFile(appPath, '/package.json')
   if (!manifest) return []
-  let pkg
-  try { pkg = JSON.parse(readFileSync(manifest, 'utf8')) } catch { return [] }
+  let pkg = null
+  let unreadable = null
+  try { pkg = JSON.parse(readFileSync(manifest, 'utf8')) } catch (error) { unreadable = error.message }
   const deps = { ...pkg?.dependencies, ...pkg?.devDependencies }
-  if (!deps.vite || !deps['@qijenchen/design-system'] || !/(?:^|&&|;)\s*vite\s+build(?:\s|$)/.test(pkg?.scripts?.build)) return []
+  if (!unreadable && (!deps.vite || !deps['@qijenchen/design-system'] || !/(?:^|&&|;)\s*vite\s+build(?:\s|$)/.test(pkg?.scripts?.build))) return []
   const file = `${basename(appPath)}/dist/THIRD_PARTY_NOTICES.txt`
   const violation = (why) => [{
     id: NOTICES_RULE,
     description: 'Distributed builds must carry the license notices of the third-party code they bundle',
     nodes: [{ html: file, target: [file], failureSummary: why }],
   }]
+  if (unreadable) return violation(`${basename(appPath)}/package.json 讀不到或不是 JSON(${unreadable})—— 判斷不了要不要附授權聲明`)
   const notices = resolveA11yStaticFile(join(appPath, 'dist'), '/THIRD_PARTY_NOTICES.txt')
   let text
   try { text = notices && readFileSync(notices, 'utf8') } catch (error) { return violation(`${file} 讀不到:${error.message}`) }

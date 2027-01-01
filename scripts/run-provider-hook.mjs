@@ -2517,6 +2517,8 @@ if (operation !== 'write') {
     if (typeof rawToolInput[field] === 'string') compactToolInput[field] = rawToolInput[field]
   }
 }
+// BL-1548:背景代理的報告在它自己呼叫 SubagentHandback 的 message;只為這個工具轉交,別的工具的 message(例:傳訊)不帶進來
+if (tool === 'SubagentHandback' && typeof rawToolInput.message === 'string') compactToolInput.message = rawToolInput.message
 // Keep question details only for the dedicated PreToolUse registration.
 if (event === 'PreToolUse' && selectedRegistrations.some(({ descriptor }) => descriptor.hook === 'check_user_question.sh')) {
   compactToolInput.questions = rawToolInput.questions

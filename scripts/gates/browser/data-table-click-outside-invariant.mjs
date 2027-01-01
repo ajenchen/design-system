@@ -2804,15 +2804,15 @@ const SOURCE_ROWS = [
         await page.evaluate((x) => window.__width(x), from); await d.settle()
         for (let k = 0; part && k < 3; k++) { await page.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollTop = 1e6 }); await d.settle() }
         await page.evaluate(() => window.__width({ on: false })); await d.settle(); await page.evaluate((x) => window.__width(x), to); await d.settle()
-        // 真正畫出來的第一格:在那一格的 rAF 裡送訊息,畫完才輪到它讀。停下後再讀一次:要在停住的判定(150ms)把兩側的列補滿之後
-        const [first, end] = await page.evaluate(async (source) => {
+        // 真正畫出來的第一格:在那一格的 rAF 裡送訊息,畫完才輪到它讀。停下後再讀一次:要在停住的判定(150ms)把兩側的列補滿、也畫出來之後。
+        // 等計時器都到了、畫面停住才讀,不固定睡:機器頓一下,睡醒時補的列剛掛上、還照估的高排,那是沒畫過的半成品(打開後 135–180ms 頓 0.3 秒必中)
+        const first = await page.evaluate(async (source) => {
           const read = new Function(`return (${source})()`), painted = () => new Promise((done) => requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = () => done(read()); c.port2.postMessage(0) }))
           window.__width({ on: true })
           while (!document.querySelector('[data-datatable-hscroll]').offsetWidth) await new Promise((r) => setTimeout(r))
-          const first = await painted()
-          await new Promise((r) => setTimeout(r, 400)) // 固定等待:量的是第一格與之後的差,中間要讓列有時間陸續量完、換高;一動也不動也是要量的結果,沒有事件可等
-          return [first, await painted()]
+          return await painted()
         }, look.toString())
+        await untilSettled(page, `${name}${act}再打開`); const end = await page.evaluate(look)
         const was = new Map(first)
         if (end.length < 3) throw new InstrumentError(`${name}${act}:看得到的列只有 ${end.length} 列`)
         out.push([`${name}${part ? '最底' : ''}${act}`, Math.max(...end.map(([no, y]) => (was.has(no) ? Math.round(Math.abs(was.get(no) - y)) : 999)))])
@@ -2841,14 +2841,13 @@ const SOURCE_ROWS = [
         if (late) { await page.evaluate(() => window.__arrive()); await d.settle() }
         await page.evaluate((x) => window.__long(x), !long); await d.settle(); const was = await page.evaluate(look)
         await page.evaluate(() => window.__width({ on: false })); await d.settle(); await page.evaluate((x) => window.__long(x), long); await d.settle()
-        const [first, end] = await page.evaluate(async (source) => {
+        const first = await page.evaluate(async (source) => {
           const read = new Function(`return (${source})()`), painted = () => new Promise((done) => requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = () => done(read()); c.port2.postMessage(0) }))
           window.__width({ on: true })
           while (!document.querySelector('[data-datatable-hscroll]').offsetWidth) await new Promise((r) => setTimeout(r))
-          const first = await painted()
-          await new Promise((r) => setTimeout(r, 200)) // 固定等待:量的是第一格與之後的差,一動也不動也是要量的結果,沒有事件可等
-          return [first, await painted()]
+          return await painted()
         }, look.toString())
+        await untilSettled(page, `${name}換${long ? '長' : '短'}再打開`); const end = await page.evaluate(look) // 同 Q-hide-dense-first:停住才讀,不固定睡
         if (end.length < 6 || end.join() === was.join()) throw new InstrumentError(`${name}換${long ? '長' : '短'}:列高沒有變(${end.join(' ')})`)
         out.push([`${name}${late ? '晚到' : ''}換${long ? '長' : '短'}`, first.join() === end.join() && end.every((hs) => new Set(hs.split('/')).size === 1), `${first.join(' ')} → ${end.join(' ')}`])
       }

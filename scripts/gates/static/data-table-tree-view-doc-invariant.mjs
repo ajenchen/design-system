@@ -42,9 +42,11 @@
  *
  * 用法:node scripts/gates/static/data-table-tree-view-doc-invariant.mjs [--selftest]
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { join, relative, resolve, dirname } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const SELFTEST = process.argv.includes('--selftest')
@@ -213,17 +215,6 @@ export const p10Scope = (f) => f.startsWith('packages/design-system/src/') && /\
 // ── 掃描 ───────────────────────────────────────────────────────────────────────────────────────
 const SCAN_ROOTS = ['packages/design-system/src', 'packages/design-system/ds-canonical', 'scripts']
 const SCAN_EXT = /\.(md|ts|tsx|mjs|css|json)$/
-const SKIP_DIR = new Set(['node_modules', 'test-fixtures', 'storybook-static', 'dist'])
-function walk(dir, out = []) {
-  for (const name of readdirSync(dir)) {
-    if (SKIP_DIR.has(name)) continue
-    const p = join(dir, name)
-    const st = statSync(p)
-    if (st.isDirectory()) walk(p, out)
-    else if (SCAN_EXT.test(name)) out.push(p)
-  }
-  return out
-}
 
 export function analyze(files, read) {
   const hits = []
@@ -395,7 +386,7 @@ if (SELFTEST) {
   process.exit(0)
 }
 
-const files = SCAN_ROOTS.flatMap((r) => walk(join(ROOT, r))).map((p) => relative(ROOT, p))
+const files = sourceFiles(SCAN_ROOTS, SCAN_EXT, { inside: ['components', 'patterns'], skip: ['dist', 'test-fixtures'] })
 const cache = new Map()
 const read = (f) => { if (!cache.has(f)) cache.set(f, readFileSync(join(ROOT, f), 'utf8')); return cache.get(f) }
 const { hits, instrument, scanned, threshold } = analyze(files, read)

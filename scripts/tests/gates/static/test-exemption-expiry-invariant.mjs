@@ -21,9 +21,12 @@ import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runGateSelftestMeta } from '../../../lib/gate-selftest-meta.mjs'
-import { BASELINE, REVIEW_AFTER_DAYS, evaluate, loadBaseline, scanText, selftest, verdictOf } from '../../../gates/static/exemption-expiry-invariant.mjs'
+import { BASELINE, REVIEW_AFTER_DAYS, evaluate, loadBaseline, registryMarkers, scanText, selftest, verdictOf } from '../../../gates/static/exemption-expiry-invariant.mjs'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
+
+// BL-1551:登記檔壞掉或不見 → 丟錯並指名,不當成「那一份沒有豁免」
+for (const file of ['AGENTS.md', 'scripts/data/no-such-registry.json']) assert.throws(() => registryMarkers([{ file, pick: () => [] }]), new RegExp(`登記檔 ${file}`))
 const DAY = 86_400_000
 const iso = (d) => d.toISOString().slice(0, 10)
 const baseline = loadBaseline(BASELINE)

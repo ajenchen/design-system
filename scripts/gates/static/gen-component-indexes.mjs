@@ -17,6 +17,7 @@
 import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { requireSubjects } from '../../lib/source-files.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = join(__dirname, '../../..')
@@ -104,7 +105,7 @@ function collectTargets() {
   const out = []
   for (const target of TARGETS) {
     const targetRoot = join(SRC_ROOT, target)
-    if (!existsSync(targetRoot)) continue
+    const before = out.length
     for (const entry of readdirSync(targetRoot, { withFileTypes: true })) {
       if (!entry.isDirectory()) continue
       if (entry.name === 'Internal') {
@@ -122,6 +123,7 @@ function collectTargets() {
       const mains = findMainStems(dirPath, entry.name)
       if (mains.length) out.push({ mainStems: mains, indexPath: join(dirPath, 'index.ts'), dirPath })
     }
+    requireSubjects([[`packages/design-system/src/${target}`, out.length - before]])
   }
   return out
 }

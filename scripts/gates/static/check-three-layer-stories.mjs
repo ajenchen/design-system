@@ -36,6 +36,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { prepareRuntimeEvidenceFile } from '../../lib/governance-runtime-evidence.mjs'
+import { requireSubjects } from '../../lib/source-files.mjs'
 import { resolveUnitOwnSpec } from '../../lib/unit-own-spec.mjs'
 
 const ROOT = process.cwd()
@@ -88,6 +89,7 @@ console.log(`   Public 元件掃描: ${scanned}，內部參考: ${references}`)
 console.log(`   缺層元件: ${missing.length}`)
 console.log('═════════════════════════════════════════════════')
 
+requireSubjects([['packages/design-system/src/components 的主規格', scanned + references + missing.length]])
 if (missing.length) {
   console.error('\n❌ 分類判準或故事檔案缺漏:')
   for (const m of missing) console.error(`   ${m.component}: 缺 ${m.missing.join(' + ')}`)
