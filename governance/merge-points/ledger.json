@@ -42530,6 +42530,19 @@
       ],
       "packages": [
         {
+          "pkg": "BL-1461",
+          "goals": {"G1":"不適用","G2":"滿足","G3":"滿足","G4":"不適用","G5":"滿足","G6":"不適用","G7":"滿足","G8":"不適用","G9":"滿足","G10":"不適用","G11":"不適用","G12":"滿足","G13":"不適用","G14":"滿足","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":0,"c":3,"derived":[{"decision":"往上捲時補列高改用不打斷平滑捲的方式;滾輪與表格自己捲的照舊用寫的","item":"BL-1461","shown":"還沒:按「回到頂端」的手感(一路捲到頂)還沒給他試,協調者放進同一頁給他試"},{"decision":"瀏覽器正在通知列高時掛上的列,掛上當下就量","item":"BL-1461","shown":"還沒:跟上一列放同一頁(往上快捲時字不疊)"},{"decision":"捲到上面某一列會多滑過(200 列 19 列、1,000 列約 25–110 列,每次不同)照收,比 0.1.0-beta.169 近","item":"BL-1601","shown":"還沒:跟上一列放同一頁"}]},
+          "consumerImpact": {"files":3,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":true,"receipts":[{"path":"sc-170-datatable-receipt.json","diffs":null,"unexplained":null}],"reason":"1 份收據在合回這台讀不到(差異數量不到)"},
+          "budget": {"agents":1,"tokens":900000,"metric":"fresh","wallMinutes":240,"governanceSharePercent":25,"source":"協調者 2026-12-31T21:07:58Z 派給這一包的指示(BL-1461)"},
+          "usage": {"agents":["0cb0eab1-b6dc-5179-b976-fece1ba53359#2026-12-31T19:52:00Z..2027-01-01T01:04:08Z","a0fecc10745bd7dcc#2026-12-31T19:52:00Z..2027-01-01T01:04:08Z","a3382b3e8005f6179#2026-12-31T19:52:00Z..2027-01-01T01:04:08Z","a71c518e765812c02#2026-12-31T19:52:00Z..2027-01-01T01:04:08Z"],"tokens":{"input":532,"output":344526,"cacheRead":105346631,"cacheWrite":2252986,"total":107944675,"fresh":2598044},"wallMinutes":312.11,"roles":{"implement":3,"review":1},"perRole":{"implement":{"fresh":2467153,"total":99944692},"review":{"fresh":130891,"total":7999983}},"split":null,"stops":{"M6":{"blocks":2,"amended":0,"acted":2,"rewordOnly":0,"noReply":0,"fresh":55385},"M17":{"blocks":1,"amended":1,"acted":0,"rewordOnly":0,"noReply":0,"fresh":1212939}},"preToolStops":{"check_substantive_edit_approval_preflight":{"blocks":6,"retried":1,"switched":0,"acted":5,"rewordOnly":0,"noReply":0,"fresh":28870,"warranted":0,"unwarranted":0,"fixed":1,"reworded":0}},"preToolNotRun":null},
+          "returns": {"count":2},
+          "review": {"reports":1,"overreach":null,"reason":"../ap4/BL-1461-review.md:沒寫「做多 N 處」","usage":{"unmeasured":"../ap4/BL-1461-review.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for)"}},
+          "at": "2027-01-01T03:51:08.837Z"
+        },
+        {
           "pkg": "BL-1477",
           "goals": {"G1":"滿足","G2":"滿足","G3":"滿足","G4":"滿足","G5":"部分","G6":"不適用","G7":"滿足","G8":"滿足","G9":"滿足","G10":"滿足","G11":"不適用","G12":"滿足","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
           "items": {"G5":"BL-1477"},
@@ -42566,6 +42579,19 @@
           "returns": {"count":1},
           "review": {"reports":1,"overreach":null,"reason":"../ap2/BL-1574-1581-review.md:沒寫「做多 N 處」","usage":{"unmeasured":"../ap2/BL-1574-1581-review.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for)"}},
           "at": "2026-12-31T22:58:07.826Z"
+        },
+        {
+          "pkg": "approval",
+          "goals": {"G1":"部分","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"不適用","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
+          "items": {"G1":"BL-804"},
+          "basis": {"a":0,"b":3,"c":0,"derived":[]},
+          "consumerImpact": {"files":4,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":3,"tokens":1500000,"metric":"fresh","wallMinutes":150,"governanceSharePercent":100,"source":"開工後的估計,不是使用者給的上限"},
+          "usage": {"agents":["ffb84a34-7110-511e-8d7f-8f443daf5f03#2026-12-31T23:36:40Z..2027-01-01T01:49:52Z","ae5e0ad8354d04d55#2026-12-31T23:36:40Z..2027-01-01T01:49:52Z","afb3e89fe96b15f2d#2026-12-31T23:36:40Z..2027-01-01T01:49:52Z"],"tokens":{"input":214,"output":228589,"cacheRead":30815494,"cacheWrite":1263472,"total":32307769,"fresh":1492275},"wallMinutes":133.19,"roles":{"implement":1,"review":2},"perRole":{"implement":{"fresh":395496,"total":24684911},"review":{"fresh":1096779,"total":7622858}},"split":{"product":0,"tool":1274919,"readOnly":217356},"stops":{},"preToolStops":{"check_substantive_edit_approval_preflight":{"blocks":2,"retried":0,"switched":0,"acted":2,"rewordOnly":0,"noReply":0,"fresh":4678,"warranted":0,"unwarranted":0},"check_audit_sample_escape":{"blocks":1,"retried":0,"switched":0,"acted":1,"rewordOnly":0,"noReply":0,"fresh":2866,"warranted":0,"unwarranted":0}},"preToolNotRun":null},
+          "returns": {"count":3},
+          "review": {"reports":1,"overreach":null,"reason":"approval-review.md:沒寫「做多 N 處」","usage":{"unmeasured":"approval-review.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for)"}},
+          "at": "2027-01-01T03:51:08.837Z"
         },
         {
           "pkg": "audit-fixes",
@@ -42644,6 +42670,19 @@
           "at": "2026-12-31T22:58:07.826Z"
         },
         {
+          "pkg": "coord-seen",
+          "goals": {"G1":"不適用","G2":"滿足","G3":"不適用","G4":"滿足","G5":"不適用","G6":"不適用","G7":"不適用","G8":"不適用","G9":"滿足","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"滿足","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":0,"c":1,"derived":[{"decision":"標題換行的欄,欄寬留到排序後行數不變","item":"BL-1580","shown":"看過:2027-01-01 頁「表格標題換行:排序後的樣子」第二張,使用者回照建議收(原話在同一份的 derivedShown)"}]},
+          "derivedShown": [{"pkg":"coord-fixes","decision":"拖曳中只搬位置、不縮放","shown":"看過:2027-01-01 頁「七個小地方」第 5 張,拖「目標」這一組時的兩張圖(以前會拉長、現在只搬位置)","quote":"確保符合我們 ds一致的設計語言和ssot即可","ref":"成品頁留言 2027-01-01T01:07:59Z(他本人,整則;BL-1580 的 source)"},{"pkg":"coord-fixes","decision":"拖曳中的那一塊只跟著移,大小不變","shown":"看過:2027-01-01 頁「七個小地方」第 5 張,同一張卡寫的「大小不變」那一段","quote":"確保符合我們 ds一致的設計語言和ssot即可","ref":"成品頁留言 2027-01-01T01:07:59Z(他本人,整則;BL-1580 的 source)"},{"pkg":"coord-fixes","decision":"組裡只鎖一部分時,組名維持正文色","shown":"看過:2027-01-01 頁「七個小地方」第 4 張,鎖住組裡一欄的面板圖(組名深色、那一欄灰)","quote":"確保符合我們ds一致的設計語言且不違背世界級的設計即可","ref":"成品頁留言 2027-01-01T01:16:35Z(他本人,整則;BL-1580 的 source)"},{"pkg":"coord-panel","decision":"那一列寫「沒有符合的欄位」","shown":"看過:2027-01-01 頁「七個小地方」第 1 張,面板搜尋不到欄位的圖(那一列的字)","quote":"確保符合我們 ds一致的設計語言即可","ref":"成品頁留言 2027-01-01T01:04:22Z(他本人,整則;BL-1580 的 source)"},{"pkg":"coord-panel","decision":"搜尋不到欄位時,清單位置寫「沒有符合的欄位」","shown":"看過:2027-01-01 頁「七個小地方」第 1 張,同一張圖的位置(清單那一塊置中一行)","quote":"確保符合我們 ds一致的設計語言即可","ref":"成品頁留言 2027-01-01T01:04:22Z(他本人,整則;BL-1580 的 source)"},{"pkg":"coord-trim","decision":"有分組時,鎖定欄在自己那一層排最前,不離開自己那一組","shown":"看過:2027-01-01 頁「七個小地方」第 4 張,鎖定的欄排在組裡第一列的那張圖","quote":"確保符合我們ds一致的設計語言且不違背世界級的設計即可","ref":"成品頁留言 2027-01-01T01:16:35Z(他本人,整則;BL-1580 的 source)"},{"pkg":"coord-trim","decision":"鎖定的欄留在自己那一組,「恢復預設」不把它搬到最前面","shown":"看過:2027-01-01 頁「七個小地方」第 4 張,說明寫「鎖定的欄留在自己那一組」","quote":"確保符合我們ds一致的設計語言且不違背世界級的設計即可","ref":"成品頁留言 2027-01-01T01:16:35Z(他本人,整則;BL-1580 的 source)"},{"pkg":"coord-wording","decision":"欄位顯示面板照組列時的組名眼睛、搜尋、鎖定欄、鍵盤與讀屏","shown":"看過:2027-01-01 頁「七個小地方」第 2、3、4 張:組名的眼睛、打組名搜尋、鎖住組裡一欄","quote":"確保符合我們 ds一致的設計語言即可","ref":"成品頁留言 2027-01-01T01:05:36Z(他本人,整則;BL-1580 的 source)"},{"pkg":"coord","decision":"標題換行的欄已排序時,替 ⌄ 留它自己那一格","shown":"看過:2027-01-01 頁「表格標題換行:排序後的樣子」,兩張都是排序後、箭頭右邊留著 ⌄ 的位置","quote":"確保符合我們ds一致的設計語言且不違背世界級的設計就照你建議","ref":"成品頁留言 2027-01-01T01:53:55Z(他本人,整則;BL-1580 的 source)"},{"decision":"標題換行的欄,欄寬留到排序後行數不變","shown":"看過:2027-01-01 頁「表格標題換行:排序後的樣子」第二張(欄寬 170,排序後還是兩行)","quote":"確保符合我們ds一致的設計語言且不違背世界級的設計就照你建議","ref":"成品頁留言 2027-01-01T01:53:55Z(他本人,整則;BL-1580 的 source)"},{"decision":"往上捲回最上面到得了,路上補位置用同一個 scrollWithContent","shown":"還沒:放進「試手感:長表格捲動」那一頁第 1、2 件","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「往上捲回最上面到得了,路上補位置用同一個 `scrollWithContent`」","item":"BL-1461"},{"decision":"React 18 關掉再打開的浮層,看得到的第一格就在停下來的那一側","shown":"看不到:預覽站用 React 19,第一格本來就在對的那一側;React 18 少的是約 16 毫秒的那一格,使用者同意要修的就是它","ref":"packages/design-system/src/tokens/elevation/elevation.spec.md 「**看得到的第一格就在停下來的那一側**(關掉再打開時)【AI 推導】」"},{"decision":"決策頁:一段只講一件事,「改成」寫的每一件圖上都要看得到,拍不到的寫一句","shown":"看不到:這是 AI 寫決策頁時自己照做的寫法,元件、範例與預覽站的畫面都沒有變","ref":"packages/design-system/ds-canonical/skills/propose-options/SKILL.md 「一段只講一件事;「改成」寫的每一件,旁邊那張圖都要看得到,拍不到的照第 3 點寫一句【AI 推導】」"}],
+          "consumerImpact": {"files":3,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":false,"receipts":[]},
+          "budget": {"agents":4,"tokens":8000000,"metric":"fresh","wallMinutes":900,"governanceSharePercent":60,"source":"協調者開工後的估計,不是使用者給的上限"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:協調者的登記與一處範例欄寬;使用者那幾則留言怎麼落地,由沒參與的人逐列核對(BL-1580 的 quoteCoverage review))"},
+          "at": "2027-01-01T03:51:08.837Z"
+        },
+        {
           "pkg": "coord-trim",
           "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"不適用","G8":"不適用","G9":"滿足","G10":"不適用","G11":"不適用","G12":"滿足","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
           "items": {},
@@ -42683,6 +42722,46 @@
           "at": "2026-12-31T22:58:07.826Z"
         },
         {
+          "pkg": "gap-closeout",
+          "goals": {"G1":"部分","G2":"不適用","G3":"不適用","G4":"部分","G5":"部分","G6":"不適用","G7":"不適用","G8":"不適用","G9":"不適用","G10":"部分","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
+          "items": {"G1":"BL-338","G4":"BL-1021","G5":"BL-338","G10":"BL-1199"},
+          "basis": {"a":0,"b":3,"c":0,"derived":[]},
+          "consumerImpact": {"files":2,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":1,"tokens":800000,"metric":"fresh","wallMinutes":60,"governanceSharePercent":100,"source":"派工單:1 位、牆鐘 60 分、約 80 萬 token"},
+          "usage": {"agents":["aad2bb478c967a804#2027-01-01T00:08:26Z..2027-01-01T02:15:40.433Z"],"tokens":{"input":336,"output":249522,"cacheRead":38731673,"cacheWrite":2349386,"total":41330917,"fresh":2599244},"wallMinutes":127.22,"roles":{"implement":1,"review":0},"perRole":{"implement":{"fresh":2599244,"total":41330917},"review":{"fresh":0,"total":0}},"split":{"product":0,"tool":2599244,"readOnly":0},"stops":{},"preToolStops":{},"preToolNotRun":224},
+          "returns": {"count":2},
+          "review": {"reports":1,"overreach":null,"reason":"gap-closeout-review.md:沒寫「做多 N 處」","usage":{"agents":["a481bb10d7fa82dbe","afa494d3faa1efb13"],"tokens":{"input":74,"output":59014,"cacheRead":5635524,"cacheWrite":756226,"total":6450838,"fresh":815314},"wallMinutes":59.27}},
+          "at": "2027-01-01T03:51:08.837Z"
+        },
+        {
+          "pkg": "order",
+          "goals": {"G1":"部分","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"不適用","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
+          "items": {"G1":"BL-1538"},
+          "basis": {"a":0,"b":2,"c":0,"derived":[]},
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":2,"tokens":600000,"metric":"fresh","wallMinutes":75,"governanceSharePercent":100,"source":"開工後的估計,不是使用者給的上限"},
+          "usage": {"agents":["ffb84a34-7110-511e-8d7f-8f443daf5f03#2026-12-31T22:49:00Z..2026-12-31T23:34:18Z","abdef655bfe8e046c#2026-12-31T22:49:00Z..2026-12-31T23:34:18Z","af72e4cadd2d874b3#2026-12-31T22:49:00Z..2026-12-31T23:34:18Z"],"tokens":{"input":125,"output":82126,"cacheRead":25375650,"cacheWrite":562489,"total":26020390,"fresh":644740},"wallMinutes":45.25,"roles":{"implement":1,"review":2},"perRole":{"implement":{"fresh":251106,"total":23284325},"review":{"fresh":393634,"total":2736065}},"split":{"product":0,"tool":644740,"readOnly":0},"stops":{},"preToolStops":{},"preToolNotRun":null},
+          "returns": {"count":0},
+          "review": {"reports":1,"overreach":null,"reason":"order-review.md:沒寫「做多 N 處」","usage":{"unmeasured":"order-review.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for)"}},
+          "at": "2027-01-01T03:51:08.837Z"
+        },
+        {
+          "pkg": "prune",
+          "goals": {"G1":"滿足","G2":"滿足","G3":"滿足","G4":"滿足","G5":"滿足","G6":"不適用","G7":"滿足","G8":"不適用","G9":"滿足","G10":"滿足","G11":"不適用","G12":"不適用","G13":"滿足","G14":"滿足","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"滿足"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":1,"derived":[{"decision":"步驟搬到別的 job 跟改名同一種處理,不列重疊候選","item":"BL-442","shown":"看不到:只影響發版前的檢查報表"}]},
+          "derivedShown": [{"decision":"知識整理的時間點與每一處要問的四件事","shown":"看不到:只動治理流程,畫面不變","ref":"packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md 「要做、時間點與這四件是 AI 推導」"}],
+          "consumerImpact": {"files":5,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":3,"tokens":700000,"metric":"fresh","wallMinutes":150,"governanceSharePercent":100},
+          "usage": {"agents":["fd73ba4c-7246-57e4-a997-dcae9ea02c3e#2027-01-01T01:00:00Z..","a1c1ce2a2ae947e84#2027-01-01T01:00:00Z..","a339df379fdb33281#2027-01-01T01:00:00Z.."],"tokens":{"input":267,"output":158025,"cacheRead":63781002,"cacheWrite":1052068,"total":64991362,"fresh":1210360},"wallMinutes":50.29,"roles":{"implement":2,"review":1},"perRole":{"implement":{"fresh":884090,"total":60293529},"review":{"fresh":326270,"total":4697833}},"split":{"product":0,"tool":1135760,"readOnly":74600},"stops":{"M6":{"blocks":1,"amended":1,"acted":0,"rewordOnly":0,"noReply":0,"fresh":114892}},"preToolStops":{"check_substantive_edit_approval_preflight":{"blocks":3,"retried":0,"switched":0,"acted":3,"rewordOnly":0,"noReply":0,"fresh":12261,"warranted":0,"unwarranted":0},"check_audit_sample_escape":{"blocks":1,"retried":0,"switched":0,"acted":1,"rewordOnly":0,"noReply":0,"fresh":3036,"warranted":0,"unwarranted":0}},"preToolNotRun":null},
+          "returns": {"count":1},
+          "review": {"reports":1,"overreach":null,"reason":"prune-review.md:沒寫「做多 N 處」","usage":{"unmeasured":"prune-review.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for)"}},
+          "at": "2027-01-01T03:51:08.837Z"
+        },
+        {
           "pkg": "release",
           "goals": {"G1":"部分","G2":"不適用","G3":"不適用","G4":"部分","G5":"部分","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"滿足","G13":"滿足","G14":"滿足","G15":"不適用","G16":"不適用","G17":"不適用","G18":"部分","G19":"不適用","G20":"不適用"},
           "items": {"G1":"BL-1538","G4":"BL-1021","G5":"BL-1595","G18":"BL-1584"},
@@ -42699,15 +42778,15 @@
       "conflicts": [
         {
           "goal": "G5",
-          "packages": [{"pkg":"BL-1477","item":"BL-1477"},{"pkg":"BL-1503","item":"BL-1598"},{"pkg":"release","item":"BL-1595"}]
+          "packages": [{"pkg":"BL-1477","item":"BL-1477"},{"pkg":"BL-1503","item":"BL-1598"},{"pkg":"gap-closeout","item":"BL-338"},{"pkg":"release","item":"BL-1595"}]
         },
         {
           "goal": "G1",
-          "packages": [{"pkg":"audit-fixes","item":"BL-804"},{"pkg":"coord","item":"BL-1538"},{"pkg":"first-red","item":"BL-804"},{"pkg":"release","item":"BL-1538"}]
+          "packages": [{"pkg":"approval","item":"BL-804"},{"pkg":"audit-fixes","item":"BL-804"},{"pkg":"coord","item":"BL-1538"},{"pkg":"first-red","item":"BL-804"},{"pkg":"gap-closeout","item":"BL-338"},{"pkg":"order","item":"BL-1538"},{"pkg":"release","item":"BL-1538"}]
         },
         {
           "goal": "G4",
-          "packages": [{"pkg":"audit-fixes","item":"BL-1021"},{"pkg":"coord","item":"BL-338"},{"pkg":"first-red","item":"BL-1021"},{"pkg":"release","item":"BL-1021"}]
+          "packages": [{"pkg":"audit-fixes","item":"BL-1021"},{"pkg":"coord","item":"BL-338"},{"pkg":"first-red","item":"BL-1021"},{"pkg":"gap-closeout","item":"BL-1021"},{"pkg":"release","item":"BL-1021"}]
         }
       ]
     }
