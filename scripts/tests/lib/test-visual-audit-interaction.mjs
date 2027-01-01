@@ -400,6 +400,23 @@ test('review example pixels:範例只是換到別的小數位置 → 對齊重�
       ['白塊的裁形變大', over('clip-path: inset(0 105px 0 0)'), over('clip-path: inset(0)')],
     ]) assert.equal((await prove({ gap, ...before }, { gap: gap + by, ...after })).aligned.proven, false, `疊在說明字上的${what}(距離 ${gap}、移 ${by}):不該證得出`)
   }
+  // 說明字與範例共同的外層切到說明字、沒切到元件:只留說明字那一張也被同一個外層切,自己比自己一樣(2026-12-31 裁形 7 題放行 4 題)。
+  // 說明字往上凸出外層 9 像素,外層不切時看得到整個字
+  const outer = (style) => ({ css: `#storybook-root { padding-top: 20px } .document-caption { position: relative; top: -9px } #storybook-root > div { ${style} }`, body: card() })
+  for (const [gap, by] of [[8, -1.5], [8.5, 3.4]]) {
+    // 裁形與遮罩兩版都有、只差切到哪裡:多了一層裁切,瀏覽器換一條路畫,元件的邊緣會差一點,那樣擋下來不是因為認出說明字被切
+    const below = (top) => `clip-path: polygon(-9px ${top}px, 400px ${top}px, 400px 300px, -9px 300px)`
+    const mask = '-webkit-mask-image: linear-gradient(#000, #000);'
+    for (const [what, style, was = ''] of [
+      ['裁形', below(0), below(-30)], ['遮罩', mask, `${mask} -webkit-mask-clip: no-clip`], ['溢出隱藏', 'overflow: hidden'], ['溢出裁掉', 'overflow: clip'],
+      ['可以捲', 'overflow: auto'], ['只畫在框內', 'contain: paint'],
+    ]) assert.equal((await prove({ gap, ...outer(was) }, { gap: gap + by, ...outer(style) })).aligned.proven, false, `外層${what},切到說明字(距離 ${gap}、移 ${by}):不該證得出`)
+    const inside = (style) => ({ css: `#storybook-root > div { padding: 12px; ${style} }`, body: card() })
+    const corner = (radius) => inside(`padding: 0 12px 12px; margin-top: 12px; overflow: hidden; border-top-left-radius: ${radius}px`)
+    assert.equal((await prove({ gap, ...corner(2) }, { gap: gap + by, ...corner(60) })).aligned.proven, false, `外層圓角切到說明字(距離 ${gap}、移 ${by}):不該證得出`)
+    const kept = (await prove({ gap, ...inside('overflow: hidden; border-radius: 4px; clip-path: inset(0)') }, { gap: gap + by, ...inside('overflow: hidden; border-radius: 4px; clip-path: inset(0)') })).aligned
+    assert.equal(kept.proven, true, `對照:外層會裁,但沒切到說明字(距離 ${gap}、移 ${by}):${kept.reason}`)
+  }
   // 量完把說明字放回原樣,不影響後面的拍照
   await open({ ...here, body: card() })
   const untouched = [await page.screenshot(), await page.content()]

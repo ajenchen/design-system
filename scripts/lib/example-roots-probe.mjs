@@ -248,7 +248,32 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, hide = fals
     const key = el.matches(PIECE) ? (el.getAttribute('role') ?? el.tagName.toLowerCase()) : painted ? 'painted' : null
     if (key) census[key] = (census[key] ?? 0) + 1
   }
-  const said = texts.map(({ el, lines }) => ({ doc: docEls.has(el), lines }))
+  // 每一行說明字有沒有被外層切掉:溢出隱藏、捲動、contain: paint。這一行的框整個在外層畫得到的範圍裡才算沒切到(BL-1199)。
+  // 圓角不另外算:切到字時,只留說明字那一張本來就跟原圖不同(2027-01-01 量圓角 28 以上都擋得住)
+  const clipsOf = new Map()
+  const clipOf = (el) => {
+    if (clipsOf.has(el)) return clipsOf.get(el)
+    const cs = getComputedStyle(el)
+    const whole = /paint|strict|content/.test(cs.contain) || cs.contentVisibility !== 'visible'
+    const [cutX, cutY] = [whole || cs.overflowX !== 'visible', whole || cs.overflowY !== 'visible']
+    let clip = null
+    if ((cutX || cutY) && !['contents', 'inline'].includes(cs.display) && el !== document.body && el !== document.documentElement) {
+      const b = el.getBoundingClientRect()
+      const border = (side) => parseFloat(cs[`border${side}Width`])
+      // 行框往外取整過,外層也往外取整再比:只差取整的不算切到
+      clip = { cutX, cutY, x0: Math.floor(b.left + border('Left')), y0: Math.floor(b.top + border('Top')), x1: Math.ceil(b.right - border('Right')), y1: Math.ceil(b.bottom - border('Bottom')) }
+    }
+    clipsOf.set(el, clip)
+    return clip
+  }
+  const uncut = (el, [x, y, w, h]) => {
+    for (let up = el.parentElement; up; up = up.parentElement) {
+      const c = clipOf(up)
+      if (c && ((c.cutX && (x < c.x0 || x + w > c.x1)) || (c.cutY && (y < c.y0 || y + h > c.y1)))) return false
+    }
+    return true
+  }
+  const said = texts.map(({ el, lines }) => ({ doc: docEls.has(el), lines, uncut: lines.map((line) => uncut(el, line)) }))
   const boxes = [...info.keys()].map(boxOf).filter(Boolean)
   if (hide) {
     // 說明字藏起來(不重排):認得出的整個元素藏,裡面不是說明字的照樣看得見;整頁都認不出說明字(手寫的舊頁)→ 只把每一段字的筆畫變透明。
@@ -278,6 +303,17 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, hide = fals
       document.adoptedStyleSheets = [...document.adoptedStyleSheets.filter((one) => one !== sheet), alone]
       CSS.highlights.delete('example-captions')
       for (const child of drawn) show(child, 'hidden')
+      // 外層的裁形與遮罩先拿掉:帶著它拍,這一張跟原圖被切得一樣,看不出切到說明字(BL-1199)。溢出隱藏與捲動拿掉會重排,改由 uncut 量
+      const captions = new Set(docText ? docEls : texts.map((text) => text.el))
+      for (const el of captions) for (let up = el.parentElement; up && !captions.has(up); up = up.parentElement) {
+        const cs = getComputedStyle(up)
+        for (const [name, none] of [['clip-path', 'none'], ['mask-image', 'none'], ['mask-border-source', 'none'], ['-webkit-mask-box-image-source', 'none'], ['clip', 'auto']]) {
+          const now = cs.getPropertyValue(name)
+          if (!now || now === none) continue
+          if (!touched.has(up)) touched.set(up, up.getAttribute('style'))
+          up.style.setProperty(name, none, 'important')
+        }
+      }
       for (const el of docText ? docEls : texts.map((text) => text.el)) {
         show(el, 'visible')
         if (!docText) for (const [name, value] of [['background', 'none'], ['border-color', 'transparent'], ['box-shadow', 'none'], ['outline', 'none'], ['backdrop-filter', 'none']]) el.style.setProperty(name, value, 'important')
