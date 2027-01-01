@@ -41,7 +41,6 @@
  *
  * 說明字把範例推到別的小數位置時,同一個元件邊緣會差幾個點,直接比證不出來(BL-1199)。先用 --write-align-plan <json> 列出哪幾張的哪幾塊要對齊重拍
  *(只寫清單、不出報告),兩棵樹各跑一次 visual-audit.mjs --align-plan,再把兩份帶回來(--old-aligned、--new-aligned)。沒帶 = 只用直接比的結果。
- * 規格表的內距、欄寬、線變了時,同一份清單另列那張的每一塊元件單獨拍(standalone);證得出時 captionOnly 帶 spacing: true(proveSpacingOnly;BL-1038)。
  *
  * 用法:node scripts/gates/static/visual-baseline-diff-report.mjs --old-dir <參考重拍目錄> --since-ref <參考 commit> --out <dir>
  *      [--new-dir <dir>] [--old-blocks <json> --new-blocks <json>] [--old-aligned <json> --new-aligned <json> | --write-align-plan <json>] [--selftest]
@@ -54,10 +53,10 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PNG } from 'pngjs'
 import pixelmatch from 'pixelmatch'
-import { alignedKeys, standaloneEntry } from '../../lib/example-align.mjs'
+import { alignedKeys } from '../../lib/example-align.mjs'
 import { runClosedGit } from '../../../packages/governance/src/closed-tool-execution.mjs'
 import { resolveRuntimeEvidencePath } from '../../lib/governance-runtime-evidence.mjs'
-import { ALIGNED_KIND, ALIGN_PLAN_KIND, alignmentPlan, EXAMPLE_BLOCKS_KIND, proveCaptionOnly, proveSpacingOnly } from '../../lib/caption-only-change.mjs'
+import { ALIGNED_KIND, ALIGN_PLAN_KIND, alignmentPlan, EXAMPLE_BLOCKS_KIND, proveCaptionOnly } from '../../lib/caption-only-change.mjs'
 import { largestDiffBlock, pixelDiffExceedsBudget, PIXEL_DIFF_BLOCK_BUDGET, PIXEL_DIFF_PCT_BUDGET } from '../../lib/visual-audit-exit-policy.mjs'
 
 // 用 fileURLToPath,不用 URL.pathname:本 repo 路徑含中文,pathname 會留著百分號編碼(2026-09-22 實測 ENOENT)
@@ -136,12 +135,11 @@ export function readExampleBlocks(path) {
   return doc.scenarios
 }
 
-/** 純函式:這一張要不要重拍(參數同 captionOnlyOf):pairs = 對齊重拍的那幾對,standalone = 元件單獨留下要拍的那幾塊。直接比就證得出、逐像素相同、或兩種都沒有 → null。 */
+/** 純函式:這一張要不要對齊重拍(參數同 captionOnlyOf)。直接比就證得出、逐像素相同、或沒有任何一塊配得上的 → null。 */
 export function alignEntryOf(file, old, head) {
   if (!exactChangedPixels(old.png, head.png) || captionOnlyOf(file, old, head).proven) return null
   const pairs = alignmentPlan(old.blocks?.[file], head.blocks?.[file], head.png)
-  const standalone = standaloneEntry(old.blocks?.[file], head.blocks?.[file]) // 說明表格的間距變了:元件單獨留下再拍(BL-1038)
-  return pairs.length || standalone ? { oldSha256: sha256(old.bytes), newSha256: sha256(head.bytes), pairs, ...(standalone ? { standalone } : {}) } : null
+  return pairs.length ? { oldSha256: sha256(old.bytes), newSha256: sha256(head.bytes), pairs } : null
 }
 /** 對齊重拍的清單檔(visual-audit.mjs --align-plan 讀)。 */
 export const writeAlignPlan = (path, scenarios) => writeFileSync(path, JSON.stringify({ schemaVersion: 1, kind: ALIGN_PLAN_KIND, scenarios }))
@@ -164,14 +162,8 @@ export function captionOnlyOf(file, old, head) {
     if (!measure) return { proven: false, reason: `${name}的量測裡沒有這一張` }
     if (measure.pngSha256 !== sha256(side.bytes)) return { proven: false, reason: `${name}的量測不是這張圖的(sha256 對不上)` }
   }
-  const [oldAgain, newAgain] = [old, head].map((side) => { const one = side.aligned?.[file]; return one?.pngSha256 === sha256(side.bytes) ? one : null })
-  const [was, now] = [{ png: old.png, measure: old.blocks[file] }, { png: head.png, measure: head.blocks[file] }]
-  const proof = proveCaptionOnly(was, now, alignedKeys(oldAgain?.shots, newAgain?.shots))
-  // 第二條只在兩邊都拍了「元件單獨留下」時才走;證不出就照第一條的原因問,另附第二條卡在哪
-  if (proof.proven || !oldAgain?.standalone || !newAgain?.standalone) return proof
-  const pairs = standaloneEntry(was.measure, now.measure)
-  const spacing = proveSpacingOnly(was, now, { pairs, oldShot: oldAgain.standalone, headShot: newAgain.standalone })
-  return spacing.proven ? spacing : { ...proof, reason: `${proof.reason};元件單獨比:${spacing.reason}` }
+  const [oldAligned, newAligned] = [old, head].map((side) => { const one = side.aligned?.[file]; return one?.pngSha256 === sha256(side.bytes) ? one.shots : null })
+  return proveCaptionOnly({ png: old.png, measure: old.blocks[file] }, { png: head.png, measure: head.blocks[file] }, alignedKeys(oldAligned, newAligned))
 }
 
 /** 一張都沒比到:沒有場景,或每一張都說參考樹沒有 */
@@ -363,32 +355,7 @@ function selftestCaptionOnly() {
     const result = captionOnlyOf('x.png', sideOf(low, lowBytes, oldShots, wrongSha), sideOf(high, bytes.head, newShots))
     if (result.proven !== want) throw new Error(`selftest 對齊重拍:「${name}」應${want ? '' : '不'}證得出,得到 ${JSON.stringify(result)}`)
   }
-  // 元件單獨比(BL-1038):第一條證不出、兩邊都單獨拍了 → 改看元件、位置、底色、認不出的字。怎麼拍、各種反例 = scripts/tests/lib/test-visual-audit-interaction.mjs
-  const listed = (one) => ({ ...one, measure: { ...one.measure, items: [{ at: 1, kind: 'example' }], spots: [[0, 0, W, H], [0, 0, 60, 20]] } })
-  const [was, now] = [listed(page({ drawn: [[5, 90, 50, 1, 230]] })), listed(page({ blocks: [{ x: 14 }], drawn: [[5, 94, 50, 1, 200]] }))]
-  const [wasBytes, nowBytes] = [PNG.sync.write(was.png), PNG.sync.write(now.png)]
-  const entry = alignEntryOf('x.png', sideOf(was, wasBytes), sideOf(now, nowBytes))
-  if (entry?.standalone?.length !== 1 || alignEntryOf('x.png', sideOf(old, bytes.old), sideOf(now, nowBytes))?.standalone) throw new Error(`selftest 元件單獨比:骨架一樣又有逐塊清單的才排單獨拍,得到 ${JSON.stringify(entry)}`)
-  const item = { cell: '0/0/1/0', align: 'top', left: 0, top: 0, middle: 4, seen: true, ground: 0xffffffff, shots: 'a+b' }
-  const alone = (patch = {}, { items = [{ ...item, ...patch }], loose = [], said = ['說明'] } = {}) => ({ items, loose, said })
-  const spacingFaces = [
-    ['元件一樣、位置一樣', alone(), alone(), true],
-    ['靠上對齊的只看上緣', alone(), alone({ middle: 9 }), true],
-    ['置中對齊的只看中線', alone({ align: 'middle' }), alone({ align: 'middle', top: 9 }), true],
-    ['上一版認不出的字,這一版的說明文字裡有同一句', alone({}, { loose: ['備註'] }), alone({}, { said: ['說明', '備註'] }), true],
-    ['只有一版看得到的不比底色', alone({ seen: false, ground: null }), alone(), true],
-    ['單獨拍的不一樣', alone(), alone({ shots: 'a+c' }), false], ['沒拍成', alone({ shots: undefined }), alone({ shots: undefined }), false], ['換了一格', alone(), alone({ cell: '0/1/1/0' }), false],
-    ['往右', alone(), alone({ left: 1 }), false], ['往下', alone(), alone({ top: 1 }), false], ['中線移了', alone({ align: 'middle' }), alone({ align: 'middle', middle: 5 }), false], ['對齊方式換了', alone(), alone({ align: 'middle' }), false],
-    ['底色', alone(), alone({ ground: 0xfafafaff }), false], ['底色不是單一顏色', alone({ ground: null }), alone({ ground: null }), false],
-    ['上一版認不出的字不見了', alone({}, { loose: ['備註'] }), alone(), false], ['這一版有認不出的字', alone(), alone({}, { loose: ['備註'] }), false],
-    ['塊數不同', alone(), alone({}, { items: [item, item] }), false], ['拍的時候說有問題', alone(), { problem: '外層捲動過' }, false], ['只有一邊單獨拍', alone(), undefined, false],
-  ]
-  for (const [name, a, b, want] of spacingFaces) {
-    const again = (one, buffer, standalone) => ({ ...sideOf(one, buffer), aligned: { 'x.png': { pngSha256: sha256(buffer), shots: {}, ...(standalone ? { standalone } : {}) } } })
-    const result = captionOnlyOf('x.png', again(was, wasBytes, a), again(now, nowBytes, b))
-    if (result.proven !== want || (want && (result.spacing !== true || result.blocks.length !== 1))) throw new Error(`selftest 元件單獨比:「${name}」應${want ? '' : '不'}證得出,得到 ${JSON.stringify(result)}`)
-  }
-  return proven.length + refused.length + unbound.length + alignedFaces.length + spacingFaces.length + 4
+  return proven.length + refused.length + unbound.length + alignedFaces.length + 3
 }
 
 function selftest() {
@@ -497,7 +464,7 @@ function main() {
     ...rows.filter((r) => r.verdict !== 'identical').sort((a, b) => (b.pct || 0) - (a.pct || 0)).map((r) =>
       `| ${r.verdict} | ${r.file} | ${r.pct ?? '-'} | ${r.largestBlock ?? '-'} | ${r.componentDir || '(對不到)'} | ${(r.componentCommits || []).length ? r.componentCommits.map((c) => `\`${c.slice(0, 8)}\``).join(' ') : '(無)'} | ${(r.sharedLayerCommits || []).length ? r.sharedLayerCommits.map((c) => `\`${c.slice(0, 8)}\``).join(' ') : '(無)'} |`)]
   const captions = rows.filter((r) => r.captionOnly?.proven)
-  md.push('', `只有說明字或規格表間距變、元件逐像素沒變(AI 自己看過就換,核准清單寫 captionOnly: true):${captions.length ? captions.map((r) => r.file).join('、') : '沒有'}`)
+  md.push('', `只有說明字變、元件逐像素沒變(AI 自己看過就換,核准清單寫 captionOnly: true):${captions.length ? captions.map((r) => r.file).join('、') : '沒有'}`)
   writeFileSync(join(OUT, 'summary.md'), md.join('\n') + '\n')
   console.log(`✓ 歸因報告:${JSON.stringify(counts)} → ${OUT}/summary.md`)
   // 檔頭寫「正式跑時 suspicious / unmapped / missing-new 出現即 exit 1」,但 2026-09-23 之前這裡只印警告、結束碼永遠 0 ——

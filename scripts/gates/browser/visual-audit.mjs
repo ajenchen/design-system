@@ -66,7 +66,6 @@
  *   --align-plan=<json> --align-side=old|new
  *                                   只拍清單裡那幾張(visual-baseline-diff-report.mjs --write-align-plan 寫的),把說明字推到別的小數位置的範例
  *                                   搬到兩版原來的位置各拍一次,寫 example-aligned.json(lib/example-align.mjs;BL-1199)。不比基準、不寫 report.json;
- *                                   清單寫了 standalone 的那幾張(規格表的間距變了)再把每一塊元件單獨留下各拍一次(BL-1038),一張多 1–20 秒;
  *                                   示範圖的取法要跟原本那次一樣(檢視頁那次帶 --no-diff,這裡也帶)
  *
  * ── 使用 ──
@@ -115,8 +114,8 @@ import {
 } from '../../lib/visual-audit-geometry.mjs'
 import { CATEGORY_HUES, describeTextContrast, judgeTextContrast, KNOWN_CONTRAST_PATH, readTextContrastInPage } from '../../lib/visual-audit-contrast.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { ALIGNED_FILE, ALIGNED_KIND, ALIGN_PLAN_KIND, blocksOf, EXAMPLE_BLOCKS_FILE, EXAMPLE_BLOCKS_KIND } from '../../lib/caption-only-change.mjs'
-import { measureExamples, shootAlignedPlan, shootStandalone } from '../../lib/example-align.mjs'
+import { ALIGNED_FILE, ALIGNED_KIND, ALIGN_PLAN_KIND, EXAMPLE_BLOCKS_FILE, EXAMPLE_BLOCKS_KIND } from '../../lib/caption-only-change.mjs'
+import { measureExamples, shootAlignedPlan } from '../../lib/example-align.mjs'
 import { EXAMPLE_ROOTS_PROBE, docLayoutChunkPaths } from '../../lib/example-roots-probe.mjs'
 import { HOVER_REVEAL_PROBE } from '../../lib/hover-reveal-probe.mjs'
 import { createRenderHealthMonitor } from '../../lib/storybook-render-health.mjs'
@@ -343,10 +342,7 @@ async function alignScenario(page, scenario) {
   const pngSha256 = createHash('sha256').update(await page.screenshot({ fullPage: false })).digest('hex')
   if (pngSha256 !== planned[`${ALIGN_SIDE}Sha256`]) return { pngSha256, problem: '再拍一次跟原本那張不同' }
   try {
-    const shots = await shootAlignedPlan(page, planned.pairs, ALIGN_SIDE, { measure: (p) => readExampleRoots(p, { chunks: layoutChunks() }), settle })
-    if (!planned.standalone) return { pngSha256, shots }
-    await settle(page)
-    return { pngSha256, shots, standalone: await shootStandalone(page, planned.standalone, ALIGN_SIDE, { docChunks: layoutChunks().map((p) => new URL(p, storybookUrl).href) }) }
+    return { pngSha256, shots: await shootAlignedPlan(page, planned.pairs, ALIGN_SIDE, { measure: (p) => readExampleRoots(p, { chunks: layoutChunks() }), settle }) }
   } catch (error) {
     return { pngSha256, problem: `對齊重拍丟例外:${String(error?.message ?? error).split('\n')[0]}` }
   }
@@ -679,7 +675,7 @@ async function auditScenario(browser, scenario, opts = {}) {
       return createRenderHealthMonitor(page, { mode: scenario.url ? 'document' : 'storybook' })
     }
     const review = REVIEW_STATES
-      ? { ...blocksOf(staticRoots), ...(staticRoots.problem ? { rootsProblem: staticRoots.problem } : {}), ...(await captureReviewStates(page, scenario, renderHealth, reopen)) }
+      ? { roots: staticRoots.roots, census: staticRoots.census ?? null, outline: staticRoots.outline ?? null, boxes: staticRoots.boxes ?? null, texts: staticRoots.texts ?? null, docText: staticRoots.docText, ...(staticRoots.problem ? { rootsProblem: staticRoots.problem } : {}), ...(await captureReviewStates(page, scenario, renderHealth, reopen)) }
       : null
 
     return {

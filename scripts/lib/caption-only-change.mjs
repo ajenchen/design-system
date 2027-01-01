@@ -26,15 +26,9 @@
 //      字還在原處、拍起來也一樣才算:外層只切到說明字、沒切到元件時,帶著它拍會跟原圖切得一樣(BL-1199)。
 //   7. 骨架一樣(examplesKept,不看位置與字):畫面外的、以及上面幾條看不到的,多一道。
 //
-// 證不出來、而且是規格表那種頁(範例放在說明表格的格子裡)時,另有第二條:proveSpacingOnly「元件沒變、只差說明文字與規格表間距」(BL-1038)。
-// 內距、列高、欄寬、線一變,元件就換地方,第 2、4、5 條一定不成立;那一條改證元件單獨留下逐像素相同、在格子裡的位置沒變。規則同一句(第 5 點「規格頁間距」)。
-//
 // 純函式,不讀檔、不碰 git。兩面測試:visual-baseline-diff-report.mjs --selftest「只有說明字變」、
 // scripts/tests/lib/test-visual-audit-interaction.mjs(真的在瀏覽器裡量)。
 import { examplesKept } from './example-kept.mjs'
-
-/** 一份量測(EXAMPLE_ROOTS_PROBE / measureExamples)裡這支判定要用的欄位。檢視頁的量測檔經過三手,少帶一欄就會靜靜變成證不出來,所以只列在這裡。 */
-export const blocksOf = (m) => ({ ...Object.fromEntries(['roots', 'outline', 'census', 'boxes', 'texts', 'items', 'spots'].map((key) => [key, m?.[key] ?? null])), docText: m?.docText ?? 0 })
 
 /** visual-audit.mjs --update-baseline 寫的量測檔:{ schemaVersion: 1, kind, scenarios: { [檔名]: { pngSha256, …EXAMPLE_ROOTS_PROBE 的回傳 } } }。 */
 export const EXAMPLE_BLOCKS_FILE = 'example-blocks.json'
@@ -222,36 +216,4 @@ export function proveCaptionOnly(old, head, aligned = new Set()) {
   const kept = examplesKept(a, b)
   if (kept.kept !== true) return refuse(`元件的骨架也要一樣,但是${kept.detail}`)
   return { proven: true, blocks, captions: { old: oldLines.map(boxOf), new: newLines.map(boxOf) }, changedPixels }
-}
-
-/**
- * 整張圖逐像素證不出時的第二條:元件沒變,只差說明文字與說明表格的間距、線(BL-1038)。規則寫明這一種由 AI 自查後自己換、不問 user;這一支就是那個自查。
- * old / head = { png, measure };pairs = 清單上那一張的配對;oldShot / headShot = example-align.mjs shootStandalone 兩邊各自的證據。下面任一條不成立 → 照原路問:
- *   1. 範例的骨架一樣(examplesKept),每一塊範例與色樣都配得上、一塊不多一塊不少;多出來的色樣或別的東西,拿掉元件、字、表格線之後整頁就不是空的。
- *   2. 每一塊單獨留下,在兩版原來的位置各拍一次,都逐像素相同(門檻 0)。
- *   3. 每一塊還在同一張表、同一列、同一格、同一個順序;離格子內容框(扣掉內距與框線)左邊一樣遠。元件再加上下:靠上與靠下的比上緣,置中的比中線,對齊方式也要一樣。
- *      色樣的上下跟著旁邊的字,不比。
- *   4. 元件背後的底色一樣(半透明的元件,底色變了畫出來就不同)。
- *   5. 說明文字每一行都沒有被蓋住、沒有被外層切掉(重拍時驗,不成立就沒有 items);元件以外認不出是不是說明文字的字:上一版的要在這一版的說明文字裡找得到同一句,這一版不准有。
- * 格子的內距、列高、欄寬、表格的線與底改了 = 規格頁間距,不問;格子改對齊、元件自己的外距改了 = 元件換位置,照問。
- */
-export function proveSpacingOnly(old, head, { pairs, oldShot, headShot }) {
-  if (!pairs?.length || !oldShot || !headShot) return refuse('沒有「元件單獨留下」的重拍')
-  for (const [side, shot] of [['上一版', oldShot], ['這一版', headShot]]) if (!Array.isArray(shot.items) || shot.items.length !== pairs.length) return refuse(`${side}:${shot.problem ?? '重拍的塊數跟清單不同'}`)
-  if (old.png.width !== head.png.width || old.png.height !== head.png.height) return refuse('兩張圖大小不同')
-  const kept = examplesKept(old.measure, head.measure)
-  if (kept.kept !== true) return refuse(`元件的骨架也要一樣,但是${kept.detail}`)
-  const apart = (m, n) => Math.abs(m - n) > 2 * LAYOUT_UNIT
-  for (const [i, { kind }] of pairs.entries()) {
-    const [was, now] = [oldShot.items[i], headShot.items[i]]
-    const name = `第 ${i + 1} 塊${kind === 'swatch' ? '色樣' : '範例'}(第 ${now.cell} 格)`
-    if (!was.shots || was.shots !== now.shots) return refuse(`元件變了:${name}單獨留下也不是逐像素相同`)
-    if (was.cell !== now.cell) return refuse(`元件換位置:${name}上一版在第 ${was.cell} 格`)
-    if (apart(was.left, now.left)) return refuse(`元件換位置:${name}離格子左緣 ${was.left} → ${now.left}`)
-    if (kind !== 'swatch' && (was.align !== now.align || apart(was.align === 'middle' ? was.middle : was.top, now.align === 'middle' ? now.middle : now.top))) return refuse(`元件換位置:${name}在格子裡的上下變了(${was.align} → ${now.align})`)
-    if (was.seen && now.seen && (was.ground === null || was.ground !== now.ground)) return refuse(`${name}背後的底色變了`)
-  }
-  for (const words of oldShot.loose) if (!headShot.said.some((text) => text === words)) return refuse(`上一版元件以外有認不出是不是說明文字的字(「${words.slice(0, 20)}」),這一版的說明文字裡找不到同一句`)
-  if (headShot.loose.length) return refuse(`這一版元件以外有認不出是不是說明文字的字(「${headShot.loose[0].slice(0, 20)}」)`)
-  return { proven: true, spacing: true, blocks: pairs, captions: null, changedPixels: null }
 }

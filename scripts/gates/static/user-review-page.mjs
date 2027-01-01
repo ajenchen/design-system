@@ -70,7 +70,7 @@
  *                                                               或只動了 test-only 範例;說明頁排版用的小工具(DOC_LAYOUT_MODULES);說明文字的共用樣式檔
  *                                                               (每一段都是 document-* 樣式,而且沒有元件用到,docStyleProblem);標準圖 = 同機量測兩份的範例
  *                                                               一個像素都沒變,跟換圖工具同一支判定(visual-baseline-diff-report.mjs captionOnlyOf;BL-1199):
- *                                                               範例只是換了位置 → 對齊重拍再比;規格表間距變了 → 元件單獨拍再比;元件或示範用字變了、少了一個、量不到 → 上頁
+ *                                                               範例只是換了位置 → 對齊重拍再比;元件或示範用字變了、少了一個、量不到 → 上頁
  *   imperceptible  { skip }                                     肉眼看不出:機器自己量,不收 AI 填的數字 —— 讀同機量測(--measure:同一台機器、
  *                                                               同一支 visual-audit 拍上一個發布 tag 與 head 的 Storybook 建置,commit 取建置自己的
  *                                                               build-info.json)兩份 PNG 算像素差。量哪幾張見 shotsFor(元件目錄 / 範例檔自己的場景,
@@ -164,7 +164,7 @@ import { beforeAskingProblems, readAskFiles } from '../../lib/session-asks.mjs'
 import { examplesKept } from '../../lib/example-kept.mjs'
 import { DOC_LAYOUT_MODULES, docLayoutChunkPaths } from '../../lib/example-roots-probe.mjs'
 import { decisionScope, pictureCommits } from '../../tools/apply-approved-baselines.mjs'
-import { ALIGNED_FILE, blocksOf } from '../../lib/caption-only-change.mjs'
+import { ALIGNED_FILE } from '../../lib/caption-only-change.mjs'
 import { alignEntryOf, captionOnlyOf, PIXEL_DIFF_PCT_BUDGET, PIXELMATCH_THRESHOLD, CURATED, buildStoryTitleIndex, classifyDiff, componentDirForStoryId, readAligned, writeAlignPlan } from './visual-baseline-diff-report.mjs'
 import { largestDiffBlock, PIXEL_DIFF_BLOCK_BUDGET } from '../../lib/visual-audit-exit-policy.mjs'
 import pixelmatch from 'pixelmatch'
@@ -775,7 +775,7 @@ function verifyDocsBaseline(candidate, ctx) {
     return kept.kept === true ? { ok: true, detail: `標準圖:同一台機器拍的兩版逐像素相同,${kept.detail}` } : { ok: false, detail: `${file}:${kept.detail}` }
   }
   const proof = captionOnlyOf(file, old, head)
-  return proof.proven ? { ok: true, detail: `標準圖只有說明文字${proof.spacing ? '與規格表間距' : ''}不同:${proof.blocks.length} 塊範例逐像素沒變` } : { ok: false, detail: `${file}:${proof.reason}` }
+  return proof.proven ? { ok: true, detail: `標準圖只有說明文字不同:${proof.blocks.length} 塊範例逐像素沒變` } : { ok: false, detail: `${file}:${proof.reason}` }
 }
 
 /** seen 那則原話的出處要指向 user 看的頁面或預覽(網址,或寫明是哪一頁),或寫明圖檔的對話截圖(user 2026-12-12「有圖給我看就先給我，最後成品頁只放我沒確認過的」:
@@ -1510,7 +1510,7 @@ export function loadSameMachine(dir) {
       id: name, repeat,
       commit: m.commit, instrument: m.instrument, extras: m.extras ?? {}, interact: new Set(m.interact),
       roots: (shot) => (Array.isArray(m.review[shot]?.roots) ? m.review[shot].roots : null),
-      outlineOf: (shot) => { const v = m.review[shot]; return v ? blocksOf(v) : null },
+      outlineOf: (shot) => { const v = m.review[shot]; return v ? { roots: v.roots ?? null, outline: v.outline ?? null, census: v.census ?? null, boxes: v.boxes ?? null, texts: v.texts ?? null, docText: v.docText ?? 0 } : null },
       statesOf: (shot) => (Array.isArray(m.states[shot]) ? m.states[shot] : []),
       read: (shot) => {
         const want = m.shots[shot]
@@ -1677,7 +1677,7 @@ async function measure({ staticDir, outDir, base = null, head = 'HEAD' }) {
   for (const { file } of [...scenarios, ...extras]) {
     if (!keep(file)) { missing.push(file); continue }
     const r = byFile.get(file)?.review
-    review[file] = { ...blocksOf(r), ...(r?.rootsProblem || !r ? { problem: r?.rootsProblem ?? 'report.json 沒有這一張的範例框' } : {}) }
+    review[file] = { roots: r?.roots ?? null, outline: r?.outline ?? null, census: r?.census ?? null, boxes: r?.boxes ?? null, texts: r?.texts ?? null, docText: r?.docText ?? 0, ...(r?.rootsProblem || !r ? { problem: r?.rootsProblem ?? 'report.json 沒有這一張的範例框' } : {}) }
     // 狀態圖:滑不到 / 等不到的那一列照樣列進 states(檔不在 shots → 讀成缺圖 = 量不到;兩份都失敗也不會被當成「沒有這一列」)
     states[file] = (r?.states ?? []).map((st) => ({ file: st.file, kind: st.kind ?? 'hover', key: st.key, label: st.label }))
     if (r?.interactProblem) stateErrors[file] = r.interactProblem
