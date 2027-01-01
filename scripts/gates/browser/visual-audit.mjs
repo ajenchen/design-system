@@ -66,7 +66,7 @@
  *   --align-plan=<json> --align-side=old|new
  *                                   只拍清單裡那幾張(visual-baseline-diff-report.mjs --write-align-plan 寫的),把說明字推到別的小數位置的範例
  *                                   搬到兩版原來的位置各拍一次,寫 example-aligned.json(lib/example-align.mjs;BL-1199)。不比基準、不寫 report.json;
- *                                   清單寫了 standalone 的那幾張(規格表的間距變了)再把每一塊元件單獨留下各拍一次(BL-1038),一張多 1–25 秒(看頁上有幾塊元件);
+ *                                   清單寫了 standalone 的那幾張(規格表的間距變了)再把每一塊元件單獨留下各拍一次(BL-1038),一張多 1–20 秒;
  *                                   示範圖的取法要跟原本那次一樣(檢視頁那次帶 --no-diff,這裡也帶)
  *
  * ── 使用 ──

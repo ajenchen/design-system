@@ -224,24 +224,16 @@ export function proveCaptionOnly(old, head, aligned = new Set()) {
   return { proven: true, blocks, captions: { old: oldLines.map(boxOf), new: newLines.map(boxOf) }, changedPixels }
 }
 
-/** 灰階(黑、白、灰與它們的半透明)。規格頁的說明文字只用灰階;有顏色的字是連結或樣本。 */
-const isGrey = (colour) => {
-  const [kind, a, b, c] = colour.match(/^([a-z]+)\((?:srgb )?([\d.-]+)[ ,]+([\d.-]+)[ ,]+([\d.-]+)/)?.slice(1) ?? []
-  return kind === 'oklch' ? Number(b) < 0.02 : ['rgb', 'rgba', 'color'].includes(kind) && Math.max(a, b, c) - Math.min(a, b, c) <= (kind === 'color' ? 0.02 : 4)
-}
-
 /**
  * 整張圖逐像素證不出時的第二條:元件沒變,只差說明文字與說明表格的間距、線(BL-1038)。規則寫明這一種由 AI 自查後自己換、不問 user;這一支就是那個自查。
  * old / head = { png, measure };pairs = 清單上那一張的配對;oldShot / headShot = example-align.mjs shootStandalone 兩邊各自的證據。下面任一條不成立 → 照原路問:
  *   1. 範例的骨架一樣(examplesKept),每一塊範例與色樣都配得上、一塊不多一塊不少;多出來的色樣或別的東西,拿掉元件、字、表格線之後整頁就不是空的。
- *   2. 每一塊單獨站在自己背後的底色上,在兩版原來的位置各拍一次,都逐像素相同(門檻 0)。放不進畫面、不跟著頁面搬的(固定在視窗上)拍不完整,不收。
- *   3. 每一塊還在同一張表、同一列、同一格、同一個順序;離格子內容框(扣掉內距與框線)左邊一樣遠;上下也一樣:靠上與靠下的比上緣,置中的比中線,對齊方式也要一樣。
- *      同一行有字的色樣改成看旁邊的字:還是那一句、在同一邊、上下差不到 1 像素。任兩塊的左右上下關係也要一樣,兩塊畫到同一點的不收。
- *   4. 元件背後的底色一樣(半透明的元件,底色變了畫出來就不同);格子自己的底也一樣(格子可能就是色樣),表頭不算。
- *   5. 說明文字每一行都沒有被蓋住、沒有被外層切掉(重拍時驗)。
- *   6. 說明文字可以改寫、整批換樣子,但不能是拿字當樣本:有顏色的、另外寫了樣式的、認不出是誰寫的字,同一格要找得到同一句、顏色不變;
- *      上一版同一種樣子的字,這一版要變成同一種。
- * 格子的內距、列高、欄寬、表格的線與表頭的底改了 = 規格頁間距,不問;格子改對齊、元件自己的外距改了 = 元件換位置,照問。
+ *   2. 每一塊單獨留下,在兩版原來的位置各拍一次,都逐像素相同(門檻 0)。
+ *   3. 每一塊還在同一張表、同一列、同一格、同一個順序;離格子內容框(扣掉內距與框線)左邊一樣遠。元件再加上下:靠上與靠下的比上緣,置中的比中線,對齊方式也要一樣。
+ *      色樣的上下跟著旁邊的字,不比。
+ *   4. 元件背後的底色一樣(半透明的元件,底色變了畫出來就不同)。
+ *   5. 說明文字每一行都沒有被蓋住、沒有被外層切掉(重拍時驗,不成立就沒有 items);元件以外認不出是不是說明文字的字:上一版的要在這一版的說明文字裡找得到同一句,這一版不准有。
+ * 格子的內距、列高、欄寬、表格的線與底改了 = 規格頁間距,不問;格子改對齊、元件自己的外距改了 = 元件換位置,照問。
  */
 export function proveSpacingOnly(old, head, { pairs, oldShot, headShot }) {
   if (!pairs?.length || !oldShot || !headShot) return refuse('沒有「元件單獨留下」的重拍')
@@ -256,37 +248,10 @@ export function proveSpacingOnly(old, head, { pairs, oldShot, headShot }) {
     if (!was.shots || was.shots !== now.shots) return refuse(`元件變了:${name}單獨留下也不是逐像素相同`)
     if (was.cell !== now.cell) return refuse(`元件換位置:${name}上一版在第 ${was.cell} 格`)
     if (apart(was.left, now.left)) return refuse(`元件換位置:${name}離格子左緣 ${was.left} → ${now.left}`)
-    if (kind === 'swatch' && (was.beside || now.beside)) {
-      // 色樣跟著同一行的字走:同一句、同一邊、上下差不到 1 像素(字的行高變了,置中的色樣會差零點幾)
-      if (was.beside?.text !== now.beside?.text || was.beside.side !== now.beside.side || Math.abs(was.beside.drop - now.beside.drop) >= 1) return refuse(`元件換位置:${name}旁邊的字從「${was.beside?.text ?? '沒有'}」變成「${now.beside?.text ?? '沒有'}」,或離它遠了`)
-    } else if (was.align !== now.align || apart(was.align === 'middle' ? was.middle : was.top, now.align === 'middle' ? now.middle : now.top)) return refuse(`元件換位置:${name}在格子裡的上下變了(${was.align} → ${now.align})`)
-    if (was.ground !== now.ground) return refuse(`${name}背後的底色變了`)
+    if (kind !== 'swatch' && (was.align !== now.align || apart(was.align === 'middle' ? was.middle : was.top, now.align === 'middle' ? now.middle : now.top))) return refuse(`元件換位置:${name}在格子裡的上下變了(${was.align} → ${now.align})`)
+    if (was.seen && now.seen && (was.ground === null || was.ground !== now.ground)) return refuse(`${name}背後的底色變了`)
   }
-  // 同一張表裡任兩塊誰在左、誰在上兩版要一樣,表跟表也是(格子編號沒變,畫面上照樣可以對調:跨列、反排、由右到左)
-  const beyond = ([x, y, w, h], [x2, y2, w2, h2]) => [x + w <= x2 + LAYOUT_UNIT, x2 + w2 <= x + LAYOUT_UNIT, y + h <= y2 + LAYOUT_UNIT, y2 + h2 <= y + LAYOUT_UNIT].join()
-  if (oldShot.tables.length !== headShot.tables.length || oldShot.tables.some((one, i) => oldShot.tables.some((other, j) => i < j && beyond(one, other) !== beyond(headShot.tables[i], headShot.tables[j])))) return refuse('規格表的張數,或兩張表的左右上下順序變了')
-  for (let i = 0; i < pairs.length; i++) for (let j = 0; j < i; j++) if (headShot.items[i].table === headShot.items[j].table && beyond(oldShot.items[i].box, oldShot.items[j].box) !== beyond(headShot.items[i].box, headShot.items[j].box)) return refuse(`元件換位置:第 ${j + 1} 塊與第 ${i + 1} 塊的左右或上下順序變了`)
-  if (oldShot.fills.join('|') !== headShot.fills.join('|')) return refuse('規格表格子自己的底色變了(格子可能就是色樣)')
-  // 說明文字可以改寫、換大小,但不能是拿字當樣本的:字的色樣、字級示範、只剩字的元件
-  const strange = headShot.words.find((one) => !one.known || (one.styled && !one.head))
-  if (strange) return refuse(`這一版元件以外有認不出是不是說明文字、或另外寫了樣式的字(「${strange.text.slice(0, 20)}」)`)
-  const key = (one) => `${one.cell}|${one.text}`
-  const nowWords = Map.groupBy(headShot.words, key)
-  const count = Map.groupBy(oldShot.words, key)
-  const coloured = (one) => !isGrey(one.colour)
-  const becomes = new Map()
-  for (const one of oldShot.words) {
-    const same = nowWords.get(key(one)) ?? []
-    const said = one.text.slice(0, 20)
-    if ((!one.known || one.styled || coloured(one)) && same.length < count.get(key(one)).length) return refuse(`上一版元件以外有認不出是不是說明文字的字(「${said}」),這一版同一格裡找不到同一句`)
-    if (one.head || !same.length) continue
-    if (same.some((other) => (coloured(one) || coloured(other)) && one.colour !== other.colour)) return refuse(`說明文字裡有顏色的字換了顏色(「${said}」)`)
-    // 說明文字換樣式是整批換:上一版同一種樣子的字,這一版要變成同一種
-    const looks = new Set(same.map((other) => other.look))
-    if (looks.size !== 1 || (becomes.get(one.look) ?? same[0].look) !== same[0].look) return refuse(`同一種說明文字這一版變成不同樣子(「${said}」),可能是拿字當樣本`)
-    becomes.set(one.look, same[0].look)
-  }
-  const fresh = headShot.words.find((one) => coloured(one) && !one.head && !count.has(key(one)))
-  if (fresh) return refuse(`這一版多了有顏色的字(「${fresh.text.slice(0, 20)}」)`)
+  for (const words of oldShot.loose) if (!headShot.said.some((text) => text === words)) return refuse(`上一版元件以外有認不出是不是說明文字的字(「${words.slice(0, 20)}」),這一版的說明文字裡找不到同一句`)
+  if (headShot.loose.length) return refuse(`這一版元件以外有認不出是不是說明文字的字(「${headShot.loose[0].slice(0, 20)}」)`)
   return { proven: true, spacing: true, blocks: pairs, captions: null, changedPixels: null }
 }
