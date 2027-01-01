@@ -24,7 +24,7 @@ import {
   checkLedger, formatCheckLedgerLines, governanceShare, STOP_REWORD_SAMPLE_MIN, ZERO_TRUE_BLOCK_VERSIONS, GOAL_REVIEW_PACKAGE, countLedgerReadings, versionStops, versionSkills,
   CHECK_TOTAL_GROWTH_MIN, checkTotalGrowth, countCiJobs, countRuleSections, declaredListGrowth, countScriptsMjs, formatCheckTotalLines, readCheckTotal,
   formatHandinLines, formatHookDebtLines, handinsAwaitingReview, HOOK_REPLAY_BASELINE_FILE, hookDebtCounts, readHandinFolders,
-  contextCostTrend, formatContextCostLines, formatMainFolderLagLines, mainFolderLag, readMainFolderLag, adapterFailureGitDir, mainFolderGitDir, batchWithPendingRounds,
+  contextCostTrend, formatContextCostLines, formatMainFolderLagLines, formatTimingTableLines, readTimingRecords, timingTableHealth, mainFolderLag, readMainFolderLag, adapterFailureGitDir, mainFolderGitDir, batchWithPendingRounds,
 } from '../../lib/defense-health.mjs'
 import { recordCompletedAudit } from '../../tools/verify-deep-audit-coverage.mjs'
 import {
@@ -2223,6 +2223,41 @@ test('BL-500 兩個讀數接進 readDefenseHealth / 印出,但不進 findings(�
   assert.ok(!(health.findings || []).some((item) => /context|main-folder|mainFolder/.test(item.key)), '只印不擋:不得產生發現鍵')
   const broken = readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, readMergeLedger: () => ledger, version: '0.1.0-beta.163', readMainFolder: () => { throw new Error('git 壞了') } })
   assert.equal(broken.mainFolderLag.state, 'unreadable', '讀法丟錯 → 量不到,不讓整段失敗')
+})
+
+test('表格反應快慢的整張表:這一版改過表格 → 沒有表、起點不是上一版、量完又改、建置不乾淨都列出並印出指令;量對了才算量過;只印不擋', () => {
+  const sha = (c) => c.repeat(40)
+  const TABLE = 'packages/design-system/src/components/DataTable/data-table.tsx', STORY = 'packages/design-system/src/components/DataTable/data-table.stories.tsx', OTHER = 'packages/design-system/src/components/Chart/chart.tsx'
+  // 每個 commit 上那幾支檔的內容;兩個 commit 的差 = 內容不同的檔
+  const at = { 'v0.1.0-beta.169': { [TABLE]: 1, [STORY]: 1, [OTHER]: 1 }, [sha('a')]: { [TABLE]: 1, [STORY]: 9, [OTHER]: 1 }, [sha('b')]: { [TABLE]: 2, [STORY]: 1, [OTHER]: 5 }, [sha('c')]: { [TABLE]: 1.5, [STORY]: 1, [OTHER]: 1 }, HEAD: { [TABLE]: 2, [STORY]: 1, [OTHER]: 2 } }
+  const git = ([, , , from, to]) => (at[from] && at[to] ? { ok: true, stdout: Object.keys(at.HEAD).filter((path) => at[from][path] !== at[to][path]).map((path) => `${path}\0`).join('') } : { ok: false, stdout: '' })
+  const tags = [{ version: '0.1.0-beta.168' }, { version: '0.1.0-beta.169' }], version = '0.1.0-beta.170'
+  const cell = (op, state) => ({ op, state: 'idle', metric: 'enter', versus: { base: { state } } })
+  const record = (over = {}) => ({ whole: true, at: '2027-01-01T08:00:00Z', base: { commit: sha('a'), version: '0.1.0-beta.169', dirty: [] }, head: { commit: sha('b'), version, dirty: [] }, cells: [cell('hovercell', 'ok'), cell('hoverrow', 'unclear')], ...over })
+  const judge = (records, over = {}) => timingTableHealth({ git, version, tags, records, ...over })
+  const due = (records, over) => { const table = judge(records, over), text = formatTimingTableLines(table).join('\n'); assert.equal(table.state, 'due', text); assert.match(text, /node scripts\/tools\/state-compare\.mjs --timing --base=<v0\.1\.0-beta\.169 建的 storybook-static>/, '列出來的時候要印出要跑的那一行'); return text }
+  assert.match(due([]), /該量 —— v0\.1\.0-beta\.169 之後改了 .*DataTable\/data-table\.tsx;還沒有一張完整的表/)
+  assert.match(due([record({ whole: false })]), /還沒有一張完整的表/, '只跑一部分的不算')
+  assert.match(due([record({ base: { commit: sha('c'), version: '0.1.0-beta.168', dirty: [] } })]), /起點不是上一個發布版/)
+  assert.match(due([record({ head: { commit: sha('c'), version, dirty: [] } })]), /量完之後又改了 .*data-table\.tsx/)
+  assert.match(due([record({ head: { commit: sha('b'), version, dirty: ['x.tsx'] } })]), /沒提交的改動/)
+  assert.match(due([record({ head: { commit: sha('d'), version, dirty: [] } })]), /commit 不在這個 repo/, '讀不到那個 commit ≠ 沒有差別')
+  const good = formatTimingTableLines(judge([record({ at: '2027-01-02T00:00:00Z', base: { commit: sha('c'), dirty: [] } }), record()])).join('\n')
+  assert.match(good, /這一版量過\(2027-01-01,0\.1\.0-beta\.169\(aaaaaaaaa\) → 0\.1\.0-beta\.170\(bbbbbbbbb\)\);沒變慢 1 \/ 2 格;看不出來 1 格:滑過列/, '別張量錯的比較新也沒關係,有一張量對就算;範例與別的元件改了不算表格改過')
+  assert.match(formatTimingTableLines(judge([], { git: (args) => git([...args.slice(0, 3), 'HEAD', args[4]]) })).join('\n'), /沒改到表格與共用浮層,不用量/, '這一版沒改到 → 不列')
+  for (const over of [{ tags: [] }, { tags: null }, { records: null }, { git: () => ({ ok: false }) }]) assert.match(formatTimingTableLines(judge([], over)).join('\n'), /量不到/, '讀不到 → 量不到,不當成量過、也不當成該量')
+  // 執行紀錄跟工作樹走:在別份工作樹量的也讀得到;壞掉的檔略過
+  const files = { '/r/.git/worktrees/x/governance-runtime/evidence/timing-table/1.json': '{"at":"1"}', '/r/.git/governance-runtime/evidence/timing-table/2.json': '{"at":"2"}', '/r/.git/worktrees/y/governance-runtime/evidence/timing-table/3.json': '{"at":"3"}', '/r/.git/worktrees/y/governance-runtime/evidence/timing-table/4.json': '{' }
+  const under = (dir) => [...new Set(Object.keys(files).filter((file) => file.startsWith(`${dir}/`)).map((file) => file.slice(dir.length + 1).split('/')[0]))]
+  assert.deepEqual(readTimingRecords(['/r/.git/worktrees/x'], { fs: { existsSync: (dir) => under(dir).length > 0, readdirSync: under, readFileSync: (file) => files[file] } }).map((r) => r.at).sort(), ['1', '2', '3'])
+  // 接進 readDefenseHealth 與印出,但不進發現(只列出、不擋)
+  const batch = (paths) => paths.map(() => ({ ok: false, code: 0, text: '' }))
+  const withTags = (args) => (args[0] === 'for-each-ref' ? { ok: true, stdout: 'v0.1.0-beta.169\t2026-12-31\t2026-12-31T00:00:00Z\n' } : args[0] === 'diff' ? git(args) : base.git(args))
+  const health = readDefenseHealth({ ...base, git: withTags, workflowRunFiles: [], githubBatch: batch, version, readTimingTables: () => [] })
+  assert.equal(health.timingTable.state, 'due')
+  assert.match(formatDefenseHealthLines(health).join('\n'), /🔔 表格反應快慢:該量/)
+  assert.ok(!health.findings.some((item) => /timing|快慢/.test(`${item.key}${item.detail}`)), '只列出:不得產生發現鍵')
+  assert.equal(readDefenseHealth({ ...base, git: withTags, workflowRunFiles: [], githubBatch: batch, version, readTimingTables: () => { throw new Error('壞了') } }).timingTable.state, 'unreadable')
 })
 
 test('BL-500 hook 入口出錯的紀錄:副本跑(設了 GOVERNANCE_RELEASE_CONSENT_DIR)讀主資料夾那一份;沒設讀這一份', () => {

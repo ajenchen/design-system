@@ -11,6 +11,10 @@
  *   · 示範頁自己的無障礙檢查與重點標示外掛關掉(產品裡沒有它們);文字游標設成透明(一直閃,會被當成畫面變了);滑鼠不停在頭像上(停住會自己開名片)。
  *   · 瀏覽器用一般的多行程開法,不帶 `--single-process`:那一種把畫圖跟頁面程式擠在同一個行程,量到的不是使用者那一種(data-table-scroll-performance.spec.md「標竿與目標」最後一條)。
  *   · 送出的間隔每一下錯開不到一格畫面:固定間隔會跟畫面更新對齊,慢了半格永遠看不到。
+ *   · 等的是「那一塊變了」,最多等 SEE_MS,不是等固定時間就看:頁面卡住時固定時間內什麼都還沒發生,會把「慢」看成「沒有變」。
+ *     捲動中按 ⌄,選單那一塊在打開之前是一直在捲的表身,要等到它自己停住(= 選單蓋上去了);等不到就是沒看到,不拿最後一次捲動當數字。
+ *   · 捲動中按標題排序,滑鼠先移上去、等 ⌄ 出現而且標頭停住再按:不等的話,看到的「變了」是滑鼠移上去造成的。
+ *   · 頁面沒收到這一下(兩次滑鼠移動被併成一次)時,後面的畫面變化不是它造成的 → 兩個數字都不記。
  */
 import { inflateSync } from 'node:zlib'
 import { chromium } from 'playwright'
@@ -20,12 +24,17 @@ import { collectFrames } from './held-scroll.mjs'
 import { findMark, startTrace, summarizeTrace } from './cdp-trace-summary.mjs'
 
 const VIEW = { width: 1400, height: 900 }
-const STORY = 'design-system-components-datatable-展示--roadmap-all-in-one&args=idColumnWidth:160&globals=a11y.manual:!true'
+/** 量的是哪一則範例(印在表的第一行與收據) */
+export const STORY = 'design-system-components-datatable-展示--roadmap-all-in-one&args=idColumnWidth:160&globals=a11y.manual:!true'
 const KEYS = { ArrowDown: 40, PageDown: 34, End: 35, Escape: 27 }
 const NEUTRAL = [700, 8]
 /** 那一塊至少幾個像素變了才算變(單一色版差 > 2 階;PNG 無失真,1 階是顏色換算的進位) */
 // @value-source: governance/planning/2027-01-01-work-process-evidence-v39.md 「畫面上那一塊至少 12 個像素變了(單一色版差超過 2 階)才算它動了」
 const MIN_PX = 12
+/** 送出之後最多等多久才說「沒看到」 */
+// @value-source: governance/planning/2027-01-01-work-process-evidence-v39.md 「送出之後最多等 3000 毫秒,那一塊還沒變就寫「3 秒內沒看到」」
+const SEE_MS = 3000
+const NOT_SEEN = `${SEE_MS / 1000} 秒內沒看到`
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 const wall = () => performance.timeOrigin + performance.now()
 const inset = (r, n = 0) => ({ x: r.x + n, y: r.y + n, w: r.w - 2 * n, h: r.h - 2 * n })
@@ -137,7 +146,8 @@ const HOW = {
     for (const n of c.times([1, 3], [3])) for (let i = 0; i < 2; i++) { const at = center(c.g.checks[n]).map((v) => Math.round(v) + i); await c.tap(inset(c.g.checks[n], 1), () => c.click(...at), { last: true, type: 'pointerdown', at }) }
   },
   sort: async (c) => {
-    const at = [c.g.head.x + 30, c.g.head.y + c.g.head.h / 2]; c.move(...at); await sleep(80)
+    const at = [c.g.head.x + 30, c.g.head.y + c.g.head.h / 2]; c.move(...at)
+    if (c.state === 'scrolling') { await c.settle(inset(c.g.head, 2), 300); await sleep(100) } else await sleep(80)
     // 升冪 → 降冪 → 取消。捲動中表身一直在變,看標頭那一格(箭頭)
     for (let i = 0; i < c.times(3, 1); i++) { const to = [at[0] + i, at[1]]; await c.tap(c.state === 'scrolling' ? inset(c.g.head, 2) : c.g.body, () => c.click(...to), { last: c.state !== 'scrolling', type: 'pointerdown', at: to }) }
   },
@@ -195,30 +205,53 @@ async function runPage({ page, cdp, browser, build, state, ops, round, cpu, url,
     times: (many, few) => (state === 'idle' ? many : few),
     /** 等畫面停:最後一張畫面已經是 still 毫秒以前(最多等 cap)。捲動中不會停,等固定時間 */
     async quiet(still = 90, cap = 2500) {
-      if (state === 'scrolling') return sleep((SEEN_WHILE_SCROLLING.has(c.op) ? 400 : 130) * slow)
+      if (state === 'scrolling') return sleep(130 * slow)
       const from = wall(); await sleep(60 * slow)
       while (wall() - from < cap * slow && wall() - (frames.at(-1)?.at ?? 0) < still * slow) await sleep(8)
     },
-    /** 機器忙時「畫面停了」可能只是這一下還沒輪到:請頁面做完手上的事、再畫兩張,之後再等一次停。只用在已經送出之後,不影響送出那一刻 */
-    async done(still) { await c.quiet(still); await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))).catch(() => {}); if (state !== 'scrolling') await c.quiet(60) },
+    /** 請頁面做完手上的事、再畫兩張。只用在已經送出之後,不影響送出那一刻 */
+    alive: () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))).catch(() => {}),
+    /** 機器忙時「畫面停了」可能只是這一下還沒輪到:等頁面做完,再等一次停 */
+    async done(still) { await c.quiet(still); await c.alive(); if (state !== 'scrolling') await c.quiet(60) },
+    /** 等到那一塊跟 before 不一樣(最多 SEE_MS);seen = 送出那一刻已經收到幾張 */
+    async appear(region, before, seen) {
+      for (const from = wall(); wall() - from < SEE_MS * slow; await sleep(8)) for (; seen < frames.length; seen++) if (!before || changed(before, frames[seen], region)) return
+    },
+    /** 捲動中等那一塊自己停住:至少 least 毫秒,最後一次變是 180 毫秒以前,而且頁面還在動(再畫兩張仍然沒變)。等不到 → false */
+    async settle(region, least = 0) {
+      const from = wall(); let last = frames.at(-1), seen = frames.length, since = from
+      const look = () => { for (; seen < frames.length; last = frames[seen++]) if (last && changed(last, frames[seen], region)) since = wall() }
+      while (wall() - from < SEE_MS * slow) {
+        await sleep(8); look()
+        if (wall() - from < least * slow || wall() - since < 180 * slow) continue
+        const before = since
+        await c.alive(); await sleep(60); look()
+        if (since === before) return true
+      }
+      return false
+    },
     async tap(region, act, { last = false, type, at, key } = {}) {
       await sleep(phase(c.samples.length + round * 3))
       const s = { kind: last ? 'last' : 'first', region, type, at, key, t: wall() }; c.samples.push(s)
+      const before = frames.at(-1), seen = frames.length
       act()
-      // 先等到送出之後的第一張畫面(頁面卡住時還沒有,不能當成「已經停了」),再等它停
-      if (state !== 'scrolling') while (wall() - s.t < 1500 * slow && !(frames.at(-1)?.at > s.t)) await sleep(8)
-      await (last ? c.done(180) : c.quiet(90)); s.end = wall()
+      if (state !== 'scrolling') { await c.appear(region, before, seen); await (last ? c.done(180) : state === 'stopped' ? c.done(90) : c.quiet(90)) }
+      else if (!SEEN_WHILE_SCROLLING.has(c.op)) { await c.quiet(); await c.alive(); await sleep(90) } // 等這一下被處理掉,下一下才不會跟它併成一次
+      else if (last) s.late = !(await c.settle(region))
+      else { await c.appear(region, before, seen); await sleep(200 * slow) }
+      s.end = wall()
     },
-    async run(region, act) { const s = { kind: 'gap', region, t: wall() }; c.samples.push(s); await act(); s.sent = wall(); await sleep(150); await c.done(200); s.end = wall() },
+    async run(region, act) { const s = { kind: 'gap', region, t: wall() }, before = frames.at(-1), seen = frames.length; c.samples.push(s); await act(); s.sent = wall(); await c.appear(region, before, seen); await sleep(150); await c.done(200); s.end = wall() },
   }
   const out = []
-  const begin = (op) => { c.op = op; c.samples = []; frames.splice(0, Math.max(0, frames.length - 1)); return { build: build.label, state, op, round, values: {}, why: {} } }
+  const begin = (op) => { c.op = op; c.samples = []; frames.splice(0, Math.max(0, frames.length - 1)); return { build: build.label, state, op, round, values: {}, asked: {}, why: {} } }
   const firstStop = async () => {
     const row = begin('firststop'); c.move(...g.mid); await sleep(300)
     const trace = await startTrace(browser, { categories: ['toplevel', 'devtools.timeline'] })
     for (let i = 0; i < 12; i++) { c.wheel(100); await sleep(30) }
     await page.evaluate(() => console.timeStamp('timing-stop')); await sleep(700 * slow); await page.evaluate(() => console.timeStamp('timing-end'))
     const events = await trace.stop(), tasks = summarizeTrace(events, findMark(events, 'timing-stop'), findMark(events, 'timing-end')).mainTasks
+    row.asked.block = 1
     if (tasks.length) row.values.block = [Math.max(...tasks.map((t) => t.dur)) / 1000]; else row.why.block = '追蹤裡沒有主執行緒的工作'
     out.push(row)
   }
@@ -252,34 +285,37 @@ async function runPage({ page, cdp, browser, build, state, ops, round, cpu, url,
   return out
 }
 
-/** 捲動中只有標頭與選單那一塊不會自己在變,看得出是哪一次輸入造成的 */
+/** 捲動中看得出是哪一次輸入造成的只有這兩種:標頭不會跟著捲,選單打開後蓋在上面不動 */
 const SEEN_WHILE_SCROLLING = new Set(['sort', 'menu'])
 function judgeSamples({ row, samples, frames, inputs, state, op }) {
   const add = (metric, v) => (row.values[metric] ??= []).push(+v.toFixed(1))
   const miss = (metric, why) => { row.why[metric] = why }
+  const asked = (...metrics) => { for (const metric of metrics) row.asked[metric] = (row.asked[metric] ?? 0) + 1 }
   let from = 0
   for (const s of samples) {
     // 從哪一刻起的變化才可能是這一下造成的:頁面開始處理它的時刻(沒有頁面處理的滾輪 = 送出的時刻)。剛停下時上一段捲動的收尾還在畫,早於這一刻的都是它的
     let handled = s.t
+    asked(...(s.kind === 'gap' ? ['gap', 'tail'] : ['paint']), ...(s.type ? ['enter'] : []))
     if (s.type) {
       const i = inputs.findIndex((e, k) => k >= from && e.type === s.type && e.at > s.t - 1 && (s.key ? e.key === s.key : Math.abs(e.x - s.at[0]) < 1 && Math.abs(e.y - s.at[1]) < 1))
-      if (i < 0) miss('enter', '頁面沒有收到這一下'); else { add('enter', inputs[i].wait); handled = Math.max(handled, inputs[i].at); from = i + 1 }
+      if (i < 0) { miss('enter', '頁面沒有收到這一下'); miss('paint', '頁面沒有收到這一下'); continue }
+      add('enter', inputs[i].wait); handled = Math.max(handled, inputs[i].at); from = i + 1
     }
     if (state === 'scrolling' && !SEEN_WHILE_SCROLLING.has(op)) { miss('paint', '捲動中那一塊本來就一直在變,分不出是哪一次輸入造成的'); continue }
     const before = frames.filter((f) => f.at <= handled).at(-1), after = frames.filter((f) => f.at > handled && f.at <= s.end), metric = s.kind === 'gap' ? 'gap' : 'paint'
     if (!before) { miss(metric, '送出前沒有畫面'); continue }
-    if (!after.length) { miss(metric, '送出後沒有新畫面'); continue }
-    if (s.kind === 'first') { const hit = after.find((f) => changed(before, f, s.region)); if (hit) add('paint', hit.at - s.t); else miss('paint', '那一塊沒有變') }
+    if (!after.length || s.late) { miss(metric, NOT_SEEN); if (s.kind === 'gap') miss('tail', NOT_SEEN); continue }
+    if (s.kind === 'first') { const hit = after.find((f) => changed(before, f, s.region)); if (hit) add('paint', hit.at - s.t); else miss('paint', NOT_SEEN) }
     if (s.kind === 'last') {
       const end = after.at(-1); let i = after.length - 1
-      if (!changed(before, end, s.region)) { miss('paint', '那一塊沒有變'); continue }
+      if (!changed(before, end, s.region)) { miss('paint', NOT_SEEN); continue }
       while (i > 0 && !changed(after[i - 1], end, s.region)) i--
       add('paint', after[i].at - s.t)
     }
     if (s.kind === 'gap') {
       const moved = []; let prev = before
       for (const f of after) { if (changed(prev, f, s.region)) moved.push(f.at); prev = f }
-      if (!moved.length) { miss('gap', '畫面沒有跟著動'); miss('tail', '畫面沒有跟著動'); continue }
+      if (!moved.length) { miss('gap', NOT_SEEN); miss('tail', NOT_SEEN); continue }
       add('gap', Math.max(...moved.map((t, i) => t - (moved[i - 1] ?? s.t))))
       // 最後一次輸入之後就沒再動 = 當場跟上
       add('tail', Math.max(0, moved.at(-1) - s.sent))

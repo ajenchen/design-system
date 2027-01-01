@@ -45,7 +45,7 @@
       }
     },
     "timing": {
-      "description": "表格反應快慢的表(work-process「每一包」第 1 點):改到 DataTable 或開在它上面的共用浮層時附。receipt = node scripts/tools/state-compare.mjs --timing --base=<起點建置> --head=<修後建置> --receipt=<檔> 寫的收據(絕對路徑,或相對草稿所在資料夾)。merge-point --check-draft 只提醒、不擋(timingReminders)",
+      "description": "表格反應快慢的表(work-process「每一包」第 1 點):改到 DataTable 或它用到的共用浮層時附(哪些檔 = scripts/lib/timing-table.mjs timingWatched)。receipt = node scripts/tools/state-compare.mjs --timing --base=<起點建置> --head=<修後建置> --receipt=<檔> 寫的收據(絕對路徑,或相對草稿所在資料夾)。merge-point --check-draft 只提醒、不擋(timingReminders)",
       "type": "array",
       "minItems": 1,
       "items": {
