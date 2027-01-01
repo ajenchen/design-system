@@ -13,7 +13,8 @@
  * 慢的樣子是「2 到 20 毫秒平均散開」,不是每一下都慢同樣多,所以一輪連量十下取中位,而且每一下的送出時刻錯開(固定間隔會跟畫面更新對齊,看不到)。
  */
 export const TIMING_VERSION = 1
-/** 中位差至少幾毫秒才算慢(同一份建置、一輪十下的中位彼此差 2 到 3 毫秒,再小就分不出) */
+/** 中位差至少幾毫秒才算慢(再小就跟同一份建置自己比自己分不出) */
+// @value-source: governance/planning/2027-01-01-work-process-evidence-v39.md 「中位差不到 4 毫秒的不算變慢。」
 export const MIN_DIFF_MS = 4
 /** 篩選幾對、可疑的重量幾對、幾成慢才算(五對裡四對、八對裡七對) */
 export const PAIRS = [5, 8]
@@ -66,6 +67,7 @@ const MEASURED = OPERATIONS.filter((op) => op.id)
 const metricsOf = (op, state) => (Array.isArray(op.states[state]) ? op.states[state] : [])
 
 export const median = (list) => { const s = [...list].sort((a, b) => a - b), n = s.length; return n ? (s[(n - 1) >> 1] + s[n >> 1]) / 2 : NaN }
+const round1 = (v) => +v.toFixed(1)
 const at = (list, share) => [...list].sort((a, b) => a - b)[Math.min(list.length - 1, Math.floor(list.length * share))]
 
 /** 一批配對 → open(還要再量)/ ok / suspect / missing。diffs = 可用的配對,tried = 已經跑了幾輪 */
@@ -73,7 +75,7 @@ export function judgeBatch(diffs, tried, want, minDiff = MIN_DIFF_MS) {
   const need = Math.ceil(want * SHARE), used = diffs.slice(0, want), slow = used.filter((d) => d > minDiff / 2).length, calm = used.length - slow
   // 大半的輪都沒量到時,剩下幾對不能代表這一格:繼續量,湊不到就是沒量到
   if (calm > want - need && used.length * 2 >= tried) return { state: 'ok', slow, pairs: used.length }
-  if (used.length >= want) return { state: slow >= need && median(used) > minDiff ? 'suspect' : 'ok', slow, pairs: used.length }
+  if (used.length >= want) return { state: median(used) > minDiff ? 'suspect' : 'ok', slow, pairs: used.length }
   return { state: tried >= want + SPARE_ROUNDS ? 'missing' : 'open', slow, pairs: used.length }
 }
 
@@ -88,6 +90,11 @@ export async function runTimingTable({ sides, measure, only = null, states = STA
   const versus = sides.ref ? ['base', 'ref'] : ['base']
   const cells = MEASURED.filter((op) => !only || only.includes(op.id)).flatMap((op) => states.flatMap((state) => metricsOf(op, state).map((metric) => ({ op: op.id, state, metric, got: [new Map(), new Map()], tried: [0, 0], why: null, results: Object.fromEntries(versus.map((side) => [side, { state: 'open' }])) }))))
   const diffsOf = (cell, batch, from, to) => [...cell.got[batch].values()].filter((v) => v[from] != null && v[to] != null).map((v) => v[to] - v[from])
+  const snapshot = () => cells.map(({ got, tried, why, results, ...cell }) => {
+    const all = got.flatMap((rounds) => [...rounds.values()]), mid = (side) => { const v = all.map((x) => x[side]).filter((x) => x != null); return v.length ? round1(median(v)) : null }
+    const tidy = (r) => Object.fromEntries(Object.entries(r).map(([key, v]) => [key, typeof v === 'number' ? round1(v) : key === 'first' ? tidy(v) : v]))
+    return { ...cell, base: mid('base'), head: mid('head'), ...(sides.ref ? { ref: mid('ref') } : {}), versus: tidy(results), rounds: tried, ...(why ? { why } : {}), values: got.map((rounds) => Object.fromEntries(rounds)) }
+  })
   for (const batch of [0, 1]) {
     const live = () => cells.filter((cell) => versus.some((side) => cell.results[side].state === (batch ? 'again' : 'open')))
     if (batch) for (const cell of cells) for (const side of versus) if (cell.results[side].state === 'suspect') cell.results[side] = { state: 'again', first: cell.results[side] }
@@ -105,7 +112,7 @@ export async function runTimingTable({ sides, measure, only = null, states = STA
         for (const cell of now.filter((cell) => cell.state === state && ops.includes(cell.op))) {
           const row = rows.find((r) => r.op === cell.op), list = row?.values[cell.metric] ?? []
           if (!cell.got[batch].has(round)) cell.got[batch].set(round, {})
-          cell.got[batch].get(round)[side] = list.length ? median(list) : null
+          cell.got[batch].get(round)[side] = list.length ? round1(median(list)) : null
           if (!list.length) cell.why = `${side === 'head' ? '修後' : side === 'ref' ? '更早那版' : '起點'}:${row?.why?.[cell.metric] ?? row?.why?.all ?? '沒有數字'}`
         }
       }
@@ -121,14 +128,10 @@ export async function runTimingTable({ sides, measure, only = null, states = STA
           cell.results[side] = { ...r, diff, jitter, first: before.first, state: r.state === 'suspect' ? (diff > jitter ? 'slow' : jitter >= 0 ? 'ok' : 'missing') : r.state }
         }
       }
-      await onRound({ batch, round, cells: now.length, left: live().length })
+      await onRound({ batch, round, cells: now.length, left: live().length, snapshot })
     }
   }
-  return cells.map(({ got, tried, why, results, ...cell }) => {
-    const all = got.flatMap((rounds) => [...rounds.values()]), mid = (side) => { const v = all.map((x) => x[side]).filter((x) => x != null); return v.length ? +median(v).toFixed(1) : null }
-    const clean = Object.fromEntries(Object.entries(results).map(([side, r]) => [side, { ...r, ...(r.diff != null ? { diff: +r.diff.toFixed(1) } : {}), ...(r.jitter != null ? { jitter: +r.jitter.toFixed(1) } : {}) }]))
-    return { ...cell, base: mid('base'), head: mid('head'), ...(sides.ref ? { ref: mid('ref') } : {}), versus: clean, rounds: tried, ...(why ? { why } : {}), values: got.map((rounds) => Object.fromEntries(rounds)) }
-  })
+  return snapshot()
 }
 
 const n = (v) => (v == null ? '?' : v < 10 ? v.toFixed(1) : String(Math.round(v)))
@@ -173,6 +176,7 @@ export function countTiming(cells) {
     slow: pick((list) => list.some((cell) => cell.versus.base.state === 'slow')),
     slowerThanRef: pick((list) => list.some((cell) => cell.versus.ref?.state === 'slow')),
     missing: pick((list) => list.every((cell) => cell.versus.base.state === 'missing')),
+    partly: pick((list) => list.some((cell) => cell.versus.base.state === 'missing') && !list.every((cell) => cell.versus.base.state === 'missing')),
     noMethod: OPERATIONS.flatMap((op) => STATES.filter(([state]) => !op.states?.[state]?.na && !(op.id && op.states?.[state]))).length,
   }
 }
@@ -205,8 +209,15 @@ export async function timingSelftest(expect) {
   const busy = (one) => (random, round) => one(random) * (1 + (round % 3))
   got = await many({ base: busy(spread), head: busy(spread) })
   expect(got === 0, `反應快慢:機器忙、兩邊同一輪一起慢到三倍 → 變慢 ${got} 格`)
+  const jumpy = () => { let taken = 0, times = 1; return (random) => { if (taken++ % 10 === 0) times = 1 + random() * 4; return spread(random) * times } }
+  got = await many({ base: jumpy(), head: jumpy() })
+  expect(got <= 1, `反應快慢:別的程式一直插進來、兩邊每一輪各自慢一到五倍 → 60 次只誤報 ${got} 次`)
   got = (await run({ base: quick, head: (random, round) => (round % 100 < 3 ? 40 : quick(random)) })).count
   expect(got.slow.length === 0 && got.missing.length === 0, '反應快慢:只有前三輪慢(卡了一下)→ 不算變慢')
+  got = (await run({ base: quick, head: (random, round) => quick(random) + (round % 5 < 3 ? 30 : 0) })).count.slow.length
+  expect(got === 0, '反應快慢:五輪裡只有三輪慢(不到八成)→ 中位差再大也不算變慢')
+  got = (await run({ base: quick, head: (random) => quick(random) + 3 })).count.slow.length
+  expect(got === 0, '反應快慢:每一輪都慢、但只慢 3 毫秒(不到門檻)→ 不算變慢')
   let r = await run({ base: quick, head: () => null })
   expect(r.count.missing.length === 1 && r.count.slow.length === 0 && /沒量到\(修後:那一塊沒有變\)/.test(formatTimingTable(r.cells, { base: 'a', head: 'b' }, { only, states }).join('\n')), '反應快慢:修後每一輪都量不到 → 寫「沒量到」與原因,不當成沒變慢')
   r = await run({ base: quick, head: (random, round) => (round % 4 ? null : quick(random)) })

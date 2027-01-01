@@ -37,7 +37,7 @@
 //   node scripts/tools/state-compare.mjs --diff --base=<起點的 --shoot 輸出> --head=<修後的 --shoot 輸出> --receipt=<收據.json>
 //        [--explain=<說明.json>](`{ "<格的 key 或結尾 * 的前綴>": "原因" }`;key 形如 `<story>|<theme>|<state>|<kind>`)
 //   node scripts/tools/state-compare.mjs --timing --base=<起點 storybook-static> --head=<修後 storybook-static> [--ref=<更早一版>] [--receipt=<收據.json>]
-//        表格反應快慢的整張表(操作 × 剛打開 / 捲動中 / 剛停下 / 靜止)。量的時候別跑別的重工作,一張表約十幾分鐘。--ref 另比「跟更早那一版比有沒有慢」。
+//        表格反應快慢的整張表(操作 × 剛打開 / 捲動中 / 剛停下 / 靜止)。量的時候別跑別的重工作:4 核、別的工作也在跑時,一張表實測 20 到 30 分;機器閒著會快一些。--ref 另比「跟更早那一版比有沒有慢」。
 //        查一格時才用:[--ops=<操作 id,逗號分隔>] [--states=open,scrolling,stopped,idle](這種收據記 whole: false,不算整張表)、[--cpu=4](處理器放慢幾倍)
 //   node scripts/tools/state-compare.mjs --selftest [--storybook=<storybook-static>](沒給建置只跑純函式那一半,並印「瀏覽器那一半沒量到」)[--source](加跑產品寫法那一段)
 //
@@ -671,7 +671,7 @@ async function timing() {
   const cpu = Number(arg('cpu', '1')), only = arg('ops') ? arg('ops').split(',') : null, states = arg('states') ? arg('states').split(',') : STATES.map(([id]) => id)
   const load = () => +loadavg()[0].toFixed(1), loads = [load()], from = Date.now()
   if (loads[0] > cpus().length / 2) console.log(`⚠ 機器正在忙(負載 ${loads[0]}、${cpus().length} 核):兩邊會一起慢,抖動變大,小的差會看不出來`)
-  const builds = {}
+  const builds = {}, spent = {}
   try {
     for (const [side, dir] of Object.entries(dirs)) {
       let info = {}
@@ -681,23 +681,27 @@ async function timing() {
       build.geometry = await prepareBuild(build)
     }
     const sides = Object.fromEntries(Object.entries(builds).map(([side, b]) => [side, b.version ?? side]))
+    // 每一輪都寫一次:一張表要二十幾分鐘,中途停掉還有已經量到的(whole: false = 不是整張表)
+    const write = (cells, done) => {
+      const side = (b) => b && { storybook: b.dir, commit: b.commit, version: b.version, dirty: b.dirty }
+      writeFileSync(arg('receipt'), JSON.stringify({ tool: RECEIPT_TOOL, mode: TIMING_MODE, version: TIMING_VERSION, base: side(builds.base), head: side(builds.head), ...(builds.ref ? { ref: side(builds.ref) } : {}), whole: done && !only && states.length === STATES.length, cpu, minDiffMs: MIN_DIFF_MS, seconds: Math.round((Date.now() - from) / 1000), load: loads, count: countTiming(cells), cells }, null, 1))
+    }
     const cells = await runTimingTable({
       sides, only, states,
-      measure: (side, state, ops, round) => measureOnce({ build: builds[side === 'again' ? 'base' : side], state, ops, round, cpu }),
-      onRound: ({ batch, round, cells: ran, left }) => { loads.push(load()); console.log(`  ${batch ? '可疑的重量' : '篩選'} 第 ${round + 1} 輪:量了 ${ran} 個數字,還沒定的 ${left} 個(${Math.round((Date.now() - from) / 1000)} 秒,負載 ${loads.at(-1)})`) },
+      measure: async (side, state, ops, round) => {
+        const began = Date.now()
+        try { return await measureOnce({ build: builds[side === 'again' ? 'base' : side], state, ops, round, cpu }) } finally { spent[state] = (spent[state] ?? 0) + (Date.now() - began) / 1000 }
+      },
+      onRound: ({ batch, round, cells: ran, left, snapshot }) => { loads.push(load()); if (arg('receipt')) write(snapshot(), false); console.log(`  ${batch ? '可疑的重量' : '篩選'} 第 ${round + 1} 輪:量了 ${ran} 個數字,還沒定的 ${left} 個(${Math.round((Date.now() - from) / 1000)} 秒,負載 ${loads.at(-1)})`) },
     })
     const count = countTiming(cells), seconds = Math.round((Date.now() - from) / 1000), nameOf = (side) => `${sides[side]}${builds[side].commit ? `(${builds[side].commit.slice(0, 9)})` : ''}`
     console.log(`\n表格反應快慢:${nameOf('base')} → ${nameOf('head')}${builds.ref ? `,另比 ${nameOf('ref')}` : ''};毫秒,中位${cpu > 1 ? `;處理器放慢 ${cpu} 倍` : ''}\n`)
     for (const line of formatTimingTable(cells, sides, { only, states })) console.log(line)
     console.log(`\n${count.slow.length ? `變慢 ${count.slow.length} 格:${count.slow.join('、')}` : '變慢 0 格'}(量了 ${count.cells} 格)`)
     if (builds.ref) console.log(`比 ${sides.ref} 慢 ${count.slowerThanRef.length} 格${count.slowerThanRef.length ? `:${count.slowerThanRef.join('、')}` : ''}`)
-    console.log(`沒量到 ${count.missing.length} 格${count.missing.length ? `:${count.missing.join('、')}` : ''};還沒有量法 ${count.noMethod} 格`)
-    console.log(`花了 ${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒(負載 ${Math.min(...loads)}–${Math.max(...loads)});差不到 ${MIN_DIFF_MS} 毫秒的不算,這次只印表、不擋`)
-    if (arg('receipt')) {
-      const side = (b) => b && { storybook: b.dir, commit: b.commit, version: b.version, dirty: b.dirty }
-      writeFileSync(arg('receipt'), JSON.stringify({ tool: RECEIPT_TOOL, mode: TIMING_MODE, version: TIMING_VERSION, base: side(builds.base), head: side(builds.head), ...(builds.ref ? { ref: side(builds.ref) } : {}), whole: !only && states.length === STATES.length, cpu, minDiffMs: MIN_DIFF_MS, seconds, load: loads, count, cells }, null, 1))
-      console.log(`收據 ${arg('receipt')}`)
-    }
+    console.log(`沒量到 ${count.missing.length} 格${count.missing.length ? `:${count.missing.join('、')}` : ''}${count.partly.length ? `;只量到一部分 ${count.partly.length} 格:${count.partly.join('、')}` : ''};還沒有量法 ${count.noMethod} 格`)
+    console.log(`花了 ${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒(負載 ${Math.min(...loads)}–${Math.max(...loads)};${STATES.filter(([id]) => spent[id]).map(([id, label]) => `${label} ${Math.round(spent[id])} 秒`).join('、')});差不到 ${MIN_DIFF_MS} 毫秒的不算,這次只印表、不擋`)
+    if (arg('receipt')) { write(cells, true); console.log(`收據 ${arg('receipt')}`) }
     return count.cells && count.missing.length < count.cells ? 0 : 1
   } finally { for (const build of Object.values(builds)) await build.server.stop() }
 }

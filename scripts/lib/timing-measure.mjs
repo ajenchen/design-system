@@ -23,7 +23,8 @@ const VIEW = { width: 1400, height: 900 }
 const STORY = 'design-system-components-datatable-展示--roadmap-all-in-one&args=idColumnWidth:160&globals=a11y.manual:!true'
 const KEYS = { ArrowDown: 40, PageDown: 34, End: 35, Escape: 27 }
 const NEUTRAL = [700, 8]
-/** 那一塊至少幾個像素變了才算變(單一色頻差 > 2 階;PNG 無失真,1 階是顏色換算的進位) */
+/** 那一塊至少幾個像素變了才算變(單一色版差 > 2 階;PNG 無失真,1 階是顏色換算的進位) */
+// @value-source: governance/planning/2027-01-01-work-process-evidence-v39.md 「畫面上那一塊至少 12 個像素變了(單一色版差超過 2 階)才算它動了」
 const MIN_PX = 12
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 const wall = () => performance.timeOrigin + performance.now()
@@ -198,15 +199,17 @@ async function runPage({ page, cdp, browser, build, state, ops, round, cpu, url,
       const from = wall(); await sleep(60 * slow)
       while (wall() - from < cap * slow && wall() - (frames.at(-1)?.at ?? 0) < still * slow) await sleep(8)
     },
+    /** 機器忙時「畫面停了」可能只是這一下還沒輪到:請頁面做完手上的事、再畫兩張,之後再等一次停。只用在已經送出之後,不影響送出那一刻 */
+    async done(still) { await c.quiet(still); await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))).catch(() => {}); if (state !== 'scrolling') await c.quiet(60) },
     async tap(region, act, { last = false, type, at, key } = {}) {
       await sleep(phase(c.samples.length + round * 3))
       const s = { kind: last ? 'last' : 'first', region, type, at, key, t: wall() }; c.samples.push(s)
       act()
       // 先等到送出之後的第一張畫面(頁面卡住時還沒有,不能當成「已經停了」),再等它停
       if (state !== 'scrolling') while (wall() - s.t < 1500 * slow && !(frames.at(-1)?.at > s.t)) await sleep(8)
-      await c.quiet(last ? 180 : 90); s.end = wall()
+      await (last ? c.done(180) : c.quiet(90)); s.end = wall()
     },
-    async run(region, act) { const s = { kind: 'gap', region, t: wall() }; c.samples.push(s); await act(); s.sent = wall(); await sleep(150); await c.quiet(200); s.end = wall() },
+    async run(region, act) { const s = { kind: 'gap', region, t: wall() }; c.samples.push(s); await act(); s.sent = wall(); await sleep(150); await c.done(200); s.end = wall() },
   }
   const out = []
   const begin = (op) => { c.op = op; c.samples = []; frames.splice(0, Math.max(0, frames.length - 1)); return { build: build.label, state, op, round, values: {}, why: {} } }
@@ -276,8 +279,8 @@ function judgeSamples({ row, samples, frames, inputs, state, op }) {
     if (s.kind === 'gap') {
       const moved = []; let prev = before
       for (const f of after) { if (changed(prev, f, s.region)) moved.push(f.at); prev = f }
-      if (moved.length < 3) { miss('gap', '畫面沒有跟著動'); miss('tail', '畫面沒有跟著動'); continue }
-      add('paint', moved[0] - s.t); add('gap', Math.max(...moved.slice(1).map((t, i) => t - moved[i])))
+      if (!moved.length) { miss('gap', '畫面沒有跟著動'); miss('tail', '畫面沒有跟著動'); continue }
+      add('gap', Math.max(...moved.map((t, i) => t - (moved[i - 1] ?? s.t))))
       // 最後一次輸入之後就沒再動 = 當場跟上
       add('tail', Math.max(0, moved.at(-1) - s.sent))
     }

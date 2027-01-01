@@ -19,7 +19,9 @@
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「新項要寫排程,並先查同族(`orderReason` / `familyOf` / `notFamily`,判法見 `merge-point.mjs` 檔頭)」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「改到預覽看得見的元件原始碼(`scripts/tools/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE`;範例檔、只改註解的與新元件不算)時,交件另附逐狀態對照收據」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「收據列進草稿 `stateCompare`;缺收據或有沒寫原因的差異,`merge-point.mjs --check-draft` 紅」
- * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「收據列進草稿 `timing`;變慢的格先找根因,缺表只提醒、不擋」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「改到 DataTable 或開在它上面的共用浮層時」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「收據列進草稿 `timing`」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「缺表只提醒、不擋」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「例外只有一種:本包搬動被引用的段落時」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「更新正本裡指向它的落地處(只限覆蓋表已落地列的 at / anchor,`--apply-landing`);其餘直接改正本 → 紅」
@@ -4048,6 +4050,8 @@ async function selftest() {
       const said = [table({ count: { cells: 42, slow: ['滑過格・靜止'] } }), table({ whole: false }), table({ head: { commit: from, dirty: [] } }), table({ mode: undefined })]
       expect(said[0].includes('變慢 1 格:滑過格・靜止') && said[1].includes('不是整張表') && said[2].includes('不是這一包的起點與修後') && said[3].includes('不是 state-compare.mjs --timing'), `有格變慢、只跑一部分、量錯建置、別種收據 → 各自提醒(實得 ${said.join(' | ')})`)
       sg('checkout', '-q', 'main')
+      // 表本身怎麼排、怎麼判也在這裡驗(不開瀏覽器):CI 只有這一步跑得到它
+      await (await import('../../lib/timing-table.mjs')).timingSelftest(expect)
     }
     // 新元件沒有改前可比(newComponentDirs):放行要有範例證據;改名、既有元件、入口檔夾帶別的改動照舊要收據
     {
