@@ -878,6 +878,58 @@ for acts in 'data-table.tsx 的高度不變,只換箭頭顏色' 'data-table.tsx 
 done
 struct_start "$TX_STRUCT" '研究一下排序箭頭'; struct_ask "$TX_STRUCT" '這次改哪幾個?' '箭頭, 藍色, 按鈕高度' '' '' '[{"label":"箭頭, 藍色","description":"動 data-table.tsx"},{"label":"按鈕高度","description":"動 button.tsx"}]'; struct_edit
 expect_pass_silent "8k12. 複選,選項標題自己有逗號 → approved"
+# 8k14:題目有「可以…」這種答應的選項時,選到的要是它才算同意 —— 不靠拒絕字清單,「免」「暫時先這樣」也不算。
+# 紀錄兩種:有結構欄位(toolUseResult),和只有一句「"題目"="回答". You can now continue…」(原本切不開,「先不要」「不要」「不用」都被當成同意)
+plain_ask() { # $1=檔 $2=題目 $3=回答 $4=選項 JSON:同 struct_ask,但沒有結構欄位
+  STRUCT_SEQ=$((${STRUCT_SEQ:-0} + 1))
+  jq -nc --arg id "toolu_s$STRUCT_SEQ" --arg q "$2" --argjson options "$4" '{type:"assistant",message:{role:"assistant",content:[{type:"tool_use",id:$id,name:"AskUserQuestion",input:{questions:[{question:$q,options:$options}]}}]}}' >> "$1"
+  jq -nc --arg id "toolu_s$STRUCT_SEQ" --arg q "$2" --arg a "$3" '{type:"user",message:{role:"user",content:[{type:"tool_result",tool_use_id:$id,content:("Your questions have been answered: \"" + $q + "\"=\"" + $a + "\". You can now continue with these answers in mind.")}]}}' >> "$1"
+}
+yes_or() { jq -nc --arg no "$1" '[{label:"可以,data-table.tsx 照上面改"},{label:$no}]'; }
+Q_YESNO='data-table.tsx 的排序箭頭照上面改,可以嗎?'; Q_YESNO_BARE='排序箭頭照上面改,可以嗎?'; Q_TWO='data-table.tsx 和 button.tsx 照上面改,可以嗎?'
+for refusal in '先不要' '不要' '不用' '暫時不用' '還沒' '再想想' '維持現狀' '取消' '免' '暫時先這樣'; do
+  for question in "$Q_YESNO" "$Q_YESNO_BARE" "$Q_TWO"; do
+    struct_start "$TX_STRUCT" '研究一下排序箭頭'; struct_ask "$TX_STRUCT" "$question" "$refusal" '' '' "$(yes_or "$refusal")"; struct_edit
+    expect_block "8k14. 問「$question」,點「$refusal」→ BLOCK" "data-table"
+  done
+  struct_start "$TX_STRUCT" '可以,照做'; plain_ask "$TX_STRUCT" "$Q_YESNO" "$refusal" "$(yes_or "$refusal")"; struct_edit
+  expect_block "8k14. 沒有結構欄位的紀錄,說過「可以」之後點「$refusal」→ BLOCK" "data-table"
+done
+for consent in '可以,data-table.tsx 照上面改' '好的,照做' '嗯' '就藍色' '跟 label 連動'; do
+  for shape in struct plain; do
+    struct_start "$TX_STRUCT" '研究一下排序箭頭'
+    if [ "$shape" = struct ]; then struct_ask "$TX_STRUCT" "$Q_YESNO" "$consent" '' '' "$(yes_or 先不要)"; else plain_ask "$TX_STRUCT" "$Q_YESNO" "$consent" "$(yes_or 先不要)"; fi
+    struct_edit
+    expect_pass_silent "8k14. 答「$consent」($shape)→ approved"
+  done
+done
+struct_start "$TX_STRUCT" '研究一下排序箭頭'; plain_ask "$TX_STRUCT" '排序箭頭用哪個顏色?' '跟文字同色' '[{"label":"跟文字同色"},{"label":"藍色"}]'; struct_edit
+expect_pass_silent "8k14. 問用哪一個(沒有答應的選項)、選了一個 → approved"
+struct_start "$TX_STRUCT" '研究一下排序箭頭'; plain_ask "$TX_STRUCT" '排序箭頭用哪個顏色?' '不要' '[{"label":"跟文字同色"},{"label":"不要"}]'; struct_edit
+expect_block "8k14. 問用哪一個、沒有結構欄位、選了「不要」→ BLOCK" "data-table"
+# 他回絕了那個提案,之後答應的是別件事 → 不算;之後真的答應了(同一題再問、改了做法再問、點名再問)→ 照舊算
+turned_down() { struct_start "$TX_STRUCT" '研究一下排序箭頭'; struct_ask "$TX_STRUCT" "$1" '先不要' '' '' '[{"label":"可以,照上面改"},{"label":"先不要"}]'; }
+turned_down "$Q_YESNO_BARE"; struct_ask "$TX_STRUCT" '要先跑測試嗎?' '可以' '' '' '[{"label":"可以"},{"label":"不用"}]'; struct_edit
+expect_block "8k14. 回絕之後答應的是別件事 → BLOCK" "data-table"
+struct_start "$TX_STRUCT" '研究一下排序箭頭'; struct_ask "$TX_STRUCT" "$Q_YESNO_BARE" '先不要' '' '' "$(yes_or 先不要)"; struct_ask "$TX_STRUCT" '要先跑測試嗎?' '可以' '' '' '[{"label":"可以"},{"label":"不用"}]'; struct_edit
+expect_block "8k14. 檔名寫在選項裡的那題回絕了,之後答應的是別件事 → BLOCK" "data-table"
+struct_start "$TX_STRUCT" '研究一下排序箭頭'; struct_ask "$TX_STRUCT" "$Q_YESNO" '藍色' '' '' "$(yes_or 先不要)"; struct_edit
+expect_block "8k14. 問可不可以、他只打「藍色」(判不出是不是答應)→ BLOCK" "data-table"
+struct_start "$TX_STRUCT" '研究一下排序箭頭'
+jq -nc --arg q "$Q_YESNO" '{type:"assistant",message:{role:"assistant",content:[{type:"tool_use",id:"toolu_two",name:"AskUserQuestion",input:{questions:[{question:$q,options:[{label:"可以,照上面改"},{label:"先不要"}]},{question:"其他檔呢?",options:[{label:"一起改"},{label:"先放著"}]}]}}]}}' >> "$TX_STRUCT"
+jq -nc --arg q "$Q_YESNO" '{type:"user",message:{role:"user",content:[{type:"tool_result",tool_use_id:"toolu_two",content:("Your questions have been answered: \"" + $q + "\"=\"可以,照上面改\", \"其他檔呢?\"=\"button.tsx 改,data-table.tsx 不動\". You can now continue with these answers in mind.")}]}}' >> "$TX_STRUCT"; struct_edit
+expect_block "8k14. 一次兩題、沒有結構欄位,另一題寫這個檔不動 → BLOCK" "data-table"
+for again in "$Q_YESNO_BARE" '那排序箭頭改成藍色,可以嗎?' 'data-table.tsx 改成藍色,可以嗎?' '這樣可以嗎?'; do
+  turned_down "$Q_YESNO_BARE"; struct_ask "$TX_STRUCT" "$again" '可以,照上面改' '' '' '[{"label":"可以,照上面改"},{"label":"先不要"}]'; struct_edit
+  expect_pass_silent "8k14. 回絕之後再問「$again」、答應了 → approved"
+done
+turned_down "$Q_YESNO_BARE"; jq -nc '{type:"assistant",message:{role:"assistant",content:[{type:"text",text:"改提案:data-table.tsx 的箭頭加大。"}]}}' >> "$TX_STRUCT"; struct_ask "$TX_STRUCT" '加大一級呢?' '可以' '' '' '[{"label":"可以"},{"label":"不用"}]'; struct_edit
+expect_pass_silent "8k14. 回絕之後 AI 提了新的做法、他答應了 → approved"
+# 逐檔講明過的同意,之後被他回絕;只說「繼續」不會把它叫回來
+struct_start "$TX_STRUCT" '同意改 data-table.tsx 的排序箭頭顏色'; struct_ask "$TX_STRUCT" "$Q_YESNO" '先不要' '' '' "$(yes_or 先不要)"; jq -nc '{type:"user",message:{role:"user",content:[{type:"text",text:"繼續"}]}}' >> "$TX_STRUCT"; struct_edit
+expect_block "8k14. 逐檔同意過、後來點「先不要」、再說「繼續」→ BLOCK" "data-table"
+struct_start "$TX_STRUCT" '同意改 data-table.tsx 的排序箭頭顏色'; jq -nc '{type:"user",message:{role:"user",content:[{type:"text",text:"繼續"}]}}' >> "$TX_STRUCT"; struct_edit
+expect_pass_silent "8k14. 對照:逐檔同意過、沒有回絕、說「繼續」→ approved"
 # 8k13:純工程的改動不用逐次同意,但他說這個檔先不要改就要停。打字說原本就擋;按拒絕時說、還在排隊、寫在選項題裡原本都放行
 ENG_ASK='修好 data-table.tsx 的型別錯誤'
 eng_edit() { run_hook "Edit" "$DT_FILE" "$TX_STRUCT" 'const total: number = rows.length'; }
