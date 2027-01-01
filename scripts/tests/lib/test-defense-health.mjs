@@ -17,7 +17,7 @@ import { judgeDue } from '../../lib/frozen-list-due.mjs'
 import { summarizeReleaseReport } from '../../lib/output-summary.mjs'
 import {
   classifyMergePoints, classifyShouldFire, defenseFindings, defenseMergeStop, dueAiSkills, frozenListGrowth, dueHumanReviews, scheduleCauses, escalateScheduledMonitors, formatDefenseHealthLines, GOVERNANCE_HEALTH_DUE_DAYS, groupFalseReds, isFixCommit,
-  lastSkillRun, lastSkillRunAcross, newestDeepAuditEvidenceAcross, newestSkillRun, remoteRepositoryKey, mergePointCovers, newestDeepAuditEvidence, openItemsMentioning, openItemsNaming, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, skillRunFile, windowByPrs,
+  lastSkillRun, lastSkillRunAcross, newestDeepAuditEvidenceAcross, newestSkillRun, remoteRepositoryKey, mergePointCovers, newestDeepAuditEvidence, openItemsMentioning, openItemsNaming, parseBranchChanges, readDefenseHealth, recordSkillRun, recordsSimilarBugsScan, recordsReleasePrune, releasePruneDue, releaseQuotedDone, skillRunFile, windowByPrs,
   readThresholdLedger,
   formatRepositoryIaLines, readRepositoryIaViaGate, repositoryIaDiscoveries, frozenListDueFindings,
   FROZEN_LIST_FILES, GOAL_COVERAGE_FILE, goalCoverageHealth, goalsHealth, alignmentReadings, readDerivedLinesDiff, readGoalReviewBase, goalReviewVerdicts, goalGapHandover,
@@ -396,6 +396,41 @@ test('凍結名單的到期日可寫可不寫(G-15):沒寫 = 只准縮、不過�
   const due = { none: { why: '合成:只准縮、不訂期限的名單' }, past: { expires: '2026-12-21', why: '合成:寫了到期日而且過了' }, far: { expires: '2027-06-01', why: '合成:寫了太遠的到期日的名單' }, bad: { expires: '下個月', why: '合成:到期日格式不對的名單' }, noWhy: {} }
   const out = judgeDue({ ids: Object.keys(due), due, today })
   assert.deepEqual([out.missing, out.beyond.map((item) => item.id), out.expired.map((item) => item.id)], [['bad', 'noWhy'], ['far'], ['past']])
+})
+
+test('推最後一輪前的知識整理(BL-1573,兩面):沒有紀錄、別版的紀錄、整理之後又做完的項 → 到期;都整理過 → 不出聲;讀不到 → 量不到', () => {
+  const version = '0.1.0-beta.90'
+  const quoted = [{ date: '2026-12-30', quote: '可以' }]
+  const item = (id, extra = {}) => ({ id, status: 'done', doneRef: version, source: quoted, ...extra })
+  const now = [
+    item('BL-1'), item('BL-2', { doneRef: 'abc1234', orderReason: `排 ${version}。已做完` }),
+    item('BL-3', { source: [] }), item('BL-4', { doneRef: '0.1.0-beta.89', orderReason: `排 ${version}` }), item('BL-5', { status: 'open', orderReason: `排 ${version}` }),
+  ]
+  assert.deepEqual(releaseQuotedDone(now, version), ['BL-1', 'BL-2'], '沒有原話、別版做完、還沒做完的都不算')
+  const log = (...messages) => messages.map((message, index) => `${String(index).repeat(40)}\x1f${message}\n\x1e\n`).join('')
+  const due = (text, then = now, extra = {}) => releasePruneDue({ version, backlogItems: now, log: text, itemsAt: () => then, ...extra })
+  const mark = `prune: 整理\n\nPrune-Release: ${version}\n\nCo-Authored-By: x`
+  assert.equal(due(log('fix: a', mark)).state, 'ok')
+  const none = due(log('fix: a', '提到 Prune-Release: 0.1.0-beta.90 但不在行首'))
+  assert.equal(none.state, 'due')
+  assert.match(none.reason, /2 項.*BL-1、BL-2/)
+  assert.equal(due(log(mark.replace(version, '0.1.0-beta.9'))).state, 'due', '別版的紀錄不算')
+  const later = due(log(mark), [now[0]])
+  assert.equal(later.state, 'due', '整理那個 commit 之後才做完的項,整理沒看過它')
+  assert.ok(later.reason.includes('BL-2') && !later.reason.includes('BL-1、'), later.reason)
+  assert.equal(releasePruneDue({ version, backlogItems: [now[2]], log: '', itemsAt: () => null }).state, 'ok', '沒有帶原話的項 = 不用跑')
+  for (const [why, state] of [['分支讀不到', due(null)], ['那時的正本讀不到', due(log(mark), null)], ['版號讀不到', due('', now, { version: null })], ['正本讀不到', due('', now, { backlogItems: null })]]) assert.equal(state.state, 'unmeasured', why)
+  assert.equal(recordsReleasePrune(`Prune-Release: ${version} 多的字`, version), false)
+
+  // 接線:readDefenseHealth 讀 git、點名進 findings、印得出來;有未結待辦點名才放行
+  const batch = (paths) => paths.map(() => ({ ok: false, code: 0, text: '' }))
+  const git = (text) => (args) => (args[0] === 'log' && args[1] === '--format=%H%x1f%B%x1e' ? { ok: true, stdout: text } : args[0] === 'show' && args[1].endsWith(':governance/backlog/items.json') ? { ok: true, stdout: JSON.stringify({ items: now }) } : { ok: true, stdout: '' })
+  const read = (text) => readDefenseHealth({ ...base, workflowRunFiles: [], githubBatch: batch, git: git(text), readBacklog: () => now, version })
+  const key = `defense-health/skill-due/knowledge-prune/release-${version}`
+  const red = read(log('fix: a'))
+  assert.ok(red.findings.some((finding) => finding.key === key && finding.trackedBy.length === 0))
+  assert.ok(formatDefenseHealthLines(red).some((line) => line.includes('🔔 /knowledge-prune') && line.includes('Prune-Release')))
+  assert.ok(!read(log(mark)).findings.some((finding) => finding.key === key))
 })
 
 test('readDefenseHealth(BL-313 接線):合回點紀錄、凍結名單(git show origin/main)、CI 時間餘裕都進 findings;每一項帶 trackedBy', () => {
@@ -1611,6 +1646,14 @@ test('檢查的帳:治理佔比 —— 計畫 60%、實際 80% → 發現;55% �
   const noBl = ledgerOf(600, 200); delete noBl.merges[0].packages[2].backlog
   assert.match(governanceShare({ merges: noBl.merges, backlogItems: backlogFor }).reason, /misc\(沒有 BL 編號欄/, '舊紀錄沒有 BL 編號 → 量不到,不猜')
   assert.equal(governanceShare({ merges: [], backlogItems: backlogFor }).ok, false, '這一版 0 筆 → 量不到')
+  const reviewOnly = ledgerOf(600, 200)
+  reviewOnly.merges[0].packages[2].roles = { implement: 0, review: 1 }
+  assert.match(governanceShare({ merges: reviewOnly.merges, backlogItems: backlogFor }).reason, /misc\(實作花費沒讀到/, '只讀到核對那一支、分類寫產品類 0 → 量不到,不當成沒做產品')
+  // 每版目標覆蓋核對那一包本來就只有核對者 → 照算,不當成沒讀到
+  const goalOnly163 = ledgerOf(600, 200)
+  goalOnly163.merges[0].packages.push({ ...ledgerPkg(GOAL_REVIEW_PACKAGE, { backlog: [], tool: 0, readOnly: 100 }), roles: { implement: 0, review: 1 }, agents: ['goal'] })
+  const withGoal = governanceShare({ merges: goalOnly163.merges, backlogItems: backlogFor })
+  assert.deepEqual([withGoal.ok, withGoal.total], [true, 1100], withGoal.reason)
   const coordinatorOf = (session, output) => ({ tokens: { input: 0, output, cacheRead: 0, cacheWrite: 0 }, since: null, session })
   // hotfix 形狀(BL-338):包只有每版覆蓋核對、主體由協調者自己做 → 協調者那一份不拿來判治理超標,核對那一包照判;多一個別的包 → 協調者照算其餘
   const hotfix = (reviewTool, extra = []) => ({ schemaVersion: 1, caps: { versions: {}, default: { otherSharePercent: 30, reason: '合成預設' } }, merges: [ledgerMerge('m1', ver, [ledgerPkg(GOAL_REVIEW_PACKAGE, { backlog: [], tool: reviewTool }), ...extra], coordinatorOf('S1', 800))] })

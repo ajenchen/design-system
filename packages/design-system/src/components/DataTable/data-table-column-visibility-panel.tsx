@@ -400,7 +400,7 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
       {/* 恆渲染的 polite 區域(sr-only = 不佔版面):「恢復預設」與底部「顯示全部 / 全部隱藏」的結果播報 */}
       {bulk.liveRegion}
       {/* 訊息列讀屏聽不到(presentation),同一句由這裡念;跟整批動作分開,才不會互相蓋掉 */}
-      <div role="status" className="sr-only" data-panel-empty-status="">{noMatch && labels.emptyText}</div>
+      <div role="status" aria-live="polite" className="sr-only" data-panel-empty-status="">{noMatch && labels.emptyText}</div>
     </div>
   )
 })
