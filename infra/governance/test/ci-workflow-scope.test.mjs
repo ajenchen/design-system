@@ -423,6 +423,8 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     }
     const focusInputs = splitJob('verify-browser-focus-inputs')
     focusInputs.onlyIn(/^npm run test:drag-runtime$/, 'a')
+    assert.deepEqual(linesRun(focusInputs.raw.steps.find((s) => s.if === "matrix.part == 'a'").run.split(/^\s*# ci-parallel: \d+$/m)[0]), ['npm run test:drag-runtime'],
+      'verify-browser-focus-inputs:拖曳那支有一條對照組照毫秒按鍵,要單獨跑完才開始別支')
     for (const [k, part] of ['a', 'a'].entries()) focusInputs.onlyIn(new RegExp(`^node scripts/gates/browser/datepicker-typeable-open\\.mjs --selftest --shard=${k}/2$`), part)
     assert.equal(source.split('\n').filter((line) => !line.trimStart().startsWith('#') && /datepicker-typeable-open/.test(line)).length, 2, 'ci.yml 只准這兩行跑 DatePicker 打字開啟那支(兩片合起來 = 每一個對照組各一次)')
     for (const alias of ['focus-indicator-invariants', 'datepicker-range-preview', 'link-input-clear', 'link-input-error-text', 'textarea-fill-height']) focusInputs.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')

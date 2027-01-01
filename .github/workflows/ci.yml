@@ -2154,12 +2154,13 @@ jobs:
       - name: Drag runtime and DatePicker typeable-open invariants, two slices (browser)
         if: matrix.part == 'a'
         run: |
-          # 以下各行互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
-          # ci-parallel: 3
+          # 拖曳先單獨跑完:C5b 對照組每 30 毫秒按一下方向鍵,跟別支搶處理器時弄不壞它(2027-01-01 本機同時跑,對照組變綠)
+          npm run test:drag-runtime
+          # 以下兩片互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
+          # ci-parallel: 2
           # 對照組分兩片,現行原始碼那一趟(= 一次完整判定)每片都跑;片數與腳本對不上時腳本啟動就紅
           node scripts/gates/browser/datepicker-typeable-open.mjs --selftest --shard=0/2
           node scripts/gates/browser/datepicker-typeable-open.mjs --selftest --shard=1/2
-          npm run test:drag-runtime
 
       - name: Focus indicator, text inputs, menu, hover reveal and shell invariants (browser)
         if: matrix.part == 'b'
