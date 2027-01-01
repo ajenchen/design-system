@@ -7,7 +7,7 @@
    "line": "node scripts/gates/static/schedule-deferral-gate.mjs --base=origin/main",
    "localSeconds": 1,
    "readsStorybook": false,
-   "scriptHash": "887adab7f870"
+   "scriptHash": "c6b109d891ec"
   },
   {
    "run": "52712767555",
@@ -43,7 +43,7 @@
    "line": "node scripts/tests/gates/static/test-exemption-expiry-invariant.mjs",
    "localSeconds": 3,
    "readsStorybook": false,
-   "scriptHash": "ef609eb54722"
+   "scriptHash": "27ac57f0eb53"
   },
   {
    "run": "52755236611",
@@ -59,7 +59,7 @@
    "line": "npm run test:public-surface",
    "localSeconds": 72,
    "readsStorybook": false,
-   "scriptHash": "2f74757ce51e"
+   "scriptHash": "ac2fbd4c2068"
   },
   {
    "run": "52712767555",
@@ -98,7 +98,7 @@
    "line": "npm run test:gate-control-group",
    "localSeconds": 1,
    "readsStorybook": false,
-   "scriptHash": "4e0070f89437"
+   "scriptHash": "3a070877ed26"
   },
   {
    "run": "第七輪推前",
@@ -122,7 +122,7 @@
    "line": "node scripts/gates/static/ds-range-latest-root.mjs --check",
    "localSeconds": 0.5,
    "readsStorybook": false,
-   "scriptHash": "7ce66ee4b7af"
+   "scriptHash": "72519be65631"
   },
   {
    "run": "第九輪",
@@ -154,7 +154,7 @@
    "line": "node scripts/gates/static/validate-knowledge-prune-run.mjs --commits-only auto",
    "localSeconds": 4,
    "readsStorybook": false,
-   "scriptHash": "17f54fe701e9"
+   "scriptHash": "72282649cd19"
   },
   {
    "run": "52875661141",
@@ -336,7 +336,7 @@
    "line": "npm run test:gate-control-group",
    "localSeconds": 3,
    "readsStorybook": false,
-   "scriptHash": "4e0070f89437"
+   "scriptHash": "3a070877ed26"
   },
   {
    "run": "53045983910",
@@ -382,7 +382,7 @@
   }
  ],
  "short": {
-  "about": "還沒紅過、但單獨跑 5 秒內的靜態檢查行(行 → 本機秒數),推前也先跑(BL-1021)。為什麼:名單只補紅過的,每一輪新紅的都不在上面 —— 53079923399 整輪只紅一支、6 秒,先跑就省下那一輪。怎麼來的:2027-01-01 在 8a93bcc70 沒建過套件與 Storybook 的副本,把 ci.yml 靜態 job 能單獨跑的每一行各跑一次,收結束碼 0、5 秒內、不會改寫追蹤檔的;所以不為它們建任何東西。紅 = 不送;沒量到交雲端(不像 reds 會擋)。ci.yml 改了字的那一行收不到、照舊交雲端;之後紅到就照 reds 的寫法加一列。",
+  "about": "還沒紅過、但單獨跑 5 秒內的靜態檢查行(行 → 本機秒數),推前也先跑(BL-1021),整段 2027-01-01 實跑 149 秒。為什麼:名單只補紅過的,每一輪新紅的都不在上面 —— 53079923399 整輪只紅一支、6 秒,先跑就省下那一輪。怎麼來的:2027-01-01 在 8a93bcc70 沒建過套件與 Storybook 的副本,把 ci.yml 靜態 job 能單獨跑的每一行各跑一次,收結束碼 0、5 秒內、不會改寫追蹤檔的(跟只在雲端的行同一步、執行器整步交雲端的不列);所以不為它們建任何東西。紅 = 不送;沒量到交雲端(不像 reds 會擋)。ci.yml 改了字的那一行收不到、照舊交雲端;之後紅到就照 reds 的寫法加一列。",
   "maxSeconds": 5,
   "lines": {
    "npm run check:llms-txt": 0.6,
@@ -473,10 +473,6 @@
    "npm run --silent check:naming-structure": 0.2,
    "node scripts/gates/static/field-label-binding-invariant.mjs": 4.3,
    "npm run test:content-quality": 4.2,
-   "node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_camlint_live.mjs": 0.2,
-   "node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_capture_selfclock.cjs": 0,
-   "node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_layout_check.cjs": 0,
-   "node packages/design-system/ds-canonical/skills/product-story-film/scripts/tests/test_playwright_launch.cjs": 0.5,
    "node scripts/verify-consumer-css-entry.mjs": 0,
    "node scripts/gates/static/audit-failure-class-coverage.mjs --check": 0.1,
    "node scripts/tests/gates/static/test-audit-failure-class-coverage.mjs": 1.9,
@@ -494,9 +490,6 @@
    "node scripts/tests/gates/static/test-script-placement-invariant.mjs": 1.6,
    "node scripts/gates/static/checkbox-group-handcraft-invariant.mjs --selftest": 0.1,
    "node scripts/tests/gates/static/test-checkbox-group-handcraft-invariant.mjs": 2.4,
-   "node --test scripts/tests/test-cloud-portability-invariants.mjs": 2.6,
-   "node scripts/tests/lib/test-claude-permission-policy.mjs": 1.2,
-   "node scripts/gates/static/proxy-route-parity-probe.mjs --selftest": 0.2,
    "node --test infra/governance/test/playwright-runtime.test.mjs": 1.4,
    "npm run --silent audit:workflow-security": 1.9,
    "node scripts/gates/static/node-version-ssot-invariant.mjs --selftest": 0.4,
@@ -513,7 +506,6 @@
    "node --test scripts/tests/test-consumer-materializer-projection.mjs": 0.2,
    "node scripts/gates/static/hook-ci-replay-invariant.mjs --selftest": 2.4,
    "node scripts/gates/static/propose-discipline-ci-invariant.mjs --selftest": 1.3,
-   "node scripts/gates/static/compile-stories.mjs --all --check --migration-debt-ratchet": 0.3,
    "node scripts/gates/static/code-quality-audit.mjs --selftest": 0.7,
    "node scripts/gates/static/plugin-structure-validate.mjs": 0.5,
    "node scripts/tests/test-2-scenario-architecture.mjs": 1.9,
