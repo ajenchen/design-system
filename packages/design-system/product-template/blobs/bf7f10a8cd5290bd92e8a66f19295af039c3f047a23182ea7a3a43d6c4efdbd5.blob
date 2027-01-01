@@ -134,9 +134,11 @@ product-owned `governance/package-skills.json`, then run `npm run skills:refresh
   agent runs `skills:refresh` then. Nobody has to edit the list or upgrade the design system.
 - In auto mode nobody is asked. In the default permission mode the agent asks once for that one command.
 - The design system itself is still upgraded only with `sync-all`, which refreshes the skills too.
+- On a branch that still uses 0.1.0-beta.169 or older, the generated folders block `governance:check`: remove
+  them there, and run `skills:refresh` after switching back.
 - Package authors only publish `skills/<name>/SKILL.md`: no extra field, registration, or format.
-- The generated folders ignore themselves in Git: do not commit or edit them. Names start with the package
-  name, for example `ios-components-build-screen`; names are cut at 64 characters and descriptions at 1024,
+- The generated folders ignore themselves in Git: do not commit or edit them. Names come from the
+  full package name, so other packages never change them: `example-ios-components-build-screen`; names are cut at 64 characters and descriptions at 1024,
   the limits of the Agent Skills format. Edited ones are written back by the next `skills:refresh`.
 - Hooks, `allowed-tools`, and inline shell commands in the package's file have no effect, because it is read
   as text; its description is copied without backticks or `--`, so it cannot run anything either. Scripts it ships run only as ordinary commands, under the usual permissions.

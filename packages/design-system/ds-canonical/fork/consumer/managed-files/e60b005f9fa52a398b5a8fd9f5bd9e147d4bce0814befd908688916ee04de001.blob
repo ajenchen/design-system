@@ -12,6 +12,7 @@
 // governance-check 與 SessionStart(只讀:沒跟上就印那一行指令;SessionStart 跑本檔 --check)。
 // 產品的 npm 一律 ignore-scripts,裝完套件不會自動跑任何東西;所以靠 AI 升完套件自己跑、或開工時看到提醒就跑(產品 AGENTS.md)。
 // 出貨:受管的 scripts/lib/package-skills.mjs + fork corpus 的 consumer/lib/package-skills.mjs(已安裝的 checker 用);兩份同一來源。
+import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -108,23 +109,21 @@ Paths inside it are relative to that file's folder. If the file is missing, run 
 }
 
 const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
-/** 技能名:套件名(不含範圍)開頭;撞到已經有的就再加範圍名,還撞就加號碼。 */
-function pointerName(packageName, skill, taken) {
-  const [scope, base] = packageName.startsWith('@') ? packageName.slice(1).split('/') : ['', packageName]
+/** 技能名只由自己的完整套件名(含範圍)與技能夾名推,加減別的套件都不變:@example/ios-components 的 build-screen → example-ios-components-build-screen。 */
+function pointerName(packageName, skill) {
+  const base = slug(packageName.split('/').pop())
   const own = slug(skill)
-  const short = own === slug(base) || own.startsWith(`${slug(base)}-`) ? own : `${slug(base)}-${own}`
-  for (let round = 0; ; round += 1) {
-    const tail = round > 1 ? `-${round}` : ''
-    const full = (round === 0 ? short : slug(`${scope || 'package'}-${short}`)).slice(0, MAX_NAME - tail.length).replace(/-+$/, '') + tail
-    if (!taken.has(full)) return full
-  }
+  const rest = own === base ? '' : own.startsWith(`${base}-`) ? own.slice(base.length + 1) : own
+  const full = [slug(packageName), rest].filter(Boolean).join('-')
+  return full.length > MAX_NAME ? hashedName(full, packageName, skill) : full
 }
+/** 太長,或化成英數後剛好跟別的一樣(例:@a/b 與 a-b)→ 尾巴加自己的雜湊。撞到的每一個都加:同一個名字永遠不會改指到別的套件。 */
+const hashedName = (name, packageName, skill) => `${name.slice(0, MAX_NAME - 9).replace(/-+$/, '')}-${createHash('sha256').update(`${packageName}/${skill}`).digest('hex').slice(0, 8)}`
 
 /** 名單 + 裝著的套件 → 應該有哪些指路檔。reserved = 設計系統自己的技能名。 */
 export function expectedSkillPointers(repo, packages, reserved = []) {
   const root = resolve(repo)
-  const taken = new Set(reserved)
-  const pointers = new Map()
+  const found = []
   const notices = []
   for (const packageName of packages) {
     const home = join(root, 'node_modules', packageName)
@@ -134,21 +133,24 @@ export function expectedSkillPointers(repo, packages, reserved = []) {
     }
     const inside = realpathSync(home) + sep
     const folder = join(home, 'skills')
-    let found = 0
+    const before = found.length
     for (const skill of existsSync(folder) && statSync(folder).isDirectory() ? readdirSync(folder).sort() : []) {
       const file = join(folder, skill, 'SKILL.md')
       // 走出這個套件的連結、不是一般檔、名字帶特殊字元 → 不是這個套件的技能
       if (!SKILL_FOLDER.test(skill) || !existsSync(file) || !realpathSync(file).startsWith(inside) || !lstatSync(realpathSync(file)).isFile()) continue
-      found += 1
-      const name = pointerName(packageName, skill, taken)
-      taken.add(name)
-      pointers.set(name, skillPointerText({
-        name,
-        description: skillDescription(readFileSync(file, 'utf8')) || plainDescription(`${skill} (from ${packageName})`),
-        source: `node_modules/${packageName}/skills/${skill}/SKILL.md`,
-      }))
+      found.push({ packageName, skill, file, name: pointerName(packageName, skill) })
     }
-    if (!found) notices.push(`${packageName} is listed in ${PACKAGE_SKILLS_PATH} but ships no skills/<name>/SKILL.md`)
+    if (found.length === before) notices.push(`${packageName} is listed in ${PACKAGE_SKILLS_PATH} but ships no skills/<name>/SKILL.md`)
+  }
+  const pointers = new Map()
+  for (const { packageName, skill, file, name: short } of found) {
+    const shared = reserved.includes(short) || found.filter((other) => other.name === short).length > 1
+    const name = shared ? hashedName(short, packageName, skill) : short
+    pointers.set(name, skillPointerText({
+      name,
+      description: skillDescription(readFileSync(file, 'utf8')) || plainDescription(`${skill} (from ${packageName})`),
+      source: `node_modules/${packageName}/skills/${skill}/SKILL.md`,
+    }))
   }
   return { pointers, notices }
 }

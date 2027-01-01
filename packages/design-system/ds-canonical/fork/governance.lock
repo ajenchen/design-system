@@ -1047,7 +1047,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/lib/package-skills.mjs",
-      "sha256": "3a20daacd5fefb1e4f6aa0f3332861bdcd7c4eb336524eaa69618b7bf972cfdf",
+      "sha256": "f638e5e9b857ccca96de994bdcf83dae75e4b35db9d0294d796a518abdc8a97c",
       "source": "scripts/lib/package-skills.mjs",
       "classification": null,
       "destination": null
@@ -1343,7 +1343,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/884721550b56308812b20917adac7a12f36fdb4ecda6b02460a7f5a219c0c966.blob",
-      "sha256": "33ff2b028fe21f36316b7c2468495f624c18bc788ac6719b09829087cefea6bb",
+      "sha256": "bf7f10a8cd5290bd92e8a66f19295af039c3f047a23182ea7a3a43d6c4efdbd5",
       "source": "packages/design-system/ds-canonical/templates/consumer-governance.md",
       "classification": null,
       "destination": "governance/consumer-governance.md"
@@ -1535,7 +1535,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/e60b005f9fa52a398b5a8fd9f5bd9e147d4bce0814befd908688916ee04de001.blob",
-      "sha256": "3a20daacd5fefb1e4f6aa0f3332861bdcd7c4eb336524eaa69618b7bf972cfdf",
+      "sha256": "f638e5e9b857ccca96de994bdcf83dae75e4b35db9d0294d796a518abdc8a97c",
       "source": "scripts/lib/package-skills.mjs",
       "classification": null,
       "destination": "scripts/lib/package-skills.mjs"

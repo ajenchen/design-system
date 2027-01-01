@@ -1843,7 +1843,7 @@ try {
   }
   const skillPackageHome = join(repo, 'node_modules/@example/ios-components')
   const nextSkillPackage = join(temp, 'next-skill-package')
-  const skillPointers = ['.agents', '.claude'].map((name) => join(repo, name, 'skills/ios-components-build-screen/SKILL.md'))
+  const skillPointers = ['.agents', '.claude'].map((name) => join(repo, name, 'skills/example-ios-components-build-screen/SKILL.md'))
   const pointersSay = (text) => skillPointers.every((path) => existsSync(path) && readFileSync(path, 'utf8').includes(text))
   shipSkill(skillPackageHome, 'Installed version')
   shipSkill(nextSkillPackage, 'Upgraded version')
