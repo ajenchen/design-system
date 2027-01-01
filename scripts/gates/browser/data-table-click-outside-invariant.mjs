@@ -2573,6 +2573,19 @@ const onlyOwnLeave = (page, kind) => page.evaluate((sel) => {
   new MutationObserver((_, o) => { o.disconnect(); window.addEventListener('focusout', late, true) }).observe(box, { attributes: true, attributeFilter: ['data-state'] })
   return true
 }, LAYER).then((on) => { if (!on) throw new InstrumentError(`${kind}:焦點不在裡面`) })
+/**
+ * 藏著的表再打開,真正畫出來的第一格:先逐格等著再打開,那一格開始畫之前表已經在,就在它畫完之後讀。
+ * 不能打開後再用計時器等它出現:慢機器上第一格在兩次計時器之間就畫掉了,讀到的是第二格,第一格跳了也看不到(2026-12-31 前;放慢 8 倍必中)。
+ */
+const firstPaint = (page, look) => page.evaluate((source) => new Promise((done) => {
+  const read = new Function(`return (${source})()`)
+  const tick = () => {
+    if (!document.querySelector('[data-datatable-hscroll]').offsetWidth) return requestAnimationFrame(tick)
+    const c = new MessageChannel(); c.port1.onmessage = () => done(read()); c.port2.postMessage(0)
+  }
+  requestAnimationFrame(tick)
+  window.__width({ on: true })
+}), look.toString())
 const SOURCE_ROWS = [
   // 一定排第一(整份名單的第一列,不只這一組):整頁共用的觀察由頁面上第一個用到的元件建,抓著的也是它;不是第一張表就看不到
   { id: 'M-close-frees-table', group: 'close-free', show: 'blank', what: '頁面上第一張表格開過一次選單後關掉、換成別的,產品還拿著它的 `table` → 整張表與那個選單都收得回來(BL-1424、BL-1427)',
@@ -2826,12 +2839,7 @@ const SOURCE_ROWS = [
         await page.evaluate(() => window.__width({ on: false })); await d.settle(); await page.evaluate((x) => window.__width(x), to); await d.settle()
         // 真正畫出來的第一格:在那一格的 rAF 裡送訊息,畫完才輪到它讀。停下後再讀一次:要在停住的判定(150ms)之後兩側的列補滿、也畫出來之後。
         // 等計時器都到了、畫面停住才讀,不固定睡:機器頓一下,睡醒時補的列剛掛上、還照估的高排,那是沒畫過的半成品(打開後 135–180ms 頓 0.3 秒必中)
-        const first = await page.evaluate(async (source) => {
-          const read = new Function(`return (${source})()`), painted = () => new Promise((done) => requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = () => done(read()); c.port2.postMessage(0) }))
-          window.__width({ on: true })
-          while (!document.querySelector('[data-datatable-hscroll]').offsetWidth) await new Promise((r) => setTimeout(r))
-          return await painted()
-        }, look.toString())
+        const first = await firstPaint(page, look)
         await untilSettled(page, `${name}${act}再打開`); const end = await page.evaluate(look)
         const was = new Map(first)
         if (end.length < 3) throw new InstrumentError(`${name}${act}:看得到的列只有 ${end.length} 列`)
@@ -2861,12 +2869,7 @@ const SOURCE_ROWS = [
         if (late) { await page.evaluate(() => window.__arrive()); await d.settle() }
         await page.evaluate((x) => window.__long(x), !long); await d.settle(); const was = await page.evaluate(look)
         await page.evaluate(() => window.__width({ on: false })); await d.settle(); await page.evaluate((x) => window.__long(x), long); await d.settle()
-        const first = await page.evaluate(async (source) => {
-          const read = new Function(`return (${source})()`), painted = () => new Promise((done) => requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = () => done(read()); c.port2.postMessage(0) }))
-          window.__width({ on: true })
-          while (!document.querySelector('[data-datatable-hscroll]').offsetWidth) await new Promise((r) => setTimeout(r))
-          return await painted()
-        }, look.toString())
+        const first = await firstPaint(page, look)
         await untilSettled(page, `${name}換${long ? '長' : '短'}再打開`); const end = await page.evaluate(look) // 同 Q-hide-dense-first:停住才讀,不固定睡
         if (end.length < 6 || end.join() === was.join()) throw new InstrumentError(`${name}換${long ? '長' : '短'}:列高沒有變(${end.join(' ')})`)
         out.push([`${name}${late ? '晚到' : ''}換${long ? '長' : '短'}`, first.join() === end.join() && end.every((hs) => new Set(hs.split('/')).size === 1), `${first.join(' ')} → ${end.join(' ')}`])
