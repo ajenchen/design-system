@@ -19,6 +19,7 @@ import ts from 'typescript'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { requireSubjects } from './source-files.mjs'
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 export const DS_ROOT = join(REPO_ROOT, 'packages/design-system')
@@ -81,7 +82,9 @@ export function shippedFiles(program, dsRoot = DS_ROOT) {
       }
     }
   }
-  return files.filter((sf) => seen.has(resolve(sf.fileName)))
+  const shipped = files.filter((sf) => seen.has(resolve(sf.fileName)))
+  if (dsRoot === DS_ROOT) requireSubjects(['components', 'patterns'].map((name) => [`packages/design-system/src/${name} 的出貨檔`, shipped.filter((sf) => sf.fileName.startsWith(`${src}${name}/`)).length]))
+  return shipped
 }
 
 // ── 型別印成原始碼字串(給產生的型別檔用)──────────────────────────────────────────

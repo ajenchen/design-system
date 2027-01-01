@@ -28,11 +28,11 @@
 //   leading-compact 字面是 primitive 實作,非 consumer 套用)。
 
 import { readFileSync } from 'node:fs'
-import { globSync } from 'node:fs'
 import path from 'node:path'
 import ts from 'typescript'
 import { realMarkers } from '../../lib/real-marker.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '../../..')
 
@@ -206,7 +206,7 @@ if (process.argv.includes('--selftest')) {
   process.exit(selftest() ? 0 : 1)
 }
 
-const allTsx = globSync('packages/design-system/src/**/*.tsx', { cwd: ROOT }).sort()
+const allTsx = sourceFiles('packages/design-system/src/**/*.tsx', undefined, { inside: ['components', 'patterns'] })
 const files = allTsx.filter((f) => !f.endsWith('.stories.tsx'))
 const violations = []
 for (const rel of files) {

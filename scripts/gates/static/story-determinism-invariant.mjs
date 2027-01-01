@@ -7,7 +7,7 @@
  *   紅: 任何 story 檔在程式碼(不是註解 / 字串)裡呼叫 Math.random()、crypto.randomUUID()、crypto.getRandomValues() → 指名 file:line,exit 1;
  *       --selftest 以 be2f1324 的 data-table.principles(git blob 驗明正身,:169 Math.random 價格)與合成違規證明在指定行紅。
  *   綠: 現況 0 筆;註解或字串裡提到 Math.random、以索引算出的決定性資料、元件原始碼(不是 story)0 筆。純靜態(TypeScript AST)、
- *       不讀時間、不開瀏覽器,重複跑結果相同;掃到 0 個 story 檔 = 儀器失效(exit 2),不讀成通過。
+ *       不讀時間、不開瀏覽器,重複跑結果相同;任一個掃描夾沒有 story 檔 = 紅並寫明少哪一個(exit 1),不讀成通過。
  *
  * 為什麼有這支(2026-10-20,教學頁稽核 N3):DataTable 虛擬捲動的教學範例用 `Product 0001…0500` + Math.random 價格,
  *   同一份建置兩次載入,Product 0001 一次 $65、一次 $2,336 —— 畫面截圖、像素比對與視覺基準圖都無法重現,而且是佔位內容
@@ -19,11 +19,12 @@
  *   node scripts/gates/static/story-determinism-invariant.mjs --selftest   對照組
  */
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, relative, resolve, sep } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const SCAN = ['packages/design-system/src', 'apps/template/src']
@@ -47,18 +48,8 @@ export function findRandomCalls(file, text) {
   return out
 }
 
-function walk(dir, acc = []) {
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name)
-    if (statSync(p).isDirectory()) { if (name !== 'node_modules') walk(p, acc) } else acc.push(p)
-  }
-  return acc
-}
-
 export function scanTree(root = ROOT) {
-  const files = []
-  for (const d of SCAN) if (existsSync(join(root, d))) files.push(...walk(join(root, d)).map((p) => relative(root, p).split(sep).join('/')).filter((f) => /\.tsx?$/.test(f) && isStoryFile(f)))
-  if (!files.some((f) => f.endsWith('.stories.tsx'))) throw new InstrumentError('掃到 0 個 story 檔 —— 儀器讀不到東西,不是通過')
+  const files = sourceFiles(SCAN, (path) => /\.tsx?$/.test(path) && isStoryFile(path), { root, inside: ['components', 'patterns'] })
   const hits = []
   for (const f of files) for (const h of findRandomCalls(f, readFileSync(join(root, f), 'utf8'))) hits.push({ file: f, ...h })
   return { hits, scanned: files.length }

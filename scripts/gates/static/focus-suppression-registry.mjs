@@ -33,12 +33,13 @@
 //
 // Run: `node scripts/gates/static/focus-suppression-registry.mjs`(`--selftest` 跑正反例)
 
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { maskComments } from '../../lib/source-comments.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
-const ROOT = fileURLToPath(new URL('../../../packages/design-system/src', import.meta.url))
+const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 const VALID = new Set(['A', 'B', 'C', 'E', 'N'])
 /** 往上找幾行標記(有些抑制點的註解會分行寫) */
 const LOOKBACK = 8
@@ -74,7 +75,7 @@ const pointersIn = (text) => [...text.matchAll(POINTER)].map((p) => ({ raw: p[0]
 const isFile = (path, file) => path === file || path.endsWith('/' + file)
 /** 指標指到的那幾行程式(已剝註解);找不到檔 / 宣告 / 那一項 → null */
 function resolvePointer(p, files) {
-  const pool = files.some((f) => isFile(f.path, p.file)) ? files : (realTree ??= load(ROOT))
+  const pool = files.some((f) => isFile(f.path, p.file)) ? files : (realTree ??= load())
   const target = pool.find((f) => isFile(f.path, p.file))
   if (!target) return null
   const code = maskComments(target.src, { path: target.path }).split('\n')
@@ -222,14 +223,8 @@ export function scan(files) {
   return problems
 }
 
-function load(dir, out = []) {
-  for (const n of readdirSync(dir)) {
-    const p = join(dir, n)
-    if (statSync(p).isDirectory()) load(p, out)
-    else if (n.endsWith('.tsx') && !n.includes('.stories.')) out.push({ path: p.replace(ROOT, 'src'), src: readFileSync(p, 'utf8') })
-  }
-  return out
-}
+const load = () => sourceFiles('packages/design-system/src', (path) => path.endsWith('.tsx') && !path.includes('.stories.'), { inside: ['components', 'patterns'] })
+  .map((path) => ({ path: path.replace(/^packages\/design-system\//, ''), src: readFileSync(join(ROOT, path), 'utf8') }))
 
 if (process.argv.includes('--selftest')) {
   // 合成的「別檔畫框」承擔者:框在第 8 行(±3 行的窗只蓋 5–11 行;指第 1 行就找不到)
@@ -313,7 +308,7 @@ if (process.argv.includes('--selftest')) {
   process.exit(ok ? 0 : 1)
 }
 
-const problems = scan(load(ROOT))
+const problems = scan(load())
 if (problems.length) {
   console.error('✗ 下列焦點抑制沒有表態(SSOT:focus-canonical「問題一之二」):')
   console.error('  每一處都要在前 8 行內寫 `@focus-suppress <A|B|C|E|N> — <說明>;承擔者:<誰>`。')

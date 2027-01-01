@@ -995,7 +995,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Agent|Task|Workflow",
+        "matcher": "Agent|Task|Workflow|SubagentHandback",
         "hooks": [
           {
             "type": "command",
@@ -1077,7 +1077,7 @@
               "--group",
               "0",
               "--group-id",
-              "g64180587a73770c0",
+              "g4d0358642ed0142d",
               "--target-role",
               "ds-author"
             ]

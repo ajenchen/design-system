@@ -21,9 +21,11 @@
  * selftest 另外要求:現行原始碼全綠、每一條非對照列至少被一個突變打紅過(沒有的話它的綠燈是零證據)。
  * 量不到(打包失敗、頁面例外、等不到)= 儀器失效,不讀成通過。回傳結束碼 0 / 1。
  */
-import { InstrumentError, bundleDsHarness, compileDsCss, makeDriver, mountHarness, mutantFor, resolveSourceRoot } from './ds-source-harness.mjs'
+import { InstrumentError, bundleDsHarness, compileDsCss, dsCssCandidates, dsSourceDir, dsSourceTexts, makeDriver, mountHarness, mutantFor, resolveSourceRoot } from './ds-source-harness.mjs'
 import { closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, installPendingTimerLedger } from './launch-browser.mjs'
 import { spreadBySeconds } from './spread-by-seconds.mjs'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 
 /**
  * 做一個動作,逐格記下某個位置('left' = 畫面上的左緣,或 'scrollLeft' / 'scrollTop'),等它動過而且連續 12 格不變。
@@ -91,8 +93,15 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, re
     const picked = shard && selftest ? sourceMutantShards(rows, mutants, shard.n, secs, ahead, sample) : null
     const mine = picked ? mutants.filter((m) => picked.get(m) === shard.k) : mutants
     const withBase = !selftest || !shard || shard.k === 0
-    const compileCss = (appendCss) => compileDsCss({ root, extraSources: [harness], entry: styles, appendCss })
+    const compileCss = (appendCss, mutated = []) => compileDsCss({ root, extraSources: [harness, ...mutated], entry: styles, appendCss })
     const css = await compileCss()
+    // 弄壞時換上的 class 也要有樣式(BL-1568):真的建置是照改過的原始碼編樣式;只用原本那份,換上的 class 沒有規則 = 沒弄壞
+    let known
+    const sheetFor = async (m) => {
+      const mutated = m.apply(readFileSync(resolve(dsSourceDir(root), m.file), 'utf8'))
+      known ??= dsCssCandidates([...dsSourceTexts(root), harness])
+      return [...dsCssCandidates([mutated])].some((name) => !known.has(name)) ? compileCss(undefined, [mutated]) : css
+    }
     const openPage = async () => {
       const browser = await launch()
       if (!browser) return null
@@ -170,7 +179,7 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, re
       const print = lanes > 1 ? (line) => lines.push(line) : console.log
       const targets = rowsOfMutant(rows, m, sample)
       const label = `突變 ${m.id}:${m.what}`
-      const red = m.css ? await measure(label, targets, undefined, await compileCss(m.css), undefined, [page], print) : m.depEnv ? await measure(label, targets, undefined, css, m.depEnv, [page], print) : await measure(label, targets, mutantFor(root, m.file, m.apply), css, undefined, [page], print)
+      const red = m.css ? await measure(label, targets, undefined, await compileCss(m.css), undefined, [page], print) : m.depEnv ? await measure(label, targets, undefined, css, m.depEnv, [page], print) : await measure(label, targets, mutantFor(root, m.file, m.apply), await sheetFor(m), undefined, [page], print)
       const extra = red.filter((id) => !m.red.includes(id))
       const lack = m.red.filter((id) => !red.includes(id))
       if (extra.length || lack.length) problems.push(`${m.id}:多紅 ${extra.join(', ') || '無'};該紅沒紅 ${lack.join(', ') || '無'}`)

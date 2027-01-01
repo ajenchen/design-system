@@ -46,12 +46,13 @@
 //
 // Run: `node scripts/gates/static/focus-geometry-invariant.mjs`(`--selftest` 跑正反例)
 
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { maskComments } from '../../lib/source-comments.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
-const ROOT = fileURLToPath(new URL('../../../packages/design-system/src', import.meta.url))
+const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 
 const RULES = [
   { id: 'R1', re: /ring-offset-\d/, why: '間隙寫死白色,深色主題露白;改用全域外描邊或 focus-ring-inset' },
@@ -83,14 +84,8 @@ export function scan(files) {
   return hits
 }
 
-function load(dir, out = []) {
-  for (const n of readdirSync(dir)) {
-    const p = join(dir, n)
-    if (statSync(p).isDirectory()) load(p, out)
-    else if (n.endsWith('.tsx')) out.push({ path: p.replace(ROOT, 'src'), src: readFileSync(p, 'utf8') })
-  }
-  return out
-}
+const load = () => sourceFiles('packages/design-system/src', /\.tsx$/, { inside: ['components', 'patterns'] })
+  .map((path) => ({ path: path.replace(/^packages\/design-system\//, ''), src: readFileSync(join(ROOT, path), 'utf8') }))
 
 if (process.argv.includes('--selftest')) {
   const cases = [
@@ -134,7 +129,7 @@ if (process.argv.includes('--selftest')) {
   process.exit(ok ? 0 : 1)
 }
 
-const hits = scan(load(ROOT))
+const hits = scan(load())
 if (hits.length) {
   console.error('✗ 焦點框幾何回流(全 DS 只准三種:全域外描邊 / focus-ring-inset / 填色元素專用的 focus-ring-inset-emphasis):')
   console.error('  SSOT:packages/design-system/ds-canonical/references/focus-canonical.md「問題二」')

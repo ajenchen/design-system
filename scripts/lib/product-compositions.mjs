@@ -66,3 +66,117 @@ export function compositions(filter = []) {
   ])
   return filter.length ? all.filter(({ id }) => filter.some((f) => id.includes(f))) : all
 }
+
+// ── 一步一步變的組法(0.1.0-beta.170,BL-1076):元件 × 擺放 × 步驟 ─────────────────────────────────────────────
+// 上面那一族只拍「打開就看得到」的樣子。0.1.0-beta.168 收尾那天找到的 30 件,多半是打開之後才變:拖窄再放寬、資料晚到、停用、開著時長高、
+// 藏起再打開、換到一半就操作。這一族把同一份畫面掛著不重開,每走一步拍一次;要加一種就在 SUBJECTS 加元件、在 SEQUENCES 加步驟。
+// 一張圖同時排 12 種寬(每種差 31px):差幾 px 才出錯的(例:多人欄的「+N」)不用猜是哪一個寬。
+const SEQUENCE_HARNESS_SOURCE = `
+import * as React from 'react'
+import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
+import { TooltipProvider } from '@/design-system/components/Tooltip/tooltip'
+import { Button } from '@/design-system/components/Button/button'
+import { BulkActionBar } from '@/design-system/components/BulkActionBar/bulk-action-bar'
+import { Combobox } from '@/design-system/components/Combobox/combobox'
+import { Command, CommandInput, CommandItem, CommandList } from '@/design-system/components/Command/command'
+import { DataTable } from '@/design-system/components/DataTable/data-table'
+import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/design-system/components/Dialog/dialog'
+import { FileItem } from '@/design-system/components/FileItem/file-item'
+import { FileUpload } from '@/design-system/components/FileUpload/file-upload'
+import { Pagination } from '@/design-system/components/Pagination/pagination'
+import { PeoplePicker } from '@/design-system/components/PeoplePicker/people-picker'
+import { Popover, PopoverBody, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
+import { SegmentedControl, SegmentedControlItem } from '@/design-system/components/SegmentedControl/segmented-control'
+import { Select } from '@/design-system/components/Select/select'
+const w=window as any, noop=()=>{}
+const TEAM=['林雅婷','陳冠宇','王思涵','張家豪','李佩珊','黃柏翰','吳欣怡','劉志明'].map((name,i)=>({id:'p'+i,name}))
+const TAGS=['待設計','待開發','待測試','已上線','客戶回報','技術債','文件','法務'].map((label,i)=>({value:'t'+i,label}))
+const CITIES=Array.from({length:60},(_,i)=>({value:'c'+i,label:'門市 '+String(i+1).padStart(2,'0')}))
+const COLS:any=[{accessorKey:'no',header:'單號',size:160},{accessorKey:'vendor',header:'供應商',size:220},{accessorKey:'price',header:'金額',size:120}]
+const ROWS=Array.from({length:1500},(_,i)=>({id:'r'+i,no:'PO-'+i,vendor:'華東區供應商 '+i,price:i*120}))
+const LEFT=['no'], act=()=><button type="button" style={{width:64}}>編輯</button>
+/** 產品收到的通知寫在畫面上,讀屏樹那一格就比得到「通知給了誰、給了什麼」 */
+const log=(text:string)=>{document.getElementById('log')!.textContent+=text+'。'}
+const never=new Promise(()=>{})
+const Late=({on}:any)=>{if(on)throw never;return null}
+const Hide=(React as any).Activity
+const acts=(names:string[])=><>{names.map((n)=><Button key={n} variant="tertiary" size="sm">{n}</Button>)}</>
+const SUBJECTS:any={
+ people:(s:any)=><PeoplePicker multiple mode={s.mode} people={TEAM} value={TEAM} onChange={noop} aria-label="審核人"/>,
+ peopleFixed:(s:any)=><PeoplePicker multiple width={s.base-140} mode={s.mode} people={TEAM} value={TEAM.slice(0,5)} onChange={noop} aria-label="審核人"/>,
+ tags:(s:any)=><Combobox mode={s.mode} options={TAGS} value={TAGS.slice(0,6).map((t)=>t.value)} onChange={noop} aria-label="標籤"/>,
+ file:()=><FileItem name="第三季業績報告與檢討.pdf" description="2.4 MB" actions={acts(['預覽','下載','移除'])}/>,
+ bulk:()=><BulkActionBar selection={['a','b']} onClearSelection={noop} actions={acts(['指派','加標籤','封存','刪除'])}/>,
+ pages:()=><Pagination showTotal total={400} page={5} pageSize={20} onPageChange={noop} onPageSizeChange={noop} pageSizeOptions={[20,50]}/>,
+}
+const PLACES:any={
+ block:(x:any)=>x, hug:(x:any)=><div className="w-fit max-w-full">{x}</div>, pad:(x:any)=><div className="px-6">{x}</div>,
+ grid:(x:any)=><div className="grid grid-cols-2 gap-4">{x}<span>備註</span></div>,
+ row:(x:any)=><div className="flex items-center gap-2"><span className="min-w-0 flex-1 truncate">第三季採購單</span>{x}</div>,
+}
+const WIDTHS=Array.from({length:12},(_,i)=>240+i*31)
+// 寫死寬的那一種比外框窄 140,拖窄 140 就剛好一樣寬(再窄欄位會跟著縮、自己重量,壞了也看不出來)。會壞的只有剛好差幾 px 露得完的寬(5 個人約 132 到 176),所以排得密
+const FIXED=Array.from({length:12},(_,i)=>272+i*4)
+const sweep=(subject:string,place:string)=>(s:any)=><div className="grid grid-cols-2 gap-x-6 gap-y-3">{(subject==='peopleFixed'?FIXED:WIDTHS).map((base)=><div key={base} style={{width:'max(96px,calc('+base+'px + var(--drag,0px)))'}}>{PLACES[place](SUBJECTS[subject]({...s,base}))}</div>)}</div>
+const table=(s:any)=><DataTable aria-label="採購單" columns={COLS} data={ROWS.slice(0,s.rows??60)} getRowId={(r:any)=>r.id} {...(s.fill?{maxHeight:'100%'}:{maxHeight:300})} selectable={s.sel||undefined} rowActions={s.act?act:undefined} pinnedLeftColumns={s.left?LEFT:undefined} enableRowDrag={s.drag} onRowReorder={noop}/>
+// 觸發鈕包得深,瀏覽器才會把同一輪改到淺層的尺寸通知丟成錯誤;包得淺壞了也不報
+const deep=(x:any)=>Array.from({length:12}).reduce((kid:any)=><div>{kid}</div>,x)
+const SCENES:any={
+ tableFrame:(s:any)=><div style={{width:'calc(700px + var(--drag,0px))',height:400}}>{table(s)}</div>,
+ tableDialog:(s:any)=><Dialog open><DialogContent width="lg" aria-describedby={undefined}><DialogHeader><DialogTitle>選擇採購單</DialogTitle></DialogHeader><DialogBody>{table({...s,fill:true})}</DialogBody></DialogContent></Dialog>,
+ tablePane:(s:any)=><div data-t style={{width:700,height:500,overflow:'auto'}}><div style={{minHeight:'100%',padding:16}}>{table({...s,fill:true})}</div></div>,
+ tablePeople:(s:any)=><div className="grid grid-cols-2 gap-4">{[341,372,403,434,465,496].map((width)=><div key={width} style={{width:'calc('+width+'px + var(--drag,0px))'}}><DataTable aria-label={'審核 '+width} columns={[{accessorKey:'team',header:'審核人',meta:{type:'multiPerson',people:TEAM,editable:true}}] as any} data={[{id:'r0',team:TEAM}]} getRowId={(r:any)=>r.id}/></div>)}</div>,
+ popGrow:(s:any)=><Popover defaultOpen>{deep(<PopoverTrigger asChild><button type="button" style={{height:s.tall?120:32}}>篩選</button></PopoverTrigger>)}<PopoverContent align="start" collisionPadding={{top:8,right:8,bottom:8,left:8}}><PopoverBody>{TAGS.map((t)=><div key={t.value} style={{height:110}}>{t.label}</div>)}</PopoverBody></PopoverContent></Popover>,
+ popSide:()=><div style={{margin:'200px 0 0 300px'}}><Popover defaultOpen><PopoverTrigger asChild><button type="button">說明</button></PopoverTrigger><PopoverContent side="right" className="by-side"><style>{'.by-side{width:120px!important}.by-side[data-side=right],.by-side[data-side=left]{width:1000px!important}'}</style>出貨前要先確認庫存</PopoverContent></Popover></div>,
+ comboGrow:()=>{const[v,set]=React.useState<string[]>([]);return <div style={{width:260}}><Combobox wrap options={TAGS} value={v} onChange={set} aria-label="標籤"/></div>},
+ comboAll:()=>{const[v,set]=React.useState<string[]>([]);return <div style={{width:260}}><Combobox options={TAGS} value={v} onChange={(n)=>{log('選了 '+n.length+' 個');set(n)}} aria-label="標籤"/></div>},
+ selectKeys:()=><div style={{width:260}}><Select options={CITIES} value="c0" onChange={(v)=>log('選了 '+v)} aria-label="門市"/></div>,
+ pending:(s:any)=><React.Suspense fallback={<p>載入中</p>}><p>{s.who??'甲'}的設定</p><SegmentedControl value="a" onValueChange={(v)=>log((s.who??'甲')+' 收到 '+v)} aria-label="通知方式"><SegmentedControlItem value="a">即時</SegmentedControlItem><SegmentedControlItem value="b">每日</SegmentedControlItem></SegmentedControl><Late on={s.who==='乙'}/></React.Suspense>,
+ upload:(s:any)=><><button type="button">頁首</button><FileUpload disabled={s.off} onRemove={(id)=>log('移除 '+id)} files={['合約.pdf','報價單.xlsx','發票.pdf'].map((name,i)=>({id:'f'+i,name,size:'1.2 MB',status:'completed'})) as any}/></>,
+ listHide:(s:any)=><Hide mode={s.hide?'hidden':'visible'}><Command className="h-60"><CommandInput placeholder="搜尋門市"/><CommandList>{CITIES.map((c,i)=><CommandItem key={c.value} value={c.label} disabled={i===9} onSelect={()=>log('選了 '+c.label)}>{c.label}</CommandItem>)}</CommandList></Command></Hide>,
+}
+for(const subject of Object.keys(SUBJECTS))for(const place of Object.keys(PLACES))SCENES[subject+'-'+place]=sweep(subject,place)
+// 瀏覽器把「ResizeObserver loop」只丟成 window 的 error 事件,不算例外,要自己收
+w.__errors=[];addEventListener('error',(e)=>{w.__errors.push(String(e.message).slice(0,120))})
+// 底色、字色跟主題走:寫死白底,深色的淺色字與框全都看不見,比像素等於沒比
+document.body.className='bg-canvas text-foreground'
+const root=createRoot(document.getElementById('root')!);let n=0,put:any=noop
+class Catch extends React.Component<any,any>{state={e:null as any};static getDerivedStateFromError(e:any){return{e}}render(){return this.state.e?<div data-t>ERR {String(this.state.e).slice(0,80)}</div>:this.props.children}}
+function Scene({id}:any){const[s,set]=React.useState<any>({});put=set;const Body=SCENES[id];return <Body {...s}/>}
+w.__drag=(px:number)=>document.documentElement.style.setProperty('--drag',px+'px')
+w.__scene=(id:string)=>{document.getElementById('log')!.textContent='';w.__drag(0);w.__errors.length=0;flushSync(()=>root.render(<TooltipProvider><Catch key={n++}><Scene id={id}/></Catch></TooltipProvider>))}
+w.__set=(next:any,later?:boolean)=>later?React.startTransition(()=>put((s:any)=>({...s,...next}))):flushSync(()=>put((s:any)=>({...s,...next})))
+root.render(<div data-harness-ready>ready</div>)`
+
+// 拖外框:只改 CSS,不重畫元件 —— 拖視窗、拖面板就是這樣。順便重畫的話,「沒有人通知它重量」的錯會被那次重畫蓋掉
+const DRAG = [{ name: 'narrow', drag: -140 }, { name: 'back', drag: 0 }]
+const LOCK = [{ name: 'readonly', set: { mode: 'readonly' } }, { name: 'disabled', set: { mode: 'disabled' } }, { name: 'edit-again', set: { mode: 'edit' } }]
+// 停用時也拖一次:只有外層變窄、欄位自己的寬沒變,沒有人通知它重量(0.1.0-beta.168 真的壞過)
+const LOCKED_DRAG = [{ name: 'disabled-narrow', set: { mode: 'disabled' }, drag: -140 }, { name: 'disabled-back', drag: 0 }]
+const PLACE_IDS = ['block', 'hug', 'pad', 'grid', 'row']
+/**
+ * 每一步做完拍一格:set = 產品換了 props(later = 包在 startTransition 裡)、drag = 外框變寬變窄幾 px、press / type 鍵盤、click / hover / focus 選擇器、scroll = 把第一個捲得動的捲到底。
+ * 選擇器找不到 = 這一格沒量到(missing),不當成相同。
+ */
+const SEQUENCES = {
+  ...Object.fromEntries(['people', 'peopleFixed', 'tags'].flatMap((s) => PLACE_IDS.map((p) => [`${s}-${p}`, [...DRAG, ...LOCK, ...LOCKED_DRAG]]))),
+  ...Object.fromEntries(['file', 'bulk', 'pages'].flatMap((s) => PLACE_IDS.map((p) => [`${s}-${p}`, DRAG]))),
+  tableFrame: [{ name: 'select-on', set: { sel: true } }, { name: 'actions-on', set: { act: true } }, { name: 'pin-on', set: { left: true } }, { name: 'drag-on', set: { drag: true } }, ...DRAG, { name: 'all-off', set: { sel: false, act: false, left: false, drag: false } }],
+  tablePeople: DRAG,
+  ...Object.fromEntries(['tableDialog', 'tablePane'].map((id) => [id, [{ name: 'empty', set: { rows: 0 } }, { name: 'late-rows', set: { rows: 1500 } }, { name: 'bottom', scroll: true }]])),
+  popGrow: [{ name: 'trigger-taller', set: { tall: true } }, { name: 'trigger-back', set: { tall: false } }],
+  popSide: [],
+  comboGrow: [{ name: 'open', click: '[role=combobox]' }, ...[1, 2, 3, 4, 5].map((i) => ({ name: `pick-${i}`, click: `[role=option]:nth-of-type(${i})` }))],
+  comboAll: [{ name: 'open', click: '[role=combobox]' }, { name: 'all', click: 'button:has-text("全選")' }, { name: 'down', press: 'ArrowDown' }, { name: 'enter', press: 'Enter' }],
+  selectKeys: [{ name: 'open', click: '[role=combobox]' }, { name: 'page-down', press: 'PageDown' }, { name: 'enter', press: 'Enter' }],
+  pending: [{ name: 'switching', set: { who: '乙' }, later: true }, { name: 'click-while-switching', click: '[role=radio]:has-text("每日")' }],
+  upload: [{ name: 'focus-row', focus: 'button[aria-label*="報價單"]' }, { name: 'disabled', set: { off: true } }, { name: 'enabled', set: { off: false } }],
+  listHide: [{ name: 'hover-disabled', hover: '[cmdk-item][aria-disabled=true]' }, { name: 'hidden', set: { hide: true } }, { name: 'shown', set: { hide: false } }, { name: 'enter', focus: '[cmdk-input]', press: 'Enter' }],
+}
+export const SEQUENCE_HARNESS = SEQUENCE_HARNESS_SOURCE
+export const SEQUENCE_HTML = COMPOSITION_HTML.replace('<div id="root"></div>', '<div id="root"></div><p id="log"></p>').replace('background:#ddd', '')
+/** 每一種:{ id, steps };第一格一律是剛打開的 static */
+export function sequences(filter = []) {
+  return Object.entries(SEQUENCES).map(([id, steps]) => ({ id: `seq-${id}`, scene: id, steps })).filter(({ id }) => !filter.length || filter.some((f) => id.includes(f)))
+}

@@ -25,7 +25,7 @@
  *       --commits-only(ci.yml verify-static 每支 PR 跑 `--commits-only auto`):區間裡、標記 commit 之後的 prune commit 缺 trailer 或
  *       Prune-Items 不是 ID 清單 → (i) 紅;`auto` 找不到 base → exit 2
  *       同一次也看修元件的 commit((n);提交當下由 .husky/commit-msg 用 --commit-msg 先擋):主旨是 fix 或「修正:」、改到元件程式或共用樣式(註解、範例、純搬檔不算),
- *       訊息沒有「同類元件:」那一段、每一列都是自己改的檔、引的那一行不在那裡、或檢查點名的可疑元件(suspects)沒列 → 紅。不判寫得對不對
+ *       訊息沒有「同類元件:」那一段、每一列都是自己改的檔、引的那一行不在那裡、或檢查點名的可疑元件(suspects)沒列 → 紅。沒改到元件但寫了那一段的,只驗引文。不判寫得對不對
  *   綠: 齊全的 fixture exit 0。scripts/tests/gates/static/test-validate-knowledge-prune-run.mjs 每次先用同一份齊全 fixture 證綠,再逐項拿掉一段證紅、
  *       並把範本段名改掉證明段名真的是從範本讀的;純讀檔與讀 git,不看時鐘,同一份輸入重複跑結果相同。
  *       --commits-only 的標記:標記是 HEAD 的祖先時,標記與它之前的 commit 不檢查(印出略過幾個);標記不在祖先鏈 → 照原區間檢查、不報錯
@@ -837,6 +837,7 @@ function suspects(rev, before, after, readCss) {
 
 /** sha = null → 暫存區。只看四件:有沒有那一段、有沒有看別的檔、引的那一行真的在那裡、suspects 點名的都列了;不判寫得對不對 */
 const COMPONENT_FIX = /^(?:fix(?:\(|!|:)|修正[(\uff08:\uff1a])/i
+// 有寫「同類元件:」的修正提交,沒改到元件也驗引文(BL-1481);從上一版已經有這一段(SIBLING_QUOTES_ALWAYS)的提交開始算,不回頭掃
 function checkSiblings(commits, readCss, say = () => {}) {
   const problems = []
   // 寫了「同類元件(補 …)」的只挑一次;每修一次元件就把後面每一顆的訊息重掃一遍,兩千顆要好幾分鐘
@@ -852,8 +853,9 @@ function checkSiblings(commits, readCss, say = () => {}) {
     const texts = (rev) => new Map(paths.filter((path) => contents.has(`${rev}:${path}`)).map((path) => [path, maskComments(contents.get(`${rev}:${path}`), { path })]))
     const code = (map) => [...map.values()].map((text) => text.replace(/\s+/g, '').replaceAll('{}', '')).filter(Boolean).sort().join('\n')
     const before = texts(old), after = texts(sha ?? '')
-    if (code(before) === code(after)) return
-    const all = suspects(old, before, after, readCss)
+    const quotesOnly = code(before) === code(after)
+    if (quotesOnly && (!siblingRows(message) || (sha && !contents.get(`${old}:${SELF_PATH}`).includes('SIBLING_QUOTES_ALWAYS')))) return
+    const all = quotesOnly ? [] : suspects(old, before, after, readCss)
     // 自己那一段,加上後面每一段「補 <這顆>」;有一段整段都對就算有寫(搬到新的底之後行號會變,已經推上去的只能在後面補)。各段分開判,不拼湊
     const judge = ({ from, rows }) => {
       const why = [], listed = new Set()
@@ -871,8 +873,8 @@ function checkSiblings(commits, readCss, say = () => {}) {
         else if (hit.some((path) => !own.includes(path))) elsewhere = true
         for (const path of hit) listed.add(path)
       }
-      if (!rows.length) why.push('修了元件,訊息沒有「同類元件:」那一段')
-      else if (!elsewhere && !why.length) why.push('「同類元件:」列的都是這次自己改的檔')
+      if (!rows.length) why.push(quotesOnly ? '「同類元件:」下面是空的' : '修了元件,訊息沒有「同類元件:」那一段')
+      else if (!quotesOnly && !elsewhere && !why.length) why.push('「同類元件:」列的都是這次自己改的檔')
       const named = all.filter(({ path }) => !listed.has(path))
       if (named.length) why.push(`這 ${named.length} 個檔很可能有同樣的錯,打開看過、各寫一列(真的有就這次一起修):${named.map(({ path, line, why: reason }) => `${path.replace('packages/design-system/src/', '')}:${line} ${reason}`).join('、')}`)
       return why.length && from.sha !== sha ? [`後面補的那一段(${from.sha.slice(0, 8)})還不對:${why[0]}`, ...why.slice(1)] : why
@@ -881,8 +883,8 @@ function checkSiblings(commits, readCss, say = () => {}) {
     const tries = [{ from: { sha }, rows: siblingRows(message) }, ...later].filter(({ rows }) => rows)
     let why = judge(tries[0] ?? { from: { sha }, rows: [] })
     for (const entry of tries.slice(1)) if (why.length) why = judge(entry)
-    if (!readCss) say('這台還沒裝套件,這次只比名字、不比效果;CI 會兩個都比。')
-    if (!all.length) say('檢查沒有點名到可疑的檔,不代表沒有:它只認得別處已經寫對、或同一段程式有兩份的。請自己看同一個規格的其他成員。')
+    if (!readCss && !quotesOnly) say('這台還沒裝套件,這次只比名字、不比效果;CI 會兩個都比。')
+    if (!all.length && !quotesOnly) say('檢查沒有點名到可疑的檔,不代表沒有:它只認得別處已經寫對、或同一段程式有兩份的。請自己看同一個規格的其他成員。')
     if (why.length) problems.push(`${sha ? sha.slice(0, 8) : ''}「${short(subject, 40)}」${why.join(';')}。${SIBLING_SHAPE}${sha ? `\n已經推上去的不改歷史:在後面的 commit 寫「同類元件(補 ${sha.slice(0, 9)}):」` : ''}`)
   })
   return problems
