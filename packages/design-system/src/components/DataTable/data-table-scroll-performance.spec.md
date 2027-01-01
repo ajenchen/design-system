@@ -16,22 +16,21 @@
 
 | 表格正在做什麼 | 捲動方向那一側 | 反向那一側 |
 |---|---|---|
-| 停住、還沒捲過 | consumer 的 overscan(預設 5;開了列拖曳時至少 5) | 同左 |
-| 第一次捲動中 | 同上 | 只留已經掛著的,最多 10 |
+| 停住、還沒捲過;第一次捲動還沒停下 | consumer 的 overscan(預設 5;開了列拖曳時至少 5) | 同左 |
 | 捲動中(已經停過一次) | 10 | 只留已經掛著的,最多 10(「收到位置的那個畫面更新就畫完」) |
 | 捲動中,捲得比重畫快 | 2 | 不掛(「捲得比重畫快時不多掛」) |
 | 捲動中,兩次重畫之間移動一個視窗高以上(拖直捲軸、從停住的第一下不算) | 不照這張表:一次只補 4 列,已經掛著、還看得到或在前方的留著(「快滾時分批補列」) | 不新掛 |
 | 捲過之後停住 | 10 | 10 |
 | 掛著的列換掉一半以上(排序、篩選、換頁) | 回到「還沒捲過」重新算 | 同左 |
 
-- **停住、還沒捲過的內容只掛 consumer 的 overscan(預設 5),第一次捲動停下那一次才補到 10:反向靠捲動途中留著的列(最多 10),停下只補捲動方向;捲太快、反向中間沒畫過的,同一次補完**(2026-12-22;2026-12-28 從「開始捲的第一次重畫」改到停下;2027-01-01 反向從「停下再掛回來」改成「捲動途中不拆」,BL-1477,user 2027-01-01「三個檔都照改（建議）」)【AI 推導,依同機實測】:補的 10 列跟起步擠在同一格,第一下就晚動;反向那一側的列捲過去時本來就掛著,拆到剩 5 列、停下再掛回來是白做一次,剛停下的點擊、滑過、按鍵都要等它;AG 捲動途中兩側也都留 10 列(「標竿」捲動機制 (3) 那一列的出處)。一定在停下那一次補完,不晚一步:反向晚一步補,停下 0.3 秒時的滑過、勾選正好撞上(多等約 41、73 毫秒);兩側都晚一步補,停下 0.2 秒再捲多露灰條。10 列是給捲動用的,而首次渲染、排序、篩選換掉整批列時,多掛的每一列都要當場畫與排版。換掉一半以上時從頭來;送出一格編輯、刪一列不算換掉一半,不縮回去。
+- **停住、還沒捲過的內容只掛 consumer 的 overscan(預設 5),第一次捲動停下的那次重畫才把兩側補到 10**(2026-12-22;2026-12-28 從「開始捲的第一次重畫」改到停下)【AI 推導,依同機實測】:補的 10 列跟起步擠在同一格,第一下就晚動。一定在停下那一次補完,不晚一步:反向晚一步補,停下 0.3 秒時的滑過、勾選正好撞上;兩側都晚一步補,停下 0.2 秒再捲多露灰條。反向那一側也不提早在途中留(2027-01-01,BL-1477):停下少補 5 列,但第一次捲動途中每張畫面多 5 列,滑過列、格都確定變慢(六台各 80 輪,比不留多約 5 與 4 毫秒)。10 列是給捲動用的,而首次渲染、排序、篩選換掉整批列時,多掛的每一列都要當場畫與排版。換掉一半以上時從頭來;送出一格編輯、刪一列不算換掉一半,不縮回去。
 - **捲動中,捲動方向那一側也是 10 列**(2026-12-20 起,BL-709 ③,與 AG 相同;之前三天掛過 20 列,改回的兩面量測見 `governance/planning/2026-12-17-bl011-scroll-performance-evidence.md` 4-17)。掛更多沒有更好:24 列跟 20 列差不多,30 列的長工合計升到 386ms(20 列 69–255ms);反向那一側縮成 4 列也沒有效果。
 - **黏頂表頭蓋住的那幾列算進下方的緩衝**:虛擬化器的可視高含表頭那一段,範圍裡最下面的「表頭高 ÷ 列高」列其實在可視窗下緣之外,本來就是緩衝。
 
 **為什麼是固定值,而且不再加大**:一次全量 commit 要留在 **Long Tasks API 的 50ms 界線**內,跨過去瀏覽器就把那一段算成長工(user 感受到的卡頓),多掛的列都算在這一次裡;緩衝也只把空白壓小、不會消除 —— AG 的文件也只說「This is to act as a buffer as **on some slower machines and browsers, a blank space can be seen as the user scrolls**」(https://www.ag-grid.com/javascript-data-grid/dom-virtualisation/);零空白靠下方的骨架底。依機器能力自適應的公式用過(2026-09-12 到 2026-12-14),在現在的結構上兩面量測反而較差,公式與當時的實測 → `packages/design-system/ds-canonical/skills/design-system-audit/references/historical-bugs.md`「DataTable 自適應緩衝(2026-09-12 到 2026-12-14)」。4× 節流沒有在現在的結構上重量(固定 10 在兩容器結構的 4× 下較差),列為未驗。
 
 **機械閘** `scripts/gates/browser/data-table-overscan-adaptive-invariant.mjs`(刻意做成**機器無關** —— 絕對門檻只是在量跑閘的那台機器):
-A1 緩衝不低於 consumer 的 overscan / A2 不超過 AG Grid 的 10(`rowBuffer` 預設,https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/entities/gridOptions.ts#L836-L841 ;產品自己傳更大的 `overscan` 時照產品的,見 A5)/ A3 能力越強緩衝不得更小 / A5 緩衝 = max(consumer overscan, 10),快慢兩台都驗 / A6 捲動方向那一側實際掛著的列數對得上回報的列數(A5、A6 等第一次停下補滿之後才讀,等不到就照當下的列數判)/ A7、A8 見「捲得比重畫快時不多掛」「收到位置的那個畫面更新就畫完」。對照組把回報值改成 0 與 99 → A1/A2 必紅。停住時掛幾列由 `scripts/gates/browser/data-table-scroll-cost.mjs` S4 數(數列數,與機器快慢無關)。
+A1 緩衝不低於 consumer 的 overscan / A2 不超過 AG Grid 的 10(`rowBuffer` 預設,https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/entities/gridOptions.ts#L836-L841 ;產品自己傳更大的 `overscan` 時照產品的,見 A5)/ A3 能力越強緩衝不得更小 / A5 緩衝 = max(consumer overscan, 10),快慢兩台都驗 / A6 捲動方向那一側實際掛著的列數對得上回報的列數 / A7、A8 見「捲得比重畫快時不多掛」「收到位置的那個畫面更新就畫完」。對照組把回報值改成 0 與 99 → A1/A2 必紅。停住時掛幾列由 `scripts/gates/browser/data-table-scroll-cost.mjs` S4 數(數列數,與機器快慢無關)。
 
 ### 六之三、Runtime perf budget canonical(2026-05-14 codex+Layer A)
 
@@ -147,9 +146,8 @@ A1 緩衝不低於 consumer 的 overscan / A2 不超過 AG Grid 的 10(`rowBuffe
 
 **不先畫灰列**(2026-09-16 起停用,2026-12-26 連程式碼一起拿掉):捲得再快、機器再慢,掛出來的都是真的列。「不要看到空白」由上面的骨架底負責:它由合成執行緒貼圖,不必等主執行緒;灰列要主執行緒先畫出來,在慢機器上一路輸。CI 的 `--assert-max-shell-frames=0` 守著不准回來。標竿的同一招 `deferRender` 也不採用(「照搬 AG Grid 參數的前提」;https://github.com/ag-grid/ag-grid/tree/release-37.0.0 )。
 
-**捲動中不量沒人看的東西(2026-09-10 codify)**:捲動中的幾何讀取,先問「量出來的東西現在有沒有人看得到」。
+**捲動中不量沒人看的東西(2026-09-10 codify)**:捲動中的幾何讀取,先問「量出來的東西現在有沒有人看得到」。標籤溢出只量一次 → `combobox.spec.md`「單行溢出」。
 - **列拖曳把手在閂上期間延後量測**:捲動時把手一定是隱藏的(`rowDragScrollLatch`),量了也沒人看到,所以等閂鎖放開再補量 —— **延後不是跳過**:跳過會留下「指標停在同一列不動、放開後沒有任何事件重新量 → 把手回不來」的洞。
-- **標籤溢出只量一次**(`Combobox`):細節見 `combobox.spec.md`「單行溢出」。
 - **`clientHeight` 只在權威更新點讀**(掛載 + ResizeObserver),render 與 layout effect 讀快取。**`scrollTop` 反過來必須讀 DOM 現值**:「還在捲嗎」「往哪個方向」「捲得比重畫快嗎」都用它算,而長 commit 期間捲動事件送不進來,讀快取等於永遠看到舊位置。
 - 判一項改動值不值得,看畫面;「捲動事件耗時」只是歸因指標。(同一輪試過的三條與結果 → `governance/planning/2026-12-17-bl011-scroll-performance-evidence.md` 1-1、2-4;其中「共用量測排程器」在單一捲動盒上重量過,沒有差別,不用再試。)
 
@@ -157,8 +155,7 @@ A1 緩衝不低於 consumer 的 overscan / A2 不超過 AG Grid 的 10(`rowBuffe
 - 用**真實瀏覽器 + 真實滾輪事件**、同機 A/B(沙箱起本機靜態站 `127.0.0.1`)。無頭瀏覽器量到每列 1–2ms,user 的真實 Chrome 是 **10–20ms**,差一個數量級,從無頭數字推出來的判準全部失準。
 - 表格此刻的決策(緩衝幾列、有沒有「捲得比重畫快」)直接讀 `data-shell-state`(`window.__DT_DEBUG_SHELL = true` 才出現),不從程式碼推測。
 - 節流下的量測跑間變異極大(同一份程式碼、3× 節流,長工跑出過 220ms 與 404ms):不用本機單跑判定,一律用同一跑之內的交錯對照、至少 4 次;預掛緩衝看 CI 的同窗交錯 `--ref=main` 比值。
-- **實測**:把每列內容量測的重複工作拿掉之後(`Tag` 截斷量測加字型 / 文字寬度兩層快取、`PeoplePicker` 頭像串的元素查詢改快取,細節見各元件 spec),user 的真實 Chrome 上每列成本 **13.7 → 6.4–7.8ms**。
-- commit 後那個 layout effect 讀 `scrollTop` 逼出的是整張表固有的版面成本,不是多餘的讀取(試過撤回的五項 → 同一份證據檔 1-2)。
+- 把每列內容量測的重複工作拿掉之後,user 的真實 Chrome 上每列成本 **13.7 → 6.4–7.8ms**(做法見 `Tag`、`PeoplePicker` 的 spec);commit 後那個 layout effect 讀 `scrollTop` 逼出的是整張表固有的版面成本,不是多餘的讀取(試過撤回的五項 → 同一份證據檔 1-2)。
 
 **同一時間最多一列 hover(2026-09-16;user:「捲動之後很容易會出現一個畫面同時有兩筆 row 呈現 hover 的狀態」)**
 
@@ -172,7 +169,7 @@ A1 緩衝不低於 consumer 的 overscan / A2 不超過 AG Grid 的 10(`rowBuffe
 **指標底下那一列永遠有 hover 反應(2026-09-11;user:「游標明明到了,table row 的反應卻要等好一陣子」)**
 
 跟「捲動快不快」是兩件事:**捲動中瀏覽器不重新派送 hover**,整段手勢期間指標底下那一列一次 `mouseover` 都收不到。一般表格的列 hover 直接走 CSS `:hover`(瀏覽器每幀自己算);本表為了跨三區同步同一「邏輯列」用 `data-hovered` 代理,就得自己補上那一半:
-- `syncHoverUnderPointer` 在捲動事件當下與每次捲動 commit 之後,用最後已知的指標座標做一次 `elementFromPoint`,把 `data-hovered` 對到真正在指標底下的那一列。
+- `syncHoverUnderPointer` 每一筆捲動做一次:有換列的在換完那次 commit 之後,沒換列的在捲動事件當下(兩處都做 = 同一張畫面白問一次,捲動途中滑過就慢;2027-01-01,BL-1477【AI 推導,依同機實測】)。用最後已知的指標座標做一次 `elementFromPoint`,把 `data-hovered` 對到真正在指標底下的那一列。滑鼠離開視窗就忘掉座標:慣性還在捲時,不把舊位置的列又標亮(同瀏覽器原生的 `:hover`)【AI 推導 2027-01-01】。
 - **一定要連 DOM 節點一起比,不能只比 row id**:同一列換了節點時,新節點身上沒有 `data-hovered`,只比 id 會留下「列在指標底下卻沒底色」的空窗。
 - **內容還沒到的列(先畫輕量版的那幾列)仍是可 hover 表面**,帶跟真列同一條 hover 底色:它是「內容還在路上」,不是「這裡沒有列」。把手與動作鈕要有真資料才畫。
 - **拖曳結束後也一樣**(BL-1269):拖曳中只有被拖的那一列亮;按 Esc 取消、拖影拿掉後,滑鼠停在哪一列,哪一列就亮、出把手,不用先離開再回來。觸控沒有滑過,放手後不亮。
@@ -187,7 +184,7 @@ A1 緩衝不低於 consumer 的 overscan / A2 不超過 AG Grid 的 10(`rowBuffe
 |---|---|---|
 | 結構 | 單一捲動盒;每列一個 row 元素、三條 lane,釘選 lane 每列各自 sticky;列絕對定位 + transform | 2026-12-14 起(BL-011)捲動盒相同:表頭與表身同一個原生捲動盒、表頭黏頂。釘選的黏法不同(2026-12-18,BL-673):左 / 中 / 右各一個面板,左右面板一整塊黏住(每側一個合成圖層),不是每列各自黏;每個面板裡直接是列,自己絕對定位。列位置寫 `top`(37.0.0 的 `suppressRowTransform` 那條路,不是預設的 transform)。兩項的理由見 `data-table.spec.md`「與標竿的差異」捲動機制 (1)(5);兩面量測:釘選見 `governance/planning/2026-12-17-bl011-scroll-performance-evidence.md` 4-3、4-4,列位置見 `data-table.tsx` 列寫 `top` 那一段的註解。**捲動盒已對齊;釘選的黏法與列位置是登記的差異** |
 | 排程 | 捲動事件只記位置 → rAF 合併 → rAF 內算範圍、`flushSync` 提交列清單 → 新列的次要工作進 60ms 預算、依捲動方向排序的佇列(`misc/animationFrameService.ts#L45-L57`) | 2026-12-22 起收到捲動位置的那一個畫面更新裡 `flushSync` 提交(虛擬化器的 `onChange` 裡叫,同 react-virtual 預設的 `useFlushSync: true`;與 AG 同一個畫面更新,差在 AG 排到 rAF、我們在捲動事件裡;見下方「收到位置的那個畫面更新就畫完」)。2026-12-14 到 12-22 之間是 `false`(交給 React 排程)。沒有 60ms 預算與方向排序的佇列 |
-| 每格成本 | 慢格可宣告 `deferRender`:先放骨架,再用 `startTransition` 換上(`ag-grid-react/src/reactUi/cells/cellComp.tsx#L338-L353`) | 每列 6.4–7.8ms(本檔「實測」) |
+| 每格成本 | 慢格可宣告 `deferRender`:先放骨架,再用 `startTransition` 換上(`ag-grid-react/src/reactUi/cells/cellComp.tsx#L338-L353`) | 每列 6.4–7.8ms(本檔「每列成本怎麼量」) |
 
 - **現在就能搬**:一般版面最多渲染 500 列(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/rendering/rowRenderer.ts#L1754-L1766;只套有高度約束的模式)、代理捲軸 `aria-hidden`。
 - **結構對齊後**:欄虛擬化,兩側各 200px(`columns/columnViewportService.ts#L150-L152`);`VIRTUAL_THRESHOLD` 要不要拿掉,先查它存在的理由。
@@ -449,7 +446,7 @@ CI 的參考那一欄(兩容器)只剩骨架底恆為 0:CI 的合成器跑不到
 - **收到捲動位置的那一個畫面更新裡就把列畫完、提交**(虛擬化器 `onChange` 裡的 `flushSync`,同 react-virtual 預設的 `useFlushSync: true`)。AG Grid 37 也是:捲動事件只記位置,同一個畫面更新的 rAF 裡用 `flushSync` 提交列清單(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-react/src/reactUi/rows/rowContainerComp.tsx#L72-L97)。交給 React 自己排(`false`)時,提交落在那個畫面更新之後,那一次送出的畫面就缺列。
 - **捲動中,反向那一側只留已經掛著的列、不新掛**(`components/DataTable/lib/scroll-outrun.ts` `trailingRowsToKeep`):那是使用者正在離開的方向,新掛的看不到,卻讓快捲的每一次重畫多畫 10 列。慢慢捲時結果不變(那些列本來就掛著,一路留到第 10 列);停下來照常補滿。
 - **上一筆捲動處理完(含那一次重畫)之後安靜滿 150ms 才算停住**(`data-table.tsx` `observeRowOffset`),到時再等一個畫面更新確認沒有新的捲動(2026-12-25,BL-905:主執行緒被卡住更久時,計時器會搶在下一筆捲動事件之前跑)。虛擬化器的計時器從收到那一筆起算,重畫超過 150ms 時計時器比下一筆捲動事件先到:還在快捲卻被判成停住,在同一個位置把兩側緩衝補滿,多畫一次。
-- **拖直捲軸時,寫完表身位置就在同一次處理裡換列**(`data-table.tsx` `onVProxyScroll`;2026-12-29)。拖的是代理捲軸,它的捲動事件派送時才寫表身的位置;表身自己的那一筆,Chrome 159 要到下一個畫面更新才給(Chromium 147 同一個就給,同一份建置兩版對照)—— 等它的話,送出的每一張都是「新位置、上一個位置的列」,整張只看得到骨架底。拖到最底、列量到真高之後貼回最底(`measureScrollbarGutters`)也一樣;同一道捲動指令又寫一次位置也一樣(`scrollToFn`;2027-01-01,BL-1477,user 2027-01-01「三個檔都照改（建議）」)【AI 推導,依同機實測】:自動換行的表按 End,列量到真高後虛擬化器在動畫影格裡再寫一次,那張畫面的捲動事件已經派送完,等下一筆的話這一張就是新位置、舊的列,看起來閃一張。這道指令第一次寫不補:可能在 layout effect 裡(產品叫 `focusCell`),那時不能同步重畫。做法是在表身補發一次捲動事件;瀏覽器自己那一筆位置相同,不再換列。補發的那一筆只寫骨架的位置,不掛骨架的捲動動畫:由瀏覽器自己那一筆掛;位置沒動時不會有 `scrollend`,掛了沒人拿掉(同一支閘的 S5「補發的捲動事件」)。AG Grid 37.0.0 同樣寫完位置就在同一個畫面更新裡換列(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/gridBodyComp/gridBodyScrollFeature.ts#L313-L337);捲到某一列時也是寫完位置馬上重畫,列高變了再來一次(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/gridBodyComp/gridBodyScrollFeature.ts#L650-L667)。代價:列畫好之前表身停在舊位置,忙的電腦上把手會先走。閘:`scripts/gates/browser/data-table-scroll-cost.mjs` S5「拖直捲軸的途中」,照 Chrome 159 的派送時機量;又寫一次位置那一條只有接線檢查(`scripts/tests/test-data-table-scroll-outrun.mjs`)。
+- **拖直捲軸時,寫完表身位置就在同一次處理裡換列**(`data-table.tsx` `onVProxyScroll`;2026-12-29)。拖的是代理捲軸,它的捲動事件派送時才寫表身的位置;表身自己的那一筆,Chrome 159 要到下一個畫面更新才給(Chromium 147 同一個就給,同一份建置兩版對照)—— 等它的話,送出的每一張都是「新位置、上一個位置的列」,整張只看得到骨架底。拖到最底、列量到真高之後貼回最底(`measureScrollbarGutters`)也一樣;同一道捲動指令又寫一次位置也一樣(`scrollToFn`;2027-01-01,BL-1477,user 2027-01-01 在選擇題選「三個檔都照改（建議）」)【AI 推導,依同機實測】:自動換行的表按 End,列量到真高後虛擬化器在動畫影格裡再寫一次,那張畫面的捲動事件已經派送完,等下一筆的話這一張就是新位置、舊的列,看起來閃一張。這道指令第一次寫不補:可能在 layout effect 裡(產品叫 `focusCell`),那時不能同步重畫。做法是在表身補發一次捲動事件;瀏覽器自己那一筆位置相同,不再換列。補發的那一筆只寫骨架的位置,不掛骨架的捲動動畫:由瀏覽器自己那一筆掛;位置沒動時不會有 `scrollend`,掛了沒人拿掉(同一支閘的 S5「補發的捲動事件」)。AG Grid 37.0.0 同樣寫完位置就在同一個畫面更新裡換列(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/gridBodyComp/gridBodyScrollFeature.ts#L313-L337);捲到某一列時也是寫完位置馬上重畫,列高變了再來一次(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/gridBodyComp/gridBodyScrollFeature.ts#L650-L667)。代價:列畫好之前表身停在舊位置,忙的電腦上把手會先走。閘:`scripts/gates/browser/data-table-scroll-cost.mjs` S5「拖直捲軸的途中」,照 Chrome 159 的派送時機量;又寫一次位置那一條只有接線檢查(`scripts/tests/test-data-table-scroll-outrun.mjs`)。
 - **捲動中新掛的列量到真的高,同一張畫面就排好**(`data-table.tsx` `placeGrownRows`;2026-12-29)。虛擬化器量到高之後要到下一個畫面更新才重畫,這一張裡列已經變高、位置還照估計,換行的列就互相疊到(0.1.0-beta.167 也有;「快滾時分批補列」之後更常露出來)。做法是當場(只在虛擬捲動、而且表還在頁面上時)把內容總高、掛著的列與列底下那塊底的位置一起寫好,跟下一次重畫寫的一樣。總高也要一起寫:晚一格才變,瀏覽器會丟「ResizeObserver loop」錯誤。下一次重畫完再對一次:中間又變回原本的位置時,React 不會改寫。
 
 **為什麼**:2026-12-14 改成 `useFlushSync: false` 是因為當時同步畫的長工比較多;多出來的是後面兩件(同一個位置重掛緩衝、反向新掛),不是同步本身。那兩件拿掉之後,同步畫的主執行緒總忙碌與 0.1.0-beta.167 差 0–9%(長工合計仍較多,見證據檔 4-21)。**量到的差別、只改一處的對照、試過沒用的與沒追上的** → `governance/planning/2026-12-17-bl011-scroll-performance-evidence.md` 4-21。
