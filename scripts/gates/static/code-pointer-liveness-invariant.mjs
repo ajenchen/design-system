@@ -59,12 +59,13 @@
  * 用法:node scripts/gates/static/code-pointer-liveness-invariant.mjs [--selftest]
  */
 import { loadCsf } from 'storybook/internal/csf-tools'
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import { join, dirname, resolve, basename, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { removedNamesProjection } from '../../../packages/design-system/tools/changes/ledger.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 const SRC = join(ROOT, 'packages/design-system/src')
@@ -74,14 +75,7 @@ const EXTERNAL = /https?:\/\/|github\.com|node_modules|@radix-ui|dist\/index/
 // @value-source: governance/planning/2026-12-07-threshold-source-measurements.md 「實量 645 個指標,下限 50 個」
 const MIN_RESOLVED = 50
 
-function walk(dir, out = [], ext = /\.(md|tsx?)$/) {
-  for (const e of readdirSync(dir)) {
-    const p = join(dir, e)
-    const st = statSync(p)
-    if (st.isDirectory()) { if (e !== 'node_modules') walk(p, out, ext) } else if (ext.test(e)) out.push(p)
-  }
-  return out
-}
+const filesOf = (ext) => sourceFiles('packages/design-system/src', ext, { inside: ['components', 'patterns'] }).map((path) => join(ROOT, path))
 
 /** 那支檔裡有沒有這個識別字的定義(只在註解裡提到不算) */
 export function definesSymbol(source, symbol) {
@@ -397,7 +391,7 @@ function selftest() {
 }
 
 function main() {
-  const files = walk(SRC)
+  const files = filesOf(/\.(md|tsx?)$/)
   const byBase = new Map()
   for (const f of files) { const b = basename(f); if (!byBase.has(b)) byBase.set(b, []); byBase.get(b).push(f) }
   const cache = new Map()
@@ -434,7 +428,7 @@ function main() {
     return 1
   }
   let removedChecked = 0
-  for (const file of walk(SRC, [], /\.(md|tsx?|css)$/)) {
+  for (const file of filesOf(/\.(md|tsx?|css)$/)) {
     const r = findRemovedNames(read(file), patterns, { isDoc: file.endsWith('.md') })
     removedChecked += r.checked
     for (const b of r.bad) violations.push(`${relative(ROOT, file)}:${b.line} ${b.name} —— 帳本 ${b.id} 已移除,這裡卻寫成現行的(改成現行寫法,或在那一句講明是歷史)| ${b.text}`)

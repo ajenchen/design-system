@@ -38,12 +38,13 @@
  *
  * 用法:node scripts/gates/static/anatomy-chip-palette-invariant.mjs [--selftest]
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { loadCategoricalMaps } from '../../lib/categorical-color-maps.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 const SRC = join(ROOT, 'packages/design-system/src')
@@ -55,13 +56,8 @@ const MIN_ROWS = 15
 /** 登記在案、還沒修的寫死字色:檔案 → 處數上限(超過就紅;少於上限會提醒把數字改小或刪列) */
 const KNOWN_UNFIXED = {}
 
-function walk(dir, out = [], ext = '.stories.tsx') {
-  for (const e of readdirSync(dir)) {
-    const p = join(dir, e)
-    if (statSync(p).isDirectory()) { if (e !== 'node_modules') walk(p, out, ext) } else if (e.endsWith(ext)) out.push(p)
-  }
-  return out
-}
+const filesOf = (ext, inside) => sourceFiles('packages/design-system/src', ext, { inside }).map((path) => join(ROOT, path))
+const storyFiles = () => filesOf(/\.stories\.tsx$/, ['components', 'patterns'])
 
 /** primitives.css + semantic.css → 淺色 / 深色兩張「--token → 原始值」表(`@theme` / `@utility` 不是 token 宣告,略過) */
 export function parseTokenThemes(cssSources) {
@@ -278,7 +274,7 @@ export function checkTextAndTokens(file, source, tokens) {
 /** src 底下所有 css 宣告過的 token → 值(同名多次宣告取 semantic / primitives 的淺色值,其餘取第一次) */
 function allTokens(light) {
   const out = new Map()
-  for (const f of walk(SRC, [], '.css')) {
+  for (const f of filesOf(/\.css$/)) {
     for (const m of maskComments(readFileSync(f, 'utf8'), { kind: 'css' }).matchAll(/(--[\w-]+)\s*:\s*([^;}]+)[;}]/g)) if (!out.has(m[1])) out.set(m[1], m[2].trim())
   }
   return new Map([...out, ...light])
@@ -368,7 +364,7 @@ function main() {
   const notes = []
   let swatches = 0
   const tokens = allTokens(themes.light)
-  for (const file of [...walk(SRC), ANATOMY_UTILS]) {
+  for (const file of [...storyFiles(), ANATOMY_UTILS]) {
     const rel = relative(ROOT, file)
     const t = checkTextAndTokens(rel, readFileSync(file, 'utf8'), tokens)
     const known = KNOWN_UNFIXED[rel] ?? 0
@@ -377,7 +373,7 @@ function main() {
     if (t.hardcoded.length > known) textBad.push(...t.hardcoded)
     else if (t.hardcoded.length < known) notes.push(`  ℹ ${rel} 只剩 ${t.hardcoded.length} 處寫死字色(登記 ${known})→ 把 KNOWN_UNFIXED 改小或刪列`)
   }
-  for (const file of walk(SRC)) {
+  for (const file of storyFiles()) {
     const r = checkSource(relative(ROOT, file), readFileSync(file, 'utf8'), themes, catSubtle, shared)
     rows += r.rows
     zoneRows += r.zoneRows

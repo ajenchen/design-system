@@ -13,7 +13,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { judgeDue } from '../../lib/frozen-list-due.mjs'
+import { judgeDue, judgeFrozenLists, locateList } from '../../lib/frozen-list-due.mjs'
 import { summarizeReleaseReport } from '../../lib/output-summary.mjs'
 import {
   classifyMergePoints, classifyShouldFire, defenseFindings, defenseMergeStop, dueAiSkills, frozenListGrowth, dueHumanReviews, scheduleCauses, escalateScheduledMonitors, formatDefenseHealthLines, GOVERNANCE_HEALTH_DUE_DAYS, groupFalseReds, isFixCommit,
@@ -1145,6 +1145,13 @@ test('資訊架構:readDefenseHealth 注入的讀法丟錯 → 量不到,不讓�
   })
   assert.deepEqual(health.repositoryIa, { error: '讀不到分類檔' })
   assert.match(formatDefenseHealthLines(health).join('\n'), /資訊架構\(BL-315\):量不到\(讀不到分類檔\)/)
+})
+
+test('凍結名單的檔壞掉(不是 JSON)→ 紅並指名那一份,不當成沒有名單(BL-1551)', () => {
+  const id = 'scripts/x-baseline.json#debt'
+  const judged = (text) => judgeFrozenLists({ units: [], declared: { [id]: { kind: 'record', why: '量測紀錄,不是只准縮的名單' } }, today: '2026-01-01', locate: (one) => locateList(one, text) }).errors
+  assert.deepEqual(judged('{"debt":[1]}'), [])
+  assert.ok(judged('{壞掉').some((line) => line.startsWith(`${id}:宣告有、實際沒有`)))
 })
 
 test('凍結名單到期 → 合併前停(G5):只看 shrink-only、到期日當天不算過期、鍵 defense-health/frozen-list-due/<檔>#<欄位>;registry 讀不到 = 量不到', () => {

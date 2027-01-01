@@ -31,27 +31,14 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, basename, dirname, relative, resolve } from 'node:path'
 import { realMarkers } from '../../lib/real-marker.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const ROOT = process.cwd()
 const SCAN_ROOTS = ['packages/design-system/src']
 const CHECK = process.argv.includes('--check')
 
 // ── 1. 收集所有實際存在的 spec.md（basename + 相對路徑 suffix 兩種比對方式）──
-const allSpecPaths = []
-function walk(dir) {
-  let entries
-  try { entries = readdirSync(dir, { withFileTypes: true }) } catch { return }
-  for (const e of entries) {
-    const p = join(dir, e.name)
-    if (e.isDirectory()) {
-      if (e.name === 'node_modules' || e.name === 'dist' || e.name === '.git') continue
-      walk(p)
-    } else if (e.name.endsWith('.spec.md')) {
-      allSpecPaths.push(p)
-    }
-  }
-}
-for (const r of SCAN_ROOTS) walk(join(ROOT, r))
+const allSpecPaths = sourceFiles(SCAN_ROOTS, /\.spec\.md$/, { root: ROOT, inside: ['components', 'patterns'] }).map((path) => join(ROOT, path))
 
 const existingBasenames = new Set(allSpecPaths.map((p) => basename(p)))
 const existingRelSuffixes = new Set(allSpecPaths.map((p) => relative(ROOT, p)))

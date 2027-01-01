@@ -11,12 +11,13 @@
 //   (2) tsx 內禁用 `{onX && (` / `onX ? (` 這種「以 callback 存在與否包住固定 anatomy」的渲染閘。
 //   agent-panel.spec.md §2「固定 anatomy 恆渲染」/ §7「+ 恆渲染」為 owner SSOT。
 //
-// 零誤判判別:只掃 AgentPanel/agent-panel.tsx;只抓下列 callback 名;
+// 零誤判判別:只掃 AgentPanel 夾(範例除外);on 開頭的回呼都看;
 //   `onX?.()`(呼叫時的可選鏈)不是渲染閘,不匹配。
 
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '../../..')
 const TARGET = 'packages/design-system/src/components/AgentPanel/agent-panel.tsx'
@@ -40,11 +41,9 @@ const REQUIRED_PROPS = {
  * 型別上收得到答案,實作遲早會把預選的建議塞回去(2026-11-15 前的 `onSkip(resolvedAnswers())` 就是這樣)。舊名 `onSkip` 不得回到 props(語意變了,不留別名)。
  */
 const NO_ANSWER_CALLBACKS = { AgentDecisionCardProps: { callback: 'onCancel', retired: ['onSkip'] } }
-/** 任何固定 anatomy callback 都不得當渲染閘。 */
-const GATE_CALLBACKS = [
-  'onNewConversation', 'onClose', 'onSubmit', 'onCancel', 'onSkip', 'onRemoveAttachment', 'onAddAttachment',
-  'onStop', 'onCopy', 'onLike', 'onDislike', 'onSelectConversation', 'onRenameConversation', 'onDeleteConversation',
-]
+/** 任何回呼(on 開頭的參數)都不得當渲染條件:不列名字,新加的回呼照樣看得到 */
+const RENDER_GATE = /\{\s*(?:props\.)?(on[A-Z]\w*)\s*(?:&&|\?)\s*\(?\s*</g
+export const renderGates = (src) => [...src.matchAll(RENDER_GATE)].map((m) => `L${src.slice(0, m.index).split('\n').length}:以 ${m[1]} 有無決定渲染(固定 anatomy 律)`)
 
 export function checkSource(src) {
   const out = []
@@ -64,11 +63,7 @@ export function checkSource(src) {
       if (new RegExp(`\\n\\s+${old}\\??:`).test(m[0])) out.push(`${iface}.${old} 已退役(語意變了,不留別名;改用 ${callback})`)
     }
   }
-  const gate = new RegExp(`\\{\\s*(?:props\\.)?(${GATE_CALLBACKS.join('|')})\\s*(?:&&|\\?)\\s*\\(?\\s*<`, 'g')
-  for (const m of src.matchAll(gate)) {
-    out.push(`L${src.slice(0, m.index).split('\n').length}:以 ${m[1]} 有無決定渲染(固定 anatomy 律)`)
-  }
-  return out
+  return [...out, ...renderGates(src)]
 }
 
 function selftest() {
@@ -88,6 +83,7 @@ function selftest() {
     { n: '可選 onClose(面板 / 遮罩)= 該抓', src: iface.replace('export interface AgentPanelProps {\n  onClose:', 'export interface AgentPanelProps {\n  onClose?:'), e: 1 },
     { n: '{onClose && (<Button/>)} 閘 = 該抓', src: iface + '{onClose && (<Button dismiss />)}', e: 1 },
     { n: '{onStop ? <A/> : <B/>} 閘 = 該抓', src: iface + '{onStop ? <Stop/> : <Send/>}', e: 1 },
+    { n: '名單上沒有的新回呼當渲染條件 = 該抓', src: iface + '{onPinConversation && <Button/>}', e: 1 },
     { n: 'busy ? 停止 : 送出(狀態閘)= 不抓', src: iface + '{busy ? <Stop/> : <Send/>}', e: 0 },
   ]
   let bad = 0
@@ -105,7 +101,8 @@ let SELFTEST_TOTAL = 0
 if (isDirectRun(import.meta.url)) {
   if (!selftest()) process.exit(2)
   const src = readFileSync(path.join(ROOT, TARGET), 'utf8')
-  const issues = checkSource(src)
+  const others = sourceFiles('packages/design-system/src/components/AgentPanel', (file) => file.endsWith('.tsx') && !file.includes('.stories.') && file !== TARGET)
+  const issues = [...checkSource(src), ...others.flatMap((file) => renderGates(readFileSync(path.join(ROOT, file), 'utf8')).map((text) => `${path.basename(file)} ${text}`))]
   if (issues.length) {
     console.error(`❌ agent-panel-fixed-anatomy-invariant:${TARGET}`)
     for (const i of issues) console.error(`   - ${i}`)

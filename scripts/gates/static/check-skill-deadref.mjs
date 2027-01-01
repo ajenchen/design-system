@@ -20,8 +20,9 @@
 //         沒有在提到 CLAUDE.md 的行引用 REMOVED_SECTIONS 裡已改名或刪除的章節(Check B),產品 spec 沒有任何一行提到 CLAUDE.md(Check C)
 //   紅: --check 下任一處命中 → 印出檔名:行號並 exit 1;配對測試在隔離夾具寫「CLAUDE.md line 999」、或把產品 spec 的出處改成 CLAUDE.md,本閘都必須紅
 //   綠: 0 命中時 exit 0;只讀檔,不讀時間,重複跑結果相同
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const rootIndex = process.argv.indexOf('--root')
 if (rootIndex !== -1 && !process.argv[rootIndex + 1]) {
@@ -50,31 +51,9 @@ const REMOVED_SECTIONS = [
 ]
 const LINENUM_RE = /CLAUDE\.md\s*(?:line|L)\s*\d+/gi
 
-function walk(dir, acc) {
-  let ents
-  try { ents = readdirSync(join(ROOT, dir), { withFileTypes: true }) } catch { return }
-  for (const e of ents) {
-    const rel = `${dir}/${e.name}`
-    if (EXCLUDE.test(rel)) continue
-    if (e.isDirectory()) walk(rel, acc)
-    else if (/\.(md|json)$/.test(e.name)) acc.push(rel)
-  }
-}
-function walkProductSpecs(dir, acc) {
-  let ents
-  try { ents = readdirSync(join(ROOT, dir), { withFileTypes: true }) } catch { return }
-  for (const e of ents) {
-    const rel = `${dir}/${e.name}`
-    if (EXCLUDE.test(rel)) continue
-    if (e.isDirectory()) walkProductSpecs(rel, acc)
-    else if (e.name.endsWith('.spec.md')) acc.push(rel)
-  }
-}
-const files = []
-for (const d of SCAN_DIRS) walk(d, files)
-const productSpecs = []
-walkProductSpecs(PRODUCT_SPEC_DIR, productSpecs)
-files.push(...productSpecs)
+const keep = (ext) => (path) => ext.test(path) && !EXCLUDE.test(path)
+const productSpecs = sourceFiles(PRODUCT_SPEC_DIR, keep(/\.spec\.md$/), { root: ROOT, inside: ['components', 'patterns'] })
+const files = [...sourceFiles(SCAN_DIRS, keep(/\.(md|json)$/), { root: ROOT }), ...productSpecs]
 
 const lineNum = []
 const removed = []
