@@ -9123,9 +9123,15 @@ async function runChecks(page, only, claim = () => true) {
     await scene('hoverCardFocus')
     await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開'); await d.focus('[data-search]')
     await page.mouse.move(2, 700); await page.hover(`[data-person="${who}"]`); await waitSel(PERSON_CARD, '滑過沒開名片')
+    // 收起的那一刻就記下來,不等收完再回頭看:收起後又自己打開的(0.7 秒後)正是這一條要抓的,機器慢過那 0.7 秒時回頭只看得到又開著的那一張,會說成「沒收起」
+    await page.evaluate((card) => {
+      window.__cardShut = false
+      const ref = new WeakRef(document.querySelector(card))
+      new MutationObserver((_, o) => { if (ref.deref()?.isConnected && ref.deref().dataset.state === 'open') return; window.__cardShut = true; o.disconnect() }).observe(document, { childList: true, subtree: true, attributeFilter: ['data-state'] })
+    }, PERSON_CARD)
     if (press) await d.click(`[${press}="${who}"]`)
     await leave()
-    await page.waitForFunction((card) => !document.querySelector(card), PERSON_CARD, { timeout: 3000 }).catch(() => needs(false, `名片沒收起(${who} / ${press})`))
+    await page.waitForFunction(() => window.__cardShut, null, { timeout: 3000 }).catch(() => needs(false, `名片沒收起(${who} / ${press})`))
     await d.settle()
     const now = await page.evaluate(() => {
       const el = document.activeElement
