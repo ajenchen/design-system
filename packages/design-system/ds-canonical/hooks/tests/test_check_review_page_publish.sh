@@ -153,6 +153,12 @@ run_hook Artifact "$(jq -n --arg p "$WORK/noted.html" '{file_path: $p, url: "htt
 again "$WORK/noted.html" other; expect_block "網址不是上一份那一頁" "對不上"
 sed 's#改後 28(量到 28#改後 30(量到 30#' "$WORK/noted.html" > "$WORK/reworded.html"
 again "$WORK/reworded.html"; expect_block "留下的題目改到說明" "內容變了:9.9.9/x"
+run_hook mcp__claude-artifacts__publish_files "$(jq -n --arg p "$WORK/noted.html" '{slug: "old", files: [{as: "index.html", path: $p}, {as: "b.html", path: $p}]}')"; expect_block "同一份再發一頁" "一次又發好幾頁"
+run_hook mcp__claude-artifacts__publish_files "$(jq -n --arg p "$WORK/noted.html" --arg q "$WORK/decision.html" '{slug: "old", files: [{as: "index.html", path: $p}, {as: "more.html", path: $q}]}')"; expect_block "旁邊夾一頁手寫的新題" "一次又發好幾頁"
+sed 's#</body>#<p>頁尾一句</p></body>#; s#<h2>要你看</h2>#<h2>別的標題</h2>#; s#;digest=[0-9a-f]*">#;digest=">#' "$WORK/two.html" > "$WORK/retitled.html"
+sed -i.bak "s/;digest=\">/;digest=$(node -- "$GUARD" digest "$WORK/retitled.html")\">/" "$WORK/retitled.html"
+remember "$WORK/retitled.html" old
+again "$WORK/noted.html"; expect_block "題目少了,標題卻改成別的" "題目以外的字多了或改了"
 remember "$WORK/noted.html" old
 again "$WORK/noted.html"; expect_block "一題都沒少" "一題都沒少"
 # 換一題、多一題:上一份只有 y / 只有 x,這一份的 x 或 y 是多出來的

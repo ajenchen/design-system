@@ -1947,7 +1947,7 @@
   }
  },
  "textOnlyRules": [
-  {"ref":"packages/design-system/ds-canonical/skills/propose-options/SKILL.md#user 看過的頁要改就出新的成品(原 Sub-rule 10)","sha":"4caed805ef79","rest":true,"reason":"多了「只准拿掉題目,留下的一字不改」與「拿掉定案的題(DS repo 專用)」的做法:review-page-guard.mjs removalProblems 與產生器 asRemoval 擋多一題、改內容、一題沒少、網址對不上。其餘靠人:先問這個網址看過沒有、截圖只放這次要看的、給的上一份是不是現在線上那一份"},
+  {"ref":"packages/design-system/ds-canonical/skills/propose-options/SKILL.md#user 看過的頁要改就出新的成品(原 Sub-rule 10)","sha":"1dc2f13d2434","rest":true,"reason":"「只准拿掉題目,留下的一字不改」與「多一題、改到內容,或題目以外的字多了(件數除外)」:review-page-guard.mjs removalProblems(題目指紋、outsideLines)與產生器 asRemoval 擋,一次發好幾頁也擋。其餘靠人:先問這個網址看過沒有、截圖只放這次要看的、給的上一份是不是現在線上那一份"},
   {"ref":"packages/design-system/src/components/SortableList/sortable-list.spec.md#近親分界","sha":"042d8b7d8cdb","reason":"2026-12-31 規則複查:只有文字:「本元件是短清單,最多帶一層子清單(`nested`)」告訴讀者跟 TreeView 差在哪,沒有可判的條件;子清單的行為由 data-table-column-group.mjs G13 量"},
   {"ref":"packages/design-system/src/components/DataTable/data-table-header.spec.md#欄位顯示面板照組列","sha":"94470894139f","rest":true,"reason":"「組名維持正文色」與「搜尋時 = 結果裡第幾列」兩處補字:字色由 data-table-column-group.mjs G14 量(引文在 SortableList 規格那一段);搜尋時念第幾列是讀屏文字,仍只靠人看;2026-12-31 規則複查:規則沒變,只把說法寫準:「排法與拖法不變」取代「畫面與操作不變」(搜尋不到與去空白是另外兩條改的),依據那一句寫明「對「其他情況」整張表」;data-table-column-group.mjs G13、G14 量的行為不變"},
   {"ref":"packages/design-system/src/components/DataTable/data-table-header.spec.md#DataTable 標頭分組、標頭標題換行與欄位顯示面板照組列(獨立 SSOT)","sha":"c4e53e40f535","reason":"檔頭:只說「本檔管三件事」與別的標頭規則住哪,沒有可以判的行為"},

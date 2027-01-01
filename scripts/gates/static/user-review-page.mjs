@@ -3168,6 +3168,24 @@ function selftest() {
     eq(/骨架跟標記的指紋不同/.test(redo(page(q(2)), { readFile: () => before.replace('合成題 1', '手改') })), true, '上一份被手改過')
     eq(/要一起帶/.test(redo(page(q(2)), { url: null })), true, '只帶一個參數')
     eq(redo(page(q(2)), { from: null, url: null }).html, page(q(2)), '兩個都沒帶 → 原樣')
+    // 題目以外的字:新題不能從標題、頁首、怎麼回、要操作的清單、已定案那一區進來;件數與題目拿光的句子照常變
+    const fill = (html) => html.replace(/(<!--ai-note:([^>]+)-->)[\s\S]*?(<!--\/ai-note:\2-->)/g, '$1<div class="ask"><p>回甲或乙</p></div>$3')
+    const swap = (was, now, old = fill(was)) => {
+      return redo(now, { readFile: () => old })
+    }
+    const swapCards = (was, now) => swap(was, now, was)
+    const extra = /題目以外的字多了或改了/
+    const full = (decisions, over = {}) => renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [], decisions, preview: '', ...over }).html
+    eq(extra.test(swap(full([q(1), q(2)]), full([q(1)], { settled: [backlog.get(B8)] }))), true, '已定案多一列')
+    eq(extra.test(swap(full([q(1), q(2)]), full([q(1)], { preview: 'https://x.test' }))), true, '頁首多一個連結')
+    eq(typeof swap(full([q(1), q(2)]), full([])), 'object', '一般頁全部拿掉')
+    const withNote = (decisions, note) => fill(renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [], decisions, preview: '', decisionsOnly: true, follows: ['https://claude.ai/artifact/z'] }).html).replace(/(<!--ai-note:follows-->)[\s\S]*?(<!--\/ai-note:follows-->)/, `$1<p>${note}</p>$2`)
+    eq(/題目以外的說明變了:follows/.test(redo(withNote([q(1)], '另外請你決定表頭顏色'), { readFile: () => withNote([q(1), q(2)], '少了一題') })), true, '題目以外的說明變了')
+    const card = (n, over = {}) => ({ id: `q${n}`, title: `${n}. 要不要`, now: '現在這樣', change: '改成那樣', why: '比較清楚', shots: [], ...over })
+    const cards = (ns, over = {}) => renderCards({ heading: `${ns.length} 題請你選`, choicesOnly: true, cards: [], decisions: ns.map((n) => card(n)), replyExample: `${ns[0] ?? 1} 用另一種`, ...over })
+    eq(typeof swapCards(cards([1, 2, 3]), cards([2, 3])), 'object', '卡片頁:件數與例子的題號跟著變')
+    eq(typeof swapCards(cards([1, 2], { choicesOnly: false }), cards([], { choicesOnly: false })), 'object', '卡片頁全部拿掉')
+    for (const [what, over] of Object.entries({ 標題: { heading: '2 題請你選,要不要砍掉日曆' }, 頁首: { lead: '另外請決定表頭顏色' }, 怎麼回: { askText: '沒回就當作同意' }, 頁尾: { footNote: '還有一題:日曆要不要拿掉週末' }, 要操作的清單: { operate: ['按住拖曳時會不會跳'] } })) eq(extra.test(swapCards(cards([1, 2, 3]), cards([1, 2], over))), true, `卡片頁${what}多了字`)
   })
   t('asked:改由決策題或 user 已答的待辦代表 → 不在「要你看」(含【AI 推導】的規格段);都不是 → 上頁', () => {
     eq(verdicts({ skip: 'asked', backlog: B5 }).tsx, 'skip', '決策題代表')
