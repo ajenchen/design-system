@@ -35,12 +35,13 @@
  * 用法:node scripts/gates/static/compat-policy-invariant.mjs [--selftest]
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 import { COMPAT_POLICY_TABLE, CompatPolicyError, compatPolicyFor, POLICY_DOC, readCompatPolicy } from '../../lib/compat-policy.mjs'
 import { LEDGER_FIX_OPS, LEDGER_REPO_PATH } from '../../../packages/design-system/tools/changes/ledger.mjs'
 
@@ -80,18 +81,6 @@ export function checkNc3(docText, fixOps = LEDGER_FIX_OPS) {
 }
 
 // ── 共用:檔案收集 ───────────────────────────────────────────────────────────────
-const SKIP_DIR = new Set(['node_modules', 'dist', 'storybook-static', '__selftest__'])
-function walk(dir, accept, out = []) {
-  const abs = join(ROOT, dir)
-  if (!existsSync(abs)) return out
-  for (const name of readdirSync(abs)) {
-    if (name.startsWith('.') || SKIP_DIR.has(name)) continue
-    const rel = `${dir}/${name}`
-    if (statSync(join(ROOT, rel)).isDirectory()) walk(rel, accept, out)
-    else if (accept(rel)) out.push(rel)
-  }
-  return out
-}
 const isCode = (p) => /\.(ts|tsx)$/.test(p) && !p.endsWith('.d.ts')
 const parse = (path, text) => ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, path.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
 const lineAt = (sf, pos) => sf.getLineAndCharacterOfPosition(pos).line + 1
@@ -173,11 +162,10 @@ function filesAt(ref, dirs, accept) {
   if (out.size !== list.length) throw new InstrumentError(`cat-file 只讀回 ${out.size}/${list.length} 個檔(${ref})`)
   return out
 }
-const readWorking = (dirs, accept) => new Map(dirs.flatMap((d) => walk(d, accept)).map((p) => [p, readFileSync(join(ROOT, p), 'utf8')]))
+const readWorking = (dirs, accept) => new Map(sourceFiles(dirs, accept, { inside: ['components', 'patterns'], skip: ['__selftest__'] }).map((p) => [p, readFileSync(join(ROOT, p), 'utf8')]))
 export function check() {
   const policy = readCompatPolicy(ROOT)
   const srcFiles = readWorking([SRC], (p) => /\.(ts|tsx|md)$/.test(p))
-  if (srcFiles.size === 0) throw new InstrumentError(`${SRC} 掃到 0 個檔 —— 掃描範圍壞了(請在 repo 根目錄執行)`)
   let docText
   try { docText = readFileSync(join(ROOT, POLICY_DOC_PATH), 'utf8') } catch (error) { throw new InstrumentError(`讀不到 ${POLICY_DOC_PATH}:${error.message}`) }
   const problems = [...checkNc1(srcFiles, policy), ...checkNc2(srcFiles, policy), ...checkNc3(docText)]

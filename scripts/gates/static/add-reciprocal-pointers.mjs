@@ -32,14 +32,14 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
-import { globSync } from 'node:fs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const root = process.cwd()
 // 2026-05-31(infra-audit P1):原本只是 mutator(writeFileSync)無 verify gate → dim 3 標 DETERMINISTIC
 // 卻無 --check = 紙上保證。加 --check:compare-only,reciprocal pointer 有 drift 則 exit 1(CI gate)。
 const CHECK = process.argv.includes('--check')
 const drifted = []
-const SPECS = globSync('packages/design-system/src/**/*.spec.md', { cwd: root }).map((p) => path.join(root, p))
+const SPECS = sourceFiles('packages/design-system/src/**/*.spec.md', undefined, { root, inside: ['components', 'patterns'] }).map((p) => path.join(root, p))
 
 // Auto-section marker(置頂宣告:scan-strip 與 write-removal 共用同一條 escaped regex,禁手寫第二份)
 const SECTION_HEADER = '## 被引用(auto-maintained,Dim 3 reciprocal audit)'

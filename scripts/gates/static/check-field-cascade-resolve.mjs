@@ -76,26 +76,19 @@
 //   綠: 現行原始碼 0 筆、判定表全符合時 exit 0,印出檢查了幾個 fieldWrapperStyles 控件與幾格;只讀檔、正規表示式與靜態渲染,
 //       不讀時間、不開瀏覽器,重複跑結果相同
 
-import { readFileSync, readdirSync, rmSync, statSync, mkdtempSync, writeFileSync, existsSync } from 'node:fs'
+import { readFileSync, rmSync, mkdtempSync, writeFileSync, existsSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { InstrumentError, REPO_ROOT, bundleDsHarness } from '../../lib/ds-source-harness.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const COMPONENTS = join(__dirname, '../../../packages/design-system/src/components')
 
-function walk(dir) {
-  const out = []
-  for (const e of readdirSync(dir)) {
-    const fp = join(dir, e)
-    if (statSync(fp).isDirectory()) out.push(...walk(fp))
-    else if (e.endsWith('.tsx') && !e.includes('.stories.') && !e.endsWith('.test.tsx')) out.push(fp)
-  }
-  return out
-}
+const isComponentCode = (path) => path.endsWith('.tsx') && !path.includes('.stories.') && !path.endsWith('.test.tsx')
 
 // 註解換成等長空白後的 code-only 文本(避免 SSOT 註解 prose 的 'fieldCtx.mode' 誤判)
 const codeOnly = (src) => maskComments(src, { kind: 'tsx' })
@@ -108,7 +101,8 @@ const scatteredSize = []     // Check 2a:散落直讀 fieldCtx.size
 const scatteredCascade = []  // Check 2b:散落直讀 fieldCtx.mode/disabled
 let checked = 0
 
-for (const f of walk(COMPONENTS)) {
+for (const path of sourceFiles('packages/design-system/src/components', isComponentCode)) {
+  const f = join(REPO_ROOT, path)
   if (f.includes('/Field/')) continue // Field 基建本身豁免
   const raw = readFileSync(f, 'utf8')
   const code = codeOnly(raw)

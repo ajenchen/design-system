@@ -19,11 +19,12 @@
  *   node scripts/gates/static/story-determinism-invariant.mjs --selftest   對照組
  */
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, relative, resolve, sep } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const SCAN = ['packages/design-system/src', 'apps/template/src']
@@ -47,18 +48,8 @@ export function findRandomCalls(file, text) {
   return out
 }
 
-function walk(dir, acc = []) {
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name)
-    if (statSync(p).isDirectory()) { if (name !== 'node_modules') walk(p, acc) } else acc.push(p)
-  }
-  return acc
-}
-
 export function scanTree(root = ROOT) {
-  const files = []
-  for (const d of SCAN) if (existsSync(join(root, d))) files.push(...walk(join(root, d)).map((p) => relative(root, p).split(sep).join('/')).filter((f) => /\.tsx?$/.test(f) && isStoryFile(f)))
-  if (!files.some((f) => f.endsWith('.stories.tsx'))) throw new InstrumentError('掃到 0 個 story 檔 —— 儀器讀不到東西,不是通過')
+  const files = sourceFiles(SCAN, (path) => /\.tsx?$/.test(path) && isStoryFile(path), { root, inside: ['components', 'patterns'] })
   const hits = []
   for (const f of files) for (const h of findRandomCalls(f, readFileSync(join(root, f), 'utf8'))) hits.push({ file: f, ...h })
   return { hits, scanned: files.length }

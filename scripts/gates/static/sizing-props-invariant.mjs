@@ -53,11 +53,12 @@
 //
 // 判準住 props-naming.md「尺寸參數」;本檔只放機器要用的清單。
 
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 import { compatPolicyFor, readCompatPolicy, POLICY_DOC } from '../../lib/compat-policy.mjs'
 import { realMarkers } from '../../lib/real-marker.mjs'
 
@@ -129,20 +130,7 @@ const JSX_DIRS = [
   'apps',
   'scripts/test-fixtures',
 ]
-const SKIP_DIR = new Set(['node_modules', 'dist', 'storybook-static', '__selftest__'])
-
-function walk(dir, acc, accept) {
-  const abs = join(ROOT, dir)
-  if (!existsSync(abs)) return acc
-  for (const name of readdirSync(abs)) {
-    if (name.startsWith('.') || SKIP_DIR.has(name)) continue
-    const rel = join(dir, name)
-    const st = statSync(join(ROOT, rel))
-    if (st.isDirectory()) walk(rel, acc, accept)
-    else if (accept(name)) acc.push(rel.split(sep).join('/'))
-  }
-  return acc
-}
+const filesIn = (dirs, accept) => sourceFiles(dirs, (path) => accept(path.split('/').at(-1)), { skip: ['__selftest__'] })
 
 /** repo 現在的相容政策(scripts/lib/compat-policy.mjs;讀不到就丟例外 → 呼叫端判儀器失效,不放行)。一次讀、之後重用。 */
 let policyCache = null
@@ -484,7 +472,7 @@ function scanGateFixtures() {
   const hits = []
   let files = 0
   let fixtures = 0
-  for (const rel of walk(GATE_FIXTURE_DIR, [], (name) => SCRIPT_EXT.test(name)).sort()) {
+  for (const rel of filesIn(GATE_FIXTURE_DIR, (name) => SCRIPT_EXT.test(name))) {
     if (!isGateFixtureFile(rel)) continue
     files++
     const r = checkGateFixtureSource(rel, readFileSync(join(ROOT, rel), 'utf8'))
@@ -502,17 +490,13 @@ function scanRepo() {
   const hits = []
   let propsFiles = 0
   let jsxFiles = 0
-  for (const dir of PROPS_DIRS) {
-    for (const f of walk(dir, [], isPropsSource)) {
-      propsFiles++
-      hits.push(...checkPropsSource(f, readFileSync(join(ROOT, f), 'utf8')))
-    }
+  for (const f of filesIn(PROPS_DIRS, isPropsSource)) {
+    propsFiles++
+    hits.push(...checkPropsSource(f, readFileSync(join(ROOT, f), 'utf8')))
   }
-  for (const dir of JSX_DIRS) {
-    for (const f of walk(dir, [], (n) => n.endsWith('.tsx'))) {
-      jsxFiles++
-      hits.push(...checkJsxSource(f, readFileSync(join(ROOT, f), 'utf8')))
-    }
+  for (const f of filesIn(JSX_DIRS, (name) => name.endsWith('.tsx'))) {
+    jsxFiles++
+    hits.push(...checkJsxSource(f, readFileSync(join(ROOT, f), 'utf8')))
   }
   const gate = scanGateFixtures()
   hits.push(...gate.hits)

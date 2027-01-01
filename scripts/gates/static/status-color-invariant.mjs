@@ -29,11 +29,12 @@
 //         再把它的圖示換回線框,本閘兩次都必須紅
 //   綠: 都乾淨時 exit 0;不讀時間,重複跑結果相同。看不到的:自己用 SVG 畫的線框狀態圖示、產品 repo 的程式
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join, dirname, relative } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { realMarkers } from '../../lib/real-marker.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 
@@ -157,19 +158,7 @@ function statusIconProblems(files, allowed) {
   return problems
 }
 
-function iconFiles() {
-  const out = []
-  const walk = (dir) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      if (['node_modules', 'dist'].includes(entry.name)) continue
-      const file = join(dir, entry.name)
-      if (entry.isDirectory()) walk(file)
-      else if (/\.(?:tsx?|md)$/.test(entry.name)) out.push([relative(ROOT, file), readFileSync(file, 'utf8')])
-    }
-  }
-  for (const root of ICON_ROOTS) walk(join(ROOT, root))
-  return out
-}
+const iconFiles = () => sourceFiles(ICON_ROOTS, /\.(?:tsx?|md)$/, { inside: ['components', 'patterns'] }).map((rel) => [rel, readFileSync(join(ROOT, rel), 'utf8')])
 
 /** 對照組:每一種該紅的寫法各一筆,加上不該紅的寫法 */
 function selftest() {

@@ -25,9 +25,9 @@
  *   node scripts/gates/static/named-constant-drift-invariant.mjs [--selftest]
  */
 import { readFileSync } from 'node:fs'
-import { join, dirname, relative } from 'node:path'
+import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { globSync } from 'node:fs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const SELFTEST = process.argv.includes('--selftest')
@@ -42,14 +42,13 @@ const ALLOWLIST = {
 }
 
 const files = [
-  ...globSync('packages/design-system/src/**/*.{ts,tsx}', { cwd: REPO }),
-  ...globSync('scripts/**/*.mjs', { cwd: REPO }),
-].filter((f) => !f.includes('node_modules'))
+  ...sourceFiles('packages/design-system/src/**/*.{ts,tsx}', undefined, { inside: ['components', 'patterns'] }),
+  ...sourceFiles('scripts/**/*.mjs'),
+]
 
 const found = new Map()
 for (const rel of files) {
-  let text
-  try { text = readFileSync(join(REPO, rel), 'utf8') } catch { continue }
+  const text = readFileSync(join(REPO, rel), 'utf8')
   for (const m of text.matchAll(/\bconst\s+([A-Z][A-Z0-9_]{3,})\s*=\s*(-?\d+(?:\.\d+)?)\b/g)) {
     if (!found.has(m[1])) found.set(m[1], new Map())
     found.get(m[1]).set(rel, m[2])

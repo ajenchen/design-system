@@ -100,10 +100,11 @@
  *   --root:打包與突變改量這棵原始碼樹(依賴照那棵樹的 node_modules 解析;CI verify-browser-range-latest 量範圍內最新依賴,
  *   scripts/gates/static/ds-range-latest-root.mjs)。原始碼掃描(保證一)照舊掃本 repo。
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { InstrumentError, bundleDsHarness, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 /** 打包 / 突變量的原始碼樹(`--root=`;沒給 = 本 repo) */
@@ -850,25 +851,13 @@ if (SELFTEST) {
   process.exit(ok ? 0 : 1)
 }
 
-const files = []
-const walk = (dir) => {
-  let names
-  try { names = readdirSync(dir) } catch { return }
-  for (const name of names) {
-    if (name === 'node_modules' || name === 'dist' || name.startsWith('.')) continue
-    const full = join(dir, name)
-    if (statSync(full).isDirectory()) walk(full)
-    else if (full.endsWith('.tsx')) files.push(full)
-  }
-}
-for (const root of SCAN_ROOTS) walk(join(ROOT, root))
+const files = sourceFiles(SCAN_ROOTS, /\.tsx$/, { inside: ['components', 'patterns'] })
 
 const violations = []
 const unbound = []
-for (const file of files.sort()) {
-  const source = readFileSync(file, 'utf8')
-  for (const hit of findFieldLabelBindingViolations(source)) violations.push(`${relative(ROOT, file)}:${hit.line}  ${hit.text}`)
-  const rel = relative(ROOT, file)
+for (const rel of files) {
+  const source = readFileSync(join(ROOT, rel), 'utf8')
+  for (const hit of findFieldLabelBindingViolations(source)) violations.push(`${rel}:${hit.line}  ${hit.text}`)
   const hits = findUnboundSelectionItems(source)
   const pending = UNBOUND_PENDING[rel] ?? 0
   if (hits.length === pending) continue

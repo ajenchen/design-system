@@ -1894,12 +1894,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:077c1722511a9740205af3de3994eebb7dc5f595f20673c313ee722654059bee",
+      "hash": "sha256:287dd73181626603604e4a35cf0877c3687fe8f8500b4cea0159926a3256137f",
       "id": "governance-root-script-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package.json",
-      "size": 42005,
+      "size": 42053,
       "type": "file"
     },
     {
@@ -2865,8 +2865,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 929,
-      "hash": "sha256:30f4030b4f5800cabfe7f837eb6b7ed31f45a2451b2986e00b65106d98b026e2",
+      "files": 931,
+      "hash": "sha256:09af6c13d221c33182d5740c130ca63cdf3de2605c11c602f494fee08461be53",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

@@ -29,11 +29,12 @@
  *   node scripts/gates/static/story-helper-duplication-invariant.mjs --write-baseline 重寫基準(只在人工確認後本機執行;CI 永不執行)
  */
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { dirname, join, relative, resolve, sep } from 'node:path'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const SELF = 'scripts/gates/static/story-helper-duplication-invariant.mjs'
@@ -106,25 +107,9 @@ export function compareToBaseline({ occurrences, groups }, baseline) {
   return { increases, decreases }
 }
 
-function walk(dir, acc = []) {
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name)
-    if (statSync(p).isDirectory()) { if (name !== 'node_modules' && name !== 'dist') walk(p, acc) } else acc.push(p)
-  }
-  return acc
-}
 
 export function readTree(root = ROOT) {
-  const files = []
-  for (const d of SCAN) {
-    if (!existsSync(join(root, d))) continue
-    for (const abs of walk(join(root, d))) {
-      const rel = relative(root, abs).split(sep).join('/')
-      if (rel.endsWith('.stories.tsx')) files.push({ file: rel, text: readFileSync(abs, 'utf8') })
-    }
-  }
-  if (!files.length) throw new InstrumentError('掃到 0 個 story 檔 —— 儀器讀不到東西,不是通過')
-  return files
+  return sourceFiles(SCAN, /\.stories\.tsx$/, { root, inside: ['components', 'patterns'] }).map((file) => ({ file, text: readFileSync(join(root, file), 'utf8') }))
 }
 
 export function baselineOf({ groups }) {

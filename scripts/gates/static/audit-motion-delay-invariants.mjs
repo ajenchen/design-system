@@ -28,21 +28,22 @@
  *   紅: 任一條不成立 → 逐條印出(R1 帶檔名:行號)並 exit 1;配對測試在 motion.css 補回 --motion-delay-plain、或把 motion.ts 的常數改名,本閘都必須紅
  *   綠: 四條都成立時 exit 0;只讀檔,不讀時間、不開瀏覽器,重複跑結果相同
  */
-import { readFileSync, globSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { realMarkers } from '../../lib/real-marker.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const DS = join(ROOT, 'packages/design-system/src')
 const fails = []
 
 // ── R1:production tsx/ts 禁 numeric literal delay ──
-const prodFiles = globSync('**/*.{tsx,ts}', { cwd: DS })
+const prodFiles = sourceFiles('packages/design-system/src', /\.tsx?$/, { inside: ['components', 'patterns'] })
   // 只略過範例、測試、規格檔與範例用的共用夾;用子字串比會連 AspectRatio/(a-spec-t)整夾漏讀,閘照樣綠
   .filter((p) => !/\.(stories|test|spec)\.tsx?$|(^|\/)stories-helpers\//.test(p))
-  .map((p) => join(DS, p))
+  .map((p) => join(ROOT, p))
 for (const f of prodFiles) {
   const src = readFileSync(f, 'utf-8')
   const lines = src.split('\n')
@@ -88,8 +89,7 @@ for (const m of css.matchAll(/(--motion-delay-[\w-]*)\s*:/g)) {
 // (Tasks App.tsx 的 300 就是從 README 抄來的)。apps 範本隨範本出貨(create-app 從它開新產品),是最直接的抄寫來源。
 const R4_FILES = [
   'packages/design-system/README.md', 'packages/storybook-config/preview.tsx', 'src/main.tsx', 'docs/figma-make-setup.md',
-  ...globSync('packages/design-system/ds-canonical/templates/**/*.tsx', { cwd: ROOT }),
-  ...globSync('apps/*/src/**/*.tsx', { cwd: ROOT }),
+  ...sourceFiles(['packages/design-system/ds-canonical/templates/**/*.tsx', 'apps/*/src/**/*.tsx']),
 ]
 for (const rel of R4_FILES) {
   const src = readFileSync(join(ROOT, rel), 'utf-8')
