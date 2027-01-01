@@ -1220,7 +1220,7 @@
     },
     {
       "path": ".codex/hooks.json",
-      "sha256": "684f6dfb4978014184da22416ab567efe108530eb9a68cfdf67f295f0fd47a88",
+      "sha256": "673ed8a90b039f37d3900619f74293842542b2b574fbf54c99ea4bcd5ea71898",
       "mode": "644"
     },
     {
@@ -1310,7 +1310,7 @@
     },
     {
       "path": "AGENTS.md",
-      "sha256": "04cb1ea81f35f0fc1b3cef61d409bdd180814ddbd7c189f9cd1dbab5d4e720b3",
+      "sha256": "c2465971dc5db416edc95c3a7712d6d8cf45844ff9dbccd0b4049e2fc1eceb3d",
       "mode": "644"
     },
     {
@@ -1325,7 +1325,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "4068c606576cfa72e52001c770c8e4146a0fd9abc21d47d2e62688d503f717a6",
+      "sha256": "808f83f43ce29f42a55aa6c12336364ab1268d5a1604021455abee86549bdafd",
       "mode": "644"
     },
     {
@@ -1455,7 +1455,7 @@
     },
     {
       "path": "governance/bin/inject_fork_governance_preamble.sh",
-      "sha256": "8ec1b8ed51c000bc1aa63a4a82c734c6df748aa41390afa64c451bad8473332a",
+      "sha256": "c0e8bda58707a3abb8c4b2c256ecda1e7b9937c80eb747efa5206b1c56f584b8",
       "mode": "644"
     },
     {
@@ -1480,12 +1480,12 @@
     },
     {
       "path": "governance/consumer-governance.md",
-      "sha256": "d3d20d687c4597b32645784563c5696e2ca95c3c08fef9ddb0ad7569a17f0325",
+      "sha256": "bf7f10a8cd5290bd92e8a66f19295af039c3f047a23182ea7a3a43d6c4efdbd5",
       "mode": "644"
     },
     {
       "path": "governance/lock.json",
-      "sha256": "3eeec7964112a807a4b87456a45d3b42ca41fe3aa1d82302f60c9469a4d73dc9",
+      "sha256": "062abef01e2a277a3dc04faa76a68ebc94d48f218d3f8b2fa3667a1cec831464",
       "mode": "644"
     },
     {
@@ -1545,7 +1545,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "af15347da8e02d7329092e46619afcc0496111f5b528ef4a493fbb182a6664f3",
+      "sha256": "9e0c96f50c12f80b2d9a0cfc1d15f08ac636782b444b7628b219320ccb7dfc16",
       "mode": "644"
     },
     {
@@ -1590,7 +1590,7 @@
     },
     {
       "path": "scripts/governance-check.mjs",
-      "sha256": "7fb08c0938ac35db0295270cf4585014b61fe4a98edb767850f9856acd43382e",
+      "sha256": "0ae1f7e8180d488d52a4da4a2adbc7e4182500ca4240cd51c8c47047694ef190",
       "mode": "755"
     },
     {
@@ -1651,6 +1651,11 @@
     {
       "path": "scripts/lib/npm-registry-mirror.mjs",
       "sha256": "5375e4c028567756ca4478512b4d5602afaa127a0c83d52ffac19dd278686813",
+      "mode": "644"
+    },
+    {
+      "path": "scripts/lib/package-skills.mjs",
+      "sha256": "98522e7f9b7adb9f7632a3f902b45c157b700ebb26dd65a6b6a89356d24f86ec",
       "mode": "644"
     },
     {
@@ -1770,7 +1775,7 @@
     },
     {
       "path": "scripts/setup-governance.mjs",
-      "sha256": "f2c7583dc0a2f14b1400bb11badc7f1ab3011b1024badc9478f2e30f5c2e5caf",
+      "sha256": "2f99b41bc29cd90dd312e6d3f9aaa75d14ddfab86c0a620608d9a535561c4d42",
       "mode": "644"
     },
     {
@@ -1790,7 +1795,7 @@
     },
     {
       "path": "scripts/sync-all.mjs",
-      "sha256": "a8a7cf4d77502be4cee8ffc0851024d3028b50ebbb5bdc00bf1e1ebeaa3afe8a",
+      "sha256": "7aa8857dda6ecdb6cc759e275176f713aa5c60fbd2e69682f78b16ed0b5ca11c",
       "mode": "644"
     },
     {

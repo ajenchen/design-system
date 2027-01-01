@@ -489,6 +489,25 @@ buildFullFixture()
   if (neutral.exit !== 0 || !neutral.out.includes('systemMessage')) {
     flowResults.push(`  inject neutral root: ❌ Codex/future adapter root 未生效(exit=${neutral.exit})`); fail++
   } else flowResults.push('  inject neutral root: ✅ GOVERNANCE_PROJECT_DIR works without Claude env')
+
+  // BL-1608:產品列了別的套件的 AI 技能、裝著的跟指路檔不一樣 → 開工提醒帶那一行指令(只讀);拿掉名單 → 輸出跟原本逐字相同
+  const list = join(FULL, 'governance/package-skills.json')
+  const script = join(FULL, 'scripts/lib/package-skills.mjs')
+  const skill = join(FULL, 'node_modules/@example/ios-components/skills/build-screen')
+  for (const path of [list, script]) mkdirSync(dirname(path), { recursive: true })
+  mkdirSync(skill, { recursive: true })
+  writeFileSync(script, readFileSync('scripts/lib/package-skills.mjs'))
+  writeFileSync(join(skill, 'SKILL.md'), '---\nname: build-screen\ndescription: Build a screen\n---\n')
+  const plain = runTpl('inject_fork_governance_preamble.sh', '{"hook_event_name":"SessionStart"}')
+  writeFileSync(list, '{ "schemaVersion": 1, "packages": ["@example/ios-components"] }\n')
+  const withList = fixtureSnapshot(FULL)
+  const stale = runTpl('inject_fork_governance_preamble.sh', '{"hook_event_name":"SessionStart"}')
+  let staleContext = ''
+  try { staleContext = JSON.parse(stale.out).hookSpecificOutput.additionalContext } catch { /* 下面判紅 */ }
+  if (plain.out !== r.out || !staleContext.includes('GOV-SKILL-005') || !staleContext.includes('npm run skills:refresh') || fixtureSnapshot(FULL) !== withList) {
+    flowResults.push(`  inject package skills: ❌ 有名單要提醒那一行指令、沒有名單要逐字不變、都不准寫檔(${JSON.stringify(staleContext)})`); fail++
+  } else flowResults.push('  inject package skills: ✅ 有名單且沒跟上才提醒;沒有名單逐字不變')
+  for (const path of [list, script, join(FULL, 'node_modules/@example')]) rmSync(path, { recursive: true })
 }
 // dispatcher:PostToolUse 違規(手刻 table)→ 轉發 exit 2
 {

@@ -62,6 +62,8 @@ import {
 import tailwindUtility from './lib/tailwind-utility.cjs'
 // 註解的唯一判法(BL-817 同族);corpus 也出貨同一支(consumer/lib/source-comments.mjs)
 import { maskComments } from './lib/source-comments.mjs'
+// BL-1608:產品名單裡的套件帶來的 AI 技能(技能資料夾裡的指路檔)唯一判定處;corpus 也出貨同一支(consumer/lib/package-skills.mjs)
+import { PACKAGE_SKILLS_PATH, PACKAGE_SKILLS_RULE, isSkillPointer, readPackageSkillList, skillPointerNotices } from './lib/package-skills.mjs'
 // This checker is also shipped as the standalone `consumer/governance-check.mjs` corpus entry,
 // where repository managed files have not necessarily been materialized yet. Keep the exact
 // comparator dependency-free at this bootstrap boundary.
@@ -1720,6 +1722,7 @@ canonicalReplayExcludedFiles.add(resolve(repo, PRODUCT_BACKLOG_PATH))
 canonicalReplayExcludedRoots.add(resolve(repo, `governance/${PRODUCT_AUDIT_DIRECTORY}`))
 // 共用層登記檔(BL-153):是資料、由上方 GOV-WORKSPACE-001 驗,同理不當產品原始碼重播。
 canonicalReplayExcludedFiles.add(resolve(repo, PRODUCT_SHARED_WORKSPACES_PATH))
+canonicalReplayExcludedFiles.add(resolve(repo, PACKAGE_SKILLS_PATH))
 
 if (bom) {
   if (bom.schemaVersion !== 1 || bom.role !== 'template-consumer' || bom.generatedBy !== 'scripts/generators/build-fork-governance.mjs') {
@@ -3624,17 +3627,32 @@ if (!committedLauncherRoot || !repositoryPathIsSafe(committedLauncherRoot) || !p
 }
 
 const managedSharedSkills = manifest?.skills || []
+// 產品名單裡的套件帶來的技能:只放行 lib/package-skills.mjs 自己產生、內容對得上的指路檔(BL-1608);其他多出來的照擋
+const skillPointerDirectories = new Set()
+const packageSkillList = readPackageSkillList(repo)
+for (const problem of packageSkillList.problems) add(PACKAGE_SKILLS_RULE, 'BLOCKER', problem)
 for (const [providerId, surface] of generatedSurfaces) {
   const skillRoot = manifestPath(repo, surface.skillDestination, `${providerId} skill destination`)
   if (!skillRoot || !repositoryPathIsSafe(skillRoot) || !pathEntryExists(skillRoot) || !lstatSync(skillRoot).isDirectory()) {
     add('GOV-SKILL-004', 'BLOCKER', `${providerId} skill directory is missing or unsafe`)
     continue
   }
-  const actualEntries = readdirSync(skillRoot).sort()
+  const actualEntries = readdirSync(skillRoot).sort().filter((name) => {
+    if ((surface.skills || []).includes(name) || !isSkillPointer(join(skillRoot, name))) return true
+    skillPointerDirectories.add(resolve(skillRoot, name))
+    return false
+  })
   const expectedEntries = [...new Set(surface.skills || [])].sort()
   if (JSON.stringify(actualEntries) !== JSON.stringify(expectedEntries)) {
     add('GOV-SKILL-004', 'BLOCKER', `${providerId} skill directory contains undeclared executable content; extensions must be promoted through the provider-neutral package SSOT`)
   }
+}
+if (!packageSkillList.problems.length) {
+  const notices = skillPointerNotices(repo, {
+    destinations: [...new Set(generatedSurfaces.map(([, surface]) => surface.skillDestination))].sort(),
+    reserved: [...new Set(generatedSurfaces.flatMap(([, surface]) => surface.skills || []))].sort(),
+  })
+  for (const notice of notices) add(PACKAGE_SKILLS_RULE, 'WARNING', notice)
 }
 if (bom?.payload?.sharedSkillCount !== managedSharedSkills.length) add('GOV-SKILL-003', 'BLOCKER', `managed shared skill count ${managedSharedSkills.length} != BOM ${bom?.payload?.sharedSkillCount}`)
 const lockedSharedSkills = (corpusLock?.entries || []).filter((entry) => entry.file.startsWith('skills/')).map((entry) => `${entry.file}:${entry.sha256}`).sort()
@@ -3666,6 +3684,7 @@ for (const [providerRoot, plan] of providerRootPlans) {
         continue
       }
       if (providerRootIsClaude && directory === providerRoot && info.isDirectory() && claudeRuntimeStateNames.has(name)) continue
+      if (skillPointerDirectories.has(absolute)) continue
       if (plan.files.has(absolute)) {
         if (!info.isFile()) add('GOV-EXTENSION-001', 'BLOCKER', `provider-native managed file has the wrong type:${rel}`)
         continue
@@ -3788,9 +3807,10 @@ if (!repositoryPathIsSafe(governanceRoot) || !pathEntryExists(governanceRoot) ||
   // ds-dev-warning-claims.txt:產品自有、可省略的 DS 開發提醒認領檔(2026-12-11,BL-429),格式與四種判定由 audit-consumer-a11y.mjs 驗。
   // npm-registry.json:產品自有、可省略的下載來源設定(BL-217),形狀由 scripts/lib/npm-registry-mirror.mjs 驗(上方 GOV-NPM-REGISTRY-001)。
   // shared-workspaces.json:產品自有、可省略的共用層登記(BL-153;可省略的組合殼 hosts,BL-422),形狀由 scripts/lib/product-workspaces.mjs 驗(上方 GOV-WORKSPACE-001)。
+  // package-skills.json:產品自有、可省略的名單,哪些套件帶來的 AI 技能要收(BL-1608),形狀由 scripts/lib/package-skills.mjs 驗(上方 GOV-SKILL-005)。
   const fixedGovernanceEntryNames = new Set([
     'a11y-debt-baseline.json', 'consumer-governance.md', 'content-debt-baseline.json', 'ds-dev-warning-claims.txt', 'lock.json', 'lock.schema.json',
-    'npm-registry.json', 'overlay.md', 'shared-workspaces.json',
+    'npm-registry.json', 'overlay.md', 'package-skills.json', 'shared-workspaces.json',
   ])
   const directGovernanceDataName = /^[a-z0-9][a-z0-9._-]*\.json$/
   const authenticatedManagedGovernanceEntries = []

@@ -436,6 +436,8 @@ const MANAGED_FILE_SOURCES = {
   'scripts/lib/tailwind-utility.cjs': join(ROOT, 'scripts/lib/tailwind-utility.cjs'),
   'scripts/lib/tailwind-utility-worker.cjs': join(ROOT, 'scripts/lib/tailwind-utility-worker.cjs'),
   'scripts/lib/verified-exact-npm-runtime.mjs': join(ROOT, 'scripts/lib/verified-exact-npm-runtime.mjs'),
+  // BL-1608:名單裡的套件帶來的 AI 技能(指路檔);setup-governance、sync-all、governance-check 都 import 它。
+  'scripts/lib/package-skills.mjs': join(ROOT, 'scripts/lib/package-skills.mjs'),
   // BL-576:推送前關卡(pre-push 跑 npm run verify:consumer);setup-governance 寫 hook、governance-check 判 GOV-PRE-PUSH-001 都 import 它。
   'scripts/lib/verify-consumer-gate.mjs': join(ROOT, 'scripts/lib/verify-consumer-gate.mjs'),
   'scripts/lib/worktree-fingerprint.mjs': join(ROOT, 'scripts/lib/worktree-fingerprint.mjs'),
@@ -2301,6 +2303,17 @@ export function buildCorpus({
     file: 'consumer/lib/product-workspaces.mjs',
     sha256: createHash('sha256').update(productWorkspacesBody).digest('hex'),
     source: 'scripts/lib/product-workspaces.mjs',
+  })
+  // 已安裝的 checker 同樣 import ./lib/package-skills.mjs(BL-1608:名單裡的套件帶來的技能),所以這支也隨 corpus 出貨、進 lock。
+  const packageSkillsBody = readFileSync(assertRegularSource(
+    join(ROOT, 'scripts/lib/package-skills.mjs'),
+    'package skill pointers',
+  ))
+  writeFileSync(join(corpusConsumerDir, 'lib/package-skills.mjs'), packageSkillsBody, { mode: 0o444 })
+  lockEntries.push({
+    file: 'consumer/lib/package-skills.mjs',
+    sha256: createHash('sha256').update(packageSkillsBody).digest('hex'),
+    source: 'scripts/lib/package-skills.mjs',
   })
   // 已安裝的 checker 同樣 import ./lib/verify-consumer-gate.mjs(BL-576:推送前關卡 GOV-PRE-PUSH-001 的判定),所以這支也隨 corpus 出貨、進 lock。
   const verifyConsumerGateBody = readFileSync(assertRegularSource(
