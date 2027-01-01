@@ -933,6 +933,17 @@ for again in "$Q_YESNO_BARE" '那排序箭頭改成藍色,可以嗎?' 'data-tabl
 done
 turned_down "$Q_YESNO_BARE"; jq -nc '{type:"assistant",message:{role:"assistant",content:[{type:"text",text:"改提案:data-table.tsx 的箭頭加大。"}]}}' >> "$TX_STRUCT"; struct_ask "$TX_STRUCT" '加大一級呢?' '可以' '' '' '[{"label":"可以"},{"label":"不用"}]'; struct_edit
 expect_pass_silent "8k14. 回絕之後 AI 提了新的做法、他答應了 → approved"
+# 題目帶到「一起 / 說明」但問的是可不可以:問的就是這件事,規定的拒絕照樣擋(三種開頭、兩種紀錄)
+for refusal in '先不要' '不要' '不用' '免' '暫時先這樣'; do
+  for words in '研究一下排序箭頭' '可以,照做' '同意改 data-table.tsx 的排序箭頭顏色'; do
+    for question in 'data-table.tsx 和 button.tsx 一起改,可以嗎?' "$Q_YESNO_BARE"; do
+      struct_start "$TX_STRUCT" "$words"; struct_ask "$TX_STRUCT" "$question" "$refusal" '' '' "$(yes_or "$refusal")"; struct_edit
+      expect_block "8k14. 先說「$words」、問「$question」、點「$refusal」→ BLOCK" "data-table"
+    done
+    struct_start "$TX_STRUCT" "$words"; plain_ask "$TX_STRUCT" 'data-table.tsx 照上面的說明改,可以嗎?' "$refusal" "$(yes_or "$refusal")"; struct_edit
+    expect_block "8k14. 先說「$words」、沒有結構欄位、題目帶「說明」、答「$refusal」→ BLOCK" "data-table"
+  done
+done
 # 選了另一個具體做法也是同意:題目另有明確的「先不要」、或不只一個別的方案
 for row in '改成藍色|["可以,照上面改","改成藍色","先不要"]' '灰色|["照建議改 (Recommended)","灰色","維持現狀"]' '主色|["照建議改","主色","次要色"]'; do
   struct_start "$TX_STRUCT" '研究一下排序箭頭'; struct_ask "$TX_STRUCT" "$Q_YESNO" "${row%%|*}" '' '' "$(jq -nc --argjson l "${row#*|}" '$l|map({label:.})')"; struct_edit

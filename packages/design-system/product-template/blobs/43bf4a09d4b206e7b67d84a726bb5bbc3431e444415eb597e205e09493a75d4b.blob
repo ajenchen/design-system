@@ -2412,6 +2412,8 @@ const NOT_DOING = /(?:不|沒有?|別|免|無須)(?:再|要|用|必|需要?|想|
 const saysHow = (word) => !saysNo(word) && !/先\s*(?:不要|別|等)/u.test(word) && /改|換|用|跟|照|做|只|加|拿掉|刪|套|對齊|就(?!這樣|好|先|是)/u.test(word.replaceAll(NOT_DOING, ''))
 /** 問的是要不要多做一件(「hover 要一起改嗎?」)、或怎麼做事(跑測試、開 PR、推送):他說只做原本的、或交給別人,不是在收回這個檔的同意 */
 const SIDE_QUESTION = /一起|順便|一併|也要|另外|還要|再加|測試|推|提交|合併|發版|部署|分支|代理|截圖|拍圖|文件|說明|待辦|通知|\b(?:PR|CI|commit|push|merge|changelog|release)\b/iu
+/** 直接問可不可以的(「兩個檔一起改,可以嗎?」)問的就是這件事,不算 */
+const isSideQuestion = (asked) => SIDE_QUESTION.test(asked) && !/(?:可以|好|行)嗎|可不可以|好不好/u.test(asked)
 const ASKS_WHICH = /哪|怎麼|怎樣|多少|什麼|幾|\b(?:which|what|how)\b/iu
 /**
  * 題目裡有「可以…」這種答應的選項、而他選到的(或自己打的)不是答應,也看不出是在選別的做法 → 不算同意。不靠拒絕字清單:「免」「暫時先這樣」這類說法列不完。
@@ -2420,7 +2422,7 @@ const ASKS_WHICH = /哪|怎麼|怎樣|多少|什麼|幾|\b(?:which|what|how)\b/i
  */
 function missesConsent(part) {
   const options = part.options.map((option) => ({ ...option, label: brief(option.label) }))
-  if (!part.answered || ASKS_FOR_WORDING.test(part.asked) || SIDE_QUESTION.test(part.asked) || !options.some((option) => consents(option.label) && !(ASKS_WHICH.test(part.asked) && /^\s*照/u.test(option.label)))) return false
+  if (!part.answered || ASKS_FOR_WORDING.test(part.asked) || isSideQuestion(part.asked) || !options.some((option) => consents(option.label) && !(ASKS_WHICH.test(part.asked) && /^\s*照/u.test(option.label)))) return false
   const chosen = options.filter((option) => option.chosen)
   if (!chosen.length) return !part.words.map(brief).some((word) => consents(word) || typedYes(word) || saysHow(word))
   return !chosen.some((option) => consents(option.label) || saysHow(option.label)) && options.every((option) => option.chosen || consents(option.label))
@@ -2449,7 +2451,7 @@ function asksAboutProposal(asked, index, state, target) {
 function partsConcerning(event, state, target) {
   const view = event.split ?? event
   const about = partsAbout(view, target)
-  return about.length ? about : view.parts.filter((part) => part.options.some((option) => exactTargetBinding(option.text, target)) || (!NAMES_A_FILE.test(part.asked) && !SIDE_QUESTION.test(part.asked) && asksAboutProposal(part.asked, view.index, state, target)))
+  return about.length ? about : view.parts.filter((part) => part.options.some((option) => exactTargetBinding(option.text, target)) || (!NAMES_A_FILE.test(part.asked) && !isSideQuestion(part.asked) && asksAboutProposal(part.asked, view.index, state, target)))
 }
 /** 問這個檔的這次問答,他沒有答應:拒絕、選到的不是答應的那一個。沒有結構欄位的紀錄看逐題拆開的那一份 */
 function declines(event, state, target) {
@@ -2581,7 +2583,7 @@ function withdraws({ refusedTool, concerns, words }, target) {
 function refusedSincePlainMessage(state, target, { reasonCode, decisionMessageSha256 }) {
   // 給同意的那則話不一定是最後一則(先逐檔同意,後來只說「繼續」):那之後問這個檔的最後一題被回絕,就不算。只看點名這個檔的題,別題說不要不算
   const granted = reasonCode === 'ASK_USER_QUESTION_SELECTION' ? -1 : state.userMessages.findLastIndex((message) => [message, normalizeText(message)].some((text) => createHash('sha256').update(text).digest('hex') === decisionMessageSha256))
-  const answer = state.decisions.selections.filter((one) => !one.byMachine && one.index > (granted < 0 ? state.lastPlainIndex : state.plainIndexes[granted]) && partsAbout(one.split ?? one, target).some((part) => !SIDE_QUESTION.test(part.asked))).at(-1)
+  const answer = state.decisions.selections.filter((one) => !one.byMachine && one.index > (granted < 0 ? state.lastPlainIndex : state.plainIndexes[granted]) && partsAbout(one.split ?? one, target).some((part) => !isSideQuestion(part.asked))).at(-1)
   if (answer && declines(answer, state, target)) return true
   const asked = state.decisions.selections.filter((one) => one.index > state.lastPlainIndex)
   const about = asked.filter((one) => partsAbout(one, target).length).at(-1)
@@ -2589,9 +2591,9 @@ function refusedSincePlainMessage(state, target, { reasonCode, decisionMessageSh
   if (outcome === 'refused') return true
   if (reasonCode === 'ASK_USER_QUESTION_SELECTION') return false
   if (about && (staysPut(wordsAbout(about, target), target) || partsAbout(about, target).some((part) => optionLeavesOut(part, target)))) return true
-  // 整包授權之後:最後一次問這個檔(檔名寫在選項裡、或問那個提案)的那一題,他沒答應
+  // 他最後一則話之後:最後一次問這個檔(檔名寫在選項裡、或問那個提案)的那一題,他沒答應
   const asking = asked.filter((one) => !one.byMachine && partsConcerning(one, state, target).length).at(-1)
-  if (reasonCode === 'USER_BLANKET_DELEGATION' && asking && declines(asking, state, target)) return true
+  if (asking && declines(asking, state, target)) return true
   if (reasonCode === 'USER_BLANKET_DELEGATION' && (blanketLeftUndecided(asked, target) || blanketLeftUndecided(asked.map((one) => one.split ?? one), target))) return true
   const from = outcome === 'answered' ? about.index : state.lastPlainIndex
   return asked.some((one) => one.index > from && !partsAbout(one, target).length && [one, one.split ?? one].some((event) => selectionOutcome(event, target) === 'refused') && !namesAnotherFile(one))
