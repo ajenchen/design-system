@@ -589,6 +589,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Why the slower hover outline on editable table cells is proposed to stay unchanged in 0.1.0-beta.170: cause, measurements, attempts, and a backlog draft. Waits for the user's answer."
+    },
+    {
+      "path": "governance/planning/2027-01-01-table-press-after-fling-research.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Research: why a press right after a fast scroll lands on the placeholder rows, how AG Grid 37 and 0.1.0-beta.167 avoid it, and four approaches with small experiments. Not a decision."
     }
   ]
 }
