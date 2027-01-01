@@ -25,7 +25,7 @@
     "entries": [
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
-        "sha256": "65b1a72365cbc61697afb1bcf2d9eb81358374d7a16cce85886142c1c54365c3",
+        "sha256": "43bf4a09d4b206e7b67d84a726bb5bbc3431e444415eb597e205e09493a75d4b",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_substantive_edit_approval_preflight.sh",
           "packages/design-system/ds-canonical/hooks/lib/_turn_boundary.sh",
@@ -71,7 +71,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs",
-        "sha256": "964747540f14b3f0aff43ea347dfad7b4f0aaa8efb813f3e7ca9274c567f25a8",
+        "sha256": "9189d8cd23938d559ef7323ff4f07cdeba6a00abd0b6c43145f853d5ae3475bf",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_review_page_publish.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_review_page_publish.sh"

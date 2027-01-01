@@ -15,8 +15,8 @@
 **長相**:
 - 群組標題在上、欄名在下,一層一列、一列一行高【一層一列、一行高是 AI 推導】。**沒有分組的欄,欄名在最下面欄名那一列,上面留空** —— 上排全是群組名、下排全是能排序的欄名(user 2026-12-31 決策頁,逐字:「確認符合我們一致的設計語言且不違背世界級的設計就照你建議」)。
 - **每一組的左右都是上、下各一段短線**,不連成一條;兩邊都是上面留空的欄,上排不畫。依據:user 2026-12-31 在成品頁看過三種畫法的圖,選建議的那一種(「每一組左右都有上下兩段」),逐字:「確保符合我們一致的設計語言且不違背世界級的設計就照你建議」。跟其他欄之間的短線同一種畫法;MUI 的表格也是每一組左右都有上下兩段(2026-12-31 用同一份資料跑 9.20.0;它的群組標題格與欄名格共用同一支分隔線:https://github.com/mui/mui-x/blob/v9.20.0/packages/x-data-grid/src/components/columnHeaders/GridGenericColumnHeaderItem.tsx#L130 )。最左、最右邊緣照欄名那一列:外框或釘選的整條線接著,不另外畫。
-- 第一版不能把整組收起來(user 2026-12-31 決策頁,逐字:「照你建議」)。
-- 成品頁上畫出來、寫出來的長相與操作整頁定案:user 2026-12-31 在成品頁答「照你建議」(問的是「這一頁照現在的樣子收,可以嗎?」,建議可以);排序下拉寫「本季 目標」另答「那照你建議」。頁上沒有的(組名眼睛先補齊、搜尋、鎖定欄、鍵盤、讀屏),除了各句標了來源的,都是【AI 推導】。
+- 第一版不能把整組收起來(user 2026-12-31 決策頁,逐字:「照你建議」;問的是「第一版要不要能收合整組」,建議先不做)。
+- 成品頁上畫出來、寫出來的長相與操作整頁定案(AI 先推導,他看過整頁後同意):user 2026-12-31 在成品頁答「照你建議」(問的是「這一頁照現在的樣子收,可以嗎?」,建議可以);排序下拉寫「本季 目標」另答「那照你建議」。頁上沒有的(組名眼睛先補齊、搜尋、鎖定欄、鍵盤、讀屏),除了各句標了來源的,都是【AI 推導】。
 - 標題底下一條橫線標出它管到哪幾欄:`--divider`,左右各內縮一個格子內距,相鄰兩組的線不相連【AI 推導】。標題靠左、字級與字色同欄名【AI 推導】。
 
 **操作**【AI 推導;除了另外標的,都照標竿】:
@@ -25,7 +25,7 @@
 |---|---|
 | 點群組標題 | 沒有反應:排序、篩選、⌄ 選單都在欄名那一列 |
 | 拖欄名 | 只在自己那一組裡換位置;沒有分組的欄經過一組時,整組當一塊,落在它前面或後面(標竿預設可以拖出去把一組拆成兩段,這裡採它的 `marryChildren`:https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/columnMove/columnMoveUtils.ts#L109 )。只看指標的左右位置,停在標題那一列或欄名那一列都一樣,所以沿著標題那一列拖,也落得到上面留空的欄旁邊(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/columnMove/columnDrag/moveColumnFeature.ts#L140 ) |
-| 拖群組標題 | 整組一起搬,底下的欄名一起變淡;落點線從標題連到欄名 |
+| 拖群組標題 | 整組一起搬,底下的欄名一起變淡;落點線從標題連到欄名。組裡有鎖定欄(`meta.locked`)時整組拖不動 |
 | 拉群組右邊的線 | 底下的欄照按下那一刻的寬度比例一起變,碰到自己的 `minWidth` / `maxWidth` 就停在那裡、其餘的補(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/columnResize/groupResizeFeature.ts );鍵盤同欄寬把手,連按時比例從第一下算 |
 | 拉上面留空那一格右邊的線 | 跟拉它下面那條一樣:只調那一欄的寬【AI 推導】。鍵盤與讀屏只有下面那一顆把手,不念兩次 |
 | 橫捲 | 標題留在看得到的左緣,直到那一組捲完(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/headerRendering/cells/columnGroup/groupStickyLabelFeature.ts ) |
@@ -35,7 +35,7 @@
 
 **欄的名字**:組裡的欄叫「群組名 欄名」(「本季 目標」),⌄ 選單、欄寬把手、排序與拖曳播報、排序 / 篩選面板、讀屏都用這個名字;畫面上的欄名不變。讀屏:群組標題是帶 `aria-colspan` 的 `columnheader`,自成一列;資料列的 `aria-rowindex` 從標頭列數之後開始數。
 
-**欄順序**:`onColumnReorder` 的第 4 個參數 `order` 是換好之後的整份欄順序,直接寫回 `columnOrder`;釘選區裡的先後由 `pinnedLeftColumns` / `pinnedRightColumns` 決定,有釘選欄時那兩份也要跟著換;拖整組時 `sourceId` / `targetId` 是群組的 `id`。欄順序由產品自己排時,同一組的欄要排在一起,排散了那一組會變成好幾段;「欄位顯示」面板拖不散(下一節)。
+**欄順序**:`onColumnReorder` 的第 4 個參數 `order` 是換好之後的整份欄順序,直接寫回 `columnOrder`;釘選區裡的先後由 `pinnedLeftColumns` / `pinnedRightColumns` 決定,有釘選欄時那兩份也要跟著換;拖整組時 `sourceId` / `targetId` 是群組的 `id`;拖沒有分組的欄越過一組時,`targetId` 也是那一組的 `id`。欄順序由產品自己排時,同一組的欄要排在一起,排散了那一組會變成好幾段;「欄位顯示」面板拖不散(下一節)。
 
 ### 欄位顯示面板照組列
 

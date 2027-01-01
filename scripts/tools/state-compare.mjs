@@ -14,6 +14,8 @@
  *       第二次注入「滑過時底色變」的 CSS → 只有滑過那幾格紅、靜止格不紅;注入改 aria-label → 讀屏樹紅;拿掉第一個停點 → 焦點落點紅;
  *       換掉提示的底色 → 滑過格紅(延後才開的提示真的有拍到);圖、檢視器的程式片段故意晚到 → 等到才拍、0 差異,拿掉那一步等待 → 點開那一格紅;
  *       (3) 有 --source 時(不用建置):產品寫法同一棵樹拍兩次 → 0 差異;元件佔掉產品自己的 `after:` → 只有那一種組法紅。
+ *       一步一步變的組法:同一棵樹兩次 → 0 差異;多人欄不看外層 → 只有拖外框那幾步紅;小窗多丟錯誤(畫面一樣)→ 只有「頁面的錯」紅;頁面卡死 → 只有那一格沒量到、其他照拍。
+ *       只守 0.1.0-beta.168 真的壞過的 14 種情況。沒列進去的情況抓不到(拿同一段時間另外 9 顆修正試,0 顆抓到),全綠不等於沒改壞。
  *   綠: 同一份建置拍兩次、或兩份建置真的看不出差,0 差異;每一處差異都寫了原因 → unexplained 0。
  */
 // 逐狀態對照(BL-509 (2);0.1.0-beta.168):「改壞沒有」不只看靜止圖 —— 滑過、點進編輯、鍵盤焦點才出現的改動,靜止圖拍不到
@@ -26,7 +28,8 @@
 //        [--inject-css=<css>] [--inject-js=<js>](只給 --selftest 造對照組)
 //   node scripts/tools/state-compare.mjs --shoot --source=<DS 工作樹> --out=<輸出資料夾> [--filter=<組法 id 子字串>] [--themes=…] [--jobs=3] [--dpr=1]
 //        拍「產品會這樣寫」的組法(scripts/lib/product-compositions.mjs:會捲的容器 × 產品加的 class / style / 內容,公開範例沒有的寫法),
-//        每種拍靜止、捲過、鍵盤聚焦捲動區三格;不用建 Storybook,改前改後各給一棵樹(都要先 `npm ci`,用自己鎖住的依賴)。這種輸出只給人比對用,不能當交件收據(沒有滑過、點擊格,receiptProblems 會擋)。
+//        每種拍靜止、捲過、鍵盤聚焦捲動區三格;id 以 seq- 開頭的是一步一步變的(拖窄再放寬、資料晚到、停用、開著時長高、換到一半就操作…),每走一步拍一格,
+//        另比頁面丟的錯(含 ResizeObserver loop)。改到元件時兩族都跑;只跑這一族 --filter=seq-。不用建 Storybook,改前改後各給一棵樹(都要先 `npm ci`,用自己鎖住的依賴)。這種輸出只給人比對用,不能當交件收據(沒有滑過、點擊格,receiptProblems 會擋)。
 //   node scripts/tools/state-compare.mjs --diff --base=<起點的 --shoot 輸出> --head=<修後的 --shoot 輸出> --receipt=<收據.json>
 //        [--explain=<說明.json>](`{ "<格的 key 或結尾 * 的前綴>": "原因" }`;key 形如 `<story>|<theme>|<state>|<kind>`)
 //   node scripts/tools/state-compare.mjs --selftest [--storybook=<storybook-static>](沒給建置只跑純函式那一半,並印「瀏覽器那一半沒量到」)[--source](加跑產品寫法那一段)
@@ -97,6 +100,9 @@ export function compareShoots(baseStates, headStates, { pixelDiff, explain = {} 
     else { counts.aria.differ++; diffs.push({ key: `${key}|aria`, detail: firstLineDiff(ariaA, ariaB), reason: reasonOf(`${key}|aria`) }) }
     if (a.focus === b.focus) counts.focus.same++
     else { counts.focus.differ++; diffs.push({ key: `${key}|focus`, detail: `${a.focus} → ${b.focus}`, reason: reasonOf(`${key}|focus`) }) }
+    // 頁面丟的錯(只有一步一步變的組法有收;畫面一樣、主控台卻多了錯也是改壞)
+    const [errorsA, errorsB] = [a, b].map((x) => (x.errors ?? []).join(' / '))
+    if (errorsA !== errorsB) diffs.push({ key: `${key}|errors`, detail: `頁面的錯:${errorsA || '沒有'} → ${errorsB || '沒有'}`, reason: reasonOf(`${key}|errors`) })
   }
   return { counts, diffs, missing, unexplained: diffs.filter((d) => !d.reason).length }
 }
@@ -279,30 +285,50 @@ function sourceInfo(source) {
 /** 頁面裡第一個真的捲得動的東西;找不到 = null(這種組法沒有可捲的區塊) */
 const FIND_SCROLLER = `[...document.querySelectorAll('[data-t], [data-t] *, [role=dialog] *')].find((e) => e.scrollHeight > e.clientHeight + 8 && /auto|scroll/.test(getComputedStyle(e).overflowY)) ?? null`
 
-export async function shootSource({ source, out, filter = [], themes = ['light', 'dark'], jobs = 3, dpr = 1, injectCss = '', mutate, log = console.log }) {
-  const { closeBrowserBetweenRounds, launchBrowser, installPendingTimerLedger, settleAfterInteraction, prepareStableScreenshot } = await import('../lib/launch-browser.mjs')
+/** 一格最多等多久(毫秒):超過 = 頁面卡死。卡死的那一版這一格是 missing,會紅;不等的話整支工具跟著卡住 */
+const STEP_CAP_MS = 20_000
+
+export async function shootSource({ source, out, filter = [], themes = ['light', 'dark'], jobs = 3, dpr = 1, injectCss = '', mutate, stepCapMs = STEP_CAP_MS, log = console.log }) {
+  const { closeBrowserBetweenRounds, launchBrowser, installPendingTimerLedger, settleAfterInteraction, parkPointer, prepareStableScreenshot } = await import('../lib/launch-browser.mjs')
   const { bundleDsHarness, compileDsCss } = await import('../lib/ds-source-harness.mjs')
-  const { compositions, COMPOSITION_HARNESS, COMPOSITION_CSS, COMPOSITION_CSS_SOURCES, COMPOSITION_HTML } = await import('../lib/product-compositions.mjs')
+  const { compositions, sequences, COMPOSITION_HARNESS, COMPOSITION_CSS, COMPOSITION_CSS_SOURCES, COMPOSITION_HTML, SEQUENCE_HARNESS, SEQUENCE_HTML } = await import('../lib/product-compositions.mjs')
   mkdirSync(out, { recursive: true })
-  const [code, css] = await Promise.all([
-    bundleDsHarness({ root: source, harness: COMPOSITION_HARNESS, harnessName: 'product-compositions.tsx', mutate }),
-    compileDsCss({ root: source, extraSources: COMPOSITION_CSS_SOURCES }),
+  const [still, moving] = [compositions(filter), sequences(filter)]
+  const bundle = (picked, harness, harnessName) => (picked.length ? bundleDsHarness({ root: source, harness, harnessName, mutate }) : null)
+  const [stillCode, movingCode, css] = await Promise.all([
+    bundle(still, COMPOSITION_HARNESS, 'product-compositions.tsx'),
+    bundle(moving, SEQUENCE_HARNESS, 'product-sequences.tsx'),
+    compileDsCss({ root: source, extraSources: [...COMPOSITION_CSS_SOURCES, SEQUENCE_HARNESS] }),
   ])
-  const picked = compositions(filter)
   const states = {}
-  const queue = themes.flatMap((theme) => picked.map((c) => ({ ...c, theme })))
+  // 一步一步變的比較久,排前面:不會剩最後一種讓別的工人空等
+  const queue = [...moving, ...still].flatMap((c) => themes.map((theme) => ({ ...c, theme })))
   const worker = async () => {
-    const browser = await launchBrowser({ args: dpr === 1 ? [] : [`--force-device-scale-factor=${dpr}`] })
+    const launch = () => launchBrowser({ args: dpr === 1 ? [] : [`--force-device-scale-factor=${dpr}`] })
+    let browser = await launch()
+    let pages = {}
+    const closing = []
+    /** 換一個新的瀏覽器;舊的(可能卡死、關不掉)不等它,收工時一起等 */
+    const restart = async () => { closing.push(closeBrowserBetweenRounds(browser).catch(() => {})); pages = {}; browser = await launch() }
     try {
-      const page = await (await browser.newContext({ viewport: { width: 620, height: 420 }, deviceScaleFactor: dpr, reducedMotion: 'reduce' })).newPage()
       let thrown = null
-      page.on('pageerror', (e) => { thrown ??= e.message.slice(0, 100) })
-      await page.setContent(COMPOSITION_HTML)
-      await installPendingTimerLedger(page, { currentDocument: true })
-      await page.addStyleTag({ content: css + COMPOSITION_CSS + injectCss })
-      await page.addScriptTag({ content: code })
-      await page.waitForSelector('[data-harness-ready]')
+      const openPage = async (sequence) => {
+        const page = await (await browser.newContext({ viewport: sequence ? { width: 1280, height: 1000 } : { width: 620, height: 420 }, deviceScaleFactor: dpr, reducedMotion: 'reduce' })).newPage()
+        page.on('pageerror', (e) => { thrown ??= e.message.slice(0, 100) })
+        await page.setContent(sequence ? SEQUENCE_HTML : COMPOSITION_HTML)
+        await installPendingTimerLedger(page, { currentDocument: true })
+        await page.addStyleTag({ content: css + COMPOSITION_CSS + injectCss })
+        await page.addScriptTag({ content: sequence ? movingCode : stillCode })
+        await page.waitForSelector('[data-harness-ready]')
+        return page
+      }
       for (let c = queue.shift(); c; c = queue.shift()) {
+        const kind = c.steps ? 'sequence' : 'still'
+        // 一步一步變的每一種都從全新的瀏覽器開始:焦點、滑鼠停的位置、「上一下是不是鍵盤」都會帶到下一種,同一版換個順序拍就不一樣
+        // 瀏覽器只有一個行程,開不了第二個獨立的視窗,所以整個換掉
+        // 換到另一族也一樣:已經開過任何一頁就換
+        if (c.steps ? Object.keys(pages).length : pages.sequence) await restart()
+        const page = pages[kind] ??= await openPage(Boolean(c.steps))
         const record = async (state) => {
           const key = `${c.id}|${c.theme}|${state}`
           const file = `${c.id}__${c.theme}__${state}.png`
@@ -313,9 +339,31 @@ export async function shootSource({ source, out, filter = [], themes = ['light',
           try { await prepareStableScreenshot(page, { label: key }) } catch (e) { states[key] = { error: `畫面沒有穩定:${String(e.message).slice(0, 80)}` }; return }
           await page.screenshot({ path: join(out, file) })
           const focus = await page.evaluate(() => { const a = document.activeElement; if (!a || a === document.body) return 'body'; const r = a.getBoundingClientRect(); return `${a.tagName.toLowerCase()}[${a.getAttribute('role') ?? ''}]@${[r.x, r.y, r.width, r.height].map(Math.round).join()}` })
-          states[key] = { shot: file, aria: await page.locator('body').ariaSnapshot({ timeout: 5000 }), focus }
+          const errors = await page.evaluate(() => [...new Set((window.__errors ?? []).splice(0))].sort())
+          states[key] = { shot: file, aria: await page.locator('body').ariaSnapshot({ timeout: 5000 }), focus, ...(errors.length ? { errors } : {}) }
+        }
+        /** 在上限內做完;頁面卡死就記下來、換一頁,後面的組法照拍 */
+        const capped = async (state, run) => {
+          let timer
+          const stuck = new Promise((done) => { timer = setTimeout(() => done('stuck'), stepCapMs) })
+          const work = run().then(() => null, (e) => `做不到這一步:${String(e.message).split('\n')[0].slice(0, 120)}`)
+          const outcome = await Promise.race([work, stuck])
+          clearTimeout(timer)
+          if (outcome === null) return true
+          states[`${c.id}|${c.theme}|${state}`] = { error: outcome === 'stuck' ? `頁面 ${stepCapMs / 1000} 秒沒有反應` : outcome }
+          if (outcome === 'stuck') await restart()
+          return false
         }
         thrown = null
+        if (c.steps) {
+          if (!await capped('static', async () => {
+            await parkPointer(page)
+            await page.evaluate(([theme, id]) => { document.documentElement.dataset.theme = theme; window.__scene(id) }, [c.theme, c.scene])
+            await record('static')
+          })) continue
+          for (const step of c.steps) if (!await capped(step.name, async () => { await takeStep(page, step); await record(step.name) })) break
+          continue
+        }
         await page.evaluate(([theme, composition]) => { document.documentElement.dataset.theme = theme; window.__show(...composition) }, [c.theme, c.args])
         await record('static')
         if (!await page.evaluate(`!!(${FIND_SCROLLER})`)) continue
@@ -326,12 +374,26 @@ export async function shootSource({ source, out, filter = [], themes = ['light',
         if (!await page.evaluate(`(() => { const e = ${FIND_SCROLLER}; e.scrollTop = 0; e.focus({ preventScroll: true }); return document.activeElement === e })()`)) continue
         await record('tab-1')
       }
-    } finally { await closeBrowserBetweenRounds(browser) }
+    } finally { await Promise.all([closeBrowserBetweenRounds(browser), ...closing]) }
   }
   await Promise.all(Array.from({ length: Math.max(1, Math.min(jobs, queue.length)) }, worker))
+  const picked = [...still, ...moving]
   writeFileSync(join(out, 'states.json'), JSON.stringify({ source: resolve(source), ...sourceInfo(source), themes, stories: picked.map((c) => c.id), storyFiles: {}, states }, null, 1))
   log(`  ${picked.length} 種組法(${themes.join('/')})`)
   return { stories: picked.length, shots: Object.keys(states).length }
+}
+
+/** 一步一步變的組法走一步(步驟的寫法見 lib/product-compositions.mjs SEQUENCES)。找不到元素會丟錯 → 那一格記成沒量到 */
+async function takeStep(page, { set, later, drag, scroll, focus, hover, click, press }) {
+  const find = { timeout: 5000 }
+  if (set) await page.evaluate(([next, wait]) => window.__set(next, wait), [set, later])
+  if (drag !== undefined) await page.evaluate((px) => window.__drag(px), drag)
+  if (scroll) await page.evaluate(`(() => { const e = ${FIND_SCROLLER}; e.scrollTop = e.scrollHeight })()`)
+  if (focus) await page.locator(focus).first().focus(find)
+  // force:停用的那一項不接指標,一般的 hover 會一直等它
+  if (hover) await page.locator(hover).first().hover({ ...find, force: true })
+  if (click) await page.locator(click).first().click(find)
+  if (press) await page.keyboard.press(press)
 }
 
 /**
@@ -414,6 +476,10 @@ async function selftest() {
   expect(r.diffs.length === 1 && /focus$/.test(r.diffs[0].key), '焦點落點不同 → 報焦點')
   r = compareShoots(st(), st({ 's|light|tab-1': { shot: 'd', aria: 'x', focus: 'body' } }), { pixelDiff: same, explain: { 's|light|tab*': '預期:停點順序改了(合成說明)' } })
   expect(r.unexplained === 0 && r.diffs[0].reason, '前綴說明涵蓋 → 0 處沒寫原因')
+  const noisy = { 's|light|static': { shot: 'a', aria: '- button "存檔"', focus: 'body', errors: ['ResizeObserver loop'] } }
+  r = compareShoots(st(), st(noisy), { pixelDiff: same })
+  expect(r.unexplained === 1 && r.diffs[0].key === 's|light|static|errors' && r.diffs[0].detail.includes('沒有 → ResizeObserver loop'), '畫面一樣、頁面多丟一個錯 → 報頁面的錯')
+  expect(compareShoots(st(noisy), st(noisy), { pixelDiff: same }).diffs.length === 0, '兩邊丟同一個錯 → 0 差異')
   const lack = st(); delete lack['s|light|tab-1']
   r = compareShoots(st(), lack, { pixelDiff: same })
   expect(r.missing.length === 1 && r.counts.shots === 3, '修後少一格 → missing,不算相同')
@@ -538,6 +604,34 @@ async function selftest() {
     d = diffDirs({ base: join(tmp, 'a'), head: join(tmp, 'c') })
     const red = [...new Set(d.diffs.filter((x) => x.key.endsWith('|static|pixel')).map((x) => x.key.split('|')[0]))]
     expect(red.join() === 'sa_afterBar', `框圖層佔掉產品的 after: → 只有自己寫 after: 的那一種紅(${red.join('、') || '0 種'})`)
+    // 一步一步變的組法:同一棵樹兩次 0 差異;三種 0.1.0-beta.168 真的壞過的寫法各自紅在對的那一步,別種不紅
+    const steps = { source: ROOT, filter: ['seq-peopleFixed-block', 'seq-popGrow', 'seq-popSide'], themes: ['light'], jobs: 1, log: () => {} }
+    await shootSource({ ...steps, out: join(tmp, 's0') })
+    await shootSource({ ...steps, out: join(tmp, 's1') })
+    d = diffDirs({ base: join(tmp, 's0'), head: join(tmp, 's1') })
+    expect(d.counts.shots === 12 && !d.diffs.length && !d.missing.length, `一步一步變,同一棵樹兩次 → 0 差異(${d.counts.shots} 格${d.missing[0] ? `;${d.missing[0].key} ${d.missing[0].why}` : ''})`)
+    await shootSource({ ...steps, filter: ['seq-popGrow', 'sa_plain'], out: join(tmp, 'both') })
+    const both = JSON.parse(readFileSync(join(tmp, 'both', 'states.json'), 'utf8')).states
+    expect(Object.keys(both).length === 6 && Object.values(both).every((x) => !x.error), `兩族一起拍、只用一個瀏覽器的工人 → 都拍到(${Object.keys(both).length} 格)`)
+    const broke = async (name, file, apply, extra = {}) => {
+      const mutant = mutantFor(ROOT, file, apply)
+      await shootSource({ ...steps, ...extra, out: join(tmp, name), mutate: mutant })
+      mutant.assertApplied()
+      return diffDirs({ base: join(tmp, 's0'), head: join(tmp, name) })
+    }
+    const scenesOf = (list) => [...new Set(list.map((x) => x.key.split('|')[0]))].join('、')
+    d = await broke('unwatched', 'lib/hug-room.ts', (src) => replaceOnce(src, /, \.\.\.\(entry\.outer \? \[entry\.outer\] : \[\]\)\]/, ']'))
+    expect(scenesOf(d.diffs) === 'seq-peopleFixed-block' && d.diffs.every((x) => /narrow|back/.test(x.key)) && !d.missing.length, `寫死寬的多人欄不看外層 → 只有拖外框的那幾步紅(${d.diffs.map((x) => x.key.split('|').slice(2).join(' ')).join('、') || '0 處'})`)
+    // 深色也要看得見:同一個弄壞,深色那幾步的畫面也要不同(底色寫死白的時候,深色的淺色字全看不見,只有讀屏不同)
+    const dark = { ...steps, filter: ['seq-peopleFixed-block'], themes: ['dark'] }
+    await shootSource({ ...dark, out: join(tmp, 'd0') })
+    await broke('unwatched-dark', 'lib/hug-room.ts', (src) => replaceOnce(src, /, \.\.\.\(entry\.outer \? \[entry\.outer\] : \[\]\)\]/, ']'), dark)
+    d = diffDirs({ base: join(tmp, 'd0'), head: join(tmp, 'unwatched-dark') })
+    expect(d.diffs.some((x) => x.key.endsWith('|pixel')), `深色:同一個弄壞,畫面也紅(${d.diffs.map((x) => x.key.split('|').slice(2).join(' ')).join('、') || '0 處'})`)
+    d = await broke('loud', 'lib/watch-scrollable.ts', (src) => replaceOnce(src, /\n {2}changed\.observe\(region\.closest\([^\n]*/, ''))
+    expect(scenesOf(d.diffs) === 'seq-popGrow' && d.diffs.every((x) => x.key.endsWith('|errors')), `小窗開著、觸發鈕變高時多丟錯誤(畫面一樣)→ 只有頁面的錯紅(${d.diffs.map((x) => x.key).join('、') || '0 處'})`)
+    d = await broke('stuck', 'components/Popover/popover.tsx', (src) => replaceOnce(src, /(avoidCollisions = true, collisionPadding = OVERLAY_COLLISION_PADDING, hideWhenDetached[^\n]*=> \{\n)/, "$1  if (className === 'by-side') for (;;);\n"), { stepCapMs: 5000 })
+    expect(d.missing.length === 1 && d.missing[0].key.startsWith('seq-popSide|') && d.missing[0].why.includes('沒有反應') && d.counts.shots === 11 && !d.diffs.length, `頁面卡死 → 只有那一格沒量到,其他照拍(${d.missing.map((m) => `${m.key} ${m.why}`).join('、') || '0 格'};拍到 ${d.counts.shots} 格)`)
   }
   console.log(fails ? `✗ selftest FAIL ${fails}` : '✓ selftest PASS')
   return fails ? 1 : 0

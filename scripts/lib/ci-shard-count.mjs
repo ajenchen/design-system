@@ -5,6 +5,7 @@
  * test-overlay-nested-dismiss、test-data-table-panel-reset-clear;現在各切幾片看 ci.yml)。分母原本寫死在 meta-test 裡、與 ci.yml 的 matrix 各寫一份 ——
  * ci.yml 拆格(BL-046 那種)時夜間那一片就不再是 PR 的第 0 格,單支預算的實測依據也跟著失效,卻沒有任何東西會紅。
  * 這裡讀 ci.yml:找出跑 `node <gate> … --shard="$SHARD"`(或 `${{ matrix.shard }}`)的步驟,回它那個 job 的 matrix.shard 有幾格。
+ * 那一步另標 `# ci-shards: <M>`(一格再切 M 小片同時跑,scripts/lib/ci-parallel-lines.mjs)→ 回 格數 × M:真的跑的是那麼多片。
  * 片號直接寫在指令上的(`--shard=0/2`,各片跟別的檢查同格時),那個 job 必須 0/n … (n−1)/n 各一行,回 n。
  * 找不到、或兩個 job 切法不同 → 丟錯(量具失效),不退回寫死的數字。
  */
@@ -12,6 +13,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import yaml from 'yaml'
+import { shardFactor } from './ci-parallel-lines.mjs'
 
 const DEFAULT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const SHARD_ARG = /--shard=(?:"\$\{?SHARD\}?"|\$\{?SHARD\}?|"?\$\{\{\s*matrix\.shard\s*\}\}"?)(?=\s|$)/
@@ -31,10 +33,12 @@ export function shardCountFromWorkflow(doc, gate) {
       counts.set(jobId, n)
       continue
     }
-    if (!lines.some((line) => runsGate.test(line) && SHARD_ARG.test(line))) continue
+    const factors = new Set((job?.steps ?? []).map((step) => String(step?.run ?? '')).filter((run) => run.split('\n').some((line) => !/^\s*#/.test(line) && runsGate.test(line) && SHARD_ARG.test(line))).map(shardFactor))
+    if (!factors.size) continue
+    if (factors.size > 1) throw new Error(`ci-shard-count:${jobId} 跑 ${gate} 的幾步,一格切的小片數不同(${[...factors].join('、')})`)
     const shards = job?.strategy?.matrix?.shard
     if (!Array.isArray(shards) || shards.length === 0) throw new Error(`ci-shard-count:${jobId} 跑 ${gate} 帶 --shard,卻沒有 matrix.shard`)
-    counts.set(jobId, shards.length)
+    counts.set(jobId, shards.length * [...factors][0])
   }
   if (counts.size === 0) throw new Error(`ci-shard-count:ci.yml 沒有任何一步跑 ${gate} 並帶 --shard="$SHARD"(量具失效,不退回寫死的分片數)`)
   const distinct = [...new Set(counts.values())]
