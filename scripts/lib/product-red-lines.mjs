@@ -1,4 +1,9 @@
 /**
+ * @takes-over packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「儀器自己宣告「不是被測物」的也是沒量到:閘印 INSTRUMENT-FAIL、照樣紅,不算過也不默默放行;同一輪 CI 只有這種紅時由 `.github/workflows/ci-instrument-rerun.yml` 在另一台 runner 重跑一次,判準不動。」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「儀器自己宣告「不是被測物」的也是沒量到:閘印 INSTRUMENT-FAIL、照樣紅,不算過也不默默放行」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「同一輪 CI 只有這種紅時」
+ * 真正決定要不要重跑的是 .github/workflows/ci-instrument-rerun.yml;這支是同一張表的對照,只供本機與各支檢查判自己的輸出。
+ *
  * 一份失敗輸出裡「不是沒量到」的紅行。只要有一行,這份輸出就有裁決,不得當成「沒量到」去重跑或略過。
  *
  * 為什麼(2026-12-30):讀「沒量到」標記的工具原本只問「有沒有標記」。同一步裡一支印 INSTRUMENT-FAIL、另一支是產品真的紅時,

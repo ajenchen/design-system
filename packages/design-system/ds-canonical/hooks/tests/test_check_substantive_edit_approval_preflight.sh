@@ -3113,6 +3113,28 @@ git checkout HEAD -- $(echo ONE)
 git diff --name-only -- ONE TWO | while read -r f; do git restore "$f"; done
 EOF
 
+# 23. 接手不取代(meta-patterns M7):同意那幾句規則,最直白的說法各一格。換個說法就擋不到的寫在 failure-class-registry.json textOnlyRules,
+#     所以這裡綠 ≠ 整句規則有機器守;@implements 引的只有 23f 的「要不要 / 是否」。
+P23='提案:data-table.tsx 的排序箭頭改成藍色。'
+say23() { struct_start "$TX_STRUCT" '研究一下' "$P23"; [ -n "$1" ] && jq -nc --arg t "$1" '{type:"user",message:{role:"user",content:[{type:"text",text:$t}]}}' >> "$TX_STRUCT"; struct_edit; }
+say23 '可以'; expect_pass_silent "23a. 核准:提案之後他說「可以」→ approved"
+say23 'data-table.tsx 的排序箭頭改成藍色'; expect_pass_silent "23a. 核准:他自己點名檔與做法 → approved"
+say23 'button.tsx 的底色改成藍色'; expect_block "23b. 跨 target:他講的是別的檔 → BLOCK" "data-table"
+struct_start "$TX_STRUCT" 'data-table.tsx 的排序箭頭改成藍色' '做完了。'
+jq -nc '{type:"user",message:{role:"user",content:[{type:"text",text:"研究一下 data-table.tsx 的列高"}]}}' >> "$TX_STRUCT"; struct_edit
+expect_block "23b. 舊 scope:先前答應的是別件事,之後換了題 → BLOCK" "data-table"
+say23 'data-table.tsx 的排序箭頭是改成藍色的情況?'; expect_block "23c. 問句 ≠ 同意:他在問是不是這個情況 → BLOCK" "data-table"
+say23 ''; expect_block "23d. 只有 AI 自己寫了提案,他沒有回 → BLOCK" "data-table"
+say23 '另外幫我查今天的 CI'; expect_block "23d. AI 寫了提案,他回的是別件事 → BLOCK" "data-table"
+for seen in '我看過了' 'data-table.tsx 的排序箭頭提案我看過了'; do say23 "$seen"; expect_block "23d. 「看過」≠ 同意:「$seen」→ BLOCK" "data-table"; done
+for go in '繼續' '全部做完'; do say23 "$go"; expect_block "23e. 提案還沒答應,「$go」不算同意 → BLOCK" "data-table"; done
+for ask in '要不要改成跟文字同色?|BLOCK' '是否改成跟文字同色?|BLOCK' '建議改成跟文字同色,用哪個?|BLOCK' '用哪一個?|PASS'; do
+  struct_start "$TX_STRUCT" '研究一下' "$P23"; struct_ask "$TX_STRUCT" "data-table.tsx 的排序箭頭${ask%|*}" '改成跟文字同色'; struct_edit
+  if [ "${ask#*|}" = PASS ]; then expect_pass_silent "23f. 題目「${ask%|*}」→ approved"; else expect_block "23f. 題目「${ask%|*}」對不到要改的檔 → BLOCK" "data-table"; fi
+done
+struct_start "$TX_STRUCT" '研究一下' '提案:排序箭頭改色。'; struct_ask "$TX_STRUCT" '排序箭頭用哪一個?' '改成跟文字同色'; struct_edit
+expect_block "23f. 提案與題目都沒有點名要改的檔 → BLOCK" "data-table"
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"
