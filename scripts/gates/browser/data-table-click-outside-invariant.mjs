@@ -137,7 +137,7 @@
  *   虛擬化器照「第幾列」記列高(它的預設)→ H-moved-delete / H-moved-insert / H-moved-sort
  *   「字型載完」量過之後不等寫回畫面(2026-12-24 的寫法)→ H-font-once
  *   藏著時照樣量寬、把橫向夾回最左邊(2026-12-14 → 12-24 的寫法)→ P-hide-keeps-x
- *   藏著時把每一列量成 0 高 → P-hide-keeps-y / P-hide-mid-scroll / P-first-frame-rows / P-first-frame-width / P-first-frame-at-once / P-first-frame-mid-fling
+ *   藏著時把每一列量成 0 高、位置也讀成 0 → P-hide-keeps-y / P-hide-mid-scroll / P-first-frame-rows / P-first-frame-width / P-first-frame-at-once / P-first-frame-mid-fling
  *   再打開時不對捲動位置 → P-first-frame-at-once
  *   再打開時不對捲動位置,藏著時讀到的 0 也照收(2026-12-25 前兩條都沒有)→ P-hide-mid-scroll / P-first-frame-at-once
  *   再打開時分批補列照舊從頭等 60ms(修前)→ P-first-frame-mid-fling
@@ -237,7 +237,8 @@ const FRAME_ANCHOR = /const \{ pagination, enableRowDrag, enableColumnReorder \}
 /** 再打開時對捲動位置的那一行拿掉 */
 const noOffsetSync = (src) => replaceOnce(src, /if \(known != null && Math\.abs\(known - body\.scrollTop\) > 1\) body\.dispatchEvent\(new Event\('scroll'\)\)/, '')
 /** 藏著時讀到的 0 照收,不沿用藏之前的位置 */
-const zeroCounts = (src) => replaceOnce(replaceOnce(src, /box\?\.clientHeight \? box\.scrollTop : S\.lastOffset \?\? 0/, 'box?.scrollTop ?? 0'), /instance\.scrollElement\?\.clientHeight \? offset : instance\.scrollOffset \?\? 0/, 'offset')
+const zeroOffset = (src) => replaceOnce(src, /box\?\.clientHeight \? box\.scrollTop : S\.lastOffset \?\? 0/, 'box?.scrollTop ?? 0')
+const zeroCounts = (src) => replaceOnce(zeroOffset(src), /instance\.scrollElement\?\.clientHeight \? offset : instance\.scrollOffset \?\? 0/, 'offset')
 const MUTANTS = [
   ...[['pagination', 'wantedPagination', 'W-toggle-pagination', '分頁', 'W-toggle-elsewhere'], ['enableRowDrag', 'wantsRowDrag', 'W-toggle-row-drag', '列拖曳'], ['enableColumnReorder', 'wantsColumnReorder', 'W-toggle-column-reorder', '欄位重排']].map(([key, wanted, red, name, ...also]) => ({
     id: `${red.slice(2)}-while-editing`,
@@ -537,10 +538,11 @@ const MUTANTS = [
   },
   {
     id: 'hidden-rows-measured-zero',
-    what: '藏著時把每一列量成 0 高,打開後直向位置被補償推走',
+    what: '藏著時把每一列量成 0 高、位置也讀成 0,打開後直向位置被補償推走',
     file: DATA_TABLE,
     expectRed: ['P-hide-keeps-y', 'P-hide-mid-scroll', 'P-first-frame-rows', 'P-first-frame-width', 'P-first-frame-at-once', 'P-first-frame-mid-fling'],
-    apply: (src) => replaceOnce(src, /if \(size > 0 \|\| instance\.scrollElement\?\.clientWidth\) \{/, 'if (true) {'),
+    // 快捲途中那一列另有「藏著時位置沿用藏之前的」(scrollTopOf)守著,只弄壞列高不會紅 → 兩處一起弄壞。只弄壞位置一列都不紅,所以其餘五列驗的仍是列高
+    apply: (src) => replaceOnce(zeroOffset(src), /if \(size > 0 \|\| instance\.scrollElement\?\.clientWidth\) \{/, 'if (true) {'),
   },
   {
     id: 'shown-keeps-hidden-offset',
