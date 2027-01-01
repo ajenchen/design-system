@@ -78,7 +78,7 @@ const TRANSCRIPT_PARSE_WINDOWS = [4, 16, 64, 256].map((mib) => mib * 1024 * 1024
 // 量過的紀錄(只讀欄位):桌面 user 打的 = turnOrigin human + promptSource sdk;CLI = promptSource typed / queued;雲端 session(entrypoint
 // remote_mobile,2026-12-22 實測)= turnOrigin human + promptSource sdk + origin.kind human,AI 忙時送來的 = queued_command(下方);
 // Codex 200 份 595 筆沒有任何來源欄位。turnOrigin sdk = `claude -p` / Agent SDK 送的,呼叫的可能是 user 也可能是代理 → 確認不了。
-// 排程叫醒(wakeupSource / turnOrigin scheduled)的 kind 是 wake 不是 meta:它在沒人看著的時候叫醒 AI 回一則,跟背景通知一樣要自己推播。
+// 排程叫醒(wakeupSource / turnOrigin scheduled)的 kind 是 wake 不是 meta:它在沒人看著的時候叫醒 AI 回一則,跟背景通知同一種。
 // 壓縮摘要排第一:它的 turnOrigin 沿用被摘要那一回合。turnOrigin 是白名單:新出現的值一律不算 user(寧可少認,不可把機器送的字認成 user 說的)。
 // 格式:每一行都要是合法 JSON(bash 直接交給 jq),最後一列不帶逗號。
 const PROMPT_ORIGIN_RULES = [

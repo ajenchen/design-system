@@ -588,7 +588,7 @@
       "path": "governance/planning/2027-01-01-work-process-evidence-v39.md",
       "status": "reference",
       "executable": false,
-      "reason": "Evidence for work-process.md v39: packages that touch DataTable or a shared overlay attach the before/after timing table from state-compare.mjs --timing. Reference only; the rule lives in work-process.md."
+      "reason": "Evidence for work-process.md v39, two parts: packages that touch DataTable or a shared overlay attach the before/after timing table from state-compare.mjs --timing; dispatched sessions and sub-agents do not send phone notifications, the coordinator notifies the user. Reference only; the rules live in work-process.md."
     }
   ]
 }
