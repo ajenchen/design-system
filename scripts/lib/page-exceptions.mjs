@@ -50,6 +50,24 @@ const CASES = [
   ['沒有例外,步驟自己走不下去', (page) => page.waitForSelector('#gone', { timeout: 200 }), false],
   ['丟了例外之後頁面當掉', async (page) => { await throwLate(page); await page.goto('chrome://crash') }, false],
 ]
+/**
+ * 把頁面的「現在」停住,計時器照走。不直接叫 `page.clock.setFixedTime`:它換上的計時器與影格會把裡面丟的例外吞掉(2027-01-01 實測,事件、觀察者、微任務不會),
+ * 產品在那裡丟錯就看不到。這裡照瀏覽器原本的方式把錯報出來。可以重複叫、可以在掛載前或掛載後叫。
+ */
+const frozen = new WeakSet()
+export async function freezeNow(page, at) {
+  await page.clock.setFixedTime(at)
+  const report = () => {
+    if (window.__timerErrorsHeard) return
+    window.__timerErrorsHeard = true
+    for (const name of ['setTimeout', 'setInterval', 'requestAnimationFrame', 'requestIdleCallback']) {
+      const own = window[name]
+      if (own) window[name] = (run, ...rest) => own.call(window, typeof run === 'function' ? (...args) => { try { return run(...args) } catch (error) { reportError(error) } } : run, ...rest)
+    }
+  }
+  if (!frozen.has(page)) { frozen.add(page); await page.addInitScript(report) }
+  await page.evaluate(report)
+}
 /** `pageExceptionControl` 的 `open`:每次開一個新瀏覽器的新分頁(對照會把它弄當掉) */
 export const freshPage = (launch, context = {}) => async () => { const browser = await launch(); return { page: await (await browser.newContext(context)).newPage(), close: () => browser.close() } }
 /** 對照:`open()` 開一個新分頁 → { page, close }(閘的那一趟自己開瀏覽器的不用給);`go(page, steps)` = 這支閘自己的那一趟,只把「量」換成 `steps(量的那一頁)`。回傳不符的幾條 */

@@ -24,7 +24,7 @@
  */
 import { InstrumentError, REPO_ROOT, bundleDsHarness, compileDsCss, mountHarness, mutantFor, replaceOnce } from '../../lib/ds-source-harness.mjs'
 import { closeBrowsersAtExit, launchBrowserOrSkip, settleAfterInteraction } from '../../lib/launch-browser.mjs'
-import { PageException, freshPage, pageExceptionControl, productLine, watchPage } from '../../lib/page-exceptions.mjs'
+import { PageException, pageExceptionControl, productLine, watchPage } from '../../lib/page-exceptions.mjs'
 
 const URL0 = 'https://meet.example.com/room/checkout-review'
 const HARNESS = `

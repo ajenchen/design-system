@@ -74,7 +74,7 @@ import { join } from 'node:path'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { DEFAULT_BROWSER_LANES, lanesFromArgs, runLanes } from '../../lib/browser-lanes.mjs'
 import { closeBrowserBetweenRounds, openStory, StoryRenderInstrumentError, launchBrowser, launchBrowserOrSkip, requireStorybookBuild, settleAfterInteraction } from '../../lib/launch-browser.mjs'
-import { PageException, freshPage, pageExceptionControl, productLine, watchPage } from '../../lib/page-exceptions.mjs'
+import { PageException, freezeNow, pageExceptionControl, productLine, watchPage } from '../../lib/page-exceptions.mjs'
 import { InstrumentError, REACT19_STRICT, bundleDsHarness, compileDsCss, makeDriver, mountHarness, mutantFor, replaceOnce, resolveSourceRoot, shardFromArgs } from '../../lib/ds-source-harness.mjs'
 import { ciShardCount } from '../../lib/ci-shard-count.mjs'
 
@@ -645,7 +645,7 @@ async function runH(ids,mutant,steps){
       await page.goto('about:blank')
       // 只凍住「現在」,計時器照走(Date.now 固定;動畫與 Radix 的延遲不受影響)
       const offset=await page.evaluate((iso)=>new Date(iso).getTime(),H_ROWS[mine[0]].now??H_NOW)
-      await page.clock.setFixedTime(offset)
+      await freezeNow(page,offset)
       const {pageErrors}=await mountHarness(page,code,'#before'),watch=watchPage(page,pageErrors); await page.addStyleTag({content:css})
       const seen=await page.evaluate(()=>({tz:Intl.DateTimeFormat().resolvedOptions().timeZone,now:new Date().toString()}))
       if(seen.tz!==tz) throw new InstrumentError(`時區沒套上:要 ${tz},頁面是 ${seen.tz}`)
