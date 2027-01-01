@@ -106,6 +106,9 @@ export function watchPopper(node: HTMLElement, onChange: () => void): () => void
 /** 同一格最多換幾次擺法 */
 const MAX_TURNS_PER_FRAME = 10
 
+/** 打開後這幾格畫面之內換的擺法,下次打開還會再來一次(內容掛上後才變大);更晚的是縮放視窗、內容晚到,不一定再來。數格數不數毫秒:機器慢時一格變長,格數不變 */
+const OPENING_FRAMES = 5
+
 /** 首選就在上下側、要由 DS 判換不換邊 */
 const opensVertically = (o: Options): o is Options & { side: "top" | "bottom"; collisionPadding: number } =>
   judgesSide(o) && (o.side === "top" || o.side === "bottom")
@@ -153,8 +156,8 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
   const watching = React.useRef<{ node: HTMLElement; stop: () => void } | null>(null)
   const unwatch = React.useCallback(() => { watching.current?.stop(); watching.current = null }, [])
   const nodeRef = React.useRef<HTMLElement | null>(null)
-  /** 現在的擺法(`shown`)、這一格換了幾次;`turned` = 擺好之後又換過擺法(記當時的寬)→ 下次打開先不露出來(`held`) */
-  const paced = React.useRef<{ shown: string; turned?: number; frame?: unknown; turns: number; later?: ReturnType<typeof setTimeout> }>({ shown: "null", turns: 0 })
+  /** 現在的擺法(`shown`)、這一格換了幾次;`seen` = 這次打開、擺好之後換過擺法(記當時的寬);`turned` = 剛打開那幾格的 `seen` → 下次打開先不露出來(`held`) */
+  const paced = React.useRef<{ shown: string; seen?: number; turned?: number; frame?: unknown; turns: number; later?: ReturnType<typeof setTimeout> }>({ shown: "null", turns: 0 })
   const [held, hold] = React.useState(0)
   const evaluate = React.useCallback(() => {
     const node = nodeRef.current
@@ -216,7 +219,7 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
     clearTimeout(pace.later)
     if (++pace.turns > MAX_TURNS_PER_FRAME) { pace.later = setTimeout(evaluate); return }
     pace.shown = shown
-    pace.turned = seen
+    pace.seen = seen
     setPlacement(next)
   }, [latest])
   const attach = React.useCallback((node: T | null) => {
@@ -226,8 +229,11 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
     // 重繪時先掛 null 再掛回同一個節點 → 監看沿用、不重建(重建會把「第一次通知」又算一次)
     if (watching.current?.node === node) return evaluate()
     unwatch()
-    hold(paced.current.turned || 0)
-    paced.current.turned = 0
+    const pace = paced.current
+    hold(pace.turned || 0)
+    pace.seen = 0
+    const wait = (frames: number) => { if (frames) requestAnimationFrame(() => wait(frames - 1)); else pace.turned = pace.seen }
+    wait(OPENING_FRAMES)
     // 自己變大小的那一格就換好位置:等 React 排到下一格的話,那一格會畫出「已經變長、還在舊位置」。
     // 外殼被改樣式時也一樣:觸發元素變大小時 `overlay-anchor-visibility.ts` 在版面算之前就寫,這時換好邊,尺寸通知裡就沒有東西再變。判定只看錨點與大小,結果沒變就不重畫,不會在同一格裡追個沒完
     const resized = () => flushSync(evaluate)
@@ -239,14 +245,13 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
   }, [evaluate, latest, unwatch])
   // 參數變了(例:consumer 改 side)→ 重判;關掉時回原樣。`stale` = 剛拿掉上次的記號:內容大小與外殼位置不一定跟著變、沒有通知會再叫,
   // 不補這一次就停在沒有記號、寬也沒記到的半套狀態。只在那一次補:每次換擺法都補,Radix 還沒擺好就多換一次側,會多畫一格
-  const { side, align, sideOffset, avoidCollisions, fieldAlign, lockedSide } = options
-  const padding = String(options.collisionPadding) // 各邊各給的一律同一個字:物件每次重繪都是新的,不拿來比
+  const judgedBy = active && JSON.stringify(options) // 各邊各給的 collisionPadding 每次重繪都是新的物件,照值比才不會一直重判
   useLayoutEffect(() => {
     const node = nodeRef.current
     node?.parentElement?.style.setProperty("opacity", active && held ? "0" : "") // 藏著的時候被停用也要放回來,不然一直看不見
     if (active && node) attach(node as T)
     else { unwatch(); evaluate() } // 沒啟用 → 不讀 DOM,只把擺法與上限交回
-  }, [active, side, align, sideOffset, avoidCollisions, padding, fieldAlign, lockedSide, placement?.stale, held, attach, evaluate, unwatch])
+  }, [active, judgedBy, placement?.stale, held, attach, evaluate, unwatch])
   React.useEffect(() => unwatch, [unwatch])
   // 內容在 effect 裡才變寬:React 18 的 effect 裡的更新比擺位置的 flushSync 晚一輪,中間會照窄的寬畫一格(React 19 兩種一起做,沒有這一格)。
   // 這裡也在 effect 裡放開,跟內容那一次更新同一批提交;藏外殼不藏內容:焦點照樣進得去,使用端自己的樣式不動
@@ -258,7 +263,7 @@ export function useOverlayPlacement<T extends HTMLElement>(options: Options) {
     attach,
     contentProps: {
       side: used.side, align: used.align, sideOffset: used.sideOffset,
-      avoidCollisions, collisionPadding: options.collisionPadding, 'data-side-fallback': moved?.fallbackSide,
+      avoidCollisions: options.avoidCollisions, collisionPadding: options.collisionPadding, 'data-side-fallback': moved?.fallbackSide,
     },
   }
 }

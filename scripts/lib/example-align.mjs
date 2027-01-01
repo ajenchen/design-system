@@ -39,7 +39,7 @@ function sameLine(a, b, [left, top, width, height]) {
 
 /**
  * 量範例(EXAMPLE_ROOTS_PROBE),每一行字再補兩樣(caption-only-change.mjs 第 6 條要用),拍完放回原樣:
- * under = 說明字藏起來時底下的顏色;clear = 只留說明字、其他全藏時,這一行跟原本拍到的一樣(不一樣 = 上面疊了東西)。
+ * under = 說明字藏起來時底下的顏色;clear = 只留說明字、其他全藏、外層不裁時,這一行跟原本拍到的一樣(不一樣 = 上面疊了東西、或被外層切到)。
  */
 export async function measureExamples(page, options) {
   const shot = async () => PNG.sync.read(await page.screenshot({ fullPage: false }))
@@ -48,9 +48,9 @@ export async function measureExamples(page, options) {
   try {
     if (!Array.isArray(measure.texts)) return measure
     const bare = await shot()
-    await page.evaluate(() => window.__onlyExampleCaptions())
+    const kept = await page.evaluate(() => window.__onlyExampleCaptions()) // 每一段字在外層都不裁之後還在不在原處
     const alone = await shot()
-    return { ...measure, texts: measure.texts.map((text) => ({ ...text, under: text.lines.map((line) => onlyColour(bare, line)), clear: text.lines.map((line) => sameLine(plain, alone, line)) })) }
+    return { ...measure, texts: measure.texts.map((text, n) => ({ ...text, under: text.lines.map((line) => onlyColour(bare, line)), clear: text.lines.map((line) => kept[n] && sameLine(plain, alone, line)) })) }
   } finally {
     await page.evaluate(() => window.__showExampleCaptions?.())
   }

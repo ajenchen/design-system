@@ -22,7 +22,7 @@ export const UsageGuidance: Story = {
         <TutorialList>
           <li>逐列比較資料、<StoryLink kind="Design System/Components/DataTable/展示" name="選取 + 批次操作">批次處理</StoryLink>或核對<StoryLink kind="Design System/Components/DataTable/展示" name="巢狀列（樹狀表格）">任務與子任務</StoryLink>時，用表格保留共同欄位。</li>
           <li>單價等標準格式先選<StoryLink kind="Design System/Components/DataTable/設計規格" name="欄位類型">內建類型</StoryLink>。同格要排頭像、姓名與信箱，才<StoryLink kind="Design System/Components/DataTable/展示" name="自動行高 × 自訂儲存格">自訂儲存格</StoryLink>。</li>
-          <li>同一組欄名出現兩次以上（本季、上季都有目標與實際），或一群欄要靠上面那一句才看得懂，用<StoryLink kind="Design System/Components/DataTable/展示" name="標頭分組">標頭分組</StoryLink>。只有一組、欄名自己講得清楚，就不分組。</li>
+          <li>同一組欄名出現兩次以上（本季、上季都有目標與實際），或一群欄要有共用的標題才看得懂，用<StoryLink kind="Design System/Components/DataTable/展示" name="標頭分組">標頭分組</StoryLink>。只有一組、欄名自己講得清楚，就不分組。</li>
           <li>欄名太長先改短。少了後半句會被讀錯的那一欄，才指定<StoryLink kind="Design System/Components/DataTable/展示" name="標題換行">標題換行</StoryLink>。其他欄名維持一行，放不下顯示「…」，滑過看全文。</li>
           <li>偶爾改單價，用<StoryLink kind="Design System/Components/DataTable/展示" name="就地編輯">就地編輯</StoryLink>。連續校對多格，用<StoryLink kind="Design System/Components/DataTable/展示" name="就地編輯 + 試算表浮層">試算表模式</StoryLink>，以方向鍵移動、按住 Shift 擴選。</li>
           <li>只有幾列可讓<StoryLink kind="Design System/Components/DataTable/展示" name="容器高度">表格隨內容長高</StoryLink>。表格預設有外框，讓人看出還有要捲動的內容。放在已有外框的卡片裡、又不用捲動時，關掉外框（<code>bordered</code>），避免兩層框線。保留高度上限且未分頁時，超過 30 筆會<StoryLink kind="Design System/Components/DataTable/展示" name="容器高度">只繪製畫面附近的列</StoryLink>。整批查詢太慢，改由伺服器<StoryLink kind="Design System/Components/DataTable/展示" name="分頁">分頁</StoryLink>。</li>
@@ -30,7 +30,7 @@ export const UsageGuidance: Story = {
         </TutorialList>
       </UsageSection>
       <UsageSection kind="whenNot">
-        <DocText>少量靜態資料用清單，看圖挑選商品用卡片。需要計算公式、合併儲存格或建立樞紐分析表時，改用試算表工具。欄名上面多一個共用的標題不算合併儲存格，要不要分組照上面那一條。</DocText>
+        <DocText>少量靜態資料用清單，看圖挑選商品用卡片。需要計算公式、合併儲存格或建立樞紐分析表時，改用試算表工具。欄名上面多一個共用的標題不算合併儲存格，要不要分組看「何時用」。</DocText>
       </UsageSection>
       <UsageSection kind="siblings">
         <DocText>單筆資料用 <StoryLink kind="Design System/Components/DescriptionList/設計原則" name="使用指引">DescriptionList</StoryLink>，逐層瀏覽資料夾用 TreeView，觀察趨勢或占比用 Chart。</DocText>

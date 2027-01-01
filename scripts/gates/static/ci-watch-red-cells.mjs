@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#CI 環境與量具 「同一格只重量一次,結果只寫註記;第二次綠不放行」
+ * @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#CI 環境與量具 「同一格只重跑一次,結果只寫註記;第二次綠不放行」
  * 盯同一個 commit 的 CI 那一輪:哪一格紅了,不等整輪跑完,就在這台機器原樣重跑那一格(ci-rerun-cell),結果只寫註記(BL-1560)。
  * 由 .github/workflows/ci-red-cell-watch.yml 在合併前那一輪旁邊跑。結束碼恆 0:它不裁決任何東西,也不是必過檢查。
  *
