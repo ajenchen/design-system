@@ -109,7 +109,7 @@ Phase 5 報告格式只有這一個住所。SKILL.md「Phase 5」只留指標;`s
 - 從本規則生效起才檢查:那個 commit 自己的 tree 裡已經有 `scripts/gates/static/validate-knowledge-prune-run.mjs`。更早的 commit 會逐一印出「早於本規則」再略過,不默默放行。
 - 每個 prune commit 要各有一行 `Prune-Items: <ID>, <ID>` 和 `Phase0-After: <bootstrap 行數>/<hook 數>/<meta-patterns 字數>/<memory 索引條數>`。這兩行不必在 git 的 trailer 區塊裡(和 `Co-Authored-By` 之間隔一個空行也讀得到);同一個鍵出現多次,以最後一行為準。`Phase0-After` 只驗格式,數值不重算;第二格是 session_start Check 7 的 hook 數增量基準,必須在 commit 改完後用 `hooks/lib/_hook_count.sh` 同一數法量;第四格是 Check 8 的 memory 索引增量基準,用 `node scripts/tools/validate-memory-contract.mjs --index-budget` 的 `entries` 量。第四格從範本寫進這個佔位字的 commit 起必填、四格後面不得接字;更早的 commit 照三格驗(第四格的生效點看那個 commit 自己 tree 裡的本範本,不看日期)。
 - 全盤輪的收尾 commit 再帶一行 `Prune-Scope: full`(完整模式沒有這一行就紅;值只准 `full`)。session_start Check 2 的 180 天只認它;局部輪不寫。
-- 推最後一輪前的 D1、D4(SKILL.md「When to run」)做完,收尾 commit 帶一行 `Prune-Release: <版號>`。防線健康拿那個 commit 當時的待辦正本比:它還看不到的項,之後做完照樣點名(`scripts/lib/defense-health.mjs` `releasePruneDue`)。
+- 收尾 commit 一行 `Prune-Release: <版號>`:什麼時候加、沒加會怎樣 → SKILL.md「When to run」。防線健康拿那個 commit 當時的待辦正本比:它還看不到的項,之後做完照樣點名(`scripts/lib/defense-health.mjs` `releasePruneDue`)。
 - `Prune-Items` 只能是 ID 清單:ID 之間用空白、逗號、頓號或斜線分隔都可以,但除此之外不得有別的字(例 `見內文`,或 `D4-03 / 04` 這種縮寫裡的 `04`),也不得一個 ID 都沒有。
 - `Prune-Items` 裡有 P2 項(用一行 `Prune-Priority: P2E` 宣告,或 findings 把該 ID 標成 `[P2E]` / `[P2H]`)時,只准 1 個 ID;數的是抽出來的不重複 ID,跟用哪種分隔符無關。
 

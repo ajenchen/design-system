@@ -83,10 +83,37 @@ jobs:
       - id: gate
         run: node scripts/gates/static/scheduled-run-request.mjs --gate --workflow governance-harnesses.yml --github-output "$GITHUB_OUTPUT"
 
+  # 整套約 900 機器分、最多同時佔 31 台;跟 PR 那一輪 CI 同時跑,兩邊一起變慢(第八輪 38 → 52 分)。排程以外的觸發先等它跑完,等太久就拒絕並寫明
+  #(scripts/gates/static/scheduled-run-request.mjs 檔頭「夜間整套不跟 PR 那一輪 CI 搶機器」)。只讀公開的執行紀錄,權限不加。沒簽出整個 repo,所以退回 bash
+  wait-for-ci:
+    name: Wait for pull-request CI
+    needs: [request-gate]
+    if: ${{ !cancelled() && github.event_name != 'schedule' && (github.event_name != 'push' || needs.request-gate.outputs.run == 'true') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/gates/static/scheduled-run-request.mjs
+            scripts/gates/static/visual-rebake-request.mjs
+            .node-version
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/gates/static/scheduled-run-request.mjs --wait-for-ci
+
   all-harness:
     name: All-Harness(${{ matrix.part }})
-    needs: [request-gate]
-    if: ${{ !cancelled() && (github.event_name != 'push' || needs.request-gate.outputs.run == 'true') }}
+    needs: [request-gate, wait-for-ci]
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || needs.wait-for-ci.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ matrix.timeout }}
     strategy:
@@ -211,8 +238,8 @@ jobs:
   # 連帶弄壞了沒量到的列,由這裡抓(那支檔跟 main 不同時,合併前那一輪也量全部)。照同一份分法估,每格約 13–17 分;上限 25 分,快滿就加格。
   nested-dismiss-full:
     name: Overlay nested dismiss, every row for every mutant
-    needs: [request-gate]
-    if: ${{ !cancelled() && (github.event_name != 'push' || needs.request-gate.outputs.run == 'true') }}
+    needs: [request-gate, wait-for-ci]
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || needs.wait-for-ci.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
