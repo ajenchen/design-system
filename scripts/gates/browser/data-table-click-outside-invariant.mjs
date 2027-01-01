@@ -4075,8 +4075,8 @@ function Again() {
   return <Activity mode={on ? 'visible' : 'hidden'}><OwnBox><div style={{ width: 600 }}><DataTable columns={COLS} data={DATA} getRowId={(r: any) => r.id} maxHeight={300} enableRowDrag onRowReorder={() => {}} aria-label="採購單" /></div></OwnBox></Activity>
 }
 const LONG = '請於週五前送達北區倉庫,並附上驗收單與發票影本,聯絡人王小明,改期請先來電'
-/** \`tall\` = 每一列都是長短不一的一段話(備註欄),列高 1–4 倍 */
-const orders = (n: number, tall?: boolean) => Array.from({ length: n }, (_, i) => ({ id: 'r' + i, po: 'PO-' + (1001 + i), vendor: tall ? LONG.repeat(1 + (i * 7) % 4) : i % 3 ? '供應商 ' + (i + 1) : LONG }))
+/** \`tall\` = 最底 12 列一行高,上面每一列都是四行的一段話(備註欄)。12 列蓋得滿最底那一屏:從最底往上每走過一列就遇到一列沒量過的高列,跟緩衝掛幾列無關 */
+const orders = (n: number, tall?: boolean) => Array.from({ length: n }, (_, i) => ({ id: 'r' + i, po: 'PO-' + (1001 + i), vendor: tall ? (i < n - 12 ? LONG.repeat(4) : '供應商 ' + (i + 1)) : i % 3 ? '供應商 ' + (i + 1) : LONG }))
 const NEXT: any = { 刪五列: (d: any) => d.slice(5), 剩二十: (d: any) => d.slice(Math.floor(d.length / 2) - 10, Math.floor(d.length / 2) + 10), 加五列: (d: any) => [...Array.from({ length: 5 }, (_, i) => ({ id: 'n' + d[0].id + i, po: '新單', vendor: i % 3 ? '新的' : LONG })), ...d], 上面的字變長: (d: any) => d.map((r: any, i: number) => (i < 4 ? { ...r, vendor: r.vendor + LONG + LONG } : r)) }
 const cols = (wrap: boolean) => COLS.map((c: any) => ({ ...c, size: 200, meta: { wrap } }))
 /** 上面的列多了、少了、字變長:藏著時換資料(\`__rows\`),或同一次更新又藏又換(\`__both\`)。藏起、打開時表格自己不重畫(同產品把它當 children 傳進來) */
@@ -4307,7 +4307,8 @@ const AGAIN_ROWS = [
       for (const [name, bottom, part] of [['中間到頂', false, 0], ['最底到頂', true, 0], ['中間到中途', false, 0.25]]) {
         if (!bottom) await placeAt(page, d, 'place-200-wrap')
         else { await page.evaluate(() => window.__show('place-200-wrap-tall')); await d.settle(); await placeScroll(page, d, 0.5); await placeScroll(page, d, 0.5) }
-        // 到最底要連跳幾次(最底那幾列量到真高,底又往下)。列要夠高、表高要對(410–430):剛出發時補的比離最底的距離多,才會被最底夾住
+        // 到最底要連跳幾次(列量到真高,底又往下)。剛出發時補的要比離最底的距離多,才會被最底夾住:每往上走一列(約 48)遇到一列四行的(多約 97),補的一定比走的多。
+        // 2027-01-01 前每一列長短不一、靠表高 420 剛好讓高的那一列落在邊緣:表高差 20、緩衝多一列,兩個突變就不紅
         for (let i = 0; bottom && i < 5; i++) { await page.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollTop = 1e6 }); await smoothEnd(page); await d.settle() }
         const [at, to] = await page.evaluate((part) => { const box = document.querySelector('[data-datatable-hscroll]'), at = box.scrollTop, top = Math.round(box.scrollHeight * part); box.scrollTo({ top, behavior: 'smooth' }); return [Math.round(at), top] }, part)
         out.push([`${name}:${at} 捲到 ${to}`, Math.round(await smoothEnd(page)) - to])
