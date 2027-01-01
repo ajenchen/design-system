@@ -1911,7 +1911,13 @@ if (!SELFTEST) {
 
 // ── --selftest ──
 const missed = []
+/** 打不開:先印前面已經量到的不對,再說沒量到(BL-1554) */
+const redsOfBuild = (results) => [...results].filter(([, r]) => !r.ok).map(([row, r]) => `現行建置 ${row}:${r.detail.slice(0, 3).join(' / ')}`)
+const stopNotMeasured = (reds, where = '') => process.exit(reportNotMeasured(instrument.map((line) => `${where}${line}`).join('\n✗ INSTRUMENT-FAIL '), reds))
 {
+  const reds = redsOfBuild(new Map([['R1', { ok: true, detail: [] }], ['R2', { ok: false, detail: ['標題離邊 12px'] }]]))
+  console.log(`  ${reds.join() === '現行建置 R2:標題離邊 12px' ? '✓' : '✗'} 量到一半打不開:已經量到的那一列印得出來`)
+  if (reds.join() !== '現行建置 R2:標題離邊 12px') missed.push('量到一半打不開,已經量到的沒印')
   // 現行原始碼必須綠(對照組的基準)
   const base = staticRes(files).m
   const baseRed = [...base].filter(([, r]) => !r.ok).map(([k]) => k)
@@ -1943,12 +1949,12 @@ if (!STATIC_ONLY) {
   const baseline = await runRuntime()
   const baseRed = [...baseline].filter(([, r]) => !r.ok).map(([k]) => k)
   // 有一格打不開:先印現行建置已經量到的不對,再說沒量到(BL-1554)
-  if (instrument.length) process.exit(reportNotMeasured(instrument.join('\n✗ INSTRUMENT-FAIL '), [...baseline].filter(([, r]) => !r.ok).map(([k, r]) => `現行建置 ${k}:${r.detail.slice(0, 3).join(' / ')}`)))
+  if (instrument.length) stopNotMeasured(redsOfBuild(baseline))
   if (baseRed.length) missed.push(`現行建置就紅(${baseRed.join(', ')})—— 基準不乾淨`)
   // 一趟就把每一列各自的拆法都套上(每列只在自己量測前一刻、在新開的頁面上套),每一列都必須紅;
   // 現行建置那一趟(上面)全綠 = 紅燈來自拆法,不是頁面本來就壞
   const rt = await runRuntime({ mutateRow: 'ALL' })
-  if (instrument.length) { for (const l of instrument) console.error(`✗ INSTRUMENT-FAIL(對照組)${l}`); process.exit(2) }
+  if (instrument.length) stopNotMeasured([...missed, ...redsOfBuild(baseline)], '(對照組)')
   // 一列量好幾格、每一格都有自己的對照時,拆法要讓每一格都紅(R3:CircularProgress 那一列的兩種密度;R26:該念一次的九格 + 兩個都念的兩格,拆法對兩種格各自反過來)
   const MIN_RED_CELLS = { R3: 2, R26: 11, R27: 3, R28: 2, R29: 11 }
   for (const row of Object.keys(MUTATIONS)) {

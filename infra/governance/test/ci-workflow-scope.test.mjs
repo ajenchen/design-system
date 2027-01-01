@@ -17,7 +17,7 @@ import { CJK_EM_RANGE, expectedCjkFamily, judgeCjkFont } from '../../../scripts/
 import { browserJobsToScope, commandLines, FAN_IN_JOB, FULL_SUITE_BASE_WAIT_MS, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition, scriptsOfCommand, selectableJobs } from '../../../scripts/gates/static/ci-steps-for-changes.mjs'
 import { managedScriptPathsOnDisk } from '../../../scripts/lib/script-placement.mjs'
 import { runParallelScript } from '../../../scripts/lib/ci-parallel-lines.mjs'
-import { measuredSoFar, onlyNotMeasured, PASSED_SO_FAR_LINE, reportNotMeasured, TAIL_LINES } from '../../../scripts/lib/product-red-lines.mjs'
+import { onlyNotMeasured, PASSED_SO_FAR_LINE, redsSoFar, reportNotMeasured, TAIL_LINES } from '../../../scripts/lib/product-red-lines.mjs'
 import { laneFailureSummary, laneLine, redLines } from '../../../scripts/gates/static/ds-range-latest-root.mjs'
 import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, GITHUB_JOB_NAME_MAX_BYTES, JOBS_PER_PAGE, expectedCiJobNames, fullSuiteNameExpression } from '../../../scripts/lib/ci-full-suite.mjs'
 import { MODE_IDS as REGISTRY_INSTALL_MODES, ROUNDS as REGISTRY_INSTALL_ROUNDS } from '../../../scripts/lib/registry-install-verification.mjs'
@@ -2564,9 +2564,13 @@ test('量到一半打不開:先印已經量到的不對,那份輸出就不會被
   }
   assert.equal(onlyNotMeasured(printed([])), true, '前面都對 → 只有沒量到,可以重跑')
   assert.equal(onlyNotMeasured(printed(['選單左緣 218 ≠ 158'])), false, '前面已經量到不對 → 產品紅')
-  const good = { a: { x: 1 }, cells: { 甲: { ok: true }, 乙: { ok: true } }, mixed: { name: 'n', cell: { ok: true } } }
-  assert.deepEqual(measuredSoFar(good, {}), good)
-  assert.deepEqual(measuredSoFar(good, { a: { x: undefined }, cells: { 甲: { ok: false } }, mixed: { name: '別的' } }), { a: { x: undefined }, cells: { 甲: { ok: false }, 乙: { ok: true } }, mixed: good.mixed }, '量完的照用(含量到 undefined);量一半的整段不判')
+  // 名字要跟落點一樣、兩格高度各有上限;落點還沒量到時,不得拿好樣本的落點去比別的名字
+  const judge = (m) => [...(m.focus?.landed !== m.focus?.name ? [`焦點 ${m.focus?.landed} ≠ ${m.focus?.name}`] : []), ...['甲', '乙'].filter((key) => !(m.heights?.[key]?.at(0) <= 10)).map((key) => `${key} ${m.heights?.[key]}`)]
+  const good = { focus: { name: 'n', landed: 'n' }, heights: { 甲: [1], 乙: [1] } }
+  assert.deepEqual(redsSoFar(judge, good, {}), [])
+  assert.deepEqual(redsSoFar(judge, good, { focus: { name: '別的' } }), [], '沒量到的不亂紅')
+  assert.deepEqual(redsSoFar(judge, good, { heights: { 甲: [99] } }), ['甲 99'], '量到的照印,陣列的格也算')
+  assert.deepEqual(redsSoFar(judge, good, { focus: { name: 'n', landed: undefined } }), ['焦點 undefined ≠ n'], '量了、量到 undefined 也是不對')
 })
 
 test('焦點深度檢查的 PR 範圍:元件檔搬出元件目錄也算改到那個元件(BL-1552)', () => {

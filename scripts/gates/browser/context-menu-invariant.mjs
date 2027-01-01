@@ -96,7 +96,7 @@
 //   綠: 現行建置必綠;每個情境重開 story、先等元素本身(openStory waitFor)與選單 data-state=open 再量,長按等 800ms(> 700ms 門檻)後才判,
 //       量的是 getBoundingClientRect 的像素與 activeElement,重跑結果相同;等不到元素 = 儀器失效(exit 1),不算通過。
 
-import { measuredSoFar, reportNotMeasured } from '../../lib/product-red-lines.mjs'
+import { redsSoFar, reportNotMeasured, soFarProblems } from '../../lib/product-red-lines.mjs'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import ts from 'typescript'
@@ -594,15 +594,13 @@ const TABLE = [
 ]
 function selftest() {
   let f = 0
-  // 量到一半打不開(BL-1554):量到的照判,沒量到的、一段只量一半的不亂紅
-  for (const [name, m, want] of [
-    ['什麼都還沒量到', {}, true], ['右鍵那一段量完、⋯ 那一段才開始', { point: GOOD.point, kebab: { pointer: GOOD.kebab.pointer, exit: { expected: '別的名字' } } }, true],
-    ['已量到瀏覽器自己的選單沒被擋', { point: { ...GOOD.point, prevented: false } }, false], ['已量到選單裡的一格又被打開', { inMenu: { [IN_MENU_CELLS[0]]: { opened: true, kept: true, bodyOpens: 1 } } }, false],
-  ]) {
-    const pass = judge(measuredSoFar(GOOD, m)).length === 0
-    if (pass !== want) f++
-    console.log(`${pass === want ? '✓' : '✗'} selftest「量到一半打不開:${name}」→ 判${pass ? '綠' : '紅'}(應${want ? '綠' : '紅'})`)
-  }
+  // 一段停在半途:只量到前面幾格(後面的整格還沒有)
+  const exit = GOOD.kebab.exit, ctx = GOOD.ctxExit, half = [
+    ['⋯ 沒打開選單,後面還沒量', { kebab: { pointer: { open: false } } }, 1], ['收起動畫中按 Enter 執行了項目', { kebab: { exit: { expected: exit.expected, control: true, enter: { ...exit.enter, toasts: ['已複製連結'] } } } }, 1],
+    ['右鍵選單 Esc 後焦點錯', { ctxExit: { expected: ctx.expected, itemToast: ctx.itemToast, enter: { ...ctx.enter, focusAtEsc: 'BODY' } } }, 1], ['⋯ 的名字跟好樣本不同,都對', { kebab: { pointer: GOOD.kebab.pointer, exit: { expected: '別的名字' } } }, 0],
+  ]
+  for (const [name, m, want] of half) if (Math.min(1, redsSoFar(judge, GOOD, m).length) !== want) { f++; console.log(`✗ selftest「量到一半打不開」:${name} → ${JSON.stringify(redsSoFar(judge, GOOD, m))}(應${want ? '紅' : '綠'})`) }
+  for (const problem of soFarProblems(judge, GOOD, TABLE)) { f++; console.log(`✗ selftest「量到一半打不開」:${problem}`) }
   for (const [name, m, want] of TABLE) {
     const pass = judge(m).length === 0
     if (pass !== want) f++
@@ -1279,7 +1277,7 @@ try {
   m.filePad = { list: padList, own: await textInsets(null) }
 } catch (e) {
   if (!(e instanceof StoryRenderInstrumentError)) throw e
-  const code = reportNotMeasured(e.message, CONTROL ? [] : judge(measuredSoFar(GOOD, { ...m, ...scanSource() })))
+  const code = reportNotMeasured(e.message, CONTROL ? [] : redsSoFar(judge, GOOD, { ...m, ...scanSource() }))
   await br.close(); await sv.stop(); process.exit(code)
 }
 await br.close(); await sv.stop()

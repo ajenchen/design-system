@@ -359,8 +359,19 @@ const CONTENT_BAR_TABLE = [
   ['正確', [{ name: '直接放', reads: [{ scrolled: 0, off: [0, 0, 0] }, { scrolled: 300, off: [0, 0, 0] }] }], true],
 ]
 
+/** 量到一半打不開:已經量到的不對(還沒開始量的段不算) */
+const redsBeforeStop = ({ cases, reset, ringRows }) => [...judge(cases), ...(reset ? judgeReset(reset) : []), ...(ringRows.length ? judgeRing(ringRows) : [])]
 function selftest() {
   let fail = 0
+  const fits = { name: '短表單', mustScroll: false, viewports: [{ tabindex: null, dy: 0, dx: 0 }] }
+  for (const [name, soFar, want] of [
+    ['什麼都還沒量', {}, 0], ['量到的都對', { cases: [fits] }, 0], ['已量到放得下卻是停點', { cases: [fits, { ...fits, viewports: [{ tabindex: '0', dy: 0, dx: 0 }] }] }, 1],
+    ['已量到還原圖示壓到字', { reset: RESET_TABLE[0][1] }, 1], ['已量到焦點框沒畫出', { ringRows: RING_SELFTEST_TABLE[0][1] }, 1],
+  ]) {
+    const got = redsBeforeStop({ cases: [], reset: null, ringRows: [], ...soFar }).length
+    if (got !== want) fail++
+    console.log(`${got === want ? '✓' : '✗'} selftest(量到一半打不開)「${name}」→ 印 ${got} 項(應 ${want})`)
+  }
   for (const [name, rows, wantPass] of CONTENT_BAR_TABLE) {
     const pass = judgeContentBar(rows).length === 0
     const ok = pass === wantPass
@@ -510,7 +521,7 @@ const ringRows = []
 let reset = null
 /** 打不開:先印前面已經量到的不對,再說沒量到 */
 const stopNotMeasured = async (message) => {
-  const code = reportNotMeasured(message, [...judge(cases), ...(reset ? judgeReset(reset) : []), ...(ringRows.length ? judgeRing(ringRows) : [])])
+  const code = reportNotMeasured(message, redsBeforeStop({ cases, reset, ringRows }))
   await br.close(); await sv.stop(); process.exit(code)
 }
 for (const [name, id, mustScroll, clickFirst, { width = 1280, docs = false, ...extra } = {}] of STORIES) {

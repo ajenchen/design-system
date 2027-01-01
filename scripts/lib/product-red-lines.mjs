@@ -65,16 +65,39 @@ export function reportNotMeasured(message, reds = []) {
 }
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
-const complete = (good, measured) => !isRecord(good) || !isRecord(measured) || Object.keys(good).every((key) => key in measured && complete(good[key], measured[key]))
+const fill = (good, measured) => (isRecord(good) && isRecord(measured) ? Object.fromEntries(Object.keys({ ...good, ...measured }).map((key) => [key, key in measured ? fill(good[key], measured[key]) : good[key]])) : measured)
 /**
- * 中斷時的量測結果 → 判定函式看得懂的一整份:量完的那幾段用量到的,沒量到的用好樣本補(不會因為沒量到而亂紅)。
- * 一段裡面只有各自獨立的小格 → 逐格看;還有別的值(小格要跟它比)→ 整段量完才算,量一半的不判。
+ * 量到一半打不開時,已經量到的不對有哪些。同一份量測判兩次:沒量到的格一次用好樣本補、一次留空;兩次都說的同一句,才跟沒量到的無關。
+ * 不猜「這一段量完了沒」:猜錯就把已經量到的紅丟掉(2027-01-01 核對,六種)。
+ * @param {(m: object) => string[]} judge @param {object} good 好樣本 @param {object} measured
  */
-export function measuredSoFar(good, measured) {
-  return Object.fromEntries(Object.keys({ ...good, ...measured }).map((key) => {
-    const [want, got] = [good[key], measured?.[key]]
-    if (!(key in (measured ?? {}))) return [key, want]
-    if (complete(want, got)) return [key, got]
-    return [key, Object.values(want).every(isRecord) ? measuredSoFar(want, got) : want]
-  }))
+export function redsSoFar(judge, good, measured) {
+  const whole = judge(fill(good, measured))
+  let bare
+  try { bare = new Set(judge({ ...good, ...measured })) } catch { return whole } // 留空那次判不下去:寧可多印,不可少印
+  return whole.filter((red) => bare.has(red))
+}
+
+/** 壞樣本只留壞的那幾格。一段裡全是獨立的小格才往下拆;混著別的值 = 一次量完的,整段留。整格都是數字的是座標,不算小格 */
+const isCell = (value) => isRecord(value) && !Object.values(value).every((v) => typeof v === 'number')
+const onlyBad = (good, bad) => Object.fromEntries(Object.entries(bad).filter(([key, value]) => value !== good[key] && (value === undefined || JSON.stringify(value) !== JSON.stringify(good[key])))
+  .map(([key, value]) => [key, isRecord(value) && isRecord(good[key]) && Object.values(value).every(isCell) ? onlyBad(good[key], value) : value]))
+
+/**
+ * redsSoFar 在這支檢查上成不成立(--selftest 用):好樣本拿掉任何一格都不得紅;判定表每一種壞法只剩壞的那一格(同一段的其他格都還沒量)也要紅。
+ * @param {[string, object, boolean][]} table [名稱, 樣本, 該不該綠] @returns {string[]}
+ */
+export function soFarProblems(judge, good, table) {
+  const problems = []
+  const drop = (node, [key, ...rest]) => Object.fromEntries(Object.entries(node).filter(([k]) => k !== key || rest.length).map(([k, v]) => [k, k === key ? drop(v, rest) : v]))
+  const paths = (node) => Object.entries(node).flatMap(([key, value]) => [[key], ...(isRecord(value) ? paths(value).map((rest) => [key, ...rest]) : [])])
+  for (const path of paths(good)) {
+    const reds = redsSoFar(judge, good, drop(good, path))
+    if (reds.length) problems.push(`沒量到 ${path.join('.')} 就亂紅:${reds[0]}`)
+  }
+  for (const [name, bad] of table.filter(([, , green]) => !green)) {
+    const measured = onlyBad(good, bad)
+    if (!redsSoFar(judge, good, measured).length) problems.push(`已經量到「${name}」,後面打不開就看不到`)
+  }
+  return problems
 }
