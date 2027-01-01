@@ -372,7 +372,9 @@
    "run": "53067519097",
    "head": "3d5ff8747",
    "line": "node scripts/gates/static/audit-linkto-integrity.mjs --check",
-   "localSeconds": 5
+   "localSeconds": 5,
+   "readsStorybook": false,
+   "scriptHash": "be573675d3f0"
   },
   {
    "run": "53079923399",
