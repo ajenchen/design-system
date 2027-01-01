@@ -698,7 +698,7 @@ const ACTION_MUTANTS = [
 ]
 const SCAN_ROOTS = ['packages/design-system/src', 'apps']
 /** 讀欄位狀態、但本身不是欄位控件的元件;其餘都要在上面任一份量測頁裡 */
-const NOT_A_CONTROL = { Avatar: '只跟欄位的尺寸', Calendar: '事件詳情裡排欄位', InlineEdit: '裡面放的是別的控件,名稱由那個控件接' }
+const NOT_A_CONTROL = { Avatar: '只讀欄位有沒有停用,跟著變淡', Calendar: '事件詳情只把錯誤交給外層欄位畫', InlineEdit: '裡面放的是別的控件,這一層只讀尺寸、方向與空值寫法' }
 /** 純函式:讀欄位狀態的元件夾 → 沒有量測頁的、過期的例外 */
 export function unmeasuredControls(folders, harness = [LABEL_HARNESS, ACTION_HARNESS, SHELL_HARNESS, BARE_HARNESS, CONTROL_HARNESS].join('\n')) {
   const measured = (name) => harness.includes(`/components/${name}/`)
