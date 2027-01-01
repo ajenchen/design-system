@@ -35666,21 +35666,204 @@
       "ci": {
         "runId": "53091332323",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
         "roundsRead": {
-          "state": "pending",
-          "rounds": null,
+          "state": "measured",
+          "rounds": 1,
           "green": false,
           "runs": [{"id":"53091332323","sha":"0aae6382bc00de29475af0ad013e092301fc752b","attempts":1,"conclusion":"failure"}],
-          "reason": "還沒綠,這個合回點之後還可能再推",
           "shas": ["0aae6382bc00de29475af0ad013e092301fc752b","962e207cf99727232b130a2e4804cd831930f6cc","1ab91418e09c69a4014cfdbf23884c69b6ba3adf","8c39dfe571b42eae4c5650da09b10f57288388ae"],
-          "closed": false,
+          "closed": true,
           "earlier": []
         },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
           "steps": [{"job":"full-suite","jobName":"Full suite(合併前 exact head 全套)","step":"Every job of the full suite must have succeeded"},{"job":"governance-control-plane","jobName":"Governance control plane(套件測試 + provider-neutral 殘留)","step":"Deterministic checks that used to run only in skills / weekly / hooks(BL-279)"},{"job":"verify-browser-datatable-handles","jobName":"Verify browser(DataTable handles + dpr1 perception) (c)","step":"DataTable handle clip, layer, sort and modifier-click gates (browser)"},{"job":"verify","jobName":"Verify(tsc + tests + compile + build)","step":"Every verify job must have succeeded"}]
+        }
+      }
+    },
+    {
+      "id": "170-mp8",
+      "at": "2027-01-01T07:28:09.496Z",
+      "version": "0.1.0-beta.170",
+      "head": "8a93bcc70a6cf730f3c8d3c3c2a418f44a8a7a97",
+      "covers": [
+        "d9687e3da0358b4fe4b0d429fafe94da2e372911",
+        "f72a0f4d1add9385e37e8be2551f3ce4a4915da8",
+        "ab9298e966b5c1b92d0d2e05d580c7c166015147",
+        "a827f5d0f2f6de8335720f6aafa339a63b15ae25",
+        "3c0c3bc0531306f86f0381877e0659e60e3e859d",
+        "8a93bcc70a6cf730f3c8d3c3c2a418f44a8a7a97"
+      ],
+      "packages": [
+        {
+          "name": "release",
+          "agents": ["ffb84a34-7110-511e-8d7f-8f443daf5f03#2026-12-31T11:59:00Z..2026-12-31T18:31:00Z","a156dd2d9fcbd359e#2026-12-31T11:59:00Z..2026-12-31T18:31:00Z","a1736c538f4881c3e#2026-12-31T11:59:00Z..2026-12-31T18:31:00Z","aa782f6c5a595f29a#2026-12-31T11:59:00Z..2026-12-31T18:31:00Z","aaead44b51b93fc01#2026-12-31T11:59:00Z..2026-12-31T18:31:00Z","adb3e5d9c7be42767#2026-12-31T11:59:00Z..2026-12-31T18:31:00Z","ae3c24ee323365e41#2026-12-31T11:59:00Z..2026-12-31T18:31:00Z"],
+          "tokens": {"input":895,"output":682805,"cacheRead":164827374,"cacheWrite":5574669,"total":171085743,"fresh":6258369},
+          "wallMinutes": 389.93,
+          "roles": {"implement":3,"review":4},
+          "perRole": {"implement":{"fresh":4168359,"total":157202726},"review":{"fresh":2090010,"total":13883017}},
+          "split": {"product":0,"tool":6123478,"readOnly":134891},
+          "backlog": [],
+          "models": [],
+          "stops": {"untagged":{"blocks":3,"amended":0,"acted":1,"rewordOnly":0,"noReply":2,"fresh":153379},"M6":{"blocks":7,"amended":1,"acted":6,"rewordOnly":0,"noReply":0,"fresh":254230},"M17":{"blocks":2,"amended":1,"acted":1,"rewordOnly":0,"noReply":0,"fresh":47960},"M13":{"blocks":3,"amended":2,"acted":0,"rewordOnly":1,"noReply":0,"fresh":285971}},
+          "preToolStops": {"check_substantive_edit_approval_preflight":{"blocks":4,"retried":0,"switched":0,"acted":4,"rewordOnly":0,"noReply":0,"fresh":22810,"warranted":0,"unwarranted":0},"check_audit_sample_escape":{"blocks":2,"retried":0,"switched":0,"acted":2,"rewordOnly":0,"noReply":0,"fresh":12626,"warranted":0,"unwarranted":0},"check_bash_command_shape":{"blocks":1,"retried":0,"switched":0,"acted":1,"rewordOnly":0,"noReply":0,"fresh":7494,"warranted":0,"unwarranted":0}},
+          "preToolNotRun": null,
+          "budget": {"agents":8,"tokens":6000000,"metric":"fresh","wallMinutes":600,"governanceSharePercent":100,"from":"draft"},
+          "over": ["tokens"],
+          "unmeasured": [],
+          "requiredFixes": 0,
+          "returns": null,
+          "returnsUnmeasured": "草稿上的次數屬於前一筆「170-mp5」,這一次沒有新草稿"
+        },
+        {
+          "name": "coord-9",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "協調者的登記沒有另外派人核對;反應快慢的檢查還在做,下一輪才合",
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        },
+        {
+          "name": "prune-2",
+          "agents": ["a0dfeb494fb9612ac","ab767bd770793f3dd","abb294279dae82eac"],
+          "tokens": {"input":286,"output":146171,"cacheRead":32387015,"cacheWrite":2196072,"total":34729544,"fresh":2342529},
+          "wallMinutes": 85.33,
+          "roles": {"implement":2,"review":1},
+          "perRole": {"implement":{"fresh":2182010,"total":33918329,"models":["claude-opus-5-6"]},"review":{"fresh":160519,"total":811215,"models":["claude-opus-5-6"]}},
+          "split": null,
+          "backlog": [],
+          "models": ["claude-opus-5-6"],
+          "stops": {},
+          "preToolStops": {},
+          "preToolNotRun": 182,
+          "budget": null,
+          "over": [],
+          "unmeasured": ["budget"],
+          "requiredFixes": 2,
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        },
+        {
+          "name": "timing",
+          "agents": ["af11a5d2cc6f2d9b6"],
+          "tokens": {"input":184,"output":121531,"cacheRead":21869355,"cacheWrite":611886,"total":22602956,"fresh":733601},
+          "wallMinutes": 84.18,
+          "roles": {"implement":1,"review":0},
+          "perRole": {"implement":{"fresh":733601,"total":22602956,"models":["claude-opus-5-6"]},"review":{"fresh":0,"total":0,"models":[]}},
+          "split": null,
+          "backlog": [],
+          "models": ["claude-opus-5-6"],
+          "stops": {},
+          "preToolStops": {},
+          "preToolNotRun": 119,
+          "budget": null,
+          "over": [],
+          "unmeasured": ["budget"],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "協調者的登記沒有另外派人核對;反應快慢的檢查還在做,下一輪才合",
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 329,
+          "output": 166878,
+          "cacheRead": 54356652,
+          "cacheWrite": 1949356,
+          "total": 56473215,
+          "fresh": 2116563
+        },
+        "since": "2027-01-01T05:49:00Z",
+        "until": "2027-01-01T07:24:00Z",
+        "session": "7d4473c7-fa78-5429-9b2c-a1a6e4c94603",
+        "models": [
+          "claude-opus-5-6"
+        ],
+        "stops": {},
+        "preToolStops": {},
+        "preToolNotRun": 224
+      },
+      "coordinatorAgents": [],
+      "skills": [],
+      "contextCost": {
+        "calls": 400,
+        "toolCalls": 727,
+        "contextTokens": 113371135,
+        "over300kTokens": 8507738,
+        "subagentContextTokens": 57064798,
+        "fixedLoad": {
+          "at": "2027-01-01T07:19:45.360Z",
+          "files": ["~/design-system/CLAUDE.md","~/design-system/AGENTS.md","~/design-system/.claude/rules/meta-patterns.md","~/design-system/.claude/rules/work-process.md","~/workspace/CLAUDE.md","~/workspace/AGENTS.md"],
+          "instructionsChars": 57619,
+          "instructionsCjk": 13041,
+          "skillListingChars": 26975,
+          "skillListingCjk": 2520,
+          "estTokens": 54559
+        },
+        "hookContext": {
+          "count": 0,
+          "chars": 0
+        },
+        "hookLatency": {
+          "calls": 9,
+          "p50Ms": 10,
+          "p90Ms": 18,
+          "byEvent": {"SessionStart":{"calls":9,"p50Ms":10,"p90Ms":18}}
+        },
+        "hookLoad": {
+          "start": false,
+          "stopRuns": 0
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": ["53103201441"],
+          "wallMinutes": 30.95,
+          "machineMinutes": 879.7,
+          "jobs": {"build-browser-artifact":2.18,"build-reference-artifact":2.32,"container-closed-git":1.45,"governance-control-plane":7.7,"hooks-ci-replay":18.92,"hooks-linux":21.62,"pack-release-candidate":2.32,"verify-authority-candidate":1.55,"verify-browser-a11y":21.92,"verify-browser-agent":11.63,"verify-browser-calendar-month":37,"verify-browser-control-groups":30.73,"verify-browser-cursor":12.93,"verify-browser-datatable":17.82,"verify-browser-datatable-baseline":32.12,"verify-browser-datatable-dpr2":5.87,"verify-browser-datatable-handles":21.57,"verify-browser-datatable-perception":18.47,"verify-browser-datatable-pinned":17.42,"verify-browser-datepicker-range-underline":4.67,"verify-browser-doc-headings":6.62,"verify-browser-escape-focus-control":50.7,"verify-browser-field-dialog-steps":32.52,"verify-browser-field-edges":7.02,"verify-browser-film":14.98,"verify-browser-focus-inputs":16.82,"verify-browser-footer-gutter":6.15,"verify-browser-horizontal-overflow":10.22,"verify-browser-interaction":18.13,"verify-browser-layout":18.5,"verify-browser-layout-edges":41.43,"verify-browser-nested-dismiss":23.98,"verify-browser-nested-dismiss-parts":61.7,"verify-browser-overlay":14.33,"verify-browser-overlay-placement":17.03,"verify-browser-overlay-rows":5.73,"verify-browser-range-latest":59.05,"verify-browser-searchable-fields":23.63,"verify-browser-searchable-menu-focus":7.33,"verify-browser-select-all":9.05,"verify-browser-sidebar-keyboard":10.1,"verify-browser-sweeps":34.43,"verify-browser-tree-navigation":6.08,"verify-fresh-consumer":15.4,"verify-nightly-harness-for-changes":46.95,"verify-static":29.88},
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "170-mp7"
+        },
+        "local": null,
+        "unmeasured": [
+          "本機:沒有取到本次的檢查收據，無法計算本機花費"
+        ]
+      },
+      "ci": {
+        "runId": "53103201441",
+        "firstReadback": "failure",
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [{"id":"53103201441","sha":"8a93bcc70a6cf730f3c8d3c3c2a418f44a8a7a97","attempts":1,"conclusion":"failure"}],
+          "shas": ["8a93bcc70a6cf730f3c8d3c3c2a418f44a8a7a97"],
+          "closed": true,
+          "earlier": []
+        },
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [{"job":"full-suite","jobName":"Full suite(合併前 exact head 全套)","step":"Every job of the full suite must have succeeded"},{"job":"verify-browser-nested-dismiss-parts","jobName":"Verify browser(overlay inner parts and spreadsheet) (4/7)","step":"Calendar, inner parts, spreadsheet and panel click-outside (browser)"},{"job":"verify","jobName":"Verify(tsc + tests + compile + build)","step":"Every verify job must have succeeded"}]
         }
       }
     }
@@ -45891,6 +46074,18 @@
       },
       "saidAt": "2027-01-01T07:19:00Z",
       "doneAt": null
+    },
+    {
+      "version": "0.1.0-beta.170",
+      "id": "170-table-fixes",
+      "what": "表格所有比 167 慢的都查到原因、做法驗過,合成一題問他",
+      "due": {
+        "from": "2027-01-01T09:45:00Z",
+        "to": "2027-01-01T10:00:00Z"
+      },
+      "saidAt": "2027-01-01T07:26:30Z",
+      "doneAt": null,
+      "reason": "他要求每一件都查清楚再問;範圍從 3 處變成所有比 167 慢的(滑過外框、第一次排序、載入更多、換主題、關選單、打開)"
     }
   ]
 }
