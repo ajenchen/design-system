@@ -130,6 +130,17 @@ const ROWS = [
     const KEY_OLD = 'Verify static(tsc + tests + build) › Renamed away (static)'
     return (r.state === 'measured' && !pairOf(r, KEY_OLD, KEY_B) && !!pairOf(r, KEY_B, KEY_OLD) && r.gone?.join() === KEY_OLD && m.formatOverlapLines(r).some((line) => line.includes('已經沒有') && line.includes(KEY_OLD))) || JSON.stringify(r)
   }],
+  ['步驟搬到別的 job(名字還在)→ 舊 job 那一份不列候選、列在 gone;認不出是哪個 job 的照列', (m) => {
+    const doc = { jobs: { old: { name: 'Old home', steps: [{ name: 'Other', run: 'node o.mjs' }] }, next: { name: 'New home', steps: [{ name: 'Moved check', run: 'node m.mjs' }] }, b: { name: 'Bee', steps: [{ name: 'Check b', run: 'node b.mjs' }] } } }
+    const at = (home) => {
+      const runs = [1, 2, 3, 4].map((id) => ({ id, head_branch: 'x', conclusion: id % 2 ? 'failure' : 'success', created_at: `2026-12-0${id}T00:00:00Z` }))
+      const jobsByRun = new Map(runs.map((run) => [String(run.id), [job(home, run.conclusion, [step('Moved check', run.conclusion)]), job('Bee', run.conclusion, [step('Check b', run.conclusion)])]]))
+      return m.measureOverlap({ history: { ok: true, window: 4, runs, jobsByRun }, doc })
+    }
+    const moved = at('Old home')
+    const unknown = at('Nobody knows')
+    return (!pairOf(moved, 'Old home › Moved check', 'Bee › Check b') && moved.gone?.join() === 'Old home › Moved check' && !!pairOf(at('New home'), 'New home › Moved check', 'Bee › Check b') && !!pairOf(unknown, 'Nobody knows › Moved check', 'Bee › Check b')) || JSON.stringify([moved, unknown])
+  }],
   ['各自單獨紅過 → 量得到、不是候選、兩個方向都證明不涵蓋', (m) => {
     const r = measure(m, [red(1, [A('failure'), B('success')]), green(2), red(3, [A('success'), B('failure')]), green(4), red(5, [A('failure'), B('failure')]), green(6)])
     return (r.state === 'measured' && r.candidates.length === 0 && r.distinctPairs === 2) || JSON.stringify(r)
@@ -392,7 +403,8 @@ const LIB_SOURCE = readFileSync(LIB, 'utf8')
 const libDir = new URL('../../lib/', import.meta.url)
 const MUTANTS = [
   ['拿掉「A 從沒單獨紅過」那個判斷(A 單獨紅過也列候選)', (src) => src.replace('pair.together >= minTogether && !wasAlone(pair)', 'pair.together >= minTogether')],
-  ['改過名的步驟照列候選', (src) => src.replace('const isGone = (pair) => !roles', 'const isGone = (pair) => false && !roles')],
+  ['改過名的步驟照列候選', (src) => src.replace('if (!roles.runsByStep.has(stepName)) return true', 'if (!roles.runsByStep.has(stepName)) return false')],
+  ['搬離那個 job 的步驟照列候選', (src) => src.replace('return homes.length > 0 && !homes.some(', 'return false && !homes.some(')],
   ['連紅期間 A 單獨紅不算反證', (src) => src.replace('pair.onlyA > 0 || pair.stillAlone > 0', 'pair.onlyA > 0')],
   ['連紅期間的單獨紅灌進樣本數', (src) => src.replace('      const stillAlone = usable.filter(', '      onlyA += usable.filter((run) => run.outcomes.get(a) === \'caught\' && run.outcomes.get(b) === \'passed\' && !freshOf(run).has(a)).length\n      const stillAlone = usable.filter(')],
   ['連紅期間 B 沒跑到也當成 A 單獨紅', (src) => src.replace("run.outcomes.get(b) === 'passed' && !freshOf(run).has(a)).length\n", "run.outcomes.get(b) !== 'caught' && !freshOf(run).has(a)).length\n")],

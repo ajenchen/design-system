@@ -496,7 +496,16 @@ export function measureOverlap({ history, doc, minTogether = OVERLAP_MIN_TOGETHE
   const { usable, excluded } = historyRuns({ runs: history.runs, jobsByRun: history.jobsByRun, roles })
   const verdict = overlapVerdict({ usable, excluded, minTogether })
   // 名字已經不在任何一支 workflow 的步驟:沒有東西可以退場或合併,也記不了判定(檔頭 3i)
-  const isGone = (pair) => !roles.runsByStep.has(pair.a.slice(pair.a.indexOf(STEP_SEPARATOR) + STEP_SEPARATOR.length))
+  // 名字還在、但已經搬離那個 job 的也一樣;認不出是哪個 job(ciJobKeys 回 null)就照列,不默默丟
+  const docs = [doc].flat()
+  const jobKeyReaders = docs.map((one) => ciJobKeys(one))
+  const isGone = (pair) => {
+    const at = pair.a.indexOf(STEP_SEPARATOR)
+    const [jobName, stepName] = [pair.a.slice(0, at), pair.a.slice(at + STEP_SEPARATOR.length)]
+    if (!roles.runsByStep.has(stepName)) return true
+    const homes = docs.map((one, index) => one?.jobs?.[jobKeyReaders[index]?.(jobName)]).filter(Boolean)
+    return homes.length > 0 && !homes.some((home) => (home.steps || []).some((step) => step?.name === stepName))
+  }
   const gone = [...new Set((verdict.candidates || []).filter(isGone).map((pair) => pair.a))]
   return { window: history.window, ...verdict, ...(verdict.candidates && { candidates: verdict.candidates.filter((pair) => !isGone(pair)), gone }), roles }
 }
@@ -506,7 +515,7 @@ export function formatOverlapLines(result) {
   if (result?.state !== 'measured') return [`檢查重疊:量不到 —— ${result?.reason || '沒有讀回'}`]
   const scheduled = Array.isArray(result.scheduled) ? `;排程 ${result.scheduled.length} 支${result.scheduledUnread?.length ? `(讀不到 ${result.scheduledUnread.join('、')})` : ''}` : ''
   const lines = [`檢查重疊:最近 ${result.window ?? '?'} 次 PR CI${scheduled},可用的失敗 ${result.usableRuns ?? '?'} 次(不算 ${result.excluded?.length ?? '?'} 次);量得到 ${result.measurablePairs} 對,其中 ${result.distinctPairs} 對證明不涵蓋、候選 ${result.candidates?.length ?? 0} 對;看不夠 ${result.insufficientPairs} 對`]
-  if (result.gone?.length) lines.push(`  不列(這個名字的步驟現在的 workflow 已經沒有,改名後從零累積):${result.gone.join('、')}`)
+  if (result.gone?.length) lines.push(`  不列(這個名字的步驟現在的 workflow 已經沒有,或已搬離那個 job;改名、搬家後從零累積):${result.gone.join('、')}`)
   for (const pair of result.candidates || []) {
     const source = pair.mutantSource ? `;突變確認:${pair.mutantSource.state === 'importable' ? '可跨跑' : '量不到'}(${pair.mutantSource.reason})` : ''
     const counter = pair.blindRuns?.length ? `;反例待讀(A 紅、B 看不到):run ${pair.blindRuns.join('、')}` : ''

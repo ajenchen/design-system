@@ -419,19 +419,6 @@
     },
     {
       "kind": "zero-catch",
-      "key": "verify-browser-datatable-pinned › DataTable pinned alignment gate (browser)",
-      "verdict": "keep",
-      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(data-table-pinned-alignment.mjs)、它守的元件改過(DataTable),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
-      "window": {
-        "prs": 3,
-        "runs": 163
-      },
-      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "efd50f759c18db34",
-      "at": "2026-12-22T02:20:34.135Z"
-    },
-    {
-      "kind": "zero-catch",
       "key": "verify-browser-datatable-pinned › DataTable pinned wheel ratio gate (browser)",
       "verdict": "keep",
       "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(data-table-fast-scroll.mjs)、它守的元件改過(DataTable),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
@@ -757,19 +744,6 @@
     },
     {
       "kind": "overlap",
-      "key": "Governance control plane(套件測試 + provider-neutral 殘留) › Governance control-plane suites",
-      "verdict": "keep",
-      "reason": "讀了一起紅的 2 個 run:根因同一個(新測試檔的寫法不在 harness 可審清單),這邊紅在 deep-audit 證據鏈、那邊紅在發版契約測試 —— 同一份權威檔餵兩套測試,各自還守自己的東西;真正該早一步抓的是寫法本身,已由寫測試時的靜態檢查守 → 留",
-      "window": {
-        "prs": 3,
-        "runs": 163
-      },
-      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "9965fcbbf9a44fb3",
-      "at": "2026-12-22T02:20:42.162Z"
-    },
-    {
-      "kind": "overlap",
       "key": "Nightly harness tests touched by this change › Nightly-only harness tests whose import closure this change touches",
       "verdict": "keep",
       "reason": "讀了一起紅的 2 個 run:同一個根因(新測試檔的寫法不在 harness 可審清單)讓兩邊都載不進那份權威檔。這一步只在改到夜間測試的相依時才跑,跑的是 PR 平常不跑的那幾支;另外兩次它單獨抓到 sync-all 交易測試紅 → 留",
@@ -884,19 +858,6 @@
       "commit": "5a42f149e6cabbbbb4747dda158fac8c2973114d",
       "fingerprint": "260944e6e8c71a65",
       "at": "2026-12-22T16:53:00.408Z"
-    },
-    {
-      "kind": "zero-catch",
-      "key": "build-reference-artifact › Build the reference (main) Storybook the pixel baseline compares against",
-      "verdict": "keep",
-      "reason": "前置步驟,不是檢查:建合併基底那一份 Storybook,像素基準與兩個比值 job 都下載它;零捕獲是它該有的樣子(D6)→ 留",
-      "window": {
-        "prs": 3,
-        "runs": 169
-      },
-      "commit": "bbbc96c723d448ef7fcd8a1d58af51cd3efd8c63",
-      "fingerprint": "aa4d1a2046e0efe7",
-      "at": "2026-12-23T19:10:42.897Z"
     },
     {
       "kind": "zero-catch",
@@ -1433,19 +1394,6 @@
     },
     {
       "kind": "overlap",
-      "key": "Verify static(tsc + tests + build) › Focus and drag invariants (static)",
-      "verdict": "keep",
-      "reason": "使用者 2026-12-22 同意留。這一步的內容 12-22 之後改過(多了表格、鍵盤、面板等十幾支,拿掉的四支只是換一個方式跑),所以重做一次弄壞對照:按鈕滑過改成慢慢變色 → 這一步紅、點名那一行;「沒人跑的登記測試」那一步 30 條裡 29 條照樣綠,剩 1 條(登記可達性)90 秒內沒跑完,它讀的是規格段落與登記簿,不看元件樣式 → 照留",
-      "window": {
-        "prs": 3,
-        "runs": 208
-      },
-      "commit": "5f3b706cfc9f6ec102cbe27c7d36baf487ee5982",
-      "fingerprint": "c254e42cd32d1b67",
-      "at": "2026-12-24T00:12:58.293Z"
-    },
-    {
-      "kind": "overlap",
       "key": "Verify browser(virtual cursor + form validation control groups) › Overlay story contract — judgment + control groups (browser)",
       "verdict": "keep",
       "reason": "讀了兩邊都紅的四次(run 50719493768、51017998333、51036597044、51499214115)的日誌:浮層這一步三次紅在自己的 S1(換主題的那一層沒寫字色)、一次是範例頁說明數沒量到;另一步那四次紅在升版說明、對外介面、文件指標、權責文件、範例品質等別的檢查。另一步的日誌寫明 overlay-story-contract 留給夜間、當場沒有跑,所以抓不到這裡抓的東西。突變確認量不到(突變組只在自己的量測裡注入)。拿掉就少一道沒有別人守的檢查 → 留",
@@ -1573,6 +1521,396 @@
       "commit": "2ee95b237cea3ef05b699d1f068c0aa5ab63d681",
       "fingerprint": "7e140a08981cd1b3",
       "at": "2026-12-31T19:05:36.001Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "build-reference-artifact › Build the reference (main) Storybook the pixel baseline compares against",
+      "verdict": "keep",
+      "reason": "前置步驟,不是檢查:建合併基底那一份 Storybook 給像素基準與兩個比值 job 下載;步驟裡混了相依判斷,所以判定器認不出是純建置 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "e57a8f241c61ed77",
+      "at": "2027-01-01T01:19:12.510Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "hooks-linux › Run the canonical hook test suite",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 8 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:hook 腳本自己的行為(該擋的擋、該放的放);hook 重放那個 job 只拿真 hook 掃現行檔案,不驗判定表。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "0fcafdd0dffbaa59",
+      "at": "2027-01-01T01:19:12.650Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-authority-candidate › Execute protected-base governance policy against candidate data",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 3 次、它守的原始碼改過 19 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:用 main 上受信任的那一份安全規則審候選的 workflow;候選自己改壞規則檔時,候選那一份會跟著放行,只有這一步不受影響。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "8f302ba5210c14b2",
+      "at": "2027-01-01T01:19:12.791Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-authority-candidate › Install and audit candidate with the protected-base lock-bound npm runtime",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 2 次、它守的原始碼改過 4 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:替候選裝依賴時用受信任的 npm、關掉安裝腳本、驗簽章、擋新增弱點;後面的受信任審查也要它裝好才跑得起來。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "4ccb65c3c5edb5b3",
+      "at": "2027-01-01T01:19:12.934Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-agent › Data toolbar control groups, slice 1 of 4 (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 2 次、它守的原始碼改過 3 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:資料工具列閘第 1 片的弄壞對照;四片各是不同的弄壞,合起來才證明那支閘還會紅。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "9b936086c78bd08b",
+      "at": "2027-01-01T01:19:13.075Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-agent › Data toolbar control groups, slice 2 of 4 (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 2 次、它守的原始碼改過 3 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:資料工具列閘第 2 片的弄壞對照;四片各是不同的弄壞,合起來才證明那支閘還會紅。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "ea9dff1410a64b16",
+      "at": "2027-01-01T01:19:13.223Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-agent › Data toolbar control groups, slice 3 of 4 (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 2 次、它守的原始碼改過 3 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:資料工具列閘第 3 片的弄壞對照;四片各是不同的弄壞,合起來才證明那支閘還會紅。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "d04aece8e55d663d",
+      "at": "2027-01-01T01:19:13.366Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-agent › Data toolbar control groups, slice 4 of 4 (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 2 次、它守的原始碼改過 3 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:資料工具列閘第 4 片的弄壞對照;四片各是不同的弄壞,合起來才證明那支閘還會紅。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "db40fa883db93757",
+      "at": "2027-01-01T01:19:13.506Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-control-groups › Labels override channel + overlay story contract — judgment + control groups (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 4 次、它守的原始碼改過 5 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:換掉的字真的畫到畫面與讀屏名稱上;浮層範例的固定寫法。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "3ca21f99c14a6b29",
+      "at": "2027-01-01T01:19:13.645Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-cursor › Devmode canvas gestures gate (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 4 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:流程畫布的觸控、拖曳、滾輪、縮放;別支不開這塊畫布。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "102b086edb5c2345",
+      "at": "2027-01-01T01:19:13.785Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-cursor › Docs race and virtual cursor gates (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 3 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:說明頁載入中點進範例留下的殘留浮層;虛擬游標的框只在鍵盤操作時畫。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "58389715dfb68417",
+      "at": "2027-01-01T01:19:13.923Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-datatable › DataTable pixel invariants, second half (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 7 次、它守的原始碼改過 43 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:表格像素規則的後半片;前半片量的是另外那些條,不重複。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "68c9a2622efc90d0",
+      "at": "2027-01-01T01:19:14.068Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-datatable-handles › DataTable handle position and header alignment gates (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 2 次、它守的原始碼改過 43 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:捲動後列把手消失得對不對、有沒有貼著那一列中心、表頭對齊;鄰格那一步量的是把手裁切與層級。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "d40d8befea46b3a7",
+      "at": "2027-01-01T01:19:14.207Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-datatable-perception › DataTable overscan, link cell and row hover gates (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 2 次、它守的原始碼改過 43 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:預先掛上的列數、網址格、滑過整列;鄰格量的是影格。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "bfcaf2deed1aa7b2",
+      "at": "2027-01-01T01:19:14.349Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-datatable-pinned › DataTable mouse-wheel ratio gate (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 2 次、它守的原始碼改過 43 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:真滾輪路徑下空白相對 main 有沒有變差;手勢那一條走的是另一條輸入路徑。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "96167be31c92eff4",
+      "at": "2027-01-01T01:19:14.488Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-datatable-pinned › DataTable pinned alignment gate (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 2 次、它守的原始碼改過 43 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:釘選欄與中央區捲動時錯開幾幀;改成每晚跑就擋不到發版,它守的是使用者看得到的錯位,所以不降。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "5d6c88c3b1d8a1ff",
+      "at": "2027-01-01T01:19:14.631Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-film › Product film skill real capture (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 3 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:影片技能真的拍出影格;靜態那一步只驗它的判讀程式。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "e613bce89cae1461",
+      "at": "2027-01-01T01:19:14.771Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-focus-inputs › DatePicker typeable-open invariants, slice 2 of 2 (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 3 次、它守的原始碼改過 3 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:日期欄打字時開合那支閘後半片的弄壞對照;前半片是另外那些弄壞。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "061e12a8bafda325",
+      "at": "2027-01-01T01:19:14.911Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-searchable-fields › Searchable field keys (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 2 次、它守的原始碼改過 4 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:可搜尋欄位上的按鍵與值讓位,含逐組拆掉修法必須紅。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "68936f70f4637c28",
+      "at": "2027-01-01T01:19:15.055Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-searchable-menu-focus › Searchable menu keeps focus in its search box (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 3 次、它守的原始碼改過 4 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:滑鼠點選項後焦點留在搜尋框;按鍵那支不點滑鼠。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "8e89c39573f35f64",
+      "at": "2027-01-01T01:19:15.194Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-sweeps › Avatar anchor box sweep (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 1 次、它守的原始碼改過 3 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:全部範例裡頭像外框等於看得見的圓;一支單點的檢查看不到沒列進去的範例。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "65bf81279a34c71e",
+      "at": "2027-01-01T01:19:15.336Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-fresh-consumer › Isolation self-check",
+      "verdict": "keep",
+      "reason": "前置步驟:先證明全新專案那台真的隔離(連不到本庫的檔),後面整個 job 的綠才算數;平常不紅是它該有的樣子 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "94531ab4ea2c2a01",
+      "at": "2027-01-01T01:19:15.484Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-static › TypeScript project check",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、103 次 PR CI),它的腳本改過 1 次、它守的原始碼改過 15 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:範例檔的型別(主設定排除範例,2026-09-08 前 4 個錯就這樣溜過)與 vite.config、Storybook 設定的型別;套件建置只驗元件原始碼。列過它實際讀的檔:範本、元件入口、建置設定。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "4726b3d93eea8eb1",
+      "at": "2027-01-01T01:19:15.624Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify static(tsc + tests + build) › Governance records, public surface and release notes invariants (static)",
+      "verdict": "keep",
+      "reason": "逐輪讀過失敗註解,各紅各的:這邊紅的是變更帳本漏寫、待辦沒回寫、排在過去的版號、prune 提交缺行;「沒人跑的登記測試」紅在簽章驗證、過期建置、規格引用;「治理與發版」紅在待辦產生檔過期(同一份待辦改動引起,但一邊驗判定表、一邊驗真實正本);夜間移來那步紅在規格引用。run 52524548811 是同一個起因(帳本一句理由寫了 4 句),這邊指名那一行,對面只是讀帳本時丟錯。沒有一支比公開介面與變更帳本 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "4aecba3953c60d60",
+      "at": "2027-01-01T01:19:15.770Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify static(tsc + tests + build) › Focus and drag invariants (static)",
+      "verdict": "keep",
+      "reason": "逐輪讀過失敗註解,各紅各的:這邊紅在產生檔沒同步、互指段落過期、同名常數不同值、滑過才出現的零件寫法、對照組注入點過期;對面四步紅在帳本、待辦、規格引用、不存在的腳本名。最像的是互指段落與腳本名失效(run 52483742027、52550397227 都一起紅),一支比規格互指段落、一支查治理文件寫到的腳本存不存在,對象不同。2026-12-24 做過弄壞對照也是這個結論 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "c7146e79506468bc",
+      "at": "2027-01-01T01:19:15.914Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(DataTable handles + dpr1 perception) › DataTable handle clip, layer, sort and modifier-click gates (browser)",
+      "verdict": "keep",
+      "reason": "逐輪讀過失敗註解,3 次都不同事:這邊是把手裁切的量具失效、標頭分組的對照組過期、⌄ 被蓋住按不到;像素基準那邊是有範例畫面變了沒宣告。像素基準只說「變了」,看不出按不按得到、讀屏名稱、拖得動;⌄ 按不到那次(run 53059813475)像素基準紅的是另一則範例 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "7ff72f007918e6e9",
+      "at": "2027-01-01T01:19:16.057Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Governance control plane(套件測試 + provider-neutral 殘留) › Governance control-plane suites",
+      "verdict": "keep",
+      "reason": "逐輪讀過失敗註解,2 次:這邊是乾淨夾具沒過、CI 步驟清單與瀏覽器閘字型宣告對不上;對面四步是 hook 重放、無障礙基線、欄位畫面、範例清單,都是同一批大改動各壞各的。沒有別支驗 CI 每一步在哪一格 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "130d77215ef5fb72",
+      "at": "2027-01-01T01:19:16.198Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(field, dialog and steps gates + changed-component visual audit) › Radio group and dialog coexistence invariants (browser)",
+      "verdict": "keep",
+      "reason": "逐輪讀過失敗註解,這邊是對話框並存的遮罩、方向鍵搶鍵;對面三步是公開介面漏寫、owner 文件分家、世界級對照缺出處,全是讀文字的檢查,看不到遮罩與按鍵 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "b4aac94396c53b51",
+      "at": "2027-01-01T01:19:16.343Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(overlay + theme gates) › Overlay and theme invariants (browser)",
+      "verdict": "keep",
+      "reason": "逐輪讀過失敗註解,這邊是對話框高度跳動、滑過時框色與底色分家;同 job 的 b 段是浮層收起後還看得見、減少動態仍播動畫。兩段量的元件與時機不同,另一步是讀文字的檢查 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "cd9ab2cf8c8850f9",
+      "at": "2027-01-01T01:19:16.484Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(searchable field keys + tag overflow room) › PeoplePicker sole person control groups 3/5 (browser)",
+      "verdict": "keep",
+      "reason": "逐輪讀過失敗註解,這邊紅的是弄壞對照多紅或少紅一列(量具自己過期);範圍內最新依賴那一步跑現行原始碼、不跑弄壞對照。run 52033515448 兩邊都是同一支檔沒打包起來,是同一個起因;其餘各紅各的。拿掉這一片,就沒人證明那三分之一的弄壞還會紅 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 103
+      },
+      "commit": "4b709a18b9ed45119363c4e9b283e99e93300738",
+      "fingerprint": "82ebf6b035fdbd2e",
+      "at": "2027-01-01T01:19:16.765Z"
     }
   ]
 }
