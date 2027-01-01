@@ -1434,7 +1434,7 @@ export const PaidStampProbe: Story = {
       writeFileSync(marksScript, 'source "$1"; governance_turn_marks "$2"\n')
       const kinds = Object.fromEntries(execFileSync('bash', ['--', marksScript, turnBoundary, parityFile], { encoding: 'utf8' }).trim().split('\n')
         .map((row) => row.split(' ')).map(([line, kind]) => [lines[Number(line) - 1].name, kind]))
-      // 排程叫醒 = wake(要自己推播;先前算 meta);壓縮摘要沿用被摘要那一回合的 turnOrigin,仍是 meta;sdk 仍開新回合
+      // 排程叫醒 = wake(先前算 meta);壓縮摘要沿用被摘要那一回合的 turnOrigin,仍是 meta;sdk 仍開新回合
       assert.deepEqual(kinds, { scheduled: 'wake', scheduledNoMeta: 'wake', wakeupOnly: 'wake', systemOnly: 'meta', hostSynthetic: 'meta', notification: 'wake', peer: 'wake',
         compact: 'meta', visibleOnly: 'meta', unknownOrigin: 'meta', human: 'human', typed: 'human', sdk: 'human', unlabeled: 'human' }, "13a':回合切片的種類")
       // 弄壞那張表(拿掉 turnOrigin / wakeupSource 判 wake 的兩列)→ 種類要跟著變:證明 bash 真的讀那張表,不是另有一份

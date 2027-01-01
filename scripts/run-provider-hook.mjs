@@ -2550,6 +2550,54 @@ const changedFiles = hookInput.records.map((record) => {
   }
 })
 
+// 這個工作階段是不是別的工作階段派出去的(2027-01-01;user:「你可以請你的子session若沒有要我決定的事情不要一直傳手機推播通知給我嗎？」;
+// 規則正本 rules/work-process.md「派工單」)。hook 拿到的對話紀錄只有尾端一段,長對話看不到第一則,所以在入口判、只把結論轉交。
+// 平台的直接欄位(get_session 的 lineage.depth)不在 hook 輸入與對話紀錄裡(2027-01-01 實查),改認兩種(M37:都是代理):
+//   peer   = 第一則訊息的來源欄位寫明是別的代理送的(turnOrigin / origin.kind = peer);
+//   prompt = 第一則訊息有派工單規定要寫的「work-process.md「派工單」」;brief = 它指到的 .md 裡那一行自成一行(句子裡引到不算:
+//            協調者自己的交接檔會提到這一行,認成派出去的 = 使用者收不到推播)。
+// 會分開的情況:派工沒寫那一行 → 判不出,照使用者直接對話(派工單另有「不推播」一條);使用者自己貼一份派工單開工、
+// 或後來直接在派出去的那一台說話 → 仍算派出去的。讀不到、解析不了 → 空字串(hook 放行)。
+const DISPATCH_RULES_MARK = 'work-process.md「派工單」'
+const DISPATCH_RULES_LINE = /^[\s>*#-]*共用規則[:：].{0,120}work-process\.md「派工單」/mu
+const DISPATCH_HEAD_BYTES = 4 * 1024 * 1024
+const DISPATCH_BRIEF_BYTES = 1024 * 1024
+function readHead(path, maximumBytes) {
+  const handle = openSync(path, fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0) | (fsConstants.O_NONBLOCK ?? 0))
+  try {
+    const info = fstatSync(handle)
+    if (!info.isFile()) return ''
+    const body = Buffer.allocUnsafe(Math.min(info.size, maximumBytes))
+    return body.subarray(0, readSync(handle, body, 0, body.length, 0)).toString('utf8')
+  } finally {
+    closeSync(handle)
+  }
+}
+function dispatchedSessionEvidence(transcriptPath) {
+  if (typeof transcriptPath !== 'string' || !isAbsolute(transcriptPath.trim())) return ''
+  let head
+  try { head = readHead(transcriptPath.trim(), DISPATCH_HEAD_BYTES) } catch { return '' }
+  for (const line of head.split('\n')) {
+    if (!line.includes('"role":"user"')) continue
+    let record
+    try { record = JSON.parse(line) } catch { continue }
+    if ((record?.type ?? 'user') !== 'user' || record.message?.role !== 'user') continue
+    const fromPeer = record.turnOrigin === 'peer' || record.origin?.kind === 'peer'
+    if (!fromPeer && (record.isMeta === true || record.isCompactSummary === true)) continue
+    const content = record.message.content
+    const text = typeof content === 'string' ? content
+      : Array.isArray(content) ? content.map((item) => (item?.type === 'text' && typeof item.text === 'string' ? item.text : '')).join('\n') : ''
+    if (!text.trim()) continue
+    if (fromPeer) return 'peer'
+    if (text.includes(DISPATCH_RULES_MARK)) return 'prompt'
+    const briefs = [...new Set(text.match(/[^\s`「」『』"'()（）<>,，。;；:：、]+\.md(?![\w-])/gu) ?? [])].slice(0, 8)
+    return briefs.some((brief) => {
+      try { return DISPATCH_RULES_LINE.test(readHead(resolve(PROJECT_ROOT, brief), DISPATCH_BRIEF_BYTES)) } catch { return false }
+    }) ? 'brief' : ''
+  }
+  return ''
+}
+
 function copyOptionalString(target, key, value) {
   if (value === undefined || value === null) return
   if (typeof value !== 'string') fail(`provider hook adapter blocked:${key} must be a string`)
@@ -2585,6 +2633,11 @@ if (typeof input.agent_id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(input.ag
 // 讀同意時再對那一筆(scripts/lib/user-prompt-quotes.mjs consentPromptProvenance)。共用欄位(hooks.md「Common input fields」);
 // 形狀不對就不轉交 —— 收據沒有它就不算數(fail closed),不會更鬆。
 if (event === 'UserPromptSubmit' && typeof input.prompt_id === 'string' && /^[A-Za-z0-9_-]{8,128}$/.test(input.prompt_id)) normalizedBase.prompt_id = input.prompt_id
+// 只有問推播的兩支要:Stop(stop_self_audit.sh Mechanism 6)與 PreToolUse 推播(check_session_message_route.sh)。
+if (event === 'Stop' || tool === 'PushNotification') {
+  const dispatched = dispatchedSessionEvidence(input.transcript_path)
+  if (dispatched) normalizedBase.dispatched_session = dispatched
+}
 if (event === 'SessionStart' && typeof input.source === 'string' && /^[a-z]{1,32}$/.test(input.source)) normalizedBase.source = input.source
 // N47 ①(2026-10-07 複核):Bash 指令在 provider 延續的工作目錄裡執行,相對路徑要依它解析。原本這裡沒有轉交
 // cwd,hook 只能退回專案根目錄 —— 於是在 packages/design-system 底下下 `sed -i … src/x.tsx` 經正式入口放行、

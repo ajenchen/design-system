@@ -1,5 +1,5 @@
 #!/bin/bash
-# Tests for check_session_message_route.sh(PreToolUse:mcp__claude-code-remote__send_message,BL-718)
+# Tests for check_session_message_route.sh(PreToolUse:mcp__claude-code-remote__send_message,BL-718;PushNotification,2027-01-01)
 #
 # 兩面對照(判準量 session 本身,不看名字):
 #   本機桌面(GOVERNANCE_SESSION_ENTRYPOINT=claude-desktop)呼叫 → 擋(exit 2)並指向 ListAgents → SendMessage
@@ -7,6 +7,7 @@
 #   兩個訊號都沒有 → 放行;桌面呼叫別的工具(SendMessage)→ 放行
 #   真實入口 scripts/run-provider-hook.mjs:CLAUDE_CODE_ENTRYPOINT=claude-desktop → 擋;再加 CLAUDE_CODE_REMOTE=true → 放
 #   (證明 registry 的 environmentMap 真的把兩個變數交到 hook,不是只在直跑 hook 時成立)
+#   推播(Test 7–9):派出去的工作階段 / 子代理 → 擋、叫它寫信給協調者;使用者直接對話的、紀錄讀不到的 → 放行;真實入口兩面都跑
 
 set -u
 
@@ -80,6 +81,43 @@ else
   expect "runner desktop blocks" 2 "ListAgents"
   run_e2e CLAUDE_CODE_ENTRYPOINT=claude-desktop CLAUDE_CODE_REMOTE=true
   expect "runner cloud passes" 0 ""
+fi
+
+echo "Test 7: 派出去的工作階段 / 子代理推播 → 擋,改寫信給協調者"
+push() { jq -nc --argjson extra "$1" '{hook_event_name:"PreToolUse",session_id:"route-test",tool_name:"PushNotification",tool_input:{message:"驗完了"}} + $extra'; }
+run_hook "$(push '{"dispatched_session":"prompt"}')"
+expect "dispatched push blocks" 2 "改寫信給協調者"
+run_hook "$(push '{"agent_id":"a1b2c3"}')"
+expect "subagent push blocks" 2 "改寫信給協調者"
+
+echo "Test 8: 使用者直接對話的(或判不出)→ 放行"
+run_hook "$(push '{}')"
+expect "direct push passes" 0 ""
+
+echo "Test 9: 真實入口從對話紀錄第一則訊息判(弄壞入口的判定或登記的 matcher,這裡會紅)"
+if [ -f "$RUNNER" ] && command -v node >/dev/null 2>&1; then
+  WORK=$(mktemp -d "${TMPDIR:-/tmp}/message-route-XXXXXX")
+  [ -n "${WORK:-}" ] && [ -d "$WORK" ] || { echo "❌ mktemp -d failed(WORK;TMPDIR=${TMPDIR:-unset});fixture unavailable" >&2; exit 1; }
+  trap 'rm -rf "$WORK"' EXIT
+  first() { jq -nc --arg t "$1" '{type:"user",message:{role:"user",content:$t}}'; }
+  first '你是驗證台。共用規則:work-process.md「派工單」。' > "$WORK/dispatched.jsonl"
+  first '幫我看一下表格為什麼會跳' > "$WORK/direct.jsonl"
+  # 組號從產生的設定檔取「matcher 含 PushNotification」的那一組(平台就是這樣選的),不用 --hook 點名:推播沒登記到 → 取不到 → 紅
+  GROUP_ARGS=$(jq -r '.hooks.PreToolUse[] | select(.matcher | split("|") | index("PushNotification")) | .hooks[0].command' "$REPO_ROOT/.claude/settings.json" \
+    | grep -oE -- '--group [0-9]+ --group-id [A-Za-z0-9]+' | head -n 1)
+  run_push() {
+    OUT=$(cd "$REPO_ROOT" && push "$(jq -nc --arg p "$1" '{transcript_path:$p}')" \
+      | env -u CLAUDE_CODE_REMOTE -u CLAUDE_CODE_ENTRYPOINT node "$RUNNER" --provider claude --event PreToolUse ${GROUP_ARGS:---group 999} --target-role ds-author 2>&1)
+    RC=$?
+  }
+  run_push "$WORK/dispatched.jsonl"
+  expect "runner dispatched push blocks" 2 "改寫信給協調者"
+  run_push "$WORK/direct.jsonl"
+  expect "runner direct push passes" 0 ""
+  run_push "$WORK/missing.jsonl"
+  expect "runner unreadable transcript passes" 0 ""
+else
+  echo "  FAIL  runner or node missing ($RUNNER)"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - Test 9 runner"
 fi
 
 echo ""

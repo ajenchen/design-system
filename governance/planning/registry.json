@@ -583,6 +583,12 @@
       "status": "reference",
       "executable": false,
       "reason": "Evidence for BL-916: what a reader who did not write the upgrade found on the product's main line after it moved to 0.1.0-beta.168 (release order and checks, what stays unchanged and waits for an owner, the AI edit flow, how an update treats edited flows). Reference only."
+    },
+    {
+      "path": "governance/planning/2027-01-01-work-process-evidence-v39.md",
+      "status": "reference",
+      "executable": false,
+      "reason": "Evidence for work-process.md v39: dispatched sessions and sub-agents do not send phone notifications, the coordinator notifies the user. Reference only; the rule lives in work-process.md."
     }
   ]
 }

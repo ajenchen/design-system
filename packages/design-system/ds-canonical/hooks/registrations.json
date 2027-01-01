@@ -49,7 +49,7 @@
         ]
       },
       {
-        "matcher": "mcp__claude-code-remote__send_message",
+        "matcher": "mcp__claude-code-remote__send_message|PushNotification",
         "hooks": [
           {
             "kind": "hook",
