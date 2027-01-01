@@ -702,6 +702,11 @@ try {
     commitMsg('引文是空的', fixed, withRows(ROW.replace(/「.*」/, '「」')), 1, ['沒有寫 檔:行'])
     commitMsg('引文只有空白', fixed, withRows(ROW.replace(/「.*」/, '「 」')), 1, ['沒有寫 檔:行'])
     commitMsg('行號跨行', fixed, withRows(ROW.replace(':2「', ':2\n81「')), 1, ['沒有寫 檔:行'])
+    // 只動檢查的提交也驗(BL-1481 遇到的就是這一種);寫對的、沒寫的照過
+    commitMsg('沒改元件,引文是空的、行號跨行', {}, withRows(`- 檢查 — ${TABS}:2\n81「」`), 1, ['沒有寫 檔:行'])
+    commitMsg('沒改元件,引的原文不在那一行', {}, withRows(ROW.replace(':2「', ':1「')), 1, ['tabs.tsx:1 那一行不是'])
+    commitMsg('沒改元件,那一段是空的', {}, `${FIX}\n\n同類元件:\n`, 1, ['下面是空的'])
+    commitMsg('沒改元件,引得出原文', {}, withRows(OWN), 0)
     commitMsg('一列對、一列錯', fixed, withRows(ROW, ROW.replace(':2「', ':1「')), 1, ['tabs.tsx:1 那一行不是'])
     commitMsg('列了別的元件、引得出原文', fixed, withRows(ROW), 0)
     commitMsg('只寫檔名、段尾直接接提交尾行', fixed, withRows(ROW.replace(TABS, 'tabs.tsx')).replace('\n\nCo-', '\nCo-'), 0)
@@ -736,6 +741,12 @@ try {
     }
     commitMsg('純搬檔,內容沒變', { [CHIP]: null, [`${SRC}components/Chip/chip-view.tsx`]: was[CHIP] }, `${FIX}\n`, 0)
     // 區間(CI):漏寫 → 紅;後面的 commit 補寫 → 綠;規則進來之前的、合併與還原不看
+    for (const [name, rule, red] of [['規則進來之後', '// SIBLING_SHAPE SIBLING_QUOTES_ALWAYS\n', true], ['規則進來之前', '// SIBLING_SHAPE\n', false]]) {
+      const gatesOnly = makeRepo(`n-gates-${red}`, [{ files: { ...was, [RULE_FILE]: rule }, message: 'chore: 起點\n' }, { files: { 'scripts/x.mjs': '1\n' }, message: withRows(ROW.replace(/「.*」/, '「」')) }])
+      const result = run(gatesOnly.root, ['--commits-only', `${gatesOnly.shas[0]}..HEAD`])
+      if (red) expectRed(`區間裡沒改元件、引文是空的(${name})`, result, 'n', ['沒有寫 檔:行'])
+      else expectGreen(`區間裡沒改元件、引文是空的(${name})`, result, ['✅ (n)'])
+    }
     const missed = makeRepo('n-missed', [{ files: was, message: 'chore: 起點\n' }, { files: fixed, message: `${FIX}\n` }])
     const range = [`${missed.shas[0]}..HEAD`]
     expectRed('區間裡修元件沒寫同類', run(missed.root, ['--commits-only', ...range]), 'n', [short(missed.shas[1]), '沒有「同類元件:」那一段'])

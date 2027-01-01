@@ -5,7 +5,7 @@
  *
  * @gate-contract
  *   保證: 宣告的每一個夾(與 inside 點名的子夾)都至少有一個符合的檔,不然丟錯並寫明少哪一個;沒寫 skip 的夾都看得到
- *   紅: 夾不在、夾裡沒有符合的檔、子夾是空的,卻沒丟錯或沒寫明;或點夾、連結、dist 被悄悄略過
+ *   紅: 夾不在、夾裡沒有符合的檔、子夾是空的,卻沒丟錯或沒寫明;或點夾、連結、dist 被悄悄略過,或遇到斷掉的連結只看一半
  *   綠: 全部照預期;只寫暫存夾,不改 repo,不讀時間
  */
 import assert from 'node:assert/strict'
@@ -29,6 +29,8 @@ try {
   symlinkSync(join(scratch, 'e'), join(scratch, 'd/linked'))
   assert.deepEqual(list('d', /\.sh$/), ['d/.hooks/x.sh', 'd/dist/y.sh', 'd/linked/z.sh'], '點夾、dist、連結預設都看')
   assert.deepEqual(list('d', /\.sh$/, { skip: ['.*', 'dist'] }), ['d/linked/z.sh'], '要略過的自己寫')
+  symlinkSync(join(scratch, 'gone'), join(scratch, 'd/aa-broken'))
+  assert.throws(() => list('d', /\.sh$/), (error) => error.message.includes('d/aa-broken'), '斷掉的連結:指名,不只看一半')
   missing('c', () => list(['a', 'c'], /\.tsx$/))
   missing('b', () => list(['a', 'b'], /\.tsx$/))
   missing('a/patterns', () => list('a', /\.tsx$/, { inside: ['components', 'patterns'] }))

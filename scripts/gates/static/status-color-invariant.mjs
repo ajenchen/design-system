@@ -40,7 +40,7 @@ import { sourceFiles } from '../../lib/source-files.mjs'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 
 // 呈現狀態的檔 = 已知的這幾個,加上從元件檔自動認出的:畫進度、標「目前步驟 / 今天」、或用到 info 色;新元件一寫就守,不用登記。
-// 已知的要固定守:只看有沒有 info 色的話,整檔把 info 換成 primary 就不再被守,錯會把自己藏起來(2026-01-01 核對抓到)。
+// 已知的要固定守:只看有沒有 info 色的話,整檔把 info 換成 primary 就不再被守,錯會把自己藏起來(2027-01-01 核對抓到)。
 const KNOWN_STATUS = ['ProgressBar/progress-bar.tsx', 'CircularProgress/circular-progress.tsx', 'CircularProgress/progress-ring.tsx', 'Steps/steps.tsx',
   'Calendar/calendar.tsx', 'Calendar/calendar-month-grid.tsx', 'Calendar/calendar-time-grid.tsx', 'Calendar/calendar-agenda.tsx', 'Calendar/calendar-event-piece.tsx',
 ].map((file) => `packages/design-system/src/components/${file}`)

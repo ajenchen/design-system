@@ -233,6 +233,7 @@ const LISTS_UNITS = new RegExp(`${DS_SRC}(?:['"\`]|/(?:\\*|\\{|components|patter
 const GREEN_IS_RIGHT = new Map([
   ['token-allowlist-invariant.mjs', '只看 tokens 底下的 css 與登記檔'],
   ['ds-range-latest-root.mjs', '--check 只比 package.json 與兩份鎖檔;原始碼是給瀏覽器那一趟整包複製用的'],
+  ['visual-baseline-diff-report.mjs', '比的是兩份重拍的圖,這裡沒帶圖;正式跑時圖對不到元件就是 unmapped,會紅'],
 ])
 
 /** 列 DS 原始碼的檢查:程式(不算註解)裡寫到那個夾,而且自己列檔。 */
@@ -243,6 +244,8 @@ function gatesListingDsSource() {
   })
 }
 
+// 住這裡、不做成 test-*.mjs:測試檔的登記表(infra/governance/lib/harness-source-inventory.mjs)只收寫死的腳本名,這裡要跑的名單是從 scripts/gates/static/ 自動列的。
+// 所以沒有測試執行器給的獨立家目錄與時限:只在暫存複本裡跑、不經 shell,每支自己有時限。
 async function selftestMissingSubjects() {
   const scratch = mkdtempSync(join(tmpdir(), 'missing-subjects-'))
   try {
@@ -253,11 +256,13 @@ async function selftestMissingSubjects() {
     const makeTree = (name, keep) => {
       for (const path of tracked) if (keep(path)) cpSync(join(ROOT, path), join(scratch, name, path))
       symlinkSync(join(ROOT, 'node_modules'), join(scratch, name, 'node_modules'))
+      // 有些檢查用 git 列檔:複本也要是一個 repo
+      for (const args of [['init', '-q'], ['add', '-A']]) execFileSync('git', args, { cwd: join(scratch, name), stdio: ['ignore', 'ignore', 'pipe'], maxBuffer: 64 * 1024 * 1024 })
       return join(scratch, name)
     }
     const gates = gatesListingDsSource()
     const run = (cwd, name) => new Promise((done) => {
-      const child = spawn(process.execPath, ['--', join(GATES, name), '--check'], { cwd })
+      const child = spawn(process.execPath, ['--', join(GATES, name), '--check'], { cwd, timeout: 30_000 })
       let out = ''
       child.stdout.on('data', (chunk) => { out += chunk })
       child.stderr.on('data', (chunk) => { out += chunk })
@@ -275,7 +280,8 @@ async function selftestMissingSubjects() {
         const shared = /\b(?:sourceFiles|requireSubjects|shippedFiles)\(/.test(readFileSync(join(ROOT, GATES, name), 'utf8'))
         if (GREEN_IS_RIGHT.has(name)) { if (code !== 0) problems.push(`${name}:例外過期(已經會紅)`) }
         else if (code === 0) problems.push(`${name}:元件與樣式夾整個不見,照樣綠 —— ${last}`)
-        else if (!named && (await run(full, name)).code !== 0) unproven.push(name.replace('.mjs', ''))
+        else if (!named && (code === null || (await run(full, name)).code !== 0)) // code 是 null = 超過時限被停掉,沒量到
+          unproven.push(name.replace('.mjs', ''))
         else if (shared && !named) problems.push(`${name}:紅了,但沒寫明少了哪一個夾 —— ${last}`)
       }
     }

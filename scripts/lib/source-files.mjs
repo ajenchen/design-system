@@ -8,7 +8,7 @@
  * 資料夾要在呼叫端逐字寫 repo 相對路徑:ci-steps-for-changes.mjs 從那些字面判斷改到哪裡要跑哪一支。本檔不寫任何路徑。
  * 測試:scripts/tests/lib/test-source-files.mjs(真的把夾拿掉、逐支跑的那一段在 gate-control-group-invariant.mjs --selftest)。
  */
-import { globSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, globSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -47,7 +47,9 @@ export function sourceFiles(dirs, match = () => true, { root = REPO, inside = []
     }
   }
   for (const path of globs.flatMap((glob) => globSync(glob, { cwd: root }))) if (path.split('/').every(passes) && wanted(path)) files.add(path)
-  for (const dir of [dirs].flat()) if (!globs.includes(dir)) try { walk(dir) } catch (error) { if (error.code !== 'ENOENT') throw error }
+  for (const dir of [dirs].flat()) if (!globs.includes(dir))
+    // 只有宣告的那個夾不在才當成空的;走到一半讀不到(例:斷掉的連結)照樣丟出去,訊息有路徑 —— 吞掉就會只看一半還說沒問題
+    if (existsSync(join(root, dir))) walk(dir)
   const list = [...files].sort()
   requireSubjects([...roots, ...inside.map((name) => `${roots[0]}/${name}`)].map((dir) => [dir, list.filter((path) => path.startsWith(`${dir}/`)).length]))
   return list
