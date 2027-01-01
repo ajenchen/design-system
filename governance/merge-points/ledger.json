@@ -36087,21 +36087,146 @@
       "ci": {
         "runId": "53116647840",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
         "roundsRead": {
-          "state": "pending",
-          "rounds": null,
+          "state": "measured",
+          "rounds": 1,
           "green": false,
           "runs": [{"id":"53116647840","sha":"ae05f8213a9b643131aa8d439fb9f88a5e4a7e50","attempts":1,"conclusion":"failure"}],
-          "reason": "還沒綠,這個合回點之後還可能再推",
           "shas": ["ae05f8213a9b643131aa8d439fb9f88a5e4a7e50"],
-          "closed": false,
+          "closed": true,
           "earlier": []
         },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
           "steps": [{"job":"full-suite","jobName":"Full suite(合併前 exact head 全套)","step":"Every job of the full suite must have succeeded"},{"job":"verify-browser-escape-focus-control","jobName":"Verify browser(escape and focus contract control group) (8/10)","step":"Escape and focus contract — control group (browser)"},{"job":"verify-browser-nested-dismiss-parts","jobName":"Verify browser(overlay inner parts and spreadsheet) (0/7)","step":"Calendar, inner parts, spreadsheet and panel click-outside (browser)"},{"job":"verify","jobName":"Verify(tsc + tests + compile + build)","step":"Every verify job must have succeeded"}]
+        }
+      }
+    },
+    {
+      "id": "170-mp10",
+      "at": "2027-01-01T12:36:56.966Z",
+      "version": "0.1.0-beta.170",
+      "head": "ad83f82057de378ddca4824cdf0a7d3d6fe41e8e",
+      "covers": [
+        "d0956d048b423192f7407eed147d0e0feae16ebd",
+        "d9791b5a06e229ac2945031f28ac56f76911658c",
+        "ad83f82057de378ddca4824cdf0a7d3d6fe41e8e"
+      ],
+      "packages": [
+        {
+          "name": "hiccup-c",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "各包自己的台核對過,必修條數沒有回報給協調者",
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 217,
+          "output": 163778,
+          "cacheRead": 38040888,
+          "cacheWrite": 1660802,
+          "total": 39865685,
+          "fresh": 1824797
+        },
+        "since": "2027-01-01T11:20:00Z",
+        "until": "2027-01-01T12:36:29Z",
+        "session": "7d4473c7-fa78-5429-9b2c-a1a6e4c94603",
+        "models": [
+          "claude-opus-5-6"
+        ],
+        "stops": {},
+        "preToolStops": {},
+        "preToolNotRun": 177
+      },
+      "coordinatorAgents": [
+        "a7425992baeec2f96",
+        "a89422d023042beda",
+        "aa57605867546d80f",
+        "aba4e1e7257598e2f",
+        "af4651708bcf95a3b"
+      ],
+      "skills": [],
+      "contextCost": {
+        "calls": 220,
+        "toolCalls": 373,
+        "contextTokens": 66495926,
+        "over300kTokens": 6321808,
+        "subagentContextTokens": 26794019,
+        "fixedLoad": {
+          "at": "2027-01-01T12:23:37.636Z",
+          "files": ["~/design-system/CLAUDE.md","~/design-system/AGENTS.md","~/design-system/.claude/rules/meta-patterns.md","~/design-system/.claude/rules/work-process.md","~/workspace/CLAUDE.md","~/workspace/AGENTS.md"],
+          "instructionsChars": 57619,
+          "instructionsCjk": 13041,
+          "skillListingChars": 26318,
+          "skillListingCjk": 2674,
+          "estTokens": 54410
+        },
+        "hookContext": {
+          "count": 0,
+          "chars": 0
+        },
+        "hookLatency": {
+          "calls": 7,
+          "p50Ms": 10,
+          "p90Ms": 13,
+          "byEvent": {"SessionStart":{"calls":7,"p50Ms":10,"p90Ms":13}}
+        },
+        "hookLoad": {
+          "start": false,
+          "stopRuns": 0
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": ["53132918929"],
+          "wallMinutes": 23.12,
+          "machineMinutes": 390.58,
+          "jobs": {"build-browser-artifact":1.63,"build-reference-artifact":0.1,"container-closed-git":1.57,"governance-control-plane":8.18,"hooks-ci-replay":15.9,"hooks-linux":19.4,"pack-release-candidate":3.12,"verify-authority-candidate":1.62,"verify-browser-control-groups":29.87,"verify-browser-escape-focus-control":48.93,"verify-browser-field-dialog-steps":30.1,"verify-browser-nested-dismiss-parts":67,"verify-browser-range-latest":56.93,"verify-fresh-consumer":15.05,"verify-nightly-harness-for-changes":54.92,"verify-static":34.7},
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "170-mp9"
+        },
+        "local": null,
+        "unmeasured": [
+          "本機:沒有取到本次的檢查收據，無法計算本機花費"
+        ]
+      },
+      "ci": {
+        "runId": "53132918929",
+        "firstReadback": "failure",
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [{"id":"53132918929","sha":"ad83f82057de378ddca4824cdf0a7d3d6fe41e8e","attempts":1,"conclusion":"failure"}],
+          "shas": ["ad83f82057de378ddca4824cdf0a7d3d6fe41e8e"],
+          "closed": true,
+          "earlier": []
+        },
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [{"job":"verify-browser-nested-dismiss-parts","jobName":"Verify browser(overlay inner parts and spreadsheet) (1/7)","step":"Calendar, inner parts, spreadsheet and panel click-outside (browser)"},{"job":"verify-browser-nested-dismiss-parts","jobName":"Verify browser(overlay inner parts and spreadsheet) (5/7)","step":"Calendar, inner parts, spreadsheet and panel click-outside (browser)"},{"job":"verify","jobName":"Verify(tsc + tests + compile + build)","step":"Every verify job must have succeeded"}]
         }
       }
     }
@@ -46359,6 +46484,18 @@
       "saidAt": "2027-01-01T11:04:00Z",
       "doneAt": null,
       "reason": "量到快甩還沒停穩就按會勾到沒看到的列,那段寫法要拿掉重做、各台重量"
+    },
+    {
+      "version": "0.1.0-beta.170",
+      "id": "170-table-fixes",
+      "what": "表格修法的量測結果(要不要照改正式檔)",
+      "due": {
+        "from": "2027-01-01T13:30:00Z",
+        "to": "2027-01-01T13:45:00Z"
+      },
+      "saidAt": "2027-01-01T12:28:21Z",
+      "doneAt": null,
+      "reason": "複驗抓到修法裡兩個錯(放開直捲軸後一直當成按著、切走分頁籤再切回少補列),改好要重建再驗;快甩停下偶爾多停 0.6 秒還在查"
     }
   ]
 }
