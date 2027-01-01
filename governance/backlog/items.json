@@ -77970,7 +77970,7 @@
         "同一條規則重犯就補強制面(packages/design-system/ds-canonical/rules/meta-patterns.md)",
         "2027-01-01 合進整合分支(4b709a18b、bf6cf424e):發版前的知識整理漏做時,release:status 會點名;使用者 2027-01-01 的兩則原話與逐句落地,等這一輪 CI 讀完、合回點記好帳再登記"
       ],
-      "verifiedAt": "f4afd7ddc"
+      "verifiedAt": "311b7756f"
     },
     {
       "id": "BL-1574",
