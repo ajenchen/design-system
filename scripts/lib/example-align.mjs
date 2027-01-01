@@ -48,9 +48,9 @@ export async function measureExamples(page, options) {
   try {
     if (!Array.isArray(measure.texts)) return measure
     const bare = await shot()
-    await page.evaluate(() => window.__onlyExampleCaptions())
+    const kept = await page.evaluate(() => window.__onlyExampleCaptions()) // 每一段字在外層都不裁之後還在不在原處
     const alone = await shot()
-    return { ...measure, texts: measure.texts.map(({ uncut, ...text }) => ({ ...text, under: text.lines.map((line) => onlyColour(bare, line)), clear: text.lines.map((line, i) => uncut[i] && sameLine(plain, alone, line)) })) }
+    return { ...measure, texts: measure.texts.map((text, n) => ({ ...text, under: text.lines.map((line) => onlyColour(bare, line)), clear: text.lines.map((line) => kept[n] && sameLine(plain, alone, line)) })) }
   } finally {
     await page.evaluate(() => window.__showExampleCaptions?.())
   }
