@@ -78029,11 +78029,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/lib/overlay-placement.ts:229",
-              "anchor": "hold(paced.current.turned || 0)"
+              "at": "packages/design-system/src/lib/overlay-placement.ts:233",
+              "anchor": "hold(pace.turned || 0)"
             },
             {
-              "at": "packages/design-system/src/lib/overlay-placement.ts:246",
+              "at": "packages/design-system/src/lib/overlay-placement.ts:251",
               "anchor": "// 藏著的時候被停用也要放回來,不然一直看不見"
             }
           ],
@@ -78049,11 +78049,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/lib/overlay-placement.ts:229",
-              "anchor": "hold(paced.current.turned || 0)"
+              "at": "packages/design-system/src/lib/overlay-placement.ts:233",
+              "anchor": "hold(pace.turned || 0)"
             },
             {
-              "at": "packages/design-system/src/lib/overlay-placement.ts:246",
+              "at": "packages/design-system/src/lib/overlay-placement.ts:251",
               "anchor": "// 藏著的時候被停用也要放回來,不然一直看不見"
             }
           ],
@@ -78069,11 +78069,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/lib/overlay-placement.ts:229",
-              "anchor": "hold(paced.current.turned || 0)"
+              "at": "packages/design-system/src/lib/overlay-placement.ts:233",
+              "anchor": "hold(pace.turned || 0)"
             },
             {
-              "at": "packages/design-system/src/lib/overlay-placement.ts:246",
+              "at": "packages/design-system/src/lib/overlay-placement.ts:251",
               "anchor": "// 藏著的時候被停用也要放回來,不然一直看不見"
             }
           ],
@@ -78089,11 +78089,11 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/src/lib/overlay-placement.ts:229",
-              "anchor": "hold(paced.current.turned || 0)"
+              "at": "packages/design-system/src/lib/overlay-placement.ts:233",
+              "anchor": "hold(pace.turned || 0)"
             },
             {
-              "at": "packages/design-system/src/lib/overlay-placement.ts:246",
+              "at": "packages/design-system/src/lib/overlay-placement.ts:251",
               "anchor": "// 藏著的時候被停用也要放回來,不然一直看不見"
             }
           ],
