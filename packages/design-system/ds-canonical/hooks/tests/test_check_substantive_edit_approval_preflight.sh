@@ -833,6 +833,10 @@ struct_start "$TX_STRUCT" '同意改 data-table.tsx 的排序箭頭顏色'; stru
 expect_pass_silent "8k11. 他逐檔講明過同意,之後一題沒答 → 仍 approved"
 struct_start "$TX_STRUCT" '同意改 data-table.tsx 的排序箭頭顏色'; struct_ask "$TX_STRUCT" "$Q_PLAIN" 'data-table.tsx 不動'; struct_edit
 expect_block "8k11. 他逐檔講明過同意,之後說這個檔不動 → BLOCK" "data-table"
+struct_start "$TX_STRUCT" '同意改 data-table.tsx 的排序箭頭顏色'; struct_ask "$TX_STRUCT" "$Q_PLAIN" 'data-table.tsx 外觀不變,只改 hover'; struct_edit
+expect_pass_silent "8k11. 他逐檔講明過同意,之後說外觀不變、只改 hover → 仍 approved"
+struct_start "$TX_STRUCT" '可以,照做'; struct_ask "$TX_STRUCT" "$Q_PLAIN" '跟 button.tsx 一樣'; struct_edit
+expect_pass_silent "8k11. 說「可以」之後,拿別的檔當參考 → 仍 approved"
 # 8k12:檔名只寫在選項裡。他按的那個寫著別的檔、或寫著這個檔不動 → 不是在同意改這個檔(有沒有先說「可以」都一樣)
 OPT_FILES='[{"label":"排序箭頭","description":"動 data-table.tsx"},{"label":"按鈕高度","description":"動 button.tsx"}]'
 OPT_STAYS='[{"label":"只改按鈕","description":"data-table.tsx 這次不動"},{"label":"都改"}]'
@@ -850,6 +854,16 @@ struct_start "$TX_STRUCT" '研究一下排序箭頭'; struct_ask "$TX_STRUCT" '�
 expect_pass_silent "8k12. 按的選項沒寫檔名(只是另一個做法)→ approved"
 struct_start "$TX_STRUCT" '研究一下排序箭頭'; struct_ask "$TX_STRUCT" "$Q_PLAIN" '文字同色' '' '' '[{"label":"文字同色","description":"data-table.tsx 改 text-foreground 並維持寬度 16"},{"label":"灰色"}]'; struct_edit
 expect_pass_silent "8k12. 選項說明順帶寫某個值維持 → approved"
+for stays in '只改 button.tsx,不動 data-table.tsx' 'data-table.tsx 這次不要動' 'data-table.tsx 不用改' '不會改到 data-table.tsx' 'data-table.tsx 留到下一版' 'data-table.tsx 和 button.tsx 都先不要改'; do
+  struct_start "$TX_STRUCT" '可以,照做'; struct_ask "$TX_STRUCT" "$Q_PLAIN" '先看別的' '' '' "$(jq -nc --arg d "$stays" '[{label:"先看別的",description:$d},{label:"都改"}]')"; struct_edit
+  expect_block "8k12. 按的選項寫「$stays」→ BLOCK" "data-table"
+done
+for acts in 'data-table.tsx 的高度不變,只換箭頭顏色' 'data-table.tsx 外觀不變,只改 hover' '不要動 data-table.tsx 的高度,只換顏色' '照 button.tsx 的寫法'; do
+  struct_start "$TX_STRUCT" '研究一下排序箭頭'; struct_ask "$TX_STRUCT" "$Q_PLAIN" '換成藍色' '' '' "$(jq -nc --arg d "$acts" '[{label:"換成藍色",description:$d},{label:"維持現狀",description:"data-table.tsx 不動"}]')"; struct_edit
+  expect_pass_silent "8k12. 按的選項寫「$acts」(在講怎麼改)→ approved"
+done
+struct_start "$TX_STRUCT" '研究一下排序箭頭'; struct_ask "$TX_STRUCT" '這次改哪幾個?' '箭頭, 藍色, 按鈕高度' '' '' '[{"label":"箭頭, 藍色","description":"動 data-table.tsx"},{"label":"按鈕高度","description":"動 button.tsx"}]'; struct_edit
+expect_pass_silent "8k12. 複選,選項標題自己有逗號 → approved"
 # 8k13:純工程的改動不用逐次同意,但他說這個檔先不要改就要停。打字說原本就擋;按拒絕時說、還在排隊、寫在選項題裡原本都放行
 ENG_ASK='修好 data-table.tsx 的型別錯誤'
 eng_edit() { run_hook "Edit" "$DT_FILE" "$TX_STRUCT" 'const total: number = rows.length'; }
@@ -861,8 +875,24 @@ jq -nc --arg t "$ENG_ASK" '{type:"user",message:{role:"user",content:[{type:"tex
 expect_pass_silent "8k13. 拒絕之後他又打字要求修 → approved"
 struct_start "$TX_STRUCT" "$ENG_ASK" '好,我來修。'; struct_refuse "$TX_STRUCT" Edit "$DT_FILE" ''; eng_edit
 expect_block "8k13. 他拒絕改這個檔、沒說話 → BLOCK" "data-table"
-struct_start "$TX_STRUCT" "$ENG_ASK" '好,我來修。'; struct_refuse "$TX_STRUCT" Edit "$DT_FILE" '型別用 Row 就好'; eng_edit
-expect_pass_silent "8k13. 他拒絕這次寫法、教了怎麼改 → 仍 approved"
+for taught in '型別用 Row 就好' '不要使用 any,改用 Row' '不要動 props,只改 rows 的型別' '先不要改成 any,改回 number 就好' '為什麼不用 Row?用 Row 就好'; do
+  struct_start "$TX_STRUCT" "$ENG_ASK" '好,我來修。'; struct_refuse "$TX_STRUCT" Edit "$DT_FILE" "$taught"; eng_edit
+  expect_pass_silent "8k13. 他拒絕這次寫法、教了怎麼改(「$taught」)→ 仍 approved"
+done
+for stopped in '不要改 data-table.tsx' '先不要改,我再看看' '取消'; do
+  struct_start "$TX_STRUCT" "$ENG_ASK" '好,我來修。'; struct_refuse "$TX_STRUCT" Edit "/home/someone/repo/$DT_FILE" "$stopped"; eng_edit
+  expect_block "8k13. 他拒絕改這個檔(絕對路徑)、說「$stopped」→ BLOCK" "data-table"
+done
+struct_ask "$TX_STRUCT" '改用 Row 對嗎?' '對'; eng_edit
+expect_pass_silent "8k13. 拒絕之後他在題目裡答應了 → approved"
+struct_start "$TX_STRUCT" "$ENG_ASK" '好,我來修。'; struct_refuse "$TX_STRUCT" Edit packages/design-system/src/components/DataTable/use-columns.ts '先不要改'; eng_edit
+expect_pass_silent "8k13. 他拒絕的是同資料夾的別的檔 → 仍 approved"
+struct_start "$TX_STRUCT" "$ENG_ASK" '好,我來修。'; struct_refuse "$TX_STRUCT" Read "$DT_FILE" '先不要讀整份,直接改第 20 行'; eng_edit
+expect_pass_silent "8k13. 他拒絕讀整份、說了怎麼做 → 仍 approved"
+for acts in 'data-table.tsx 抽成 hook(行為不變)' 'button.tsx 先不要改,data-table.tsx 照修'; do
+  struct_start "$TX_STRUCT" "$ENG_ASK" '好,我來修。'; struct_ask "$TX_STRUCT" '接下來呢?' "$acts"; eng_edit
+  expect_pass_silent "8k13. 他在題目裡說「$acts」→ 仍 approved"
+done
 struct_start "$TX_STRUCT" "$ENG_ASK" '好,我來修。'; struct_refuse "$TX_STRUCT" Edit packages/design-system/src/components/Button/button.tsx '先不要改'; eng_edit
 expect_pass_silent "8k13. 他拒絕的是別的檔 → 仍 approved"
 struct_start "$TX_STRUCT" "$ENG_ASK" '好,我來修。'; struct_refuse "$TX_STRUCT" Read "$DT_FILE" ''; eng_edit
