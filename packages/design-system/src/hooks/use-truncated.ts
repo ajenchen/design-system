@@ -227,7 +227,7 @@ export function useFieldFocusTruncated<E extends HTMLElement>(byOther: boolean, 
   const { ref, isTruncated } = useTruncated<E>({ enabled: touched && byOther, timing: 'layoutEffect', measure: clippedInside, watch: watchTruncateInside, deps })
   const focusProps = {
     onFocusCapture: () => setTouched(true),
-    onPointerMoveCapture: touched ? undefined : () => flushSync(() => setTouched(true)),
+    onPointerMoveCapture: touched ? undefined : () => { if (ref.current && clippedInside(ref.current)) flushSync(() => setTouched(true)) },
   }
   return { ref, focusProps, isTruncated: touched && isTruncated }
 }

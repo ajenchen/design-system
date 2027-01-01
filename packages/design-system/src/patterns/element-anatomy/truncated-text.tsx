@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom'
 import { cn } from '@/lib/utils'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
 import { markFocusWithin } from '@/design-system/lib/radix-open-guard'
-import { useTruncated } from '@/design-system/hooks/use-truncated'
+import { isCut, useTruncated } from '@/design-system/hooks/use-truncated'
 
 // ── 消費的 SSOT ──
 // - hooks/use-truncated（useTruncated）：截斷偵測引擎 + isTruncated 狀態（本 primitive 的量測核心）
@@ -59,10 +59,10 @@ function measureBeforeKeyboardFocus(wake: () => void): () => void {
 }
 
 /** 還沒量過時,由外面那一個在滑過、拿到焦點的當下叫量;產品自己寫在它上面的同名處理先跑,不能被蓋掉 */
-function measuredByHost(el: React.ReactElement<React.DOMAttributes<Element>>, measure: () => void) {
+function measuredByHost(el: React.ReactElement<React.DOMAttributes<Element>>, measure: () => void, measureIfCut: () => void) {
   const { onPointerMoveCapture, onFocusCapture } = el.props
   return React.cloneElement(el, {
-    onPointerMoveCapture: (event) => { onPointerMoveCapture?.(event); flushSync(measure) },
+    onPointerMoveCapture: (event) => { onPointerMoveCapture?.(event); measureIfCut() },
     onFocusCapture: (event) => { onFocusCapture?.(event); measure() },
   })
 }
@@ -91,10 +91,12 @@ export function TruncatedText({ children, className, tooltip, display = 'inline'
     const raf = requestAnimationFrame(engage)
     return () => cancelAnimationFrame(raf)
   }, [ref, engaged, engage])
+  // 字放得下就沒有提示可出,不重畫:以前每段字第一次滑過都先重畫完,格子的外框才畫得出來,晚一格畫面
+  const engageIfCut = React.useCallback(() => { const el = ref.current; if (el && isCut(el)) flushSync(engage) }, [ref, engage])
   const hosted = !!host
   React.useEffect(() => (hosted && !engaged ? measureBeforeKeyboardFocus(engage) : undefined), [hosted, engaged, engage])
   const text = (
-    <span ref={ref} data-full-text={typeof tooltip === 'string' ? tooltip : undefined} onPointerMoveCapture={engaged ? undefined : () => flushSync(engage)} onFocusCapture={engaged ? undefined : engage} className={cn('truncate min-w-0', display === 'block' ? 'block' : INLINE_BOX, className)}>
+    <span ref={ref} data-full-text={typeof tooltip === 'string' ? tooltip : undefined} onPointerMoveCapture={engaged ? undefined : engageIfCut} onFocusCapture={engaged ? undefined : engage} className={cn('truncate min-w-0', display === 'block' ? 'block' : INLINE_BOX, className)}>
       {children}
     </span>
   )
@@ -106,7 +108,7 @@ export function TruncatedText({ children, className, tooltip, display = 'inline'
             提示已經掛好;程式放的焦點(浮層打開、就地編輯)可能正在 React 的 effect 裡,flushSync 在那裡用不了、開發模式會報錯 —— 這時照常排進下一次重畫 */}
         {/* 行內那一種只裁左右、不裁上下(overflow-x: clip + overflow-y: visible):行內方塊上下也裁的話基線會改到盒底,跟同一行的字錯開、
             把那一行撐高(CSS 2 visudet「inline-block 的基線」)。父層是 flex 時它本來就是區塊子項,長相不變 */}
-        {host ? (engaged ? host(text) : measuredByHost(host(text) as React.ReactElement<React.DOMAttributes<Element>>, engage)) : text}
+        {host ? (engaged ? host(text) : measuredByHost(host(text) as React.ReactElement<React.DOMAttributes<Element>>, engage, engageIfCut)) : text}
       </TooltipTrigger>
       <TooltipContent>{tooltip ?? children}</TooltipContent>
     </Tooltip>
