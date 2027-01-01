@@ -6431,7 +6431,7 @@ function DataTableInner<TData extends RowData>(
             // label ↔ 排序指示 8px(`gap-2`)= 緊跟在字後面的元素與字的全 DS 間距(tabs.spec.md「單個 Trigger 內部」label ─gap-2─ suffix、
             // button.spec.md icon ↔ label 實際 8px、row-suffix.spec.md「列的右端後綴與內容的最小距離」的「不變」一條 —— 推到列最右端的後綴才讀列的右內距);2026-11-12 前是 4px(`gap-1`),
             // 那是 2026-05-22 搬遷時帶進來的值,沒有規格或決策依據(SSOT = data-table.spec.md「Multi-sort header」列)。
-            'flex items-center min-w-0 flex-1 gap-2', headerAlign,
+            'flex items-center min-w-0 flex-1 gap-2', headerWraps && 'items-start self-stretch', // 標頭因為別欄換行而變高時,排序區跟著長:欄名下面也按得到
             // 這一層**不再跟著欄位 align 走**(見外層說明):表頭一律靠左。
             // 排序點擊區維持 `flex-1` 撐滿,點擊範圍不縮水。
             // hover 字色瞬間切換,不寫 transition-colors(tokens/motion/motion.spec.md「hover 回饋不做過渡」;2026-09-26 由底色延伸到字色,待辦總帳 L9 / N4(3))。

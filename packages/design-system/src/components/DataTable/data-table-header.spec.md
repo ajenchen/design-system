@@ -59,6 +59,7 @@
 欄名放不下時預設一行、「…」,滑過看全文。**少了後半句會被讀錯的欄名**(「達成率（含已簽約未入帳）」)才逐欄打開 `meta.headerWrap`:字完整顯示,標頭跟著最高的那一格長。能改短的先改短,不整張表都開。範例:DataTable 展示「標題換行」。
 
 - 對齊照 `data-table.spec.md`「四、行高模式」的第一行規則:每個欄名、排序箭頭、⌄、全選框都在第一行,多出來的高往下長;短線跟著格子變長,上下照樣留內距。
+- 標頭變高時,每一欄的排序區都跟著長到底,欄名下面那一截也按得到,沒換行的欄也一樣;滑過變色與鍵盤焦點框是同一塊(標竿的整個標題格都按得到:https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/headerRendering/cells/column/headerCellMouseListenerFeature.ts )【AI 推導】。
 - 欄拉寬到放得下,標頭自己變矮;左右釘選區一起變。
 - 滑過這一欄,⌄ 浮在字上、字不重新折行,標頭和整張表都不動(`../../patterns/element-anatomy/row-suffix.spec.md`「格內滑過才出現的鈕:浮在字上、被蓋住的字淡出」);已排序時替 ⌄ 留它自己那一格,箭頭才不會被蓋住【AI 推導】。點下去排序的那一次,欄名讓出箭頭與 ⌄ 的位置(md:箭頭 24 + ⌄ 32),欄太窄就多折幾行、整張表往下移一次。**欄寬要留到排序後行數不變**【AI 推導 2027-01-01】:標竿也會多折,同一個欄名 140 寬由 2 行變 4 行、170 寬都是 2 行(AG Grid 37.0.0 實測,跟這裡一樣;它的欄名與圖示同一列、欄名縮窄: https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/theming/core/css/_header.css#L167-L202 )。
 - 逐欄打開,同標竿的 `wrapHeaderText`(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/entities/colDef.ts#L134 );標竿要另外開 `autoHeaderHeight` 標頭才會長高,這裡開了就會長【AI 推導】。
