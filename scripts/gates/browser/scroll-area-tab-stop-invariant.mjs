@@ -91,6 +91,7 @@
 //   綠: 修後建置必綠;量的是 DOM 的 tabindex 與 scrollHeight - clientHeight / scrollWidth - clientWidth(穩態值,不是時間取樣),每則先等被量的
 //       viewport 出現(openStory)、等不到 = 儀器失效不算綠;本機與審查各自重跑多次結果相同,不是抽籤。
 
+import { reportNotMeasured } from '../../lib/product-red-lines.mjs'
 import { join } from 'node:path'
 import { ringEdgeGaps } from '../../lib/ring-edge-probe.mjs'
 
@@ -358,8 +359,19 @@ const CONTENT_BAR_TABLE = [
   ['正確', [{ name: '直接放', reads: [{ scrolled: 0, off: [0, 0, 0] }, { scrolled: 300, off: [0, 0, 0] }] }], true],
 ]
 
+/** 量到一半打不開:已經量到的不對(還沒開始量的段不算) */
+const redsBeforeStop = ({ cases, reset, ringRows }) => [...judge(cases), ...(reset ? judgeReset(reset) : []), ...(ringRows.length ? judgeRing(ringRows) : [])]
 function selftest() {
   let fail = 0
+  const fits = { name: '短表單', mustScroll: false, viewports: [{ tabindex: null, dy: 0, dx: 0 }] }
+  for (const [name, soFar, want] of [
+    ['什麼都還沒量', {}, 0], ['量到的都對', { cases: [fits] }, 0], ['已量到放得下卻是停點', { cases: [fits, { ...fits, viewports: [{ tabindex: '0', dy: 0, dx: 0 }] }] }, 1],
+    ['已量到還原圖示壓到字', { reset: RESET_TABLE[0][1] }, 1], ['已量到焦點框沒畫出', { ringRows: RING_SELFTEST_TABLE[0][1] }, 1],
+  ]) {
+    const got = redsBeforeStop({ cases: [], reset: null, ringRows: [], ...soFar }).length
+    if (got !== want) fail++
+    console.log(`${got === want ? '✓' : '✗'} selftest(量到一半打不開)「${name}」→ 印 ${got} 項(應 ${want})`)
+  }
   for (const [name, rows, wantPass] of CONTENT_BAR_TABLE) {
     const pass = judgeContentBar(rows).length === 0
     const ok = pass === wantPass
@@ -505,6 +517,13 @@ const STORIES = [
 ]
 
 const cases = []
+const ringRows = []
+let reset = null
+/** 打不開:先印前面已經量到的不對,再說沒量到 */
+const stopNotMeasured = async (message) => {
+  const code = reportNotMeasured(message, redsBeforeStop({ cases, reset, ringRows }))
+  await br.close(); await sv.stop(); process.exit(code)
+}
 for (const [name, id, mustScroll, clickFirst, { width = 1280, docs = false, ...extra } = {}] of STORIES) {
   const clicks = [clickFirst ?? []].flat()
   try {
@@ -521,10 +540,10 @@ for (const [name, id, mustScroll, clickFirst, { width = 1280, docs = false, ...e
     }
   } catch (e) {
     if (!(e instanceof StoryRenderInstrumentError) && !/Timeout/.test(String(e))) throw e
-    console.error(`✗ INSTRUMENT-FAIL ${name}:${e.message}`); await br.close(); await sv.stop(); process.exit(1)
+    await stopNotMeasured(`${name}:${e.message}`)
   }
   const r = await settleAfterInteraction(pg, { frames: 10 })
-  if (!r.ok) { console.error(`✗ INSTRUMENT-FAIL ${name}:版面 ${r.framesWaited} 格內沒有靜止`); await br.close(); await sv.stop(); process.exit(1) }
+  if (!r.ok) await stopNotMeasured(`${name}:版面 ${r.framesWaited} 格內沒有靜止`)
   const viewports = await pg.evaluate((sel) => [...document.querySelectorAll(sel)].map((v) => ({
     tabindex: v.getAttribute('tabindex'), dy: v.scrollHeight - v.clientHeight, dx: v.scrollWidth - v.clientWidth, w: v.clientWidth,
     role: v.getAttribute('role'), label: v.getAttribute('aria-label'),
@@ -556,7 +575,6 @@ const RING_STORIES = [
 // (R)窄視窗的自動文件頁:還原圖示與表頭的字
 await pg.setViewportSize({ width: 500, height: 800 })
 const RESET_DOCS = 'design-system-components-pagination-展示--docs'
-let reset = null
 try {
   const url = `${sv.origin}/iframe.html?id=${encodeURIComponent(RESET_DOCS)}&viewMode=docs`
   await pg.goto(url)
@@ -571,10 +589,9 @@ try {
   })
 } catch (e) {
   if (!(e instanceof StoryRenderInstrumentError) && !/Timeout/.test(String(e))) throw e
-  console.error(`✗ INSTRUMENT-FAIL 參數表的還原圖示:${e.message}`); await br.close(); await sv.stop(); process.exit(1)
+  await stopNotMeasured(`參數表的還原圖示:${e.message}`)
 }
 console.log(`  還原圖示:${JSON.stringify(reset)}`)
-const ringRows = []
 await pg.setViewportSize({ width: 1280, height: 800 })
 const settle = async () => (await settleAfterInteraction(pg, { frames: 6 })).ok
 for (const [name, id, sel] of RING_STORIES) {
@@ -582,7 +599,7 @@ for (const [name, id, sel] of RING_STORIES) {
     await openStory(pg, `${sv.origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story`, { waitFor: sel, settleFrames: 10, notFound: sv.notFound })
   } catch (e) {
     if (!(e instanceof StoryRenderInstrumentError) && !/Timeout/.test(String(e))) throw e
-    console.error(`✗ INSTRUMENT-FAIL ${name}:${e.message}`); await br.close(); await sv.stop(); process.exit(1)
+    await stopNotMeasured(`${name}:${e.message}`)
   }
   for (const theme of ['light', 'dark']) {
     await pg.evaluate((t) => { document.documentElement.dataset.theme = t }, theme)

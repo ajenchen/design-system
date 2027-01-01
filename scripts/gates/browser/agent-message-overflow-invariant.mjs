@@ -53,6 +53,7 @@
 //   綠: 修後建置必綠;幾何與色值是穩態量,提示先等前一顆真的收掉、再等這一顆的提示本身出現(等不到 = 儀器失效);primary 取同頁 var(--primary)
 //       探針的計算值;重跑結果相同。
 
+import { redsSoFar, reportNotMeasured, soFarProblems } from '../../lib/product-red-lines.mjs'
 import { join } from 'node:path'
 import { PNG } from 'pngjs'
 
@@ -110,7 +111,7 @@ export function judge(m) {
     if (k.over > 1) bad.push(`${name} 的多行字超出 ${k.over}px`)
   }
   if (m.agentRows?.join() !== '0,0,0') bad.push(`代理那一側的內文不該套「照原樣」:三段字落在第 ${m.agentRows?.join('、')} 行(應都在第 0 行)`)
-  if (m.prompt?.plain !== 72 || m.prompt?.withFiles !== 100) bad.push(`輸入盒總高(標準密度):沒有附件 ${m.prompt?.plain}(應 72)、有附件 ${m.prompt?.withFiles}(應 100)`)
+  for (const [key, label, want] of [['plain', '沒有附件', 72], ['withFiles', '有附件', 100]]) if (m.prompt?.[key] !== want) bad.push(`輸入盒總高(標準密度):${label} ${m.prompt?.[key]}(應 ${want})`)
   if (m.dropPromise) bad.push(`空對話叫人拖檔案進來(「${m.dropPromise}」),面板卻沒有接拖進來的檔案`)
   if (Object.keys(m.disabledOn ?? {}).length !== DISABLED_ON.length) bad.push(`停用 × 選中要量 ${DISABLED_ON.map(([name]) => name).join('、')}`)
   return bad
@@ -198,8 +199,17 @@ const TABLE = [
   ['少量一個元件', { ...GOOD, disabledOn: { Chip: DIS, Tabs: DIS } }, false],
   ['量不到', {}, false],
 ]
+/** 量到一半打不開:已經量到的不對。打的字最後才補上,先填 */
+const brokenSoFar = (m) => redsSoFar(judge, GOOD, { ...m, ...(m.kept && { kept: Object.fromEntries(Object.entries(m.kept).map(([name, k]) => [name, k && { ...k, typed: KEPT_TEXT }])) }) })
 function selftest() {
   let f = 0
+  // 一段停在半途:只量到第一格
+  for (const [name, m] of [
+    ['第一個元件的長網址畫出去', { wrapped: { [WRAPPED[0][0]]: [{ ...WRAP[0], over: 300 }] } }], ['選單列的字被切', { clamped: { 選單列: [{ ...CLAMP[0], scrollW: CLAMP[0].clientW + 200 }] } }],
+    ['停用分頁底線淺色不對', { deadTabLine: { light: [197, 217] } }], ['有附件的輸入盒太高', { prompt: { withFiles: 102 } }],
+  ]) if (!brokenSoFar(m).length) { f++; console.log(`✗ selftest「量到一半打不開」:已經量到「${name}」卻沒印`) }
+  // 「少量一處」「量不到」本來就是沒量到,不在這裡判
+  for (const problem of soFarProblems(judge, GOOD, TABLE.filter(([name]) => !/少量一|量不到/.test(name)))) { f++; console.log(`✗ selftest「量到一半打不開」:${problem}`) }
   for (const [name, m, want] of TABLE) { const pass = judge(m).length === 0; if (pass !== want) f++; console.log(`${pass === want ? '✓' : '✗'} selftest「${name}」→ 判${pass ? '綠' : '紅'}(應${want ? '綠' : '紅'})`) }
   return f
 }
@@ -216,7 +226,8 @@ const pg = await br.newPage({ viewport: { width: 1280, height: 800 } })
 const ID = 'design-system-components-agentpanel-展示--long-content-contract'
 /** 範例裡的長檔名(agent-panel.stories.tsx LongContentContract 同一個字串) */
 const LONG_FILE = '2026Q4-客戶回饋彙整-含附件與逐字稿-業務部-客服部-產品部-最終版-v12.xlsx'
-const bail = async (msg) => { console.error(`✗ INSTRUMENT-FAIL ${msg}`); await br.close(); await sv.stop(); process.exit(1) }
+let m = null
+const bail = async (msg) => { const code = reportNotMeasured(msg, m ? brokenSoFar(m) : []); await br.close(); await sv.stop(); process.exit(code) }
 try { await openStory(pg, `${sv.origin}/iframe.html?id=${encodeURIComponent(ID)}&viewMode=story`, { waitFor: '[data-probe="user-message"] button', settleFrames: 10, notFound: sv.notFound }) }
 catch (e) { if (!(e instanceof StoryRenderInstrumentError)) throw e; await bail(e.message) }
 
@@ -235,13 +246,13 @@ const geo = () => pg.evaluate((LONG_FILE) => {
     shortChip: chip(1, null),
   }
 }, LONG_FILE)
-const m = await geo()
+m = await geo()
 const tooltipOf = async (i) => {
   // 離開:移兩步(Radix 的提示在離開觸發點那一下先算「往提示走的寬限區」,下一個指標移動落在區外才關)
   await pg.mouse.move(0, 0); await pg.mouse.move(10, 10, { steps: 3 }); await settleAfterInteraction(pg, { frames: 6 })
   // 上一顆的提示要先真的收掉(關閉有延遲與淡出),否則量到的是上一顆的;3 秒收不掉 = 儀器失效
   const cleared = await pg.waitForFunction(() => !document.querySelector('[role="tooltip"]'), null, { timeout: 3000 }).then(() => true, () => false)
-  if (!cleared) { console.error('✗ INSTRUMENT-FAIL 上一顆 chip 的 Tooltip 3 秒內沒收掉'); await br.close(); await sv.stop(); process.exit(1) }
+  if (!cleared) await bail('上一顆 chip 的 Tooltip 3 秒內沒收掉')
   const el = (await pg.$$('[data-probe="user-message"] button'))[i]; if (!el) return null
   const b = await el.boundingBox(); if (!b) return null
   // 真指標移到 chip 看得到的那段中間(不用 hover():它要求元素「穩定、沒被蓋住」,實測 30 秒逾時)
