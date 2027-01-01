@@ -100,10 +100,12 @@
  *   --root:打包與突變改量這棵原始碼樹(依賴照那棵樹的 node_modules 解析;CI verify-browser-range-latest 量範圍內最新依賴,
  *   scripts/gates/static/ds-range-latest-root.mjs)。原始碼掃描(保證一)照舊掃本 repo。
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { InstrumentError, bundleDsHarness, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 /** 打包 / 突變量的原始碼樹(`--root=`;沒給 = 本 repo) */
@@ -695,6 +697,16 @@ const ACTION_MUTANTS = [
   ['沒有 FieldLabel 照畫(標籤行以外的位置)', () => mutantFor(SOURCE_ROOT, FIELD_TSX, (src) => replaceOnce(src, /\{labelArea\}\n(\s*)\{isHorizontal /u, '{labelArea}\n$1{labelNodes.length === 0 && labelActionNodes}\n$1{isHorizontal ')), '沒有 FieldLabel'],
 ]
 const SCAN_ROOTS = ['packages/design-system/src', 'apps']
+/** 讀欄位狀態、但本身不是欄位控件的元件;其餘都要在上面任一份量測頁裡 */
+const NOT_A_CONTROL = { Avatar: '只讀欄位有沒有停用,跟著變淡', Calendar: '事件詳情只把錯誤交給外層欄位畫', InlineEdit: '裡面放的是別的控件,這一層只讀尺寸、方向與空值寫法' }
+/** 純函式:讀欄位狀態的元件夾 → 沒有量測頁的、過期的例外 */
+export function unmeasuredControls(folders, harness = [LABEL_HARNESS, ACTION_HARNESS, SHELL_HARNESS, BARE_HARNESS, CONTROL_HARNESS].join('\n')) {
+  const measured = (name) => harness.includes(`/components/${name}/`)
+  return [
+    ...folders.filter((name) => !measured(name) && !(name in NOT_A_CONTROL)).map((name) => `${name} 讀了欄位狀態,卻沒有在任何一份量測頁裡 —— 加進 SHELL_CONTROLS 或 CONTROL_HARNESS;不是欄位控件的寫進 NOT_A_CONTROL`),
+    ...Object.keys(NOT_A_CONTROL).filter((name) => measured(name) || !folders.includes(name)).map((name) => `NOT_A_CONTROL 的 ${name} 過期(已經在量測頁裡,或不再讀欄位狀態)`),
+  ]
+}
 // Field 家族的可編輯控件(field-controls.spec.md「4 Field control」)
 const CONTROLS = 'Input|Textarea|Select|Combobox|DatePicker|TimePicker|DateTimePicker|NumberInput|PeoplePicker|SearchInput'
 const CONTROL_WITH_ID = new RegExp(`<(?:${CONTROLS})\\b[^>]*\\sid=`, 'u')
@@ -788,6 +800,8 @@ if (SELFTEST) {
     results.push(
       ['(四)沒給 id 的兩段說明掛同一個 id 必紅', sharedIdProblems.length > 0 && sharedIdProblems.every((p) => p.startsWith('(四)two '))],
       ['(二)ⓘ 住回 <label> 裡(2026-11-26 前的結構)必紅', mutantProblems.some((p) => p.includes('<button>')) && mutantProblems.some((p) => p.includes('說明文字'))],
+      ['新的欄位控件沒進量測頁 → 點名;現有的不點名', unmeasuredControls(['Input', 'Avatar', 'Calendar', 'InlineEdit', 'ColorField']).join().startsWith('ColorField ') && unmeasuredControls(['Input', 'Avatar', 'Calendar', 'InlineEdit']).length === 0],
+      ['NOT_A_CONTROL 過期 → 點名', unmeasuredControls(['Input', 'Avatar', 'Calendar']).join().includes('InlineEdit')],
       ['(二 / 四)現行原始碼必綠', currentProblems.length === 0],
       ['(四)錯誤關聯正確但仍指向已撤下的說明必紅', referenceProblems(globalThis.__fieldReferences.replace('aria-errormessage="bad-error"', 'aria-errormessage="bad-error" aria-describedby="bad-description"')).some((p) => p.includes('bad 的 aria-describedby'))],
       ['(二)合成:label 沒有 for 必紅', labelMarkupProblems(`<span><label id="tax-id-label">統一編號</label><button aria-label="${INFO_TEXT}"></button></span>`).some((p) => p.includes('for'))],
@@ -850,25 +864,15 @@ if (SELFTEST) {
   process.exit(ok ? 0 : 1)
 }
 
-const files = []
-const walk = (dir) => {
-  let names
-  try { names = readdirSync(dir) } catch { return }
-  for (const name of names) {
-    if (name === 'node_modules' || name === 'dist' || name.startsWith('.')) continue
-    const full = join(dir, name)
-    if (statSync(full).isDirectory()) walk(full)
-    else if (full.endsWith('.tsx')) files.push(full)
-  }
-}
-for (const root of SCAN_ROOTS) walk(join(ROOT, root))
+const files = sourceFiles(SCAN_ROOTS, /\.tsx$/, { inside: ['components', 'patterns'], skip: ['dist', '.*'] })
 
 const violations = []
 const unbound = []
-for (const file of files.sort()) {
-  const source = readFileSync(file, 'utf8')
-  for (const hit of findFieldLabelBindingViolations(source)) violations.push(`${relative(ROOT, file)}:${hit.line}  ${hit.text}`)
-  const rel = relative(ROOT, file)
+const fieldReaders = new Set()
+for (const rel of files) {
+  const source = readFileSync(join(ROOT, rel), 'utf8')
+  if (!rel.includes('.stories.') && /\b(?:useFieldContext|useFieldState|useResolvedField(?:Mode|Disabled))\(/.test(maskComments(source, { path: rel }))) fieldReaders.add(/\/components\/([^/]+)\//.exec(rel)?.[1] ?? rel)
+  for (const hit of findFieldLabelBindingViolations(source)) violations.push(`${rel}:${hit.line}  ${hit.text}`)
   const hits = findUnboundSelectionItems(source)
   const pending = UNBOUND_PENDING[rel] ?? 0
   if (hits.length === pending) continue
@@ -879,7 +883,7 @@ for (const file of files.sort()) {
 let labelProblems
 let actionProblems
 try {
-  labelProblems = [...await renderedLabelProblems(), ...await renderedShellProblems(), ...await renderedBareProblems(), ...await renderedControlProblems()]
+  labelProblems = [...unmeasuredControls([...fieldReaders]), ...await renderedLabelProblems(), ...await renderedShellProblems(), ...await renderedBareProblems(), ...await renderedControlProblems()]
   actionProblems = await renderedLabelActionProblems()
 } catch (error) {
   if (error instanceof InstrumentError) { console.error(`INSTRUMENT-FAIL field-label-binding(二/三/四/五/六/八):${error.message}`); process.exit(2) }

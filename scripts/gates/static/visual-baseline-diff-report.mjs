@@ -9,6 +9,7 @@
  *       尺寸不同必判 dimension-mismatch;story title → 元件目錄的對應五格(精確 / 最長前綴 / 對不到回 null)任一格錯即 throw。
  *       「只有說明字變」的證明(BL-1033):元件差 1/255、變高或左右移 1 像素、多一塊少一塊、兩塊上下對調、兩塊之間的距離沒來由變了、色樣變了、
  *       看不到的那一段骨架不同、量測不是這張圖的 —— 每一種必須證不出來。
+ *       一張參考圖都沒讀到(每一張都是 new-scenario)→ 儀器失效、exit 1。
  *       正式跑時 suspicious / unmapped / missing-new 出現即 exit 1。(真實資料的對照組 2026-09-22 手動跑過:複製 curated
  *       一份 = 124 張 identical、塗黑一張 = 只指名那一張;那不在 selftest 裡,以免 PR 閘扛 124 張 PNG 的比對。)
  *   綠: 分類比的是 pixelmatch 的差異像素數 —— 同一份 old/new 逐張恆同,不是抽籤;selftest 的相同圖必判 identical,
@@ -164,6 +165,9 @@ export function captionOnlyOf(file, old, head) {
   const [oldAligned, newAligned] = [old, head].map((side) => { const one = side.aligned?.[file]; return one?.pngSha256 === sha256(side.bytes) ? one.shots : null })
   return proveCaptionOnly({ png: old.png, measure: old.blocks[file] }, { png: head.png, measure: head.blocks[file] }, alignedKeys(oldAligned, newAligned))
 }
+
+/** 一張都沒比到:沒有場景,或每一張都說參考樹沒有 */
+const nothingCompared = (rows) => rows.every((row) => row.verdict === 'new-scenario')
 
 /**
  * 純函式:兩張同尺寸 PNG 的差異比例與分類(不含 git,好測)。同渲染器前提下,破預算(佔整張的百分比,或最大一塊)= 內容變了。
@@ -364,6 +368,7 @@ function selftest() {
   const u = classifyDiff(base, under), o = classifyDiff(base, over)
   if (u.verdict !== 'within-budget' || u.pct > 0.5) throw new Error(`selftest:199 像素應 within-budget,得到 ${u.verdict} ${u.pct}%`)
   if (o.verdict !== 'content-change' || o.pct <= 0.5) throw new Error(`selftest:201 像素應 content-change,得到 ${o.verdict} ${o.pct}%`)
+  if (!nothingCompared([{ verdict: 'new-scenario' }]) || !nothingCompared([]) || nothingCompared([{ verdict: 'new-scenario' }, { verdict: 'identical' }])) throw new Error('selftest:一張參考圖都沒讀到要紅,有一張比到就不算')
   if (classifyDiff(base, mk()).verdict !== 'identical') throw new Error('selftest:相同圖應判 identical')
   // 最大一塊兩面:百分比都遠低於 0.5%。16 → within-budget;17 → content-change;整塊很淡(#f5f5f5,感知門檻 0.1 看不到)→ content-change,而且差異圖畫得出那一塊
   const block = (n) => mk((p) => { for (let k = 0; k < n; k++) ink(p, 50 + (k % 6), 50 + (k / 6 | 0)) })
@@ -468,7 +473,11 @@ function main() {
     console.log('✗ 有 suspicious / unmapped / dimension-mismatch / missing-new —— 這些不得直接接受,先查出原因(exit 1)')
     process.exitCode = 1
   }
-  if (counts['new-scenario']) console.log(`ⓘ ${counts['new-scenario']} 張是 HEAD 新增、參考樹沒有的場景(new-scenario):沒有同渲染器對照,接受前用 story 本身判斷`)
+  // 每一張都「參考樹沒有」= 參考圖一張都沒讀到(夾給錯、參考版拿不到),不是全部新增
+  if (nothingCompared(rows)) {
+    console.log(`✗ INSTRUMENT-FAIL:${rows.length} 張裡沒有一張讀得到參考圖(${OLD_DIR || OLD_REF})—— 一張都沒比到,不是通過`)
+    process.exitCode = 1
+  } else if (counts['new-scenario']) console.log(`ⓘ ${counts['new-scenario']} 張是 HEAD 新增、參考樹沒有的場景(new-scenario):沒有同渲染器對照,接受前用 story 本身判斷`)
 }
 
 // 2026-10-14:審核包(visual-baseline-review-package.mjs)要 import classifyDiff 用同一個門檻與分類 —— 被 import 時不得自己跑起來

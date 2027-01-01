@@ -22,34 +22,39 @@
  * @gate-contract
  *   保證: R1 packages/design-system/src 的正式 .ts / .tsx(範例、測試、規格檔與 stories-helpers/ 除外)沒有 openDelay / closeDelay / delayDuration 寫數字
  *         (註解行與 @motion-delay-allow 除外);R2 Tooltip / HoverCard / Avatar / OverflowIndicator 四個消費者的檔位字串都還在;
+ *         而且程式裡設定檔位的檔(自動找)每一處都登記在 TIER_FREEZE;
  *         R3 motion.ts 有 MOTION_DELAY_PLAIN_MS / RICH_MS / CLOSE_MS / SKIP_MS 四個 export,motion.css 沒有任何 --motion-delay-* 宣告
  *         R4 README / Storybook decorator / ds-canonical 產品範本 / apps 範本(隨範本出貨)/ repo 根 src/main.tsx / docs/figma-make-setup.md
  *         的 <TooltipProvider> 不寫死延遲數字(2026-12-01,BL-148;scripts/test-fixtures 是閘的量測夾具,不在範圍)
  *   紅: 任一條不成立 → 逐條印出(R1 帶檔名:行號)並 exit 1;配對測試在 motion.css 補回 --motion-delay-plain、或把 motion.ts 的常數改名,本閘都必須紅
  *   綠: 四條都成立時 exit 0;只讀檔,不讀時間、不開瀏覽器,重複跑結果相同
  */
-import { readFileSync, globSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { realMarkers } from '../../lib/real-marker.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const DS = join(ROOT, 'packages/design-system/src')
 const fails = []
 
 // ── R1:production tsx/ts 禁 numeric literal delay ──
-const prodFiles = globSync('**/*.{tsx,ts}', { cwd: DS })
+const prodFiles = sourceFiles('packages/design-system/src', /\.tsx?$/, { inside: ['components', 'patterns'] })
   // 只略過範例、測試、規格檔與範例用的共用夾;用子字串比會連 AspectRatio/(a-spec-t)整夾漏讀,閘照樣綠
   .filter((p) => !/\.(stories|test|spec)\.tsx?$|(^|\/)stories-helpers\//.test(p))
-  .map((p) => join(DS, p))
+  .map((p) => join(ROOT, p))
+const tierUses = new Map() // 檔 → 它設定的檔位(R2 用)
 for (const f of prodFiles) {
   const src = readFileSync(f, 'utf-8')
   const lines = src.split('\n')
-  if (!/openDelay|closeDelay|delayDuration/.test(src)) continue
+  if (!/openDelay|closeDelay|[dD]elayDuration/.test(src)) continue
   const code = maskComments(src, { path: f }).split('\n') // 註解不是 code
+  const uses = code.join('\n').match(/\b(?:openDelay|closeDelay|skipDelayDuration|delayDuration)\s*=\s*\{?MOTION_DELAY_\w+\}?/g)
+  if (uses) tierUses.set(f.slice(DS.length + 1), uses)
   lines.forEach((line, i) => {
-    if (/(openDelay|closeDelay|delayDuration)\s*[=:]\s*\{?\s*\d+/.test(code[i])) {
+    if (/(openDelay|closeDelay|skipDelayDuration|delayDuration)\s*[=:]\s*\{?\s*\d+/.test(code[i])) {
       const prev = lines[i - 1] ?? ''
       if (realMarkers(`${prev}\n${line}`).includes('@motion-delay-allow')) return
       fails.push(`R1 ${f.replace(ROOT + '/', '')}:${i + 1} — numeric literal delay(必走 MOTION_DELAY_*_MS token;escape: @motion-delay-allow: <理由>)`)
@@ -74,6 +79,11 @@ for (const [rel, needles] of TIER_FREEZE) {
 // ── R3:單一住處(2026-11-15 改;原本是「JS mirror 與 CSS 同值」)──
 // 三個值只住 motion.ts。motion.css 那份 --motion-delay-* 鏡像執行期沒有任何 CSS 讀者(Radix 只吃數字)、產品不讀,
 // 2026-11-15 退場(稽核 P09;orphan-tokens.spec.md 原 §8 同日撤掉)。這裡守兩件事:常數三個都在、CSS 沒有再長出第二份。
+const frozen = new Map(TIER_FREEZE)
+for (const [rel, uses] of tierUses) for (const use of new Set(uses)) {
+  if (!frozen.get(rel)?.includes(use)) fails.push(`R2 ${rel} — 設定了「${use}」卻沒有檔位登記:先在 motion.spec.md 對照表寫這個元件用哪一檔,再加進 TIER_FREEZE`)
+}
+
 const ts = readFileSync(join(DS, 'tokens/motion/motion.ts'), 'utf-8')
 const css = maskComments(readFileSync(join(DS, 'tokens/motion/motion.css'), 'utf-8'), { kind: 'css' })
 for (const jsName of ['MOTION_DELAY_PLAIN_MS', 'MOTION_DELAY_RICH_MS', 'MOTION_DELAY_CLOSE_MS', 'MOTION_DELAY_SKIP_MS']) {
@@ -88,8 +98,7 @@ for (const m of css.matchAll(/(--motion-delay-[\w-]*)\s*:/g)) {
 // (Tasks App.tsx 的 300 就是從 README 抄來的)。apps 範本隨範本出貨(create-app 從它開新產品),是最直接的抄寫來源。
 const R4_FILES = [
   'packages/design-system/README.md', 'packages/storybook-config/preview.tsx', 'src/main.tsx', 'docs/figma-make-setup.md',
-  ...globSync('packages/design-system/ds-canonical/templates/**/*.tsx', { cwd: ROOT }),
-  ...globSync('apps/*/src/**/*.tsx', { cwd: ROOT }),
+  ...sourceFiles(['packages/design-system/ds-canonical/templates/**/*.tsx', 'apps/*/src/**/*.tsx']),
 ]
 for (const rel of R4_FILES) {
   const src = readFileSync(join(ROOT, rel), 'utf-8')

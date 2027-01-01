@@ -392,6 +392,7 @@
         "scripts/tests/lib/test-repo-scratch.mjs",
         "scripts/tests/lib/test-scroll-benchmark-target.mjs",
         "scripts/tests/lib/test-source-comments.mjs",
+        "scripts/tests/lib/test-source-files.mjs",
         "scripts/tests/lib/test-static-route-registry.mjs",
         "scripts/tests/lib/test-storybook-static-snapshot.mjs",
         "scripts/tests/lib/test-verified-exact-npm-runtime.mjs",

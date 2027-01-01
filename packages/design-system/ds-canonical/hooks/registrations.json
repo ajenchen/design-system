@@ -239,7 +239,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Agent|Task|Workflow",
+        "matcher": "Agent|Task|Workflow|SubagentHandback",
         "hooks": [
           {
             "kind": "hook",

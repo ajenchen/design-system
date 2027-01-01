@@ -51,6 +51,9 @@ inject('packages/design-system/src/tokens/motion/motion.ts', (s) => s.replace('M
 // R4(2026-12-01,BL-148):隨範本出貨的範本入口寫回死數字 → 必紅
 inject('apps/template/src/main.tsx', (s) => s.replace('<TooltipProvider>', '<TooltipProvider delayDuration={500} skipDelayDuration={300}>'), '範本 main.tsx 的 TooltipProvider 寫回死數字')
 
+// R2:沒登記的元件自己設定檔位 → 必紅;跳過窗口寫死數字 → 必紅
+inject('packages/design-system/src/components/Badge/badge.tsx', (s) => `${s}\nexport const probe = <HoverCard openDelay={MOTION_DELAY_RICH_MS} />\n`, '沒登記的元件設定檔位')
+inject('packages/design-system/src/components/Badge/badge.tsx', (s) => `${s}\nexport const probe = { skipDelayDuration: 300 }\n`, '掃描窗口寫死數字')
 // R1(2026-12-22,BL-817 同族):寫死的延遲前面有字串裡的註解記號 → 照抓;只寫在區塊註解中段 → 不抓
 inject('packages/design-system/src/components/Badge/badge.tsx', (s) => `${s}\nconst accept = 'image/*'; const probe = { openDelay: 300 } /* 說明 */\n`, '字串裡有註解記號,寫死的延遲在後面')
 {

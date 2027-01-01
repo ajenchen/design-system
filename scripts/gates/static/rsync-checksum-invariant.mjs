@@ -28,34 +28,22 @@
  * @implements AGENTS.md#失敗記憶索引 「工具靜默陷阱:`rsync -a` 等長同秒跳過」
  * @implements AGENTS.md#失敗記憶索引 「`--checksum`、flag 分開寫」
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join, dirname, resolve, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { realMarkers } from '../../lib/real-marker.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const SELFTEST = process.argv.includes('--selftest')
 const ROOTS = ['.github/workflows', 'scripts', 'infra']
 const EXT = /\.(ya?ml|mjs|js|sh)$/
 
-const walk = (dir, out = []) => {
-  let entries
-  try { entries = readdirSync(dir) } catch { return out }
-  for (const name of entries) {
-    if (name === 'node_modules' || name === '.git') continue
-    const full = join(dir, name)
-    let info
-    try { info = statSync(full) } catch { continue }
-    if (info.isDirectory()) walk(full, out)
-    else if (EXT.test(name)) out.push(full)
-  }
-  return out
-}
 
 const SELF = fileURLToPath(import.meta.url)
 // 量具自己不掃:它的說明與對照組用的字串常數都含 `rsync -a`,不排除就會抓到自己
 //(2026-09-18:第一版抓到自己的註解,修完又抓到自己的合成字串)。
-const files = ROOTS.flatMap((r) => walk(join(ROOT, r))).filter((f) => resolve(f) !== SELF)
+const files = sourceFiles(ROOTS, EXT).map((path) => join(ROOT, path)).filter((f) => f !== SELF)
 const SYNTHETIC = '<selftest>/synthetic-rsync.sh'
 const SYNTHETIC_TEXT = 'rsync -a --delete "$src/" "$dst/"\n'
 const violations = []
