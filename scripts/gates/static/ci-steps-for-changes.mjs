@@ -2145,7 +2145,7 @@ export function lineFingerprint(line, { readText, scripts = pkgScripts }) {
 export function checkedFirstRed(firstRed, opts) {
   const stale = []
   const map = new Map([...firstRed].map(([line, row]) => {
-    if (!row.noStorybook || row.short) return [line, row]
+    if (!row.noStorybook) return [line, row]
     const now = lineFingerprint(line, opts)
     if (now === row.scriptHash) return [line, row]
     stale.push({ line, now })
@@ -2156,7 +2156,7 @@ export function checkedFirstRed(firstRed, opts) {
 /**
  * 純函式:一步(或它的幾行)本機要先做好的準備 = 整步都是準備的(prepFixed,每一行都要)+ 夾在檢查步驟裡、這幾行讀得到它產出的。
  * 沒有 closureOf / readText(判不了)、沒有 prepFixed / prepEmbedded(舊形狀)、或準備行沒登記產出 → 照舊列(寧多勿少);順序照 s.prep。
- * firstRed:這幾行全部實測過不讀 Storybook(noStorybook)→ 原始碼只是寫到路徑,不建(BL-1021);short = 在什麼都沒建的副本跑過,lib 也不建。
+ * firstRed:這幾行全部實測過不讀 Storybook(noStorybook)→ 原始碼只是寫到路徑,不建(BL-1021)。
  */
 export function stepPrep(s, { closureOf = null, readText = null, commands = s.commands, firstRed = new Map() } = {}) {
   if (!Array.isArray(s.prepFixed) || !Array.isArray(s.prepEmbedded)) return s.prep ?? []
@@ -2165,7 +2165,7 @@ export function stepPrep(s, { closureOf = null, readText = null, commands = s.co
   const unproven = commands.filter((c) => !firstRed.get(c.trim())?.noStorybook)
   for (const line of s.prepEmbedded) {
     const outputs = PREP_OUTPUTS[line]
-    const asked = (line === 'npm run build-storybook' ? unproven : commands).filter((c) => !firstRed.get(c.trim())?.short)
+    const asked = line === 'npm run build-storybook' ? unproven : commands
     if (!asked.length) continue
     if (!outputs || !closureOf || !readText || stepReads(asked, outputs, { closureOf, readText })) keep.add(line)
   }
@@ -2254,7 +2254,7 @@ export function runnerUnits(picked, { envFacts = null, closureOf = null, readTex
     if (mergePoint && s.mergePointLines?.length) {
       const selection = mergePointPlacement ?? mergePointSelection(s.mergePointLines.map((line) => ({ key: mergePointLineKey(s, line) })), measurements, null)
       const collected = new Set(s.mergePointLines)
-      const piece = (commands, extra) => ({ ...unit, ...extra, prep: stepPrep(s, { closureOf, readText, commands, firstRed }), mustMeasure: commands.some((c) => firstRed.get(c.trim())?.short === false), script: `${commands.map(localCommand).join('\n')}\n` })
+      const piece = (commands, extra) => ({ ...unit, ...extra, prep: stepPrep(s, { closureOf, readText, commands, firstRed }), mustMeasure: commands.some((c) => firstRed.has(c.trim())), script: `${commands.map(localCommand).join('\n')}\n` })
       const decide = (p, verdict) => (verdict.place === LOCAL ? p : { ...p, skip: toCi(verdict.why) })
       const rest = s.commands.filter((line) => !collected.has(line))
       const stepCross = s.wholeReasons?.length ? `整步要跑:${s.wholeReasons[0]}` : null

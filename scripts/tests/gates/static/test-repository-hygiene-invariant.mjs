@@ -220,6 +220,8 @@ try {
   writeFileSync(orphanFile, `# a document no execution surface, document or export mentions\nworkdir: ${home(someone)}/repo\n`)
   const result = runFull()
   if ((result.status ?? 1) === 0) throw new Error('transient / duplicate / unclassified / orphan mutations must fail closed')
+  // 這幾個都還沒加進 git:推送前那一次只看追蹤檔,不該紅
+  if (run('--tracked-only') !== 0) throw new Error('--tracked-only must ignore files git does not track')
   for (const [rule, pattern] of [
     ['R1 transient', /R1 \.tmp-repository-hygiene-meta-test\.mjs/],
     ['R4 duplicate', /R4 docs\/repository-hygiene-meta-a\.txt \| docs\/repository-hygiene-meta-b\.txt/],

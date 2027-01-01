@@ -2737,16 +2737,10 @@ syncBuiltinESMExports()
   const { readFileSync } = await import('node:fs')
   const at = (p) => readFileSync(new URL(`../../../../${p}`, import.meta.url), 'utf8')
   const data = JSON.parse(at(FIRST_RED_DATA))
-  const all = firstRedLines(data)
-  const red = new Map([...all].filter(([, row]) => !row.short))
+  const red = firstRedLines(data)
   const ci = at('.github/workflows/ci.yml').split('\n').map((l) => l.trim().replace(/^(- )?run: /, ''))
   assert.deepEqual([...red.keys()].filter((line) => !ci.includes(line)), [], 'ci.yml 找不到這幾行,推送前就少跑')
-  assert.equal(red.size, 40)
-  // 還沒紅過、5 秒內的短檢查(data.short):不跟紅過的重複、每一行 5 秒內、真的 ci.yml 收得到、不為它建東西、沒量到不擋推送
-  const shorts = [...all].filter(([, row]) => row.short).map(([l]) => l)
-  assert.equal(shorts.length, Object.keys(data.short.lines).length)
-  assert.deepEqual(Object.keys(data.short.lines).filter((l) => data.reds.some((r) => r.line.trim() === l)), [], '紅過(或寫了 notFixed)的行不該同時在 short')
-  assert.ok(shorts.length > 100 && shorts.every((l) => all.get(l).seconds <= data.short.maxSeconds))
+  assert.equal(red.size, 41)
   assert.deepEqual([...firstRedLines({ reds: [{ line: 'a', localSeconds: 1 }, { line: 'b', localSeconds: 900, notFixed: '太久' }] }).keys()], ['a'], '寫了 notFixed 的不收')
   assert.ok(red.get('npm run test:public-surface').seconds > 60, '固定行不受單支秒數擋')
   const sb = { prep: ['npm run build:lib', 'npm run build-storybook'], prepFixed: [], prepEmbedded: ['npm run build:lib', 'npm run build-storybook'] }
@@ -2806,18 +2800,8 @@ syncBuiltinESMExports()
   assert.deepEqual(mergePointLinesOf(shelled, shelled.commands, { firstRed: firstRedLines({ reds: [{ line: 'node scripts/c.mjs', localSeconds: 1 }] }) }), ['node scripts/c.mjs'])
   assert.deepEqual(mergePointLinesOf(shelled, shelled.commands, { firstRed: new Map() }), [])
   // 名單上的每一行,照真的 ci.yml 都收得到(落在有 tmp/ 交接、只在 CI 有的變數那種步驟會靜靜不收)
-  const taken = new Set(steps.flatMap((s) => mergePointLinesOf(s, s.commands, { firstRed: all })).map((l) => l.trim()))
+  const taken = new Set(steps.flatMap((s) => mergePointLinesOf(s, s.commands, { firstRed: red })).map((l) => l.trim()))
   assert.deepEqual([...red.keys()].filter((l) => !taken.has(l)), [], '名單上有、推送前卻收不到')
-  const lost = shorts.filter((l) => !taken.has(l)) // ci.yml 改了字的短檢查照舊交雲端,不為它紅;大半收不到 = 這一段沒在用
-  assert.ok(lost.length * 2 < shorts.length, `短檢查 ${shorts.length} 行有 ${lost.length} 行收不到`)
-  const quick = firstRedLines({ short: { lines: { 'node scripts/q.mjs': 1 } }, reds: [{ line: 'node scripts/r.mjs', localSeconds: 1 }] })
-  const mixed = { ...sb, job: 'verify-static', step: 'q', env: {}, commands: ['node scripts/q.mjs', 'node scripts/r.mjs', 'node scripts/other.mjs'] }
-  const wanted = { ...reads, firstRed: quick }
-  assert.deepEqual([stepPrep(sb, { ...wanted, commands: ['node scripts/q.mjs'] }), stepPrep(sb, { ...wanted, commands: ['node scripts/r.mjs'] })], [[], sb.prep], '短檢查什麼都不建;對照:紅過的照原始碼判')
-  const quickLines = mergePointLinesOf(mixed, mixed.commands, { firstRed: quick })
-  const quickPlace = localFirstSelection(quickLines.map((l) => ({ key: `${mixed.job} › ${mixed.step}(全庫行 ${l})`, step: 'q', command: l, whole: false, prep: [] })), { ciReadable: true, local: new Map() }, cap, quick).placement
-  const quickUnits = runnerUnits([{ ...mixed, mergePointLines: quickLines }], { mergePoint: true, cheapOnly: true, measurements: { ciReadable: true, local: new Map() }, mergePointPlacement: quickPlace, firstRed: quick, ...wanted })
-  assert.deepEqual(quickUnits.filter((u) => !u.skip).map((u) => [u.script.trim(), u.mustMeasure]), [['node scripts/q.mjs', false], ['node scripts/r.mjs', true]], '兩種都先跑;只有紅過的沒量到會擋')
   for (const [, row] of red) for (const [, file] of (row.localCommand ?? '').matchAll(/node (\S+\.mjs)/g)) assert.ok(existsSync(new URL(`../../../../${file}`, import.meta.url)), `窄版指到不存在的檔:${file}`)
   passed += 1
 }

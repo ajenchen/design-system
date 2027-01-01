@@ -453,13 +453,13 @@ export function mergePointSelection(lines, measurements, budget, { measure = fal
  * 回 { state, why, savedSeconds, costSeconds, prepSeconds, placement: Map(key → { place, why, seconds }) }。state:
  *   worth 有值得先跑的;none 沒有(不用先在本機跑);unmeasured 省多少或花多少量不到(沒量到 ≠ 不值得);no-ci 沒有可讀回的 CI → 全部本機。
  */
-/** 純函式:首紅紀錄(scripts/data/first-red-lines.json)→ 要推前先跑的行 Map(原文行 → { count, seconds, noStorybook, scriptHash, localCommand });寫了 notFixed 理由的不收,其餘不看秒數。localCommand = 本機改跑的窄版(整條太久,或要 Storybook / 瀏覽器),在紅的那個頭單獨跑過、也紅。short = 還沒紅過、單獨跑 5 秒內的(同一支檔的 short 那一段):也先跑,沒量到就交 CI;在沒建過任何東西的副本量的,所以不為它建 */
+/** 純函式:首紅紀錄(scripts/data/first-red-lines.json)→ 要推前先跑的行 Map(原文行 → { count, seconds, noStorybook, scriptHash, localCommand });寫了 notFixed 理由的不收,其餘不看秒數。localCommand = 本機改跑的窄版(整條太久,或要 Storybook / 瀏覽器),在紅的那個頭單獨跑過、也紅 */
 export function firstRedLines(data) {
-  const out = new Map(Object.entries(data?.short?.lines ?? {}).map(([line, seconds]) => [line, { count: 0, seconds, short: true, noStorybook: true, scriptHash: null, localCommand: null, localPrep: [] }]))
+  const out = new Map()
   for (const { line, localSeconds, notFixed, readsStorybook, scriptHash, localCommand, localPrep } of data?.reds ?? []) {
     if (notFixed) continue
-    const prior = out.get(line)?.short ? null : out.get(line)
-    out.set(line, { count: (prior?.count ?? 0) + 1, seconds: localSeconds, short: false, noStorybook: readsStorybook === false && prior?.noStorybook !== false, scriptHash: scriptHash ?? prior?.scriptHash ?? null, localCommand: localCommand ?? prior?.localCommand ?? null, localPrep: localPrep ?? prior?.localPrep ?? [] })
+    const prior = out.get(line)
+    out.set(line, { count: (prior?.count ?? 0) + 1, seconds: localSeconds, noStorybook: readsStorybook === false && prior?.noStorybook !== false, scriptHash: scriptHash ?? prior?.scriptHash ?? null, localCommand: localCommand ?? prior?.localCommand ?? null, localPrep: localPrep ?? prior?.localPrep ?? [] })
   }
   return out
 }
@@ -470,8 +470,7 @@ export function localFirstSelection(lines, measurements, cap, firstRed = new Map
   const red = lines.filter((line) => firstRed.has(String(line.command).trim()))
   const result = (state, why, chosen = new Set(), { saved = null, cost = null, prep = null } = {}) => {
     const forced = state === 'no-ci' ? new Set() : new Set(red.map((line) => line.key))
-    const short = red.filter((line) => firstRed.get(String(line.command).trim()).short).length
-    const text = forced.size ? `首輪紅過的 ${red.length - short} 行與 5 秒內的短檢查 ${short} 行一律先跑(先把 origin/main 抓到最新);其餘:${why}` : why
+    const text = forced.size ? `首輪紅過的 ${forced.size} 行一律先跑(先把 origin/main 抓到最新);其餘:${why}` : why
     return {
       state: forced.size ? 'worth' : state, why: text, savedSeconds: saved, costSeconds: cost, prepSeconds: prep,
       placement: new Map(lines.map(({ key, step }) => [key, { place: state === 'no-ci' || chosen.has(step) || forced.has(key) ? LOCAL : GITHUB, why: text, seconds: secondsOf(key) }])),

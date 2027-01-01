@@ -25,7 +25,7 @@
  *
  * 推送前另判一件事(BL-1513):這一推會不會開一輪注定要重來的檢查。判法見 checkRound:
  *   - 合併會停的事:只在目標分支的 PR 已經是正式(不是草稿)時判 —— 那時每推一次就開一輪合併前整輪,現在就停,不等整輪跑完。
- *   - 首輪紅過的那幾支、加上 5 秒內的短檢查先跑一次(BL-1021;哪幾支、各幾秒、整份多久 = scripts/data/first-red-lines.json):PR 開著就跑,草稿也算;有紅或沒量到就不送。
+ *   - 首輪紅過的那幾支先跑一次(BL-1021;哪幾支、各幾秒、整份多久 = scripts/data/first-red-lines.json):PR 開著就跑,草稿也算;有紅或沒量到就不送。
  *     同一個 commit 剛跑過而且全過、主線、發布標籤、套件、名單也沒變 → 沿用那一筆,不重跑(check-placement priorFirstRedPass)。
  * 為什麼由掛鉤跑:0.1.0-beta.169 第九輪,名單上的「同名常數」一下就量得到,推之前沒有人跑,照樣紅到雲端。
  * 草稿為什麼也跑:草稿推一次一樣開一輪,實測牆鐘 38 到 47 分、機器約 1,100 分。0.1.0-beta.170 第三個合回點(14b308fd1)是草稿,名單上的
@@ -210,7 +210,7 @@ async function liveRoundDeps(root) {
     },
     priorPass: () => { try { return priorFirstRedPass(root, firstRedState(root, { main: git('rev-parse', 'refs/remotes/origin/main^{commit}'), tags: git('for-each-ref', 'refs/tags') })) } catch { return { at: null, drift: [] } } },
     firstRed: () => {
-      console.error('· 推上去會開一輪檢查,之前先跑首輪紅過的那幾支與 5 秒內的短檢查(整份多久見 scripts/data/first-red-lines.json)。指令的時限不夠就改在背景推;中途被停掉 = 還沒送出去,重推即可')
+      console.error('· 推上去會開一輪檢查,之前先跑首輪紅過的那幾支(整份多久見 scripts/data/first-red-lines.json)。指令的時限不夠就改在背景推;中途被停掉 = 還沒送出去,重推即可')
       const run = spawnSync(process.execPath, FIRST_RED_ARGS, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 })
       return { status: run.status, output: `${run.stdout ?? ''}${run.stderr ?? ''}${run.error ? `\n${run.error.message}` : ''}` }
     },
