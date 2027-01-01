@@ -1535,9 +1535,10 @@ jobs:
   verify-browser-searchable-fields:
     # 可搜尋欄位的按鍵 + 單行 Tag 列逐格。自己一個 job:按鍵閘疊在 verify-browser-interaction 上時,0464ba54 跑到 25.4 分被取消。
     # 可搜尋選單焦點閘另在 verify-browser-searchable-menu-focus:跟按鍵閘合在一起時 p90 24.1 分 / 上限 25(待辦總帳 G10)。
-    # 兩格;上限 25(SLOW_BROWSER_JOBS)不調高(BL-046)。a = 按鍵閘 + PeoplePicker 單人那支的對照組五片,同時跑三支(2027-01-01;以前六格);
+    # 三格;上限 25(SLOW_BROWSER_JOBS)不調高(BL-046)。a = 按鍵閘 + PeoplePicker 單人那支的對照組五片,同時跑三支(2027-01-01;以前六格);
     # 五片怎麼平分見 scripts/lib/ds-source-rows.mjs sourceMutantShards,第 0 片含整趟判定。依序跑一格時跑滿 25 分被取消過(2026-12-26 job 160699017404)。
-    # b = Tag 列逐格閘的整趟 + --selftest,量每一格畫面,單獨跑。這支閘跟著 story 數長,2026-12-22 分過三片;找範例時每個檔改成只讀一次後合回一格。
+    # b = Tag 列逐格閘的判定、c = 它的對照組:量每一格畫面,各自單獨跑。2027-01-01 拆開:一格依序跑 13.4 分,排得晚時整輪等它(run 53079923399,第 37 分才完)。
+    # 這支閘跟著 story 數長,2026-12-22 判定分過三片;找範例時每個檔改成只讀一次後不再分片。
     name: Verify browser(searchable field keys + tag overflow room)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -1546,7 +1547,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['a', 'b']
+        part: ['a', 'b', 'c']
     env:
       CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
       GOVERNANCE_BROWSER_REQUIRED: '1'
@@ -1602,7 +1603,13 @@ jobs:
           # 單行 Tag 列每一格畫出來的畫面,都不能「還有空位卻顯示 +N」或數字對不上(2026-10-13 待辦 Q1:「專案排程全功能整合」標籤格一點就變「+2」,
           # 只在某些機器;K6 依內容寬縮成只剩 +N)。兩種時序都要量:一般,與強制「點擊 / 掛載與 React 補畫之間沒有畫格」——
           # 本機 headless 每次點擊都有畫格插進來,不強制就量不到那條路。看哪些 story、改寬掃描與對照組見腳本檔頭。
-          npm run test:tag-overflow-room
+          node scripts/gates/browser/tag-overflow-room-invariant.mjs
+
+      - name: Tag rows show no +N while there is room —— control group (browser)
+        if: matrix.part == 'c'
+        run: |
+          # 上一步那支閘的對照組(第 b 格的說明同);本機別名 test:tag-overflow-room 兩段都跑。
+          node scripts/gates/browser/tag-overflow-room-invariant.mjs --selftest
 
   verify-browser-searchable-menu-focus:
     # 可搜尋選單開著時焦點留在搜尋框。自己一個 job:跟 verify-browser-searchable-fields 的按鍵閘合在一起時 p90 24.1 分 / 上限 25(待辦總帳 G10);上限沿用那個 job。

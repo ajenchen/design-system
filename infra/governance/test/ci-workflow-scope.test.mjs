@@ -356,16 +356,17 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     for (const alias of ['i18n-labels-override', 'overlay-story-contract']) controlGroups.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     // Tag 列逐格閘在 b 跑整趟 + --selftest(分過片,時間與收回的理由記在 ci.yml 該 job 檔頭)。
     // 對照:放錯格、只跑一片、少了 --selftest、另有別的步驟再跑一次,各自紅在這裡。
-    const searchable = splitJob('verify-browser-searchable-fields', ['a', 'b'])
+    const searchable = splitJob('verify-browser-searchable-fields', ['a', 'b', 'c'])
     searchable.onlyIn(/^npm run test:searchable-field-keys$/, 'a')
     // 2026-12-26:PeoplePicker 單人那支一格跑滿 25 分被取消 → 對照組分四片(第 0 片含整趟判定),同一天再分五片(四片時估最長 20.3 分);少一片、兩格跑同一片、改回不分片、另有別的步驟再跑一次,各自紅在這裡
     for (const [k, part] of ['a', 'a', 'a', 'a', 'a'].entries()) searchable.onlyIn(new RegExp(`^node scripts/gates/browser/people-picker-sole-person-parity-invariant\\.mjs --selftest --shard=${k}/5$`), part)
     assert.deepEqual(source.split('\n').map((line) => line.trim()).filter((line) => !line.startsWith('#') && /people-picker-sole-person-parity/.test(line)),
       ['0/5', '1/5', '2/5', '3/5', '4/5'].map((shard) => `node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=${shard}`),
       'ci.yml 只准這五行跑 PeoplePicker 單人那支(五片合起來 = 每一個對照組各一次)')
-    searchable.onlyIn(/^npm run test:tag-overflow-room$/, 'b')
+    searchable.onlyIn(/^node scripts\/gates\/browser\/tag-overflow-room-invariant\.mjs$/, 'b')
+    searchable.onlyIn(/^node scripts\/gates\/browser\/tag-overflow-room-invariant\.mjs --selftest$/, 'c')
     assert.deepEqual(source.split('\n').map((line) => line.trim()).filter((line) => !line.startsWith('#') && /tag-overflow-room/.test(line)),
-      ['npm run test:tag-overflow-room'], 'ci.yml 只准這一行跑 Tag 列逐格閘(別名 = 整趟 + --selftest)')
+      ['', ' --selftest'].map((args) => `node scripts/gates/browser/tag-overflow-room-invariant.mjs${args}`), 'ci.yml 只准這兩行跑 Tag 列逐格閘(判定、對照組各一次)')
     assert.equal(JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts['test:tag-overflow-room'], 'node scripts/gates/browser/tag-overflow-room-invariant.mjs && node scripts/gates/browser/tag-overflow-room-invariant.mjs --selftest',
       'test:tag-overflow-room 必須是整趟 + --selftest')
     // 2026-12-22:可搜尋選單焦點閘 15.1 分一格 → 判定(a)與對照組(b)各一格;任一半不見、放錯格都紅在這裡
