@@ -2379,8 +2379,8 @@ const wordsAbout = (event, target) => {
 }
 const FILE_NAMES = /(?<![\w./-])[\w./-]+\.(?:tsx|ts|css|mdx?)\b/giu
 const STAY = '(?:不\\s*(?:要|用|會|必|需要)?\\s*再?\\s*(?:動|改|變|碰|調)到?|別\\s*(?:動|改|碰))'
-const STAYS_AFTER = new RegExp(`^(?:這次|這一?版|本次|這個檔|這支|元件|目前|暫時|先|都|就|還是|完全|請|[、和與跟及&＊\\s])*(?:${STAY}|照舊|(?:維持|保持)(?:現狀|原樣|原狀|不變)|(?:留|延)到.{1,8}|(?:下一?版|之後)再.{1,4}|跳過|略過|as[-\\s]is|unchanged)(?:了|吧|就好|[\\s。.!！])*$`, 'iu')
-const STAYS_BEFORE = new RegExp(`(?:${STAY}|\\b(?:leave|keep|don['’]?t\\s+(?:touch|change)))[、和與跟及&＊\\s]*$`, 'iu')
+const STAYS_AFTER = new RegExp(`^(?:這次|這一?版|本次|這個檔|這支|元件|目前|暫時|先|都|就|還是|完全|請|[、和與跟及&＊\\s])*(?:${STAY}|照舊|(?:維持|保持)(?:現狀|原樣|原狀|不變)|(?:留|延)到.{1,8}|(?:下一?版|之後)再(?:改|動|說|處理|看|做)|跳過|略過|as[-\\s]is|unchanged)(?:了|吧|就好|[\\s。.!！])*$`, 'iu')
+const STAYS_BEFORE = new RegExp(`^(?:這次|這一?版|本次|先|都|也|就|但|而|請|只|(?:改|動|做|修)?\\s*＊|[、和與跟及&\\s])*(?:${STAY}|\\b(?:leave|keep|don['’]?t\\s+(?:touch|change)))[、和與跟及&＊\\s]*$`, 'iu')
 const STAYS_BEFORE_TAIL = /^[、和與跟及&＊\s]*(?:這個檔|這支|as[-\s]is|unchanged|alone)?[\s。.!！]*$/iu
 /**
  * 有一小句就是在說這個檔不動(「data-table.tsx 這次不動」「不動 data-table.tsx」)。在講怎麼改的不算:「外觀不變,只改 hover」「不要動它的 props」「除了它都不動」。
@@ -2499,6 +2499,12 @@ function onlySaysStop(words) {
   const clauses = messageClauses(words).map((clause) => clause.replace(/[。！？!?；;，,.]+$/u, '').trim()).filter(Boolean)
   return clauses.length > 0 && clauses.every((clause) => JUST_STOP.test(clause) || NOT_APPROVAL_CLAUSE.test(clause))
 }
+/** 題目只講別的檔,或他選的是別的檔 */
+const isAboutAnotherFile = (event, target) => {
+  const about = partsAbout(event, target)
+  return (!about.length && namesAnotherFile(event)) || (about.length ? about : event.parts).some((part) => optionLeavesOut(part, target))
+    || picksOnlyAnotherFile(namedElsewhere(event, target))
+}
 /**
  * 純工程的改動不用他逐次同意,但他叫停這個檔就要停:打字說原本就會擋,按拒絕時說、還在排隊、寫在選項題裡也一樣要擋。
  * 只認兩種:拒絕寫「這同一個檔」而且沒說話或整段只在喊停;或有一小句就是在說這個檔不動。拒絕同資料夾的別的檔、別的工具、教了怎麼改、不要順便做的那件,都不算。
@@ -2507,7 +2513,7 @@ function onlySaysStop(words) {
 function stopsThisFile(state, target) {
   const asked = state.decisions.selections.filter((one) => one.index > state.lastPlainIndex && !one.byMachine)
   const spoken = (event) => [...event.parts.flatMap((part) => part.words), ...event.said].join('\n')
-  const agreed = asked.filter((one) => selectionOutcome(one, target) === 'answered' && !choosesAnotherFile(one, target) && !staysPut(spoken(one), target)).at(-1)?.index ?? state.lastPlainIndex
+  const agreed = asked.filter((one) => selectionOutcome(one, target) === 'answered' && !staysPut(spoken(one), target) && !isAboutAnotherFile(one, target)).at(-1)?.index ?? state.lastPlainIndex
   return asked.some((one) => one.index > agreed && staysPut(spoken(one), target))
     || state.decisions.setbacks.some(({ index, refusedTool, file, words }) => index > agreed
       && (staysPut(words, target) || (WRITING_TOOLS.has(refusedTool) && file && sameFile(file, target) && (!words || onlySaysStop(words)))))
