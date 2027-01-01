@@ -55,6 +55,8 @@
 // @implements packages/design-system/ds-canonical/skills/knowledge-prune/references/prune-dimensions-d5-d10.md#整理 goals 「觸發:`release:status`「防線健康」列出 `defense-health/skill-due/knowledge-prune/goals-<句數>`(`governance/backlog/goal-coverage.json` 現行目標句超過 `goalLimit`)。目標句是 user 的長期目標原話,**不刪**;整理只有三種動作(前兩種由 `scripts/generators/backlog.mjs` goalRowProblems 把關):」
 // @implements packages/design-system/ds-canonical/skills/knowledge-prune/references/prune-dimensions-d5-d10.md#整理 goals 「整理完仍超過上限才調高 `goalLimit`;調高與拿掉任何一列都會被防線健康點名(`goal-limit-raised` / `goal-removed`),要有未結項寫理由。」
 // @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#When to run 「**這一版有 user 拍板而改過的規格、規則、範例或檢查** → 推最後一輪前跑 D1、D4,只看那些改動」
+// @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#When to run 「沒有這一行,或之後又有帶原話的項做完,防線健康就列 `defense-health/skill-due/knowledge-prune/release-<版號>`,合併前停」
+// @implements packages/design-system/ds-canonical/skills/knowledge-prune/references/phase5-report-template.md#prune commit 訊息 「防線健康拿那個 commit 當時的待辦正本比:它還看不到的項,之後做完照樣點名」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「連續 3 次排程沒綠起,點名還要對得上最近一次紅在哪」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」 value:SHOULD_FIRE_MIN
