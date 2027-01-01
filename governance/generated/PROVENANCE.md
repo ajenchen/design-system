@@ -290,7 +290,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | provider-neutral-consumer-receipts | `governance/consumer-receipts` | `sha256:3ce427ac8d7b791817c4c04fb5a624640eda0346ff7af5a1a49face1c4014e09` |
 | provider-neutral-defense-verdicts | `governance/defense-verdicts` | `sha256:c1540d07d5efb9612d00b0fc0b9bb229f74876de1522f6218c34d76b1d058765` |
 | provider-neutral-memory | `governance/memory` | `sha256:05673cac3a7498ca37d103de5bd5754569b913f8c9b14f9231710c766cbbbbb2` |
-| provider-neutral-merge-point-ledger | `governance/merge-points` | `sha256:4d929b058fe7736e40de409f852fa7f27d61f080d442f371e62879c19d8b8dd7` |
+| provider-neutral-merge-point-ledger | `governance/merge-points` | `sha256:f881ce8c1b569b9e3ba448ec78ff4d863bbdef4efd5454bffdfba5fb9cfac211` |
 | provider-neutral-planning-ledger | `governance/planning` | `sha256:b01a19092d5b855a2858d76ae5d591e16b42a412b076e0cfab54775719acd27a` |
 | provider-neutral-residue-guard | `scripts/gates/static/check-provider-neutral-ssot-residue.mjs` | `sha256:63ca63dd96ad417c5147dcb4b9f96e1d43d065cbf91a9be5b17f9c08579b74db` |
 | provider-neutral-residue-guard-tests | `scripts/tests/gates/static/test-check-provider-neutral-ssot-residue.mjs` | `sha256:079e80277af627ef477ad265d85ac7acb46e79707ff6da4b3622c988377bbbf8` |
