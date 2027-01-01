@@ -2558,9 +2558,9 @@ const changedFiles = hookInput.records.map((record) => {
 //            「共用規則:<路徑/>work-process.md「派工單」」整句都在才算;只提到檔名與段名、或緊接在引號後面(引用它)都不算 ——
 //            使用者貼給新協調者的交接訊息、協調者的交接檔都會這樣提到它,認成派出去的 = 使用者收不到推播。
 //   seed   = 第一則訊息是開工作階段的工具(create_session)帶進來的:紀錄寫 clientPlatform = claude_code_mcp_seed(2027-01-01 在派出去的一台讀到;
-//            欄位沒有公開文件,換版可能變 → 變了就退回上面幾種)。派工漏寫那一行也認得出來;使用者之後自己在那一台打過字(turnOrigin / origin.kind = human)→ 不算。
+//            欄位沒有公開文件,換版可能變 → 變了就退回上面幾種)。派工漏寫那一行也認得出來;使用者之後自己在那一台打過字(spokenByUser,整份紀錄都看)→ 不算。
 // 會分開的情況:不是那個工具開的、派工又沒寫那一行或換句話講 → 判不出,照使用者直接對話(派工單另有「不推播」一條);使用者自己貼一份派工單開工、
-// 引用時沒加引號、或後來直接在派出去的那一台說話 → 仍算派出去的。讀不到、解析不了 → 空字串(hook 放行)。
+// 引用時沒加引號、或後來直接在派出去的那一台說話 → 仍算派出去的;使用者請 AI 用那個工具開一台給他自己用,他打第一句之前也算。讀不到、解析不了 → 空字串(hook 放行)。
 // 紀錄從壓縮摘要開始(真正的第一則不在了)→ 也判不出:摘要的來源欄位沿用上一回合的,不是第一則的(2027-01-01 核對)。
 const DISPATCH_RULES_LINE = /(?<![「『"'`“‘])共用規則\s*[:：]\s*`?(?:[^\s`「」]*\/)?work-process\.md`?\s*「派工單」/u
 const hasDispatchRulesLine = (text) => DISPATCH_RULES_LINE.test(text)
@@ -2577,20 +2577,30 @@ function readHead(path, maximumBytes) {
     closeSync(handle)
   }
 }
+/** 這一筆是不是使用者自己打的:一般訊息,或 AI 忙時打的(排隊訊息是 attachment、沒有 role;形狀見 hooks/lib/_turn_boundary.sh)。 */
+function spokenByUser(record) {
+  const queued = record?.type === 'attachment' ? record.attachment : null
+  if (queued) return queued.type === 'queued_command' && queued.commandMode === 'prompt' && queued.isMeta !== true && queued.origin?.kind === 'human'
+  return (record?.type ?? 'user') === 'user' && record?.message?.role === 'user' && (record.turnOrigin === 'human' || record.origin?.kind === 'human')
+}
+/** 認出 seed 之後才看整份:他第一次打字可能在開頭那 4MB 之後。讀不完就當他打過(不擋)。 */
+function userSpoke(transcriptPath) {
+  try {
+    return readHead(transcriptPath, Infinity).split('\n').some((line) => {
+      if (!line.includes('"human"')) return false
+      try { return spokenByUser(JSON.parse(line)) } catch { return false }
+    })
+  } catch { return true }
+}
 function dispatchedSessionEvidence(transcriptPath) {
   if (typeof transcriptPath !== 'string' || !isAbsolute(transcriptPath.trim())) return ''
   let head
   try { head = readHead(transcriptPath.trim(), DISPATCH_HEAD_BYTES) } catch { return '' }
-  let seeded = false
   for (const line of head.split('\n')) {
     if (!line.includes('"role":"user"')) continue
     let record
     try { record = JSON.parse(line) } catch { continue }
     if ((record?.type ?? 'user') !== 'user' || record.message?.role !== 'user') continue
-    if (seeded) {
-      if (record.turnOrigin === 'human' || record.origin?.kind === 'human') return ''
-      continue
-    }
     if (record.isCompactSummary === true) return ''
     const fromPeer = record.turnOrigin === 'peer' || record.origin?.kind === 'peer'
     if (!fromPeer && record.isMeta === true) continue
@@ -2604,10 +2614,9 @@ function dispatchedSessionEvidence(transcriptPath) {
     if (briefs.some((brief) => {
       try { return hasDispatchRulesLine(readHead(resolve(PROJECT_ROOT, brief), DISPATCH_BRIEF_BYTES)) } catch { return false }
     })) return 'brief'
-    if (record.clientPlatform !== 'claude_code_mcp_seed') return ''
-    seeded = true
+    return record.clientPlatform === 'claude_code_mcp_seed' && !userSpoke(transcriptPath.trim()) ? 'seed' : ''
   }
-  return seeded ? 'seed' : ''
+  return ''
 }
 
 function copyOptionalString(target, key, value) {

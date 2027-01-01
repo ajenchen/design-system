@@ -128,6 +128,18 @@ if [ -f "$RUNNER" ] && command -v node >/dev/null 2>&1; then
   { seeded '你是驗證台,量完把數字寄回來。'; jq -nc '{type:"user",turnOrigin:"human",message:{role:"user",content:"直接告訴我結果"}}'; } > "$WORK/seed-human.jsonl"
   run_push "$WORK/seed-human.jsonl"
   expect "runner seeded session the user talks in passes" 0 ""
+  # AI 忙時他打的字是 attachment(沒有 role);別的代理轉進來的、系統自己的同形狀不算
+  queued() { jq -nc --arg k "$1" --argjson m "$2" '{type:"attachment",attachment:{type:"queued_command",commandMode:"prompt",origin:{kind:$k},isMeta:$m,prompt:"直接告訴我結果"}}'; }
+  { seeded '你是驗證台,量完把數字寄回來。'; queued human false; } > "$WORK/seed-queued.jsonl"
+  run_push "$WORK/seed-queued.jsonl"
+  expect "runner seeded session the user queues a message in passes" 0 ""
+  { seeded '你是驗證台,量完把數字寄回來。'; queued peer false; queued human true; } > "$WORK/seed-queued-peer.jsonl"
+  run_push "$WORK/seed-queued-peer.jsonl"
+  expect "runner seeded session with only relayed messages blocks" 2 "開工作階段的工具開的"
+  # 他第一次打字在開頭 4MB 之後
+  { seeded '你是驗證台,量完把數字寄回來。'; head -c 5000000 /dev/zero | tr '\0' 'x' | jq -Rc '{type:"assistant",message:{role:"assistant",content:.}}'; jq -nc '{type:"user",turnOrigin:"human",message:{role:"user",content:"直接告訴我結果"}}'; } > "$WORK/seed-late.jsonl"
+  run_push "$WORK/seed-late.jsonl"
+  expect "runner seeded session the user talks in late passes" 0 ""
 
   # 使用者自己開的那一台,開場只是提到那幾個字、或引用那一行 → 照舊要推、不擋(擋了 = 使用者收不到推播)
   first '為什麼 work-process.md「派工單」沒有寫不要推播?root cause?' > "$WORK/mention.jsonl"
