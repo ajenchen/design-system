@@ -48,7 +48,7 @@ const LIB = 'lib/overlay-scroll-handoff.ts'
 /** 一格滾輪 / 一次手指移動的量(px)與次數 */
 // @value-role: fixture — 每次捲多少、捲幾次,是造情境的輸入,不是判準
 const STEP_PX = 30
-const STEPS = 6
+const HANDOFF_STEPS = 6
 // @value-role: fixture — 指標停在邊緣上連續滾:每下的量要小,滾完浮層還在指標旁
 const EDGE_RUN_PX = 4
 const EDGE_RUN = 5
@@ -293,7 +293,7 @@ async function runCase({ page, cdp }, fx, c, attempt = 1) {
     }, ['#footer', '#layer [data-orientation="vertical"]', STEP_PX])
     await settled()
     const after = await page.evaluate(STATE)
-    return { ok: after.pane - before.pane === STEP_PX * STEPS && after.own === before.own, detail: `捲動區 ${before.pane} → ${after.pane}、清單 ${before.own} → ${after.own}` }
+    return { ok: after.pane - before.pane === STEP_PX * HANDOFF_STEPS && after.own === before.own, detail: `捲動區 ${before.pane} → ${after.pane}、清單 ${before.own} → ${after.own}` }
   }
 
   if (c.input === 'free') {
@@ -406,7 +406,7 @@ async function runCase({ page, cdp }, fx, c, attempt = 1) {
     if (await page.evaluate(HIT, at)) throw fail('起點不該在浮層上')
     await recordWheels(page)
     let covered = 0
-    for (let i = 0; i < STEPS; i++) {
+    for (let i = 0; i < HANDOFF_STEPS; i++) {
       if (await page.evaluate(HIT, at)) covered++
       await page.mouse.wheel(0, STEP_PX)
       await settled()
@@ -415,7 +415,7 @@ async function runCase({ page, cdp }, fx, c, attempt = 1) {
     if (gap >= GESTURE_GAP_MS) return again(gap)
     if (!covered) throw fail('捲的過程中浮層沒有移到指標底下')
     const after = await page.evaluate(STATE)
-    const want = STEP_PX * STEPS
+    const want = STEP_PX * HANDOFF_STEPS
     return { ok: Math.abs(after.pane - before.pane - want) <= 1 && (!c.ownAt || after.own === c.ownAt), detail: `${c.ownAt ? `清單 ${c.ownAt} → ${after.own}、` : ''}捲動區 ${before.pane} → ${after.pane}(滾了 ${want};${covered} 格落在浮層上)` }
   }
 
@@ -427,17 +427,17 @@ async function runCase({ page, cdp }, fx, c, attempt = 1) {
     await settled()
   }
   const own = await page.evaluate(() => { const el = document.getElementById('own'); return el && { top: el.scrollTop, room: el.scrollHeight - el.clientHeight } })
-  if (c.own && (own.room < STEP_PX * STEPS * 2 || (c.own === 'end' && own.top < own.room - 1))) throw fail('清單長度或位置不對')
+  if (c.own && (own.room < STEP_PX * HANDOFF_STEPS * 2 || (c.own === 'end' && own.top < own.room - 1))) throw fail('清單長度或位置不對')
   if (c.input === 'touch') {
     const send = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y == null ? [] : [{ x: at[0], y }] })
     await send('touchStart', at[1])
-    for (let i = 1; i <= STEPS; i++) await send('touchMove', at[1] - i * STEP_PX / 2)
+    for (let i = 1; i <= HANDOFF_STEPS; i++) await send('touchMove', at[1] - i * STEP_PX / 2)
     await send('touchEnd')
   } else {
     await page.mouse.move(...at)
     if (c.input === 'shift') await page.keyboard.down('Shift')
     await recordWheels(page)
-    for (let i = 0; i < STEPS; i++) await page.mouse.wheel(0, STEP_PX)
+    for (let i = 0; i < HANDOFF_STEPS; i++) await page.mouse.wheel(0, STEP_PX)
     if (c.input === 'shift') await page.keyboard.up('Shift')
   }
   await settled()
@@ -447,7 +447,7 @@ async function runCase({ page, cdp }, fx, c, attempt = 1) {
   const after = await page.evaluate(STATE)
   const moved = after.pane - before.pane
   const problems = []
-  if (c.exact && moved !== STEP_PX * STEPS) problems.push(`只捲了 ${moved}`)
+  if (c.exact && moved !== STEP_PX * HANDOFF_STEPS) problems.push(`只捲了 ${moved}`)
   else if (c.moves ? moved < STEP_PX : moved !== 0) problems.push(c.moves ? '捲動區沒有跟著捲' : '捲動區不該動')
   if (c.own === 'start' && !(after.own > before.own)) problems.push('浮層自己的清單沒有捲')
   return { ok: !problems.length, detail: `${problems.join('、')}${problems.length ? ':' : ''}捲動區 ${before.pane} → ${after.pane}${c.own ? `、清單 ${before.own} → ${after.own}` : ''}` }
