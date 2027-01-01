@@ -4135,6 +4135,11 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   const latestOnly = messageOf(tooMany)
   assert.ok(latestOnly.endsWith(`..${headSha}\n\n* prune(knowledge-prune): 最近\nPrune-Items: L1-A1\nPhase0-After: 1/2/3/4`), `只留最近一次整理:${latestOnly.slice(0, 400)}`)
   assert.match(latestOnly, new RegExp(`^這個 PR 有 ${total} 個 commit`), '出處照留')
+  // BL-1510:更早那一次全盤整理也留(算 180 天只認 Prune-Scope: full);中間的局部整理照樣不留,更舊的全盤也不留
+  const fullPrune = (name) => `${pruned(name, 'L1-A1')}\nPrune-Scope: full`
+  const keepsFull = messageOf([...messages.slice(5), fullPrune('更舊的全盤'), fullPrune('全盤'), pruned('局部', 'y'.repeat(SQUASH_MESSAGE_MAX_BYTES)), pruned('最近', 'L1-A2'), 'docs(stories): 照抄'])
+  assert.deepEqual(keepsFull.match(/^\* .*/gm), ['* prune(knowledge-prune): 全盤', '* prune(knowledge-prune): 最近'], `全盤與最近各一:${keepsFull.slice(0, 400)}`)
+  assert.match(keepsFull, /^Prune-Scope: full$/m)
   const tooBig = mergeFor(total, true)
   assert.throws(() => ghShim(mergeArgs, { transport: tooBig.t, readCommitMessages: () => ({ ok: true, messages: [...messages.slice(1), pruned('最近', 'y'.repeat(SQUASH_MESSAGE_MAX_BYTES))] }) }),
     (error) => { const size = Number(error.message.match(/還有 (\d+) 位元組,超過上限 250000 位元組 —— 不合併/)?.[1]); return size > SQUASH_MESSAGE_MAX_BYTES && size < SQUASH_MESSAGE_MAX_BYTES + 1000 }, '只留最近一次還超過:不合併,印出那一份的大小')
