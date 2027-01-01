@@ -1646,6 +1646,14 @@ test('檢查的帳:治理佔比 —— 計畫 60%、實際 80% → 發現;55% �
   const noBl = ledgerOf(600, 200); delete noBl.merges[0].packages[2].backlog
   assert.match(governanceShare({ merges: noBl.merges, backlogItems: backlogFor }).reason, /misc\(沒有 BL 編號欄/, '舊紀錄沒有 BL 編號 → 量不到,不猜')
   assert.equal(governanceShare({ merges: [], backlogItems: backlogFor }).ok, false, '這一版 0 筆 → 量不到')
+  const reviewOnly = ledgerOf(600, 200)
+  reviewOnly.merges[0].packages[2].roles = { implement: 0, review: 1 }
+  assert.match(governanceShare({ merges: reviewOnly.merges, backlogItems: backlogFor }).reason, /misc\(實作花費沒讀到/, '只讀到核對那一支、分類寫產品類 0 → 量不到,不當成沒做產品')
+  // 每版目標覆蓋核對那一包本來就只有核對者 → 照算,不當成沒讀到
+  const goalOnly163 = ledgerOf(600, 200)
+  goalOnly163.merges[0].packages.push({ ...ledgerPkg(GOAL_REVIEW_PACKAGE, { backlog: [], tool: 0, readOnly: 100 }), roles: { implement: 0, review: 1 }, agents: ['goal'] })
+  const withGoal = governanceShare({ merges: goalOnly163.merges, backlogItems: backlogFor })
+  assert.deepEqual([withGoal.ok, withGoal.total], [true, 1100], withGoal.reason)
   const coordinatorOf = (session, output) => ({ tokens: { input: 0, output, cacheRead: 0, cacheWrite: 0 }, since: null, session })
   // hotfix 形狀(BL-338):包只有每版覆蓋核對、主體由協調者自己做 → 協調者那一份不拿來判治理超標,核對那一包照判;多一個別的包 → 協調者照算其餘
   const hotfix = (reviewTool, extra = []) => ({ schemaVersion: 1, caps: { versions: {}, default: { otherSharePercent: 30, reason: '合成預設' } }, merges: [ledgerMerge('m1', ver, [ledgerPkg(GOAL_REVIEW_PACKAGE, { backlog: [], tool: reviewTool }), ...extra], coordinatorOf('S1', 800))] })
