@@ -378,7 +378,7 @@ function orOnError(judge, answer) {
 /** 每一次選項題問答(問了還沒答的也算一次,沒回答),與他拒絕工具、或還沒進到對話的話(setbacks:{ index, concerns = 拒絕的是什麼, words }) */
 function userDecisionEvents(records) {
   const calls = new Map()
-  for (const [index, record] of records.entries()) for (const item of toolUses(record)) calls.set(item.id, { index, item })
+  for (const [index, record] of records.entries()) for (const item of toolUses(record)) calls.set(item.id, { index, item, record })
   const isAsk = (call) => call?.item.name === 'AskUserQuestion'
   const questionsOf = (call) => (Array.isArray(call.item.input?.questions) ? call.item.input.questions : [])
   const selections = []
@@ -399,7 +399,7 @@ function userDecisionEvents(records) {
     }
   }
   for (const [id, call] of calls) {
-    if (isAsk(call) && !answeredAsks.has(id)) selections.push(selectionEvent({ index: call.index, record: {}, item: { is_error: true }, questions: questionsOf(call) }))
+    if (isAsk(call) && !answeredAsks.has(id)) selections.push({ ...selectionEvent({ index: call.index, record: {}, item: { is_error: true }, questions: questionsOf(call) }), byMachine: call.record.isSidechain === true })
   }
   return { selections: selections.sort((left, right) => left.index - right.index), setbacks }
 }
@@ -2353,7 +2353,8 @@ function isLeadingBareApprovalDelegation(latestNormalized) {
 /** 問的是按鈕上要寫什麼字時,「取消」「Skip」是他選的文案,不是拒絕 */
 const ASKS_FOR_WORDING = /文案|字樣|按鈕(?:文字|名稱|上)|\b(?:copy|wording|button\s+(?:text|label))\b/iu
 const BUTTON_WORDING = /^\s*(?:取消|停止|暫停|略過|跳過|cancel|stop|skip|later)\s*$/iu
-const NAMES_A_FILE = /[\w-]+\.(?:tsx|ts|css)\b/iu
+// 只從一串字的開頭比:從中間每個字都試一次,十萬個連續英數字要一分鐘
+const NAMES_A_FILE = /(?<![\w-])[\w-]+\.(?:tsx|ts|css)\b/iu
 /** 他的回答裡說這個檔不動(「保留底線」是在選做法,不算) */
 const LEFT_ALONE = /不\s*(?:動|改|變|碰|調)|維持|照舊|現狀|原樣|排除|除外|\b(?:unchanged|leave|as[-\s]is)\b/iu
 /** 「重申」裡夾著收回:「我不是跟你說了先不要嗎」「照你建議延到下一版」 */
@@ -2376,31 +2377,41 @@ const wordsAbout = (event, target) => {
   const about = partsAbout(event, target)
   return [...(about.length ? about : event.parts).flatMap((part) => part.words), ...event.said].join('\n')
 }
-const OTHER_FILES = /[\w-]+\.(?:tsx|ts|css)\b\s*[、和與跟及&]*\s*/giu
+const FILE_NAMES = /(?<![\w./-])[\w./-]+\.(?:tsx|ts|css|mdx?)\b/giu
 const STAY = '(?:不\\s*(?:要|用|會|必|需要)?\\s*再?\\s*(?:動|改|變|碰|調)到?|別\\s*(?:動|改|碰))'
-const STAYS_AFTER = new RegExp(`^(?:這次|這版|這個檔|目前|暫時|先|都|就|還是|完全|請|[、和與跟及&\\s])*(?:${STAY}|照舊|(?:維持|保持)(?:現狀|原樣|原狀|不變)|(?:留|延)到.{1,8}|跳過|略過|as[-\\s]is|unchanged)(?:了|吧|就好|[\\s。.!！)）])*$`, 'iu')
-const STAYS_BEFORE = new RegExp(`(?:${STAY}|\\b(?:leave|keep|don['’]?t\\s+(?:touch|change)))\\s*$`, 'iu')
-const STAYS_BEFORE_TAIL = /^\s*(?:這個檔|這支|as[-\s]is|unchanged|alone)?[\s。.!！)）]*$/iu
-/** 有一小句整句就是在說這個檔不動(「data-table.tsx 這次不動」「不動 data-table.tsx」)。「data-table.tsx 外觀不變」「不要動 data-table.tsx 的 props」是在講怎麼改,不算 */
+const STAYS_AFTER = new RegExp(`^(?:這次|這一?版|本次|這個檔|這支|元件|目前|暫時|先|都|就|還是|完全|請|[、和與跟及&＊\\s])*(?:${STAY}|照舊|(?:維持|保持)(?:現狀|原樣|原狀|不變)|(?:留|延)到.{1,8}|(?:下一?版|之後)再.{1,4}|跳過|略過|as[-\\s]is|unchanged)(?:了|吧|就好|[\\s。.!！])*$`, 'iu')
+const STAYS_BEFORE = new RegExp(`(?:${STAY}|\\b(?:leave|keep|don['’]?t\\s+(?:touch|change)))[、和與跟及&＊\\s]*$`, 'iu')
+const STAYS_BEFORE_TAIL = /^[、和與跟及&＊\s]*(?:這個檔|這支|as[-\s]is|unchanged|alone)?[\s。.!！]*$/iu
+/**
+ * 有一小句就是在說這個檔不動(「data-table.tsx 這次不動」「不動 data-table.tsx」)。在講怎麼改的不算:「外觀不變,只改 hover」「不要動它的 props」「除了它都不動」。
+ * 別的檔名先換成記號,免得 data-table-row.tsx 被認成 data-table。小句太長就不判(一般人不會這樣寫,而且式子會變慢)
+ */
 function staysPut(text, target) {
-  return messageClauses(text).some((clause) => {
+  return messageClauses(text).some((raw) => {
+    if (raw.length > 400) return false
+    const clause = raw.replaceAll(FILE_NAMES, (file) => (exactTargetBinding(file, target) && normalizeTarget(target).toLowerCase().endsWith(file.toLowerCase().replace(/^(?:\.?\/)+/u, '')) ? file : ' ＊ ')).replaceAll(/[`'"「」『』()（）:：]/gu, ' ')
     const alias = exactTargetBinding(clause, target)
     const at = alias ? clause.toLowerCase().indexOf(alias.toLowerCase()) : -1
     if (at < 0) return false
-    const before = clause.slice(0, at).replaceAll(OTHER_FILES, ''), after = clause.slice(at + alias.length).replaceAll(OTHER_FILES, '')
-    return STAYS_AFTER.test(after) || (STAYS_BEFORE.test(before) && STAYS_BEFORE_TAIL.test(after))
+    const before = clause.slice(0, at), after = clause.slice(at + alias.length)
+    return (STAYS_AFTER.test(after) && !/除了?\s*$|(?:改|修|動|調|換)\s*$/u.test(before)) || (STAYS_BEFORE.test(before) && STAYS_BEFORE_TAIL.test(after))
   })
 }
-/** 「照 button.tsx 的寫法」「跟 card.tsx 一樣」:拿別的檔當參考,不是選了別的檔 */
-const withoutReferences = (text) => text.replaceAll(/(?:照|跟|像|參考|比照|對照|仿照|同)\s*[\w./-]+\.(?:tsx|ts|css)\b|[\w./-]+\.(?:tsx|ts|css)\s*(?:的|那)?\s*(?:寫法|做法|樣式|一樣)/giu, '')
-/** 他按的選項寫著這個檔不動;或題目不是只問這個檔,他按的只寫別的檔、要改這個檔的是他沒按的那個 */
+const ACTS_ON_FILE = /(?:動|改|調整|修|換|處理|做)\s*[\w./-]+\.(?:tsx|ts|css)\b/giu
+/** 他的回答就是別的檔名(「button.tsx」「只改 button.tsx」)。「對齊 button.tsx」「跟它一樣」是拿來參考,不算 */
+const picksOnlyAnotherFile = (words) => NAMES_A_FILE.test(words)
+  && !/[\p{L}\p{N}]/u.test(words.replaceAll(FILE_NAMES, '').replaceAll(/只|僅|先|就|改|做|動|和|與|跟|\bonly\b/giu, ''))
+/**
+ * 他按的選項寫著這個檔不動;或他按的寫要改別的檔、要改這個檔的是他沒按的那個。「對齊 button.tsx」「照它的寫法」是參考,不算。
+ * 題目問的是這個檔、沒提到選項寫的那個別的檔 → 那是拿來參考的(「照 button.tsx 的寫法」),不算。
+ */
 function optionLeavesOut(part, target) {
-  const names = (text) => Boolean(exactTargetBinding(text, target))
+  const names = (text, file = target) => Boolean(exactTargetBinding(text, file))
   const chosen = part.options.filter((option) => option.chosen).map((option) => option.text).join('\n')
   if (staysPut(chosen, target)) return true
-  if (names(part.asked) && !NAMES_A_FILE.test(part.asked.replaceAll(OTHER_FILES, (file) => (names(file) ? '' : file)))) return false
-  return NAMES_A_FILE.test(withoutReferences(chosen)) && !names([chosen, ...part.words].join('\n'))
-    && part.options.some((option) => !option.chosen && names(option.text) && !staysPut(option.text, target))
+  const others = (picksOnlyAnotherFile(chosen) ? chosen.match(FILE_NAMES) : chosen.match(ACTS_ON_FILE)?.flatMap((text) => text.match(FILE_NAMES) ?? [])) ?? []
+  if (!others.length || names([chosen, ...part.words].join('\n')) || (names(part.asked) && !others.some((file) => names(part.asked, file)))) return false
+  return part.options.some((option) => !option.chosen && names(option.text) && !staysPut(option.text, target))
 }
 
 const namesAnotherFile = (event) => NAMES_A_FILE.test(event.parts.map((part) => part.asked).join('\n'))
@@ -2434,7 +2445,7 @@ function blanketLeftUndecided(asked, target) {
   const about = partsAbout(last, target)
   const parts = about.length ? about : optionsName(last)
   return last.closed || !parts.every((part) => part.answered) || parts.some((part) => optionLeavesOut(part, target))
-    || staysPut(wordsAbout(last, target), target) || NAMES_A_FILE.test(withoutReferences(namedElsewhere(last, target)))
+    || staysPut(wordsAbout(last, target), target) || picksOnlyAnotherFile(namedElsewhere(last, target))
 }
 
 /**
@@ -2480,24 +2491,26 @@ function refusedSincePlainMessage(state, target, reasonCode) {
     || state.decisions.setbacks.some((setback) => setback.index > from && withdraws(setback, target))
 }
 
-const TEACHES_HOW = /改|用|換|修|加|刪|拆|抽|補|寫|\b(?:use|change|fix|make)\b/iu
-/** 整段都只在喊停(「先不要改,我再看看」);有一句在教怎麼改(「不要用 any,改用 Row」)就不是 */
+/** 一小句就是在喊停:「先別修」「我自己來」「別人正在改這個檔」「我要再看一下」 */
+const JUST_STOP = /^(?:(?:這個檔案?|這支(?:檔案?)?|先|都|請|就|\s)*(?:不要|別|不用|停)\s*(?:再|一下)*\s*(?:動|改|修|寫|碰|加|做)*|(?:我|別人|他們?|同事)(?:自己|正在|還|在|會|要|先|再|來)+(?:改|修|寫|做|看|想|確認|問|弄|處理|來)*(?:一下|看|想|過)*|(?:do\s+not|don['’]?t)\s+(?:edit|change|touch|modify)(?:\s+(?:it|this(?:\s+file)?|anything))?(?:\s+yet)?)(?:了|它|這個檔案?|這支(?:檔案?)?|吧|\s)*$/iu
+const sameFile = (one, other) => { const [a, b] = [one, other].map((file) => `/${normalizeTarget(file)}`); return a.endsWith(b) || b.endsWith(a) }
+/** 整段每一句都只在喊停。有一句不是(「不要,型別應該是 Row」「不要用 any,改用 Row」)就當成在教怎麼改 */
 function onlySaysStop(words) {
-  const clauses = messageClauses(words).map((clause) => clause.replace(/[。！？!?；;，,]+$/u, '').replaceAll(/這個檔案?|這支/gu, '').trim()).filter(Boolean)
-  return clauses.some((clause) => NOT_APPROVAL_CLAUSE.test(clause)) && !clauses.some((clause) => !NOT_APPROVAL_CLAUSE.test(clause) && TEACHES_HOW.test(clause))
+  const clauses = messageClauses(words).map((clause) => clause.replace(/[。！？!?；;，,.]+$/u, '').trim()).filter(Boolean)
+  return clauses.length > 0 && clauses.every((clause) => JUST_STOP.test(clause) || NOT_APPROVAL_CLAUSE.test(clause))
 }
 /**
  * 純工程的改動不用他逐次同意,但他叫停這個檔就要停:打字說原本就會擋,按拒絕時說、還在排隊、寫在選項題裡也一樣要擋。
- * 只認兩種:拒絕寫「這同一個檔」而且沒說話或整段只在喊停;或有一小句整句在說這個檔不動。拒絕同資料夾的別的檔、別的工具、教了怎麼改、不要順便做的那件,都不算。
- * 之後他在任何一題答應了,就不再算。
+ * 只認兩種:拒絕寫「這同一個檔」而且沒說話或整段只在喊停;或有一小句就是在說這個檔不動。拒絕同資料夾的別的檔、別的工具、教了怎麼改、不要順便做的那件,都不算。
+ * 之後他在一題裡答應了(不是別的檔的題),就不再算。
  */
 function stopsThisFile(state, target) {
   const asked = state.decisions.selections.filter((one) => one.index > state.lastPlainIndex && !one.byMachine)
   const spoken = (event) => [...event.parts.flatMap((part) => part.words), ...event.said].join('\n')
-  const agreed = asked.filter((one) => selectionOutcome(one, target) === 'answered' && !staysPut(spoken(one), target)).at(-1)?.index ?? state.lastPlainIndex
+  const agreed = asked.filter((one) => selectionOutcome(one, target) === 'answered' && !choosesAnotherFile(one, target) && !staysPut(spoken(one), target)).at(-1)?.index ?? state.lastPlainIndex
   return asked.some((one) => one.index > agreed && staysPut(spoken(one), target))
     || state.decisions.setbacks.some(({ index, refusedTool, file, words }) => index > agreed
-      && (staysPut(words, target) || (WRITING_TOOLS.has(refusedTool) && normalizeTarget(file) === normalizeTarget(target) && (!words || onlySaysStop(words)))))
+      && (staysPut(words, target) || (WRITING_TOOLS.has(refusedTool) && file && sameFile(file, target) && (!words || onlySaysStop(words)))))
 }
 
 /** 原本判放行之後,他有沒有收回。出錯時:畫面的改動當成收回;工程的照原本(不靠他的同意,紀錄讀不懂就全擋等於把自己鎖死) */
