@@ -4378,15 +4378,19 @@ const AGAIN_MUTANTS = [
 const JUDGE_BODY = 212
 // 對照組的第 0 片在檔頭就結束了,所以對照組的原始碼段只分給第 1 … n−1 片
 const SOURCE_SHARD = SHARD && SHARD.n > 1 ? { k: SHARD.k - 1, n: SHARD.n - 1 } : null
-// 「再打開 / 轉場」這一組每個突變要量一分多鐘(2026-12-27 實測),照秒數分。它只開一個瀏覽器:H-again-late 要在重畫途中打斷,
-// 還是固定隔 12 毫秒打斷的寫法時,處理器被占滿就沒有裁決(2026-12-30 占住四核各量數輪:一個瀏覽器兩輪紅一輪,四個四輪紅三輪,八個六輪全紅);改成等重畫開始才打斷之後,同樣占住四核,一個三輪、八個六輪都綠,但只量了這一列,其他列還沒量,先不放寬
+// 「再打開 / 轉場」這一組每個突變要量一分多鐘(2026-12-27 實測),照秒數分。對照組同時開 AGAIN_LANES 個瀏覽器,一個領一個突變。
+// 原本只開一個:H-again-late 要在重畫途中打斷,還是固定隔 12 毫秒打斷的寫法時,處理器被占滿就沒有裁決(2026-12-30:一個瀏覽器兩輪紅一輪,四個四輪紅三輪);改成等重畫開始才打斷之後沒有這回事。
+// 三個:2026-12-31 占住四核量六輪,每輪現行原始碼加 18 個突變,六輪都是現行全綠、每個突變剛好紅該紅的列(一輪 555 到 621 秒;一個瀏覽器、沒人搶要 1,463 秒)。判定那一趟不是最久的,照舊一個
+const AGAIN_LANES = 3
 const AGAIN_SECS = { 'H-again-place': 22, 'H-again-words': 19, 'H-again-tab': 26, 'H-again-late': 15, 'H-again-wheel': 7, 'H-again-jump': 10, 'H-again-smooth': 12, 'H-again-smooth-up': 7, 'H-again-up-steady': 14 }
 // 對照組每一片在各段之前已經花掉的牆鐘秒數:前幾片跑本體;接著是「再打開」分到這一片的那幾個(基準在第 0 片)
 const bodyAhead = SELFTEST && SOURCE_SHARD ? Array.from({ length: SOURCE_SHARD.n }, (_, k) => (k < bodyShardCount(SHARD.n) ? BODY_SECS : 0)) : undefined
 const againSecs = (rows) => rows.reduce((sum, row) => sum + (AGAIN_SECS[row.id] ?? 1), 0)
+// 幾件事由 AGAIN_LANES 條線輪流領,最後一條做完是第幾秒
+const againWall = (jobs) => Math.max(...jobs.reduce((ends, secs) => { ends[ends.indexOf(Math.min(...ends))] += secs; return ends }, Array(AGAIN_LANES).fill(0)))
 const againPlaced = bodyAhead && [...sourceMutantShards(AGAIN_ROWS, AGAIN_MUTANTS, SOURCE_SHARD.n, AGAIN_SECS, bodyAhead)]
 // 下一段一條線的秒數要乘上同時幾條線才是同一個單位
-const againAhead = bodyAhead?.map((secs, k) => PLAN_LANES * againPlaced.reduce((sum, [m, at]) => sum + (at === k ? againSecs(rowsOfMutant(AGAIN_ROWS, m)) : 0), secs + (k ? 0 : againSecs(AGAIN_ROWS))))
+const againAhead = bodyAhead?.map((secs, k) => PLAN_LANES * (secs + againWall([...(k ? [] : AGAIN_ROWS.map((row) => againSecs([row]))), ...againPlaced.filter(([, at]) => at === k).map(([m]) => againSecs(rowsOfMutant(AGAIN_ROWS, m)))])))
 const ROW_SECS = {
   'G-click-after-overlay': 6, 'M-close-frees-each': 22, 'M-close-tells-left': 8, 'M-close-still-hidden': 13, 'M-close-late-tab': 6, 'M-close-at-load': 4, 'E-renewed-opener': 10, 'Q-hide-width-quiet': 7, 'Q-hide-dense-first': 25, 'Q-hide-swap-first': 8, 'Q-jump-quiet': 4, 'Q-home-top': 5, 'Q-end-bottom': 7, 'Q-root-scroll': 6, 'Q-root-esc': 2, 'Q-up-quiet': 22, 'Q-drag-width-quiet': 10, 'Q-again-bottom': 4, 'Q-again-hidden-virtual': 41,
   'Q-keep-place': 40, 'Q-keep-place-cross': 46, 'Q-keep-place-hidden': 48, 'Q-keep-place-own-scroll': 46, 'Q-keep-place-filter': 4, 'Q-keep-place-rolling': 6, 'Q-keep-place-not': 4, 'W-paged-outside': 4,
@@ -4398,5 +4402,5 @@ if (PLAN_ONLY) {
   console.log(JSON.stringify(Object.fromEntries([...MUTANTS.map((m, i) => [m.id, shardOfMutant(i, SHARD.n)]), ...placed])))
   process.exit(0)
 }
-if (await runSourceRows({ name: 'data-table-hide-again', harness: AGAIN_HARNESS, rows: AGAIN_ROWS, mutants: AGAIN_MUTANTS, launch: () => launchBrowserOrSkip({ args: ['--enable-features=MiddleClickAutoscroll'] }, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }), selftest: SELFTEST, lanes: 1, resolveFrom: REACT19_TEMPLATE, secs: AGAIN_SECS, ...(SELFTEST ? { shard: SOURCE_SHARD, ahead: bodyAhead } : { shard: SHARD, ahead: [JUDGE_BODY] }) })) process.exitCode = 1
+if (await runSourceRows({ name: 'data-table-hide-again', harness: AGAIN_HARNESS, rows: AGAIN_ROWS, mutants: AGAIN_MUTANTS, launch: () => launchBrowserOrSkip({ args: ['--enable-features=MiddleClickAutoscroll'] }, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }), selftest: SELFTEST, lanes: SELFTEST ? AGAIN_LANES : 1, resolveFrom: REACT19_TEMPLATE, secs: AGAIN_SECS, ...(SELFTEST ? { shard: SOURCE_SHARD, ahead: bodyAhead } : { shard: SHARD, ahead: [JUDGE_BODY] }) })) process.exitCode = 1
 if (await runSourceRows({ name: 'data-table-tab-and-hide', harness: SOURCE_HARNESS, rows: SOURCE_ROWS, mutants: SOURCE_MUTANTS, selftest: SELFTEST, lanes: LANES, secs: ROW_SECS, ...(SELFTEST ? { shard: SOURCE_SHARD, ahead: againAhead } : { shard: SHARD, ahead: [JUDGE_BODY, 44, 44] }) })) process.exitCode = 1
