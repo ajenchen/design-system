@@ -1887,19 +1887,6 @@
       "at": "2027-01-01T06:13:09.652Z"
     },
     {
-      "kind": "overlap",
-      "key": "Verify browser(overlay inner parts and spreadsheet) › Calendar, inner parts, spreadsheet and panel click-outside (browser)",
-      "verdict": "keep",
-      "reason": "定義變的是四支的先後與同時跑幾支,檢查本身沒少。一起紅的還是上次讀過日誌的同樣兩輪(run 52836433134、52985367616),沒有新的一起紅:前一輪這邊是兩個弄壞項沒有變紅,夜間測試那邊壞的是別的登記;後一輪由同一次表格改寫引起,靜態那邊壞的是紀錄與說明。浮層關掉時零件動作剛好一次、試算表游標與選取清掉、面板恢復預設,只有這一步量;突變確認量不到 → 留",
-      "window": {
-        "prs": 3,
-        "runs": 107
-      },
-      "commit": "3c0c3bc0531306f86f0381877e0659e60e3e859d",
-      "fingerprint": "eb9ca465a3186d93",
-      "at": "2027-01-01T06:13:09.807Z"
-    },
-    {
       "kind": "ci-cost",
       "key": "verify-browser-focus-inputs",
       "verdict": "keep",
@@ -1937,6 +1924,19 @@
       "commit": "3c0c3bc0531306f86f0381877e0659e60e3e859d",
       "fingerprint": "838b01a3a8f656af",
       "at": "2027-01-01T06:13:20.703Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(overlay inner parts and spreadsheet) › Calendar, inner parts, spreadsheet and panel click-outside (browser)",
+      "verdict": "keep",
+      "reason": "一起紅的三輪,兩邊紅的日誌都讀了。(1) run 53045983910:這一步紅 7 格。其中 2 格跟夜間測試那一步紅的是同一件事:欄位顯示面板改寫後,data-table-panel-reset-clear-invariant.mjs 第 428、435 行的弄壞對照對不上(這邊「SELFTEST-STALE 突變錨點命中 0 次(應為 1)」,那邊「2 段對不上現在的元件原始碼」)。另外 5 格夜間那一步沒有報:兩張表沒畫出來(actions-far、grow-far)、「搜尋欄位」等 30 秒找不到、vis-drag-opt-in 與 vis-locked-draggable 多紅了 vis-search-empty。治理紀錄那一步紅的是「release-notes-coverage:3 筆」與待辦沒回寫(BL-1477、BL-1038、BL-1076),不是同一件。(2) run 52985367616:夜間那一步是列快取「未分類的外層變數」(moveCellCursor),這一步是自己的弄壞對照對不上;治理紀錄那一步在這一輪是綠的,等於這一步單獨紅。(3) run 52836433134:治理紀錄那一步是 BL-591 沒回寫,夜間那一步是 DayButton 的弄壞對照與 OVERLAY_SCROLL_ACTIVE_MS 兩個值,這一步是 closed-late-leaves-early、filter-first-row-late 該紅沒紅。重複的只有「弄壞對照的字還在不在」:夜間那一步只比文字、不開瀏覽器,看不到畫面行為。浮層關掉時零件動作剛好一次、試算表游標與選取清掉、面板恢復預設,只有這一步量;突變確認量不到 → 不算被涵蓋,留",
+      "window": {
+        "prs": 3,
+        "runs": 108
+      },
+      "commit": "2a071d52a41ca7014fd43a9a36337589e829a864",
+      "fingerprint": "eb9ca465a3186d93",
+      "at": "2027-01-01T07:12:14.550Z"
     }
   ]
 }
