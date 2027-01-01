@@ -597,6 +597,7 @@ function selftest() {
   // 一段停在半途:只量到前面幾格(後面的整格還沒有)
   const exit = GOOD.kebab.exit, ctx = GOOD.ctxExit, half = [
     ['⋯ 沒打開選單,後面還沒量', { kebab: { pointer: { open: false } } }, 1], ['收起動畫中按 Enter 執行了項目', { kebab: { exit: { expected: exit.expected, control: true, enter: { ...exit.enter, toasts: ['已複製連結'] } } } }, 1],
+    ['檔案清單的 ⋯ 不見了', { visible: { files: 0 } }, 1], ['長按放開的 click 沒被吞', { touch: { openAfterHold: true, clickRan: true } }, 1],
     ['右鍵選單 Esc 後焦點錯', { ctxExit: { expected: ctx.expected, itemToast: ctx.itemToast, enter: { ...ctx.enter, focusAtEsc: 'BODY' } } }, 1], ['⋯ 的名字跟好樣本不同,都對', { kebab: { pointer: GOOD.kebab.pointer, exit: { expected: '別的名字' } } }, 0],
   ]
   for (const [name, m, want] of half) if (Math.min(1, redsSoFar(judge, GOOD, m).length) !== want) { f++; console.log(`✗ selftest「量到一半打不開」:${name} → ${JSON.stringify(redsSoFar(judge, GOOD, m))}(應${want ? '紅' : '綠'})`) }
@@ -724,7 +725,8 @@ const m = {}
 try {
   // P + E:真滑鼠右鍵
   await open('file-list', btnSel(FILE2))
-  const files = await pg.evaluate(() => document.querySelectorAll('[data-probe="file-list"] [aria-haspopup="menu"][aria-label$="的更多動作"]').length)
+  // 量到就記進 m:先放在變數裡,後面打不開就印不出來(BL-1554)
+  m.visible = { files: await pg.evaluate(() => document.querySelectorAll('[data-probe="file-list"] [aria-haspopup="menu"][aria-label$="的更多動作"]').length) }
   await pg.evaluate(() => { window.__cmPrevented = null; window.addEventListener('contextmenu', (e) => { window.__cmPrevented = e.defaultPrevented }) })
   const row = await rectOf(btnSel(FILE2))
   const x = Math.round(row.left + 140), y = Math.round(row.top + row.height / 2)
@@ -934,7 +936,7 @@ try {
   const tabStates = () => pg.evaluate(() => [...document.querySelectorAll('[data-probe="view-tabs"] [role="tab"]')].map((t) => t.getAttribute('data-state')).join(','))
   const tsBefore = await tabStates()
   // V:分頁的 inlineAction ⋯(portal 到 tablist 外,story 根節點裡找)
-  const views = await pg.evaluate(() => document.querySelectorAll('#storybook-root [aria-haspopup="menu"][aria-label^="檢視「"]').length)
+  m.visible.views = await pg.evaluate(() => document.querySelectorAll('#storybook-root [aria-haspopup="menu"][aria-label^="檢視「"]').length)
   const tab = await rectOf(TAB)
   await pg.mouse.click(Math.round(tab.left + tab.width / 2), Math.round(tab.top + tab.height / 2), { button: 'right' })
   await waitMenu(true)
@@ -1137,17 +1139,17 @@ try {
     await new Promise((res) => setTimeout(res, 800)) // 固定等待:被驗的手勢:手指按住 800ms
     return !!document.querySelector('[role="menu"][data-state="open"]')
   }, [sel, move])
-  const openAfterHold = await touch(btnSel(FILE2))
+  m.touch = { openAfterHold: await touch(btnSel(FILE2)) }
   // 放開手指 → click(列的 onClick 會出「開啟「…」」提示;被吞就不出)
   await pg.evaluate((s) => {
     const el = document.querySelector(s)
     el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true }))
     el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }))
   }, btnSel(FILE2))
-  const clickRan = await pg.waitForFunction(() => [...document.querySelectorAll('[data-sonner-toast]')].some((t) => (t.textContent ?? '').includes('開啟「品牌識別規範')), null, { timeout: 600 }).then(() => true, () => false)
+  m.touch.clickRan = await pg.waitForFunction(() => [...document.querySelectorAll('[data-sonner-toast]')].some((t) => (t.textContent ?? '').includes('開啟「品牌識別規範')), null, { timeout: 600 }).then(() => true, () => false)
   await open('file-list', btnSel(FILE2))
   const openAfterMove = await touch(btnSel(FILE2), { move: 12 })
-  m.touch = { openAfterHold, clickRan, openAfterMove }
+  m.touch.openAfterMove = openAfterMove
 
   // B / BD:打開選單的那一下放開(對照組模式把錨點釘在 (0,0),選單不在指標旁,這兩題不量)
   if (CONTROL) m.release = m.dragSelect = NOT_MEASURED
@@ -1252,7 +1254,7 @@ try {
     await waitMenu(true)
     kebabItems = await menuItems()
   }
-  m.visible = { files, orders, views, contextItems, kebabItems, sameItems: !!contextItems && contextItems === kebabItems }
+  Object.assign(m.visible, { orders, contextItems, kebabItems, sameItems: !!contextItems && contextItems === kebabItems })
 
   // FP:檔案列左右留白 —— 每一列「檔名文字左緣 − 列左緣」(列 = 整列隱形「開啟」鈕的父元素,即 FileItem 根;文字用 Range 量字形本身)。
   // 右鍵範例的 3 列 vs FileItem 自己的「已上傳」範例文件區(compact、surface=form,與右鍵範例同一種列)。
