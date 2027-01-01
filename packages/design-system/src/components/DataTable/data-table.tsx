@@ -1338,7 +1338,7 @@ interface ShellMoment {
   batch: boolean; batchRaf: number; speed: number; speedNext: number; rowMs: number; rowMsNext: number; paintedRows: number; busyMs: number; drivenAt: number; wheelAt: number
   full: Set<string>; fullNow: Set<string>; wide: number
   wasScrolling: boolean; outrunNext: boolean; batchNext: boolean
-  scrollCommit?: boolean; scrolling?: boolean; batchStop?: boolean; shown?: boolean; resized?: boolean; command?: unknown
+  scrollCommit?: boolean; scrolling?: boolean; batchStop?: boolean; shown?: boolean; resized?: boolean; command?: unknown; syncHover?: (() => void) | null
 }
 
 /** 給檢查讀的捲動狀態(`data-shell-state`,只有開了除錯旗標才寫) */
@@ -3725,7 +3725,7 @@ function DataTableInner<TData extends RowData>(
     // **停住、還沒捲過的內容只掛 consumer 的 overscan(預設 5),捲過才放寬到 10**(2026-12-22):每側 10 列是給捲動用的,
     // 而首次渲染、排序、篩選換掉整批列時,多掛的每一列都是當場要畫、要排版的成本(500 列範例 31 列對 25 列,篩選慢 1.20 倍)。
     // 第一次捲動**停下的那一次重畫**才補(2026-12-28):跟起步擠在同一格,那一格要多畫 10 列,第一下就晚動。
-    // 反向那一側不用補(BL-1477):捲過去的列捲動途中留著(下方 laneRangeExtractor);捲太快、中間沒畫過而缺的,停下那一次一起補。
+    // 兩側同一次補。第一次捲動途中反向就先留到 10 列,停下可以少補一側,但途中每張畫面多 5 列,滑過列、格確定變慢 → 不做(BL-1477,規格「預掛緩衝」)。
     // 之後停住也留著(不為了收回幾列再重畫一次);掛著的列換掉一半以上(排序、篩選、換頁)才從頭算。`wide`:0 沒捲過、1 正在第一次捲、2 停過、兩側補滿。
     // 只看「換掉大半」不看 rows 身分:送出一格編輯、刪一列也會換身分,那時縮回去只會讓下一次捲動重掛同一批列。
     if (scrolling) S.wide ||= 1
@@ -3820,8 +3820,7 @@ function DataTableInner<TData extends RowData>(
     }
     const lead = scrollingNow && outrunNow ? Math.min(range.overscan, SCROLL_OUTRUN_ROW_BUFFER) : range.overscan
     const down = S.aheadDir >= 0
-    // 第一次捲動也留到 10 列:捲過去的列本來就掛著,先拆掉、停下再掛回來,會撞上他停下後馬上做的動作(BL-1477)
-    const trailMax = scrollingNow && outrunNow ? 0 : scrollingNow ? Math.max(range.overscan, AG_GRID_ROW_BUFFER) : range.overscan
+    const trailMax = scrollingNow && outrunNow ? 0 : range.overscan
     const trail = !scrollingNow ? trailMax : trailingRowsToKeep({
       edgeIndex: down ? range.startIndex : range.endIndex, step: down ? -1 : 1, maxRows: trailMax, belowFold: down ? 0 : rowsBelowFold,
       isMounted: (i) => mountedRowIndexesRef.current.has(i),
@@ -3881,7 +3880,7 @@ function DataTableInner<TData extends RowData>(
     // CI(共享 2 vCPU)實測 16 次取樣有 3 次整整 1.5 秒都沒反應;本機快、量不到(3 輪 48 次全正常)。
     // 只在「這次重畫換了捲動位置」時才跑 —— `syncHoverUnderPointer` 內部會呼叫 `elementFromPoint`,
     // 那會逼出一次版面計算,不能每次重畫都付。
-    if (S.scrollCommit || renderedAtNewOffset) syncHoverUnderPointer()
+    if (S.scrollCommit || renderedAtNewOffset) { S.syncHover = null; syncHoverUnderPointer() }
     S.full = S.fullNow
   })
   React.useEffect(() => () => { const S = shellRef.current; cancelAnimationFrame(S.batchRaf); S.batchRaf = 0 }, [])
@@ -3900,6 +3899,8 @@ function DataTableInner<TData extends RowData>(
       // 最後一小段沒跨過一整列時,虛擬化器不叫重畫,停下那一次重畫才看到新位置 → 會被當成還在捲,兩側一直補不滿(觸控板的尾巴都這樣)。停下就先記住停在哪
       if (!scrolling) shellRef.current.lastOffset = top
       cb(top, scrolling)
+      shellRef.current.syncHover?.() // 這一筆沒有換列才輪到它(見 onCenterBodyScroll)
+      shellRef.current.syncHover = null
     }
     // 時間到了再等一個畫面更新才算停(BL-905):主執行緒被別的工作卡住超過 150ms 時,計時器會搶在下一筆捲動事件之前跑,還在捲卻被當成停住。
     // 捲動事件排在同一個畫面更新的 rAF 之前 —— 還在捲的話那一筆先到,這裡就作廢。分頁在背景時沒有畫面更新,當場算停。
@@ -4350,9 +4351,8 @@ function DataTableInner<TData extends RowData>(
    * 本表因為要跨三個捲動區同步同一「邏輯列」才用
    * `data-hovered` 代理,代價就是得自己補上瀏覽器免費提供的那一半。
    *
-   * 做法:commit 之後用最後已知的指標座標做一次 `elementFromPoint`,把 `data-hovered` 與
-   * `hoveredRowIdRef` 對到真正在指標底下的那一列。一次 commit 一次;這個 effect 本來就已經讀過
-   * `scrollTop`(版面已經算過),所以不會多逼出一次版面計算。
+   * 做法:用最後已知的指標座標做一次 `elementFromPoint`,把 `data-hovered` 與 `hoveredRowIdRef` 對到真正在指標底下的那一列。
+   * 每一筆捲動只問一次:有換列的在換完那次 commit 之後問,沒換列的在捲動事件當下問(見 onCenterBodyScroll)。
    */
   // 指標座標追蹤只在啟用 hover 時掛(模組層一個 listener,多張表共用 ref-count)。
   React.useEffect(() => (enableHover ? trackRowPointer() : undefined), [enableHover])
@@ -4521,17 +4521,15 @@ function DataTableInner<TData extends RowData>(
         }
       }
       markOverlayProxyScrolling('y')
-      // 指標底下那一列在捲動事件當下就標好 hover(2026-12-14 規格核對再驗 M-1):2026-12-14 到 12-22 之間 `useFlushSync: false`(B-9),列的重畫排在事件之後,
-      // 只靠「每次捲動 commit 後對一次」晚了一幀 —— 指標不動、列從它底下捲過去,那一幀底下那列沒有底色
-      // (`data-table-row-under-pointer-invariant.mjs` 本機(CI 同參數)紅在 1/151、1/133、1/94 幀)。捲動事件在同一幀的 rAF 與繪製之前派送,
-      // 這時已掛上的列已經移到新位置,在這裡對一次就趕得上。12-22 起 `useFlushSync` 改回 true,這一次對照留著,拿掉要重跑上面那支閘;
-      // commit 之後那一次照留(補齊重畫換掉指標底下的節點時要再對)。`elementFromPoint` 若遇到前一次 commit 弄髒的版面,會把這一幀本來就要做的
-      // 版面計算提前做;快速捲動的成本以 `data-table-fast-scroll.mjs --mode=pinned` 同機前後對照為準(數字在待辦 BL-011 evidence)。
-      syncHoverUnderPointer()
+      // 指標底下那一列在捲動事件當下就標好 hover(2026-12-14):瀏覽器捲動中不送 mouseover,晚一格畫面更新就有一格沒有底色。
+      // 虛擬捲動時等虛擬化器處理完這一筆才對(`observeRowOffset` 的 tell):換了列的,換完那一次已經對過;先在這裡對一次,馬上就被它蓋掉,
+      // 白多一次 `elementFromPoint`(每張畫面 1 毫秒多,捲動途中滑過就慢這麼多;2027-01-01,BL-1477)
+      if (useVirtual) shellRef.current.syncHover = syncHoverUnderPointer
+      else syncHoverUnderPointer()
     }
     // 橫向:捲動盒原生橫捲(滾輪、觸控、瀏覽器的焦點捲動)→ 代理跟上
     if (cb.scrollLeft !== scrollXRef.current) applyScrollX(cb.scrollLeft)
-  }, [applyScrollX, writeScroll, isOwnScroll, letGoOfBar, markOverlayProxyScrolling, syncHoverUnderPointer])
+  }, [applyScrollX, writeScroll, isOwnScroll, letGoOfBar, markOverlayProxyScrolling, syncHoverUnderPointer, useVirtual])
   // 代理捲軸:使用者拖曳 / 點軌道 → 寫捲動盒;停在我們上次寫的位置 = 自己寫的那一筆,不回寫
   const onHProxyScroll = () => {
     const p = hProxyRef.current

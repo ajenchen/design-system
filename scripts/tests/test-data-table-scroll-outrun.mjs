@@ -5,7 +5,7 @@
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「位置沒變的重畫不算一次位移」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#收到位置的那個畫面更新就畫完 「收到捲動位置的那一個畫面更新裡就把列畫完、提交」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#收到位置的那個畫面更新就畫完 「同一道捲動指令又寫一次位置也一樣」
- * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 固定 10 列 「反向靠捲動途中留著的列(最多 10),停下只補捲動方向;捲太快、反向中間沒畫過的,同一次補完」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 固定 10 列 「第一次捲動停下的那次重畫才把兩側補到 10」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#收到位置的那個畫面更新就畫完 「反向那一側只留已經掛著的列、不新掛」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#收到位置的那個畫面更新就畫完 「上一筆捲動處理完(含那一次重畫)之後安靜滿 150ms 才算停住」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#快滾時分批補列 「改成一次只補 4 列」
@@ -99,7 +99,7 @@ run(real.nextScrollOutrun, 'real')
     ['掛著的列換掉一半以上 → 停過與補到哪一步一起從頭算', /if \(kept \* 2 < S\.full\.size\) S\.wide = 0\n/.test(src)],
     ['藏起來的表(切走分頁籤)捲動位置讀到 0,不當成捲走:三處讀位置與交給虛擬化器的那一筆都走同一個判斷', /const scrollTopOf = .*box\?\.clientHeight \? box\.scrollTop : S\.lastOffset \?\? 0\n/.test(src) && (src.match(/scrollTopOf\(centerBodyRef\.current, /g) ?? []).length === 3 && /instance\.scrollElement\?\.clientHeight \? offset : instance\.scrollOffset \?\? 0\n/.test(src)],
     ['跟著提交更新虛擬化器時不當場重畫(提交到一半不能 flushSync)', /useLayoutEffect\(\(\) => duringCommit\(\(\) => virtualizer\._willUpdate\(\)\)\)/.test(src) && /const duringCommit = .*measuringRows = true; try \{ run\(\) \} finally \{ measuringRows = was \}/.test(src)],
-    ['捲得比重畫快時反向那一側不掛;其餘捲動中(第一次也算)留到 10 列', /const trailMax = scrollingNow && outrunNow \? 0 : scrollingNow \? Math\.max\(range\.overscan, AG_GRID_ROW_BUFFER\) : range\.overscan\n/.test(src)],
+    ['捲得比重畫快時反向那一側不掛;其餘照當下的緩衝,第一次捲動途中不多留(BL-1477:多留 5 列,途中滑過就慢)', /const trailMax = scrollingNow && outrunNow \? 0 : range\.overscan\n/.test(src)],
     ['除錯出口回報的是這一次套用的狀態(與 lead / trail 同一次)', /outrun=\$\{S\.outrunNext \? 1 : 0\}/.test(src) && /'data-shell-state': shellState\(shellRef\.current\)/.test(src)],
   ]
   for (const [name, ok] of checks) { if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 呼叫端|${name}`) }
