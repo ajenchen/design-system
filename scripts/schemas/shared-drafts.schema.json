@@ -44,6 +44,20 @@
         }
       }
     },
+    "timing": {
+      "description": "表格反應快慢的表(work-process「每一包」第 1 點):改到 DataTable 或開在它上面的共用浮層時附。receipt = node scripts/tools/state-compare.mjs --timing --base=<起點建置> --head=<修後建置> --receipt=<檔> 寫的收據(絕對路徑,或相對草稿所在資料夾)。merge-point --check-draft 只提醒、不擋(timingReminders)",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["receipt"],
+        "properties": {
+          "receipt": { "type": "string", "minLength": 1 },
+          "note": { "type": "string", "minLength": 1, "description": "變慢的格為什麼收下,或為什麼只跑一部分(給核對者看)" }
+        }
+      }
+    },
     "dsChanges": {
       "description": "變更帳本這一版那一節要加的條目。entry 的欄位照 packages/design-system/tools/changes/ledger.mjs(條目形狀)與 props-naming.md「相容政策」;backlog 只寫套用後是 done 的編號。",
       "type": "array",
