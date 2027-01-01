@@ -301,6 +301,7 @@ const packageSkillCases = async () => {
     ]) {
       change()
       expect(`edited pointer: ${label}`, { blocker: 'GOV-SKILL-004' , warning: 'run npm run skills:refresh' })
+      if (!refreshSkillPointers(mirror).notices.some((notice) => notice.startsWith('.claude/skills/ios-components-build-screen was edited'))) throw new Error('refresh must name the folder it left alone')
       writeFileSync(own, good)
       rmSync(join(dirname(own), 'run.sh'), { force: true })
     }

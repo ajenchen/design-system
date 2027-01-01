@@ -23,7 +23,9 @@ const FORK_MANIFEST_PATH = 'node_modules/@qijenchen/design-system/ds-canonical/f
 const PACKAGE_NAME = /^(?:@[a-z0-9~-][a-z0-9._~-]*\/)?[a-z0-9~-][a-z0-9._~-]*$/
 const SKILL_FOLDER = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 // Agent Skills 規格(https://agentskills.io/specification):name 最多 64 字、description 最多 1024 字
+// @value-source: packages/design-system/ds-canonical/templates/consumer-governance.md 「cut at 64 characters」
 const MAX_NAME = 64
+// @value-source: packages/design-system/ds-canonical/templates/consumer-governance.md 「descriptions at 1024」
 const MAX_DESCRIPTION = 1024
 const POINTER_FILES = ['.gitignore', 'SKILL.md']
 const IGNORE_TEXT = '*\n'
@@ -201,11 +203,12 @@ export function withdrawSkillPointers(repo, { destinations } = skillSurfaces(rep
 
 /**
  * 重生指路檔:照名單與裝著的套件寫齊,不再需要的刪掉。沒有名單又沒有舊的指路檔 → 什麼都不做。
- * 同名的夾已經有別的內容 → 不覆蓋(governance-check 照舊以 GOV-SKILL-004 擋它)。
+ * 同名的夾已經有別的內容(被改過、寫到一半)→ 不覆蓋,講出是哪一夾(governance-check 照舊以 GOV-SKILL-004 擋它)。
  */
 export function refreshSkillPointers(repo, surfaces = skillSurfaces(repo)) {
   const list = readPackageSkillList(repo)
   const { pointers, notices } = expectedSkillPointers(repo, list.packages, surfaces.reserved)
+  const kept = []
   let changed = false
   // 名單寫壞時不動現有的:先讓檢查講出哪裡壞了
   for (const destination of list.problems.length ? [] : surfaces.destinations) {
@@ -216,14 +219,18 @@ export function refreshSkillPointers(repo, surfaces = skillSurfaces(repo)) {
       changed = true
     }
     for (const [name, text] of pointers) {
-      if (safeLstat(join(directory, name))) continue
+      if (safeLstat(join(directory, name))) {
+        if (!isSkillPointer(join(directory, name))) kept.push(`${destination}/${name}`)
+        continue
+      }
       mkdirSync(join(directory, name))
       writeFileSync(join(directory, name, '.gitignore'), IGNORE_TEXT, { mode: 0o644 })
       writeFileSync(join(directory, name, 'SKILL.md'), text, { mode: 0o644 })
       changed = true
     }
   }
-  return { present: list.present, names: [...pointers.keys()], notices: [...list.problems, ...notices], changed }
+  const blocked = kept.map((path) => `${path} was edited or written only halfway, so it was left alone: remove that folder if nobody wrote it by hand, then run npm run skills:refresh again`)
+  return { present: list.present, names: [...pointers.keys()], notices: [...list.problems, ...notices, ...blocked], changed }
 }
 
 /** governance-check 的提醒(不擋):哪個套件沒裝或沒帶技能、指路檔有沒有跟上。 */

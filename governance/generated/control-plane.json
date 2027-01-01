@@ -144,7 +144,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 13,
-      "hash": "sha256:8eb55bb5dce644d9a46fdf35cdda4f22eef93b35f16c81922360c751a188ef98",
+      "hash": "sha256:77c978e7ad035991a81a40db6b723339a491d6b9bea4d256e90e1d25f64206c4",
       "id": "canonical-product-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1332,12 +1332,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:f750994c0c9235bc2305777c1ead97624352288c3c41314b6225e1c5fc58ff5a",
+      "hash": "sha256:7aa8857dda6ecdb6cc759e275176f713aa5c60fbd2e69682f78b16ed0b5ca11c",
       "id": "exact-sync-all",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/sync-all.mjs",
-      "size": 135051,
+      "size": 135079,
       "type": "file"
     },
     {
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 933,
-      "hash": "sha256:280283f2972ca86871538efb6956ba88100a6ba9cbf17ca33e94c3f9f2abd2b7",
+      "hash": "sha256:32a062ca20a5111ae1e3ffe9491307bacc6ae4c7d411da719d31f5774afd6345",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

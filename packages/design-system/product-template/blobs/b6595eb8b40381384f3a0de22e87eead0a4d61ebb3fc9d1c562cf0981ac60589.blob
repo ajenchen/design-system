@@ -133,7 +133,8 @@ product-owned `governance/package-skills.json`, then run `npm run skills:refresh
   upgrade the design system, or approve again.
 - Package authors only publish `skills/<name>/SKILL.md`: no extra field, registration, or format.
 - The generated folders ignore themselves in Git: do not commit or edit them. Names start with the package
-  name, for example `ios-components-build-screen`.
+  name, for example `ios-components-build-screen`; names are cut at 64 characters and descriptions at 1024,
+  the limits of the Agent Skills format.
 - Hooks, `allowed-tools`, and inline shell commands in the package's file have no effect, because it is read
   as text. Scripts it ships run only as ordinary commands, under the usual permissions.
 - Not installed, no skills inside, or not generated yet: a `GOV-SKILL-005` warning that never blocks. Only a
