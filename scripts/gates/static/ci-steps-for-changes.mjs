@@ -2856,7 +2856,7 @@ cli: if (isDirectRun(import.meta.url)) {
     console.log(main.status === 0 ? `比對用的主線 origin/main = ${main.stdout.trim()}(過期會假紅假綠;更新:${FETCH_HINT})` : `找不到主線 origin/main:${FETCH_HINT}`)
   }
   // 推送前先跑的那一趟:讀改到的檔之前就記下驗的是哪一份內容,跑完全過才留紀錄(check-placement saveFirstRedPass)
-  const factsNow = () => firstRedState(ROOT, git('rev-parse', 'origin/main^{commit}').trim())
+  const factsNow = () => firstRedState(ROOT, { main: git('rev-parse', 'origin/main^{commit}').trim(), tags: git('for-each-ref', 'refs/tags') })
   let passFacts = null
   if (isFirstRedRun(args)) try { passFacts = factsNow() } catch { /* 讀不到 = 不留紀錄,推送時照跑 */ }
   const files = changedFiles({ base: askedBase, head, files: argValue('--files') })
@@ -2937,8 +2937,8 @@ cli: if (isDirectRun(import.meta.url)) {
     if (results.changedMidRun) console.log(`  現在的 HEAD ${git('rev-parse', 'HEAD').trim()};未提交改動與沒被忽略的未追蹤檔:${git('status', '--porcelain').trim().split('\n').filter(Boolean).join('、') || '(無 —— 換了 commit)'}`)
     if (passFacts && exitCode === 0 && measurements.ciReadable) {
       let why = results.some((r) => r.status === 'UNMEASURED') ? '有沒量到的' : null
-      try { why ??= saveFirstRedPass(ROOT, passFacts, factsNow()).map((fact) => `${fact}${fact === '工作樹' ? '有沒提交的檔' : '跑到一半變了'}`).join('、') } catch (error) { why = `寫不進去(${error.message})` }
-      console.log(why ? `  這一趟沒留全過的紀錄(${why}):推送時照跑` : '  全過,記下這個 commit:推送時 commit、工作樹、主線、名單都沒變就不重跑')
+      try { why ??= saveFirstRedPass(ROOT, passFacts, factsNow()).map((fact) => `${fact}${fact === '工作樹' ? '有沒提交的檔' : '讀不到或跑到一半變了'}`).join('、') } catch (error) { why = `寫不進去(${error.message})` }
+      console.log(why ? `  這一趟沒留全過的紀錄(${why}):推送時照跑` : '  全過,記下這個 commit:推送時 commit、工作樹、主線、發布標籤、裝好的套件、名單都沒變就不重跑')
     }
     const receiptPath = argValue('--receipt')
     // --head 是近似回放、--job 只跑部分，兩者都不能覆寫整合分支的實測。

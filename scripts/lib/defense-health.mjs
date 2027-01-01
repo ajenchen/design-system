@@ -989,6 +989,8 @@ export function formatPreToolStopLine(reading) {
 
 /** 包名 goal-review 的每版覆蓋核對,在合回點紀錄裡讀到的模型(純函式)。ledger 讀不到 = null;這一版沒有那一包 = { found: false }。 */
 export const GOAL_REVIEW_PACKAGE = 'goal-review'
+/** 這一包只讀到核對那一支、實作花費沒讀到(純函式;分類裡的「產品類 0」因此不算數)。每版目標覆蓋核對那一包本來就只有核對者,不算沒讀到。 */
+export const implementUnread = (pkg) => pkg?.roles?.implement === 0 && pkg.name !== GOAL_REVIEW_PACKAGE
 /** 每版目標覆蓋核對那一段的發現 detail 結尾(BL-719):release:auto 停下時印的處理方式是「修好或點名」,這一段點名不算。 */
 export const GOAL_REVIEW_LOCKED = '(點名不能放行,BL-719:只有重做核對、把接手項做完或寫上 user 原話同意延後才解)'
 export function goalReviewRun(ledger, version) {
@@ -1379,8 +1381,7 @@ export function governanceShare({ merges, backlogItems, version = undefined, rea
     // 帳本寫了補不回的理由(--usage-unmeasured;沒有花費,或只讀到核對者):同一個理由併成一句,仍是量不到
     if (pkg?.usageUnmeasured) { noted.set(pkg.usageUnmeasured, [...(noted.get(pkg.usageUnmeasured) ?? []), pkg.name]); continue }
     if (reading.gap) { blind.push(`${pkg?.name}(${reading.gap})`); continue }
-    // 只讀到核對那一支:分類裡的「產品類 0」是沒讀到實作,不是沒做產品
-    if (pkg?.roles?.implement === 0) { blind.push(`${pkg.name}(實作花費沒讀到)`); continue }
+    if (implementUnread(pkg)) { blind.push(`${pkg.name}(實作花費沒讀到)`); continue }
     if (!split) { blind.push(`${pkg?.name}(花費分類)`); continue }
     if (!Array.isArray(pkg.backlog)) { blind.push(`${pkg.name}(沒有 BL 編號欄,C1 之前的紀錄)`); continue }
     const minus = reading.minus.map((k) => splitOf(counted[k]))

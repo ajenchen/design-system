@@ -1,8 +1,13 @@
-// 一段 Bash 指令有沒有改到暫存處以外的檔(BL-338;agent-token-readback 的花費分類用:認得出有寫 → 分類量不到,不當成只讀)。
+// 一段 Bash 指令有沒有改到暫存處以外的檔(BL-338)。只給 agent-token-readback 分花費用(認得出有寫 → 分類量不到,不當成只讀);不是守門,別拿它擋寫檔。
 //
-// M37:要保證的是「這支代理沒有用指令改過庫裡的檔」,拿來判的是指令文字。會分開的地方一律往「有寫」判(多算一次 = 分類量不到,少算一次 = 把改庫記成只讀):
-//   讀不懂的寫法、認不出去哪的 cd、括號對不起來、認不出去哪的搬檔 → 有寫。例外只有一格:導向到沒設定過的變數($S/a.log)不算,核對者存 log 就是這樣寫。
-// 抓不到的:執行前一次工具呼叫寫好、不是 .sh 也沒有 shebang 的腳本(這裡只看得到一次呼叫的文字);node / python 腳本檔裡的寫入只認 writeFile、open(…, 'w') 這幾種字樣。
+// 看的是指令文字,只認得下面列的寫法;不在列的一律算沒寫(= 可能把改庫記成只讀):
+//   導向與 tee、cp / mv / install / rsync / ln、rm / touch / mkdir / truncate、dd of=、patch、tar 解開、unzip、curl 存檔、sed / perl 就地改、
+//   git commit / apply / am / cherry-pick / revert / mv / merge / rebase、git checkout -- / restore / reset --hard / stash pop / rm、
+//   帶 --write / --fix / --apply 的指令、名字以 :generate 結尾的 npm script;包在 bash -c、eval、heredoc 腳本、括號與命令替換裡的也照看。
+//   node / python 的行內腳本只認 agent-token-readback bashWritesFiles 那幾種字樣(整段文字都比,不看寫到哪)。
+// 認得、但去哪不確定的算有寫:讀不懂的寫法、認不出去哪的 cd、括號對不起來、搬檔與刪檔的對象是沒設定過的變數;git commit 那一類不看在哪個資料夾。
+//   例外:導向到沒設定過的變數($S/a.log)算沒寫,核對者存 log 就是這樣寫。
+// 一定看不到:前一次工具呼叫寫好的腳本(這裡只有一次呼叫的文字)、別的工具自己寫的檔(npm install、build、沒帶上面那幾個參數的產生器)。
 //
 // 分工:lexShellCommand(寫入前把關那一支)把單純的一段拆成字詞與導向,遇到括號、heredoc、命令替換一律回「判不出來」;
 // 那幾種結構由這裡先拆掉、各自帶著當下的資料夾再往下看。
@@ -11,10 +16,14 @@ import { lexShellCommand } from './provider-hook-output-transport.mjs'
 
 const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh'])
 const COPIERS = new Set(['cp', 'mv', 'install', 'rsync', 'ln'])
+/** 對每一個列出來的路徑動手的;值 = 後面接一個值的短選項。 */
+const TOUCHERS = new Map([['rm', ''], ['touch', 'drt'], ['mkdir', 'm'], ['truncate', 'sr']])
+/** 參數只是文字的:寫著 --write 也不是在寫。 */
+const READERS = new Set(['echo', 'printf', 'grep', 'egrep', 'fgrep', 'rg', 'git', 'cat', 'test', '['])
 /** 後面接的才是真正的指令;中間可能夾選項、變數與時間,所以往後找認得的那一個。 */
 const WRAPPERS = new Set(['sudo', 'env', 'xargs', 'timeout', 'nice', 'nohup', 'setsid', 'stdbuf', 'time', 'command', 'exec', 'builtin'])
 const KEYWORDS = new Set(['then', 'do', 'else', 'elif', 'if', 'while', 'until', '!', '{', '}'])
-const KNOWN = new Set([...SHELLS, ...COPIERS, 'tee', 'cd', 'pushd', 'popd', 'source', '.', 'eval'])
+const KNOWN = new Set([...SHELLS, ...COPIERS, ...TOUCHERS.keys(), 'dd', 'patch', 'tar', 'unzip', 'curl', 'tee', 'cd', 'pushd', 'popd', 'source', '.', 'eval'])
 const WRITE_REDIRECTS = new Set(['>', '>>', '>|', '&>', '&>>', '<>', '>&'])
 const SCRATCH = /^\/(?:tmp|dev)(?:\/|$)/
 /** 前面只有關鍵字 = 這裡是一個指令的開頭(`if ((a > 3))`、`[[ a > b ]]` 的 > 是比較,不是導向)。 */
@@ -54,8 +63,8 @@ function shellSteps(source) {
     docs = []
     sep = next
   }
-  /** 命令替換:裡面另外看;外面留一個字。mktemp 給的一定是新的暫存路徑。 */
-  const substitute = (inner) => { steps.push({ sub: inner }); return /^\s*mktemp\b(?!.*\s(?:-p|--tmpdir))/.test(inner) ? '/tmp/mktemp' : UNKNOWN }
+  /** 命令替換:裡面另外看;外面留一個字。mktemp 給的一定是新的暫存路徑,basename / date 給的一定不帶資料夾。 */
+  const substitute = (inner) => { steps.push({ sub: inner }); return /^\s*mktemp\b(?!.*\s(?:-p|--tmpdir))/.test(inner) ? '/tmp/mktemp' : /^\s*(?:basename|date)\b/.test(inner) ? 'name' : UNKNOWN }
   for (let i = 0; i < source.length; i += 1) {
     const c = source[i]
     const two = source.slice(i, i + 2)
@@ -143,8 +152,31 @@ function shellSteps(source) {
   return { steps, balanced: balanced && depth === 0 }
 }
 
-/** 讀不懂的那一段(純函式):有導向或搬檔的字樣就當成有寫。 */
-const suspicious = (source) => /(?<![=<>-])>|\b(?:tee|cp|mv|install|rsync|ln)\s/.test(source)
+/** 讀不懂的那一段(純函式):有導向、搬檔或刪檔的字樣就當成有寫。 */
+const suspicious = (source) => /(?<![=<>-])>|\b(?:tee|cp|mv|install|rsync|ln|rm|touch|mkdir|truncate|patch|unzip)\s/.test(source)
+
+/** 選項後面那個值(純函式):`-o x`、`-sSo x`、`--output x`、`--output=x`;沒有這個選項 = undefined。 */
+function optionValue(args, short, long) {
+  const at = args.findIndex((arg) => new RegExp(`^(?:-\\w*${short}|--${long})$`).test(arg))
+  return at >= 0 ? args[at + 1] : args.find((arg) => arg.startsWith(`--${long}=`))?.slice(long.length + 3)
+}
+
+/** 這幾支寫到哪(純函式;[] = 這一次沒有寫)。 */
+function targetsOf(name, args) {
+  if (TOUCHERS.has(name)) {
+    const named = args.filter((arg, i) => !arg.startsWith('-') && !(TOUCHERS.get(name) && new RegExp(`^-[${TOUCHERS.get(name)}]$`).test(args[i - 1] ?? '')))
+    return named.length ? named : [UNKNOWN] // xargs rm:對象從管線來
+  }
+  if (name === 'dd') return args.filter((arg) => arg.startsWith('of=')).map((arg) => arg.slice(3))
+  if (name === 'patch') return args.includes('--dry-run') ? [] : [optionValue(args, 'd', 'directory') ?? '.']
+  if (name === 'tar') return /^-?\w*x/.test(args[0] ?? '') || args.some((arg) => arg === '--extract' || /^-\w*x/.test(arg)) ? [optionValue(args, 'C', 'directory') ?? '.'] : []
+  if (name === 'unzip') return args.some((arg) => /^-\w*[lptvZ]/.test(arg)) ? [] : [optionValue(args, 'd', 'directory') ?? '.']
+  if (name === 'curl') return [optionValue(args, 'o', 'output') ?? (args.some((arg) => /^-\w*O$|^--remote-name$/.test(arg)) ? '.' : null)].filter((arg) => arg !== null)
+  return []
+}
+
+/** 動到工作樹檔案、不留下 commit 的 git 指令;在暫存處的副本裡做的不算。 */
+const GIT_TREE_WRITE = /\bgit\b((?:\s+-[cC]\s+\S+)*)\s+(?:restore|rm|stash\s+pop|reset\s+(?:\S+\s+)*--hard|checkout\s+(?:\S+\s+)*--)(?=\s|$)/
 
 /** 一段 Bash 指令改到暫存處以外的檔嗎(純函式;只回有沒有,不猜檔名)。 */
 export function bashWritesOutsideScratch(command) {
@@ -185,6 +217,9 @@ export function bashWritesOutsideScratch(command) {
       const touched = name === 'mv' && plain.length > 1 ? [...plain, into] : into ? [into] : []
       return touched.some((arg) => { const place = placeOf(arg, scope); return place === null || outside(place) })
     }
+    // 認不出去哪 = 有寫
+    if (targetsOf(name, args).some((arg) => { const place = placeOf(arg, scope); return place === null || outside(place) })) return true
+    if (!READERS.has(name) && args.some((arg) => /^--(?:write|fix|apply)(?:=|$)/.test(arg) || (/^(?:npm|pnpm|yarn)$/.test(name) && /:generate$/.test(arg)))) return true
     if (name === 'eval') return writes(args.join(' '), { cwd: scope.cwd, vars: new Map(scope.vars) })
     if (name === 'source' || name === '.') return plain.length > 0 && runScript(plain[0], scope)
     if (!SHELLS.has(name)) return runScript(name, scope)
@@ -208,8 +243,10 @@ export function bashWritesOutsideScratch(command) {
       if (step.paren === '(') { outer.push({ cwd: scope.cwd, vars: new Map(scope.vars) }); continue }
       if (step.paren === ')') { Object.assign(scope, outer.pop()); continue }
       if (step.sub !== undefined) { if (writes(step.sub, { cwd: scope.cwd, vars: new Map(scope.vars), track: scope.track })) return true; continue }
-      if (/\bgit\b(?:\s+-[cC]\s+\S+)*\s+(?:commit|apply|am|cherry-pick|revert|mv)\b/.test(step.text)) return true
-      if (/\b(?:sed|perl)\s+(?:-\S+\s+)*-\w*i\b/.test(step.text)) return true
+      if (/\bgit\b(?:\s+-[cC]\s+\S+)*\s+(?:commit|apply|am|cherry-pick|revert|mv|merge|rebase)(?![\w-])/.test(step.text)) return true
+      const tree = GIT_TREE_WRITE.exec(step.text)
+      if (tree) { const place = placeOf(/-C\s+(\S+)/.exec(tree[1])?.[1].replace(/["']/g, '') ?? '.', scope); if (place === null || outside(place)) return true }
+      if (/\b(?:sed|perl)\s+(?:-\S+\s+)*(?:-\w*i|--in-place)\b/.test(step.text)) return true
       const lexed = lexShellCommand(step.text.trim())
       if (!lexed.ok) { if (suspicious(step.text)) return true; continue }
       for (const { words: all, redirects } of lexed.segments) {
@@ -227,7 +264,7 @@ export function bashWritesOutsideScratch(command) {
         const files = redirects.filter(({ operator, target }) => WRITE_REDIRECTS.has(operator) && !(operator === '>&' && /^(?:\d+|-)$/.test(target))).map(({ target }) => target)
         if (files.some((file) => outside(placeOf(file, scope)))) return true
         let command = words
-        if (WRAPPERS.has(words[0])) { const at = words.findIndex((word, i) => i > 0 && KNOWN.has(basename(word))); command = at < 0 ? words.slice(1) : words.slice(at) }
+        if (WRAPPERS.has(words[0])) { const at = words.findIndex((word, i) => i > 0 && KNOWN.has(basename(word))); command = at < 0 ? words.slice(1 + words.slice(1).findIndex((word) => !/^(?:-|\w+=)/.test(word))) : words.slice(at) }
         const calls = command[0] === 'find' ? command.flatMap((word, i) => (/^-(?:exec|ok)(?:dir)?$/.test(word) ? [command.slice(i + 1, command.findIndex((end, j) => j > i && (end === ';' || end === '+')))] : [])) : command.length ? [command] : []
         for (const [name, ...args] of calls) if (name && simple(/^[./~$]./.test(name) && !SHELLS.has(basename(name)) ? name : basename(name) || name, args, scope, step, before)) return true
         // 寫進暫存檔的內容(heredoc、echo):之後被執行才算數,先記著

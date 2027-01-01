@@ -21,7 +21,7 @@ import {
   fillMergeEntry, requiredFixesOf, requiredFixesProblems, backfillRounds, ancestryOf, earlierRounds, readMergeRounds, recordRoundsTarget, packageReturnsOf, returnCountsOf, returnsProblems, promisesProblems, withPromise,
   citedFilesOf, checkedCitedFiles, commandSimilarity, formatPreToolStops, identifyPreToolHook, mergePreToolStops, preToolHookCatalog, preToolOutcomeFor, preToolStopsProblems, UNIDENTIFIED_HOOK, workChanged, usageForDraft, draftUsageOf, fillDraftBudgets, fillDraftUsage, fillSplits, noteUsageUnmeasured, bashWritesFiles, addNotRun, judgePreToolBlock, preToolNotRunOf } from '../../tools/agent-token-readback.mjs'
 import { draftShapeProblems, mergePointRecordCheck } from '../../gates/static/merge-point.mjs'
-import { branchMergeCommits, branchIntegrations, classifyMergePoints, compactCiCost, expandCiCost, formatDefenseHealthLines, versionStops, countLedgerReadings } from '../../lib/defense-health.mjs'
+import { GOAL_REVIEW_PACKAGE, branchMergeCommits, branchIntegrations, classifyMergePoints, compactCiCost, expandCiCost, formatDefenseHealthLines, versionStops, countLedgerReadings } from '../../lib/defense-health.mjs'
 import { classifyStep, ledgerCiRound, LOCAL, measurementsOf, saveReceiptTiming, stepKey, narrowPart } from '../../lib/check-placement.mjs'
 
 // 子行程只用常數腳本路徑 + `--`:治理的 harness 程式來源盤點(infra/governance/lib/harness-source-inventory.mjs nodePreScriptArgvState)才審得到跑的是哪支
@@ -1352,12 +1352,21 @@ test('G-04 用指令改檔的分類(兩面):認得出有寫 → 量不到,不當
   // BL-338:核對者把探針寫在暫存處(先 cd 過去、或 heredoc 內文有 => 與 >)不算改檔;去了 repo、認不出去哪、括號收起來之後照舊算有寫
   for (const command of ["cd /tmp/s && cat > probe.cjs <<'E'\nxs.map((x) => x.y)\nif (a > b.length) go()\nE", 'S=/tmp/s; cd $S/review; node a.mjs > out.txt', 'cd /tmp/s; cd sub && echo 1 > a.txt', "cat > /tmp/s/p.cjs <<'E'\nconst a = b > c.d\nE\nnode /tmp/s/p.cjs", "sed 's/<[^>]*>/ /g' /tmp/s/index.html | head"]) assert.equal(bashWritesFiles(command), false, command)
   for (const command of ['cd /tmp/s; cd /repo && echo x > src/a.ts', 'cd $UNKNOWN && echo x > src/a.ts', '(cd /tmp/s && ls); echo x > src/a.ts', 'cd /tmp/s && echo x > ../../repo/a.ts', 'cd /tmp/s && git -C /repo commit -m x', "bash <<'E'\necho x > src/a.ts\nE", 'echo "it\'s" > src/a.ts; echo \'b\'', "sh -c 'echo x > src/a.ts'", "cd /tmp/s && cat > p.mjs <<'E'\nfs.writeFileSync(f, x)\nE"]) assert.equal(bashWritesFiles(command), true, command)
-  // 藏在別的寫法裡的改庫,四族都要算有寫;同一種寫法、只碰暫存處的不算
+  // 藏在別的寫法裡的改庫,每一族都要算有寫;同一種寫法、只碰暫存處的不算
   const hidden = {
     'heredoc 或 echo 寫成腳本再執行': ["cat > /tmp/s/x.sh <<'E'\necho x > /repo/a\nE\nbash /tmp/s/x.sh", "cd /tmp/s && cat > x <<'E'\ncd /repo\necho x > a\nE\nsh x", "cat <<'E' > /tmp/s/x\nsed -i s/a/b/ /repo/a\nE\nsource /tmp/s/x", "cat > /tmp/s/x <<'E'\ncp a /repo/a\nE\nchmod +x /tmp/s/x && /tmp/s/x", "cat > /tmp/s/x.sh <<'E'\necho x > src/a.ts\nE", "cat <<'E' | bash\necho x > src/a\nE", "S=/tmp/s; cat > $S/x.txt <<'E'\necho x > src/a\nE\nbash -e $S/x.txt", "echo 'echo x > src/a' > /tmp/x; bash /tmp/x"],
     '搬檔': ['cp /tmp/s/a src/a.ts', 'mv /tmp/s/a /repo/a', 'install -m 644 /tmp/a /repo/bin/a', 'rsync -a /tmp/s/ /repo/src/', 'cp -t /repo/src /tmp/a /tmp/b', 'mv /repo/a /tmp/s/a', 'ls | xargs -I{} cp {} /repo/', "find /tmp/s -name x -exec cp {} /repo/ \\;", 'cp /tmp/a $DEST', 'cd /repo && cp /tmp/a .', 'git mv a b', 'R=/repo; cp /tmp/a $R/a', 'for f in a b; do cp /tmp/$f src/$f; done'],
     'shell 帶 -c,選項黏在一起也算': ["bash -lc 'echo x > src/a.ts'", 'bash -lc "cd /repo && echo x > a"', "bash -eo pipefail -c 'echo x > src/a.ts'", "zsh -lic 'cp /tmp/a src/a'", "env A=1 bash -lc 'echo x > src/a'", 'timeout 60 bash -c "git commit -m x"'],
     '換過資料夾、括號、讀不懂': ['cd /tmp/s && (cd /repo && echo x > a)', '(cd /tmp/s && (cd /repo; echo x > a))', 'cd /tmp/s && (cd $R && echo x > a)', 'cd /tmp/s || cd /repo; echo x > a', 'pushd /tmp/s; popd; echo x > a', 'S=/tmp/s; S=$R; cd $S && echo x > a', 'case $a in x) cd /tmp/s;; esac; echo x > a', 'R=/repo; echo x > $R/a', 'echo $(echo x > src/a)', 'cd /tmp/s | cat; echo x > a', "echo 'unterminated > a", 'npm test > out.log'],
+    '產生器、git、刪檔建檔、解壓、行內腳本': [
+      "python3 - <<'PY'\nopen('/home/user/repo/a.txt', mode='w').write('x')\nPY", "python3 -c \"import shutil; shutil.copy('/tmp/a','/repo/src/a')\"", "sed --in-place 's/a/b/' src/a.ts", 'git checkout -- src/a.ts', 'git restore --source=HEAD~1 src/a.ts',
+      'git reset --hard HEAD~1', 'git merge origin/main', 'git rebase origin/main', 'git stash pop', 'git rm -q src/a.ts',
+      'patch -p1 < /tmp/p.diff', 'npm run governance:generate', 'cd /home/user/repo && npm run governance:generate 2>&1 | tail -5', 'node scripts/generators/backlog.mjs --write', 'node scripts/gates/static/merge-point.mjs --apply tmp/a.json',
+      'npx prettier --write src/a.ts', 'npx eslint --fix src', 'rm -f src/a.ts', 'touch src/new.ts', 'mkdir -p src/new',
+      'truncate -s 0 src/a.ts', 'dd if=/tmp/a of=src/a.ts', "node --input-type=module -e \"import{writeFileSync as w}from'fs';w('src/a.ts','x')\"", "node -e \"require('fs').appendFileSync('src/a.ts','x')\"", "node -e \"require('fs').cpSync('/tmp/a','src/a.ts')\"",
+      'curl -sSo src/a.json https://x.y/z', 'curl -sS https://x.y/z -o src/a.json', 'tar -xf /tmp/a.tar -C src', 'unzip -o /tmp/a.zip -d src', 'npx --yes prettier --write src',
+      'env A=1 npm run backlog:generate', 'curl -so "$(basename $f)" https://x.y/$f', 'find src -name x | xargs rm', 'git -C /repo restore a',
+    ],
   }
   for (const [family, commands] of Object.entries(hidden)) for (const command of commands) assert.equal(bashWritesFiles(command), true, `${family}:${command}`)
   for (const command of [
@@ -1367,6 +1376,13 @@ test('G-04 用指令改檔的分類(兩面):認得出有寫 → 量不到,不當
     'npm install', 'grep -n "a > b; cp c d" src/a.ts', "rg 'foo(' src > /tmp/a.txt", '[[ a > b ]] && ls', 'if (( a > 3 )); then ls; fi',
     'git diff > /tmp/s/a.diff; wc -l < /tmp/s/a.diff', 'ls & wait', "# echo x > src/a\nls", 'diff <(cat a) <(cat b)', 'echo $((3 > 2))',
     'for f in a b; do cat $f > /tmp/s/$f; done',
+    'rm -rf /tmp/s/a', 'D=$(mktemp -d); mkdir -p $D/x && touch $D/x/a && rm -r $D', 'truncate -s 0 /tmp/s/a.log', 'mkdir -m 700 /tmp/s/d', 'dd if=src/a of=/tmp/s/a',
+    'cd /tmp/s && patch -p1 < a.diff', 'patch --dry-run -p1 < /tmp/p', 'tar -tf a.tar', 'tar -xzf a.tgz -C /tmp/s', 'tar -czf /tmp/s/a.tgz src',
+    'unzip -l a.zip', 'unzip a.zip -d /tmp/s', 'curl -sS https://x.y/z', 'curl -sSo /dev/null -w "%{http_code}" https://x.y/z', 'curl -fsSL https://x.y -o /tmp/s/z',
+    'git merge-base HEAD origin/main', 'git checkout main', 'git stash list', 'git reset -q HEAD~1', 'git merge-tree a b',
+    'cd /tmp/s/clone && git checkout -- a && git reset --hard HEAD~1', 'git -C /tmp/s/clone restore a', 'npm run governance:check', 'grep -rn -- --write scripts', 'rg "npm run governance:generate" docs',
+    'node scripts/a.mjs --check', "grep -rn 'writeFileSync' scripts", "sed -n '/a/p' src/a.ts", 'echo "rm -rf src"', "python3 -c \"print(open('a', mode='r').read())\"",
+    'git log --grep=merge', 'cd /tmp/s && curl -so "$(basename $f)" https://x.y/$f',
   ]) assert.equal(bashWritesFiles(command), false, command)
   assert.deepEqual([categoryOf([], [], true), categoryOf([], [], false), categoryOf(['scripts/a.mjs'], [], true)], ['unknown', 'read-only', 'tool'])
   const tokens = { input: 1, output: 1, cacheRead: 0, cacheWrite: 1, total: 3, fresh: 3 }
@@ -1592,8 +1608,12 @@ test('BL-338 先記帳、後套草稿:花費事後從 alignments 補(兩面)—�
   // 只讀到核對那一支:補出來的「產品類 0」是沒讀到實作 → 不補;--record 也一樣不寫
   const reviewOnly = { implement: 0, review: 1 }
   assert.deepEqual(fillSplits({ merges: [{ ...gap.merges[0], packages: [{ ...measured, split: null, roles: reviewOnly }] }] }, () => [group]).filled, [])
-  const recorded = (roles) => buildMergeEntry({ groups: [{ ...group, roles, perRole: null, models: [], stops: {}, backlog: [], judgement: { over: [], unmeasured: [] }, budget: null, wallMinutes: 1 }], packageNames: ['kept'], requiredFixes: { kept: 0 } }).entry.packages[0].split
+  const recorded = (roles, name = 'kept') => buildMergeEntry({ groups: [{ ...group, name, roles, perRole: null, models: [], stops: {}, backlog: [], judgement: { over: [], unmeasured: [] }, budget: null, wallMinutes: 1 }], packageNames: [name], requiredFixes: { [name]: 0 } }).entry.packages[0].split
   assert.deepEqual([recorded(reviewOnly), recorded({ implement: 1, review: 1 })], [null, group.split])
+  // 每版目標覆蓋核對那一包本來就只有核對者 → 照補、照記
+  const goal = { ...measured, name: GOAL_REVIEW_PACKAGE, split: null, roles: reviewOnly }
+  assert.deepEqual(fillSplits({ merges: [{ ...gap.merges[0], packages: [goal] }] }, () => [{ ...group, name: GOAL_REVIEW_PACKAGE }]).filled, [`m1/${GOAL_REVIEW_PACKAGE}`])
+  assert.deepEqual(recorded(reviewOnly, GOAL_REVIEW_PACKAGE), group.split)
   for (const change of [{ tokens: { ...measured.tokens, output: 8 } }, { agents: ['s1', 's2'] }, { split: null }, { errors: ['讀不到'] }]) assert.deepEqual(splitOf(change).filled, [], JSON.stringify(change))
 })
 

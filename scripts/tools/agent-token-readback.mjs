@@ -181,7 +181,7 @@ import { createReadStream, existsSync, readdirSync, readFileSync, realpathSync, 
 import { basename, dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
-import { MERGE_PACKAGE_TRAILER, formatPromiseNotice, promiseReadings, REPO_HOOK_ENTRY, idWindow, spansApart, spansOf, currentSessionFile, sessionStartFolder, startLoadsHooks, packageTrailersOf, branchIntegrations, hookLoadState, ciCostDelta, ciCostSnapshot, compactCiCost, jobListProblem, localVsCiSteps, mergePointCovers, readCiCost, readCiDocsAtSha, readJobPages, readRunJobCost } from '../lib/defense-health.mjs'
+import { MERGE_PACKAGE_TRAILER, implementUnread, formatPromiseNotice, promiseReadings, REPO_HOOK_ENTRY, idWindow, spansApart, spansOf, currentSessionFile, sessionStartFolder, startLoadsHooks, packageTrailersOf, branchIntegrations, hookLoadState, ciCostDelta, ciCostSnapshot, compactCiCost, jobListProblem, localVsCiSteps, mergePointCovers, readCiCost, readCiDocsAtSha, readJobPages, readRunJobCost } from '../lib/defense-health.mjs'
 import { ciJobKeys } from '../lib/defense-overlap.mjs'
 import { isNarrowStep, localSamples, localSecondsProblems, measuredReceiptStep, placementMedian, readReceiptTiming, receiptSeconds } from '../lib/check-placement.mjs'
 import { registeredHookNames } from '../lib/hook-fire-observability.mjs'
@@ -434,7 +434,7 @@ export function toolWorkOf(name, input) {
  */
 export function bashWritesFiles(command) {
   const text = String(command ?? '')
-  return /\b(?:writeFile(?:Sync)?|write_text)\(|\bopen\([^)\n]*,\s*['"][wa]/.test(text) || bashWritesOutsideScratch(text)
+  return /\b(?:writeFile(?:Sync)?\s*(?:\(|as\b)|(?:write_text|appendFile(?:Sync)?|cpSync|shutil\.(?:copy\w*|move|rmtree))\()|\bopen\([^)\n]*,\s*(?:mode\s*=\s*)?['"][wa]/.test(text) || bashWritesOutsideScratch(text)
 }
 /** 改檔工具送的是「舊\0新」成對字串時只取新內容(judgePreToolBlock 比的是要寫進去的東西)。 */
 const writtenOf = (work) => (typeof work === 'string' && work.includes('\u0000') ? work.split('\u0000').filter((_, i) => i % 2 === 1).join('\u0000') : work)
@@ -903,12 +903,12 @@ export function fillDraftUsage(ledger, version) {
 
 /**
  * 花費量到、只有分類量不到的包,用同一份對話紀錄重讀的分類補(純函式;分類的判法修好之後用)。groupsOf(merge) = 那一筆的時間窗重讀出來的各包。
- * 四項 token 與代理逐字相同才補 —— 不同 = 不是同一份讀數,不拿來湊。只讀到核對那一支的包不補:補出來的「產品類 0」是沒讀到實作,不是沒做產品。回 { next, filled }。
+ * 四項 token 與代理逐字相同才補 —— 不同 = 不是同一份讀數,不拿來湊。只讀到核對那一支的包不補(defense-health implementUnread):補出來的「產品類 0」是沒讀到實作,不是沒做產品。回 { next, filled }。
  */
 export function fillSplits(ledger, groupsOf) {
   const filled = []
   const merges = (ledger?.merges ?? []).map((merge) => ({ ...merge, packages: merge.packages.map((pkg) => {
-    if (!pkg.tokens || pkg.split || pkg.roles?.implement === 0) return pkg
+    if (!pkg.tokens || pkg.split || implementUnread(pkg)) return pkg
     const group = groupsOf(merge)?.find((item) => item.name === pkg.name)
     if (!group?.split || group.errors.length || !TOKEN_FIELDS.every((field) => group.tokens[field] === pkg.tokens[field]) || [...group.agents].sort().join() !== [...pkg.agents].sort().join()) return pkg
     filled.push(`${merge.id}/${pkg.name}`)
@@ -1957,7 +1957,7 @@ export function buildMergeEntry({ id, at, version, head = null, covers = [], cov
       roles: group?.roles ? { ...group.roles, ...(reviewReasons[name] ? { review: null } : {}) } : null,
       perRole: group?.perRole ? { ...group.perRole, ...(reviewReasons[name] ? { review: null } : {}) } : null,
       // 只讀到核對那一支:實作花在哪一類不知道,不寫「產品類 0」
-      split: group?.roles?.implement === 0 ? null : group?.split ?? null,
+      split: implementUnread(group) ? null : group?.split ?? null,
       backlog: group?.backlog ?? [],
       models: group?.models ?? [],
       stops: group?.stops ?? {},
