@@ -392,6 +392,33 @@ const firstLine = (error) => String(error?.message ?? error).split('\n')[0]
 
 export class InstrumentError extends Error {}
 
+/** 頁面丟出沒接住的例外時印的那一行(產品裁決);判法住 page-exceptions.mjs */
+export const pageThrewLine = (said) => `\n✗ 頁面丟出沒接住的例外:${said} —— 產品裁決`
+/**
+ * 掛上之後沒有人看例外的每一頁:程式結束時還在這裡、又真的丟過,就由這裡判產品紅(結束碼 1)。BL-1599:11 支閘三十多處掛了不看,產品丟了錯照樣綠。
+ * 用 `watchPage`(page-exceptions.mjs)自己判的、或故意讓頁面丟錯來量的(`heardPage(page)`),就不在這裡。
+ */
+const unheard = new Map()
+const broken = new Set()
+/** 記下這份打包是故意改壞的(對照組):它丟例外不是產品裁決,這道網不管 */
+export const brokenOnPurpose = (code) => { broken.add(code); return code }
+export const heardPage = (page) => { unheard.delete(page) }
+const unheardSaid = []
+function hearLater(page, pageErrors, where, skip) {
+  const keep = () => { const one = unheard.get(page); if (one?.pageErrors.length) unheardSaid.push(one) }
+  keep() // 同一頁再掛一次:上一次丟過的先留著
+  if (!hearLater.on) {
+    hearLater.on = true
+    process.once('exit', () => {
+      const said = [...unheardSaid, ...[...unheard.values()].filter((one) => one.pageErrors.length)]
+      for (const one of said) console.error(pageThrewLine(`${[...new Set(one.pageErrors)].join(' | ')}(掛載「${one.where}」之後;這支沒有自己看)`))
+      if (said.length) process.exitCode = 1
+    })
+  }
+  if (skip) unheard.delete(page)
+  else unheard.set(page, { pageErrors, where })
+}
+
 /** 樹裡所有 .ts / .tsx(略過 node_modules) */
 function sourceFiles(dir, out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -474,33 +501,6 @@ export function mutantFor(root, file, apply) {
   }
   mutate.assertApplied = () => { if (!applied) throw new InstrumentError(`${SELFTEST_STALE_MARKER} 突變目標 ${file} 沒被打包進 harness —— 突變沒套上`) }
   return mutate
-}
-
-/** 頁面丟出沒接住的例外時印的那一行(產品裁決);判法住 page-exceptions.mjs */
-export const pageThrewLine = (said) => `\n✗ 頁面丟出沒接住的例外:${said} —— 產品裁決`
-/**
- * 掛上之後沒有人看例外的每一頁:程式結束時還在這裡、又真的丟過,就由這裡判產品紅(結束碼 1)。BL-1599:11 支閘三十多處掛了不看,產品丟了錯照樣綠。
- * 用 `watchPage`(page-exceptions.mjs)自己判的、或故意讓頁面丟錯來量的(`heardPage(page)`),就不在這裡。
- */
-const unheard = new Map()
-const broken = new Set()
-/** 記下這份打包是故意改壞的(對照組):它丟例外不是產品裁決,這道網不管 */
-export const brokenOnPurpose = (code) => { broken.add(code); return code }
-export const heardPage = (page) => { unheard.delete(page) }
-const unheardSaid = []
-function hearLater(page, pageErrors, where, skip) {
-  const keep = () => { const one = unheard.get(page); if (one?.pageErrors.length) unheardSaid.push(one) }
-  keep() // 同一頁再掛一次:上一次丟過的先留著
-  if (!hearLater.on) {
-    hearLater.on = true
-    process.once('exit', () => {
-      const said = [...unheardSaid, ...[...unheard.values()].filter((one) => one.pageErrors.length)]
-      for (const one of said) console.error(pageThrewLine(`${[...new Set(one.pageErrors)].join(' | ')}(掛載「${one.where}」之後;這支沒有自己看)`))
-      if (said.length) process.exitCode = 1
-    })
-  }
-  if (skip) unheard.delete(page)
-  else unheard.set(page, { pageErrors, where })
 }
 
 /** 寫入空白頁、塞 bundle、等 harness 掛好(選擇器)。頁面例外收進陣列由呼叫端判儀器失效。 */
