@@ -1947,7 +1947,7 @@
   }
  },
  "textOnlyRules": [
-  {"ref":"packages/design-system/ds-canonical/skills/ui-flow/SKILL.md#先認是網頁還是 iOS app","sha":"a3969bff6e76","reason":"新的一段：專案另外裝了 iOS 元件庫、使用者又沒說是哪一種，先問一次。有沒有說清楚只能讀使用者的話判，機器判不了"},
+  {"ref":"packages/design-system/ds-canonical/skills/ui-flow/SKILL.md#先認是網頁還是 iOS app","sha":"cfbe546978db","reason":"分成四種：看得出來就不問、「專案沒裝 iOS 元件庫：先告訴使用者缺這個套件，不拿網頁元件代替」、看不出來才問一次、其他照網頁做。是哪一種只能讀使用者的話與手上的原型判，機器判不了；prototype 與 delivery-handoff 的 Preconditions 各一句指到這裡"},
   {"ref":"packages/design-system/ds-canonical/skills/propose-options/SKILL.md#user 看過的頁要改就出新的成品(原 Sub-rule 10)","sha":"1dc2f13d2434","rest":true,"reason":"「只准拿掉題目,留下的一字不改」與「多一題、改到內容,或題目以外的字多了(件數除外)」:packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs removalProblems(題目指紋、outsideLines)與產生器 asRemoval 擋,一次發好幾頁也擋。其餘靠人:先問這個網址看過沒有、截圖只放這次要看的、給的上一份是不是現在線上那一份"},
   {"ref":"packages/design-system/src/components/SortableList/sortable-list.spec.md#近親分界","sha":"be1829cfd817","reason":"只把「最多帶一層」改成「建議只帶一層子清單」:元件本來就能一層包一層(欄位顯示面板用到),是建議不是限制,仍只有文字"},
   {"ref":"packages/design-system/src/components/DataTable/data-table-header.spec.md#欄位顯示面板照組列","sha":"a251a851f919","rest":true,"reason":"只換出處的連接字:「再一次套到整組」改成「並一次套到整組」(原始碼是同一次按下就套到整組,不是再按一次);「有欄隱藏時按下 = 先整組顯示」等四句判準沒變,scripts/gates/browser/data-table-column-group.mjs 引的四句都在"},
