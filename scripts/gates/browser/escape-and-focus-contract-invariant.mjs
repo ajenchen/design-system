@@ -601,6 +601,7 @@ import {
   resolveSourceRoot,
   shardFromArgs,
 } from '../../lib/ds-source-harness.mjs'
+import { holdExit } from '../../lib/key-in-gap.mjs'
 import { MUTANTS } from '../../lib/escape-and-focus-mutants.mjs'
 import { radixOverlayVersions } from '../../lib/ds-source-harness.mjs'
 import { spreadBySeconds } from '../../lib/spread-by-seconds.mjs'
@@ -4310,15 +4311,10 @@ async function runChecks(page, only, claim = () => true) {
   }
   /** 固定等待,在頁面裡計時:產品在這之前排的、不比它長的計時一定先到,機器多慢都一樣(從外面等,頁面卡住時會先等完) */
   const outwait = (ms) => page.evaluate((ms) => new Promise((done) => { setTimeout(done, ms) }), ms) // 固定等待:這就是「等滿 ms」那支本身;為什麼要等滿,寫在每個呼叫的地方
-  /** `selector` 的收起動畫停在第一格,`go()` 才往下播(照產品自己的長度):要在「還在收」的時候做的事做完再放,機器多慢都落在裡面 */
-  const holdExit = async (selector) => {
-    const style = await page.addStyleTag({ content: `${selector} { animation-play-state: paused !important }` })
-    return { go: () => style.evaluate((el) => el.remove()) }
-  }
   /** 按 Esc 收起 `selector` 那一層(記在 `window.__node`),收起動畫停在第 `ms` 毫秒(要在「收到一半」時又打開)。先掛好才按:按完再另一次來回去停,慢的機器上動畫已經播完、節點拆了(2026-12-30 CI)。回真的停在那一格沒有 */
   const escapeHalfway = async (selector, ms) => {
     await page.evaluate((sel) => { window.__node = document.querySelector(sel) }, selector)
-    const exit = await holdExit(`${selector}[data-state="closed"]`)
+    const exit = await holdExit(page, `${selector}[data-state="closed"]`)
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => window.__node.dataset.state === 'closed', null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('按 Esc 沒有開始收起') })
     const halfway = await page.evaluate((at) => { const going = window.__node.getAnimations(); going.forEach((a) => { a.pause(); a.currentTime = at }); return window.__node.isConnected && going.length > 0 }, ms)
@@ -7148,7 +7144,7 @@ async function runChecks(page, only, claim = () => true) {
   const escTabRun = async (key, open, contentSel, next, inside) => {
     await scene('leave')
     await open()
-    const exit = await holdExit('[data-radix-popper-content-wrapper] [data-state="closed"]')
+    const exit = await holdExit(page, '[data-radix-popper-content-wrapper] [data-state="closed"]')
     try {
       await page.evaluate(() => window.__exitWatch())
       await page.keyboard.press('Escape')
@@ -7203,7 +7199,7 @@ async function runChecks(page, only, claim = () => true) {
       await page.evaluate(({ key, hold }) => window.__openByCode[key](hold), { key: c.key, hold: !!c.hold })
     } else { await d.focus(`[data-exit-trigger="${c.key}"]`); await d.press('Enter') }
     await waitSel(`${probe}[data-state="open"]`, `${c.key} 沒開`)
-    const exit = await holdExit(`${probe}[data-state="closed"]`)
+    const exit = await holdExit(page, `${probe}[data-state="closed"]`)
     try {
       await page.evaluate((sel) => window.__exitWatchFor(sel), probe)
       await c.close()
@@ -7235,7 +7231,7 @@ async function runChecks(page, only, claim = () => true) {
     await waitSel('[data-nest-host][data-state="open"]', `${key}:外層沒開`)
     await d.focus('[data-nest-more]'); await d.press('Enter')
     await waitSel('[data-nest-probe][data-state="open"]', `${key}:裡層沒開`)
-    const exit = await holdExit('[data-nest-probe][data-state="closed"]')
+    const exit = await holdExit(page, '[data-nest-probe][data-state="closed"]')
     // 裡層離開畫面的那一刻(同一個微任務)再按一下 Tab:外層的焦點圈要等後面的計時器才恢復,真的按鍵打不準這段,用送出的事件
     await page.evaluate(() => {
       const probe = document.querySelector('[data-nest-probe]')
@@ -7316,7 +7312,7 @@ async function runChecks(page, only, claim = () => true) {
     await scene('modalExit')
     await d.focus(opener); await d.press('Enter')
     await waitSel(`${probe}[data-state="open"]`, `${key} 沒開`)
-    const exit = await holdExit(`${probe}[data-state="closed"]`)
+    const exit = await holdExit(page, `${probe}[data-state="closed"]`)
     try {
       await page.evaluate((sel) => window.__exitWatchFor(sel), probe)
       await page.keyboard.press('Escape')
@@ -9156,7 +9152,7 @@ async function runChecks(page, only, claim = () => true) {
     last: await afterRowGone('陳大文', 'data-card-remove'),
     plain: await afterRowGone('李美玲', 'data-card-remove', null, 'hoverCardRowsPlain'),
     others: await afterRowGone('李美玲', 'data-card-act', () => drop('李美玲')),
-    fading: await afterRowGone('李美玲', 'data-card-act', async () => { const exit = await holdExit('[data-person-card][data-state="closed"]'); await away(); await page.waitForSelector('[data-person-card][data-state="closed"]', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => needs(false, '名片沒有淡出')); await drop('李美玲'); await exit.go() }),
+    fading: await afterRowGone('李美玲', 'data-card-act', async () => { const exit = await holdExit(page, '[data-person-card][data-state="closed"]'); await away(); await page.waitForSelector('[data-person-card][data-state="closed"]', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => needs(false, '名片沒有淡出')); await drop('李美玲'); await exit.go() }),
     menu: await afterRowGone('李美玲', 'data-card-more', async () => { await waitSel('[role="menu"][data-state="open"]', '名片裡的選單沒開'); await d.click('[data-menu-remove]'); await away() }),
     dialog: await afterRowGone('李美玲', 'data-card-out', () => inConfirm(() => d.click('[data-out-yes]'))),
     dialogOthers: await afterRowGone('李美玲', 'data-card-out', () => inConfirm(async () => { await drop('李美玲'); await d.click('[data-out] button[aria-label="關閉"]') })),
@@ -9228,7 +9224,7 @@ async function runChecks(page, only, claim = () => true) {
     }),
     // 淡出停在第一格才滑進去,滑完才讓它收完
     fading: await reopens(async () => {
-      const at = await page.locator('[data-card-act]').boundingBox(), exit = await holdExit('[data-person-card][data-state="closed"]')
+      const at = await page.locator('[data-card-act]').boundingBox(), exit = await holdExit(page, '[data-person-card][data-state="closed"]')
       await page.mouse.move(2, 700); await page.waitForSelector('[data-person-card][data-state="closed"]', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => needs(false, '名片沒有淡出'))
       await page.mouse.move(at.x + 4, at.y + 4); needs(await page.evaluate(() => !!document.querySelector('[data-person-card][data-state="closed"]')), '滑進去時名片已經收完')
       await exit.go(); await page.waitForSelector('[data-person-card]', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => needs(false, '名片一直沒收完'))

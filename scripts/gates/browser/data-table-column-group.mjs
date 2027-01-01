@@ -255,7 +255,8 @@ const CHECKS = {
     const cell = page.locator('.dtHeaderRowGroup [data-column-id="rate"]')
     // 移到格子左上角滑過,量完移開;⌄ 出現前後標頭一樣高才算沒有重新折行
     const hovered = async () => {
-      await page.mouse.move(2, 2); await settle(); const rest = (await read('body')).height
+      await page.mouse.move(2, 2); await cell.evaluate((el) => el.scrollIntoView({ inline: 'end', block: 'nearest' })) // 欄拖寬後右邊可能超出表格看得到的範圍,跟人一樣先捲過去
+      await settle(); const rest = (await read('body')).height
       const b = await cell.boundingBox(); await page.mouse.move(b.x + 20, b.y + 12); await settle()
       return cell.evaluate((el, rest) => {
         const m = el.querySelector('[data-col-menu] button').getBoundingClientRect(), s = el.querySelector('[data-sort-indicator]')?.getBoundingClientRect()

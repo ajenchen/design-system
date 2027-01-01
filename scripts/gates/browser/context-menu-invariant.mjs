@@ -99,6 +99,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import ts from 'typescript'
+import { holdExit } from '../../lib/key-in-gap.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = process.cwd()
@@ -796,13 +797,15 @@ try {
   }
   for (const [key, wait] of [['enter', false], ['afterGoneEnter', true], ['tab', false], ['afterGoneTab', true]]) {
     if (!(await kebabByKeyboard())) { m.kebab.exit[key] = null; continue }
+    const exit = wait ? null : await holdExit(pg, '[role="menu"][data-state="closed"]')
     await pg.keyboard.press('Escape')
     await waitMenu(false)
     const r = wait ? {} : { mountedAtEsc: await menusMounted(), focusAtEsc: await focusName() }
     if (wait) await gone()
-    if (key.toLowerCase().endsWith('enter')) Object.assign(r, await pg.keyboard.press('Enter').then(afterPress))
+    if (key.toLowerCase().endsWith('enter')) Object.assign(r, await pg.keyboard.press('Enter').then(() => exit?.go()).then(afterPress))
     else {
       await pg.keyboard.press('Tab')
+      await exit?.go()
       // 等焦點離開 ⋯ 與選單(= Tab 已經落地);等不到就照當下量,由判定的對照組指名
       await pg.waitForFunction((label) => { const a = document.activeElement; return !!a && a !== document.body && a.getAttribute('aria-label') !== label && !a.closest('[role="menu"]') }, m.kebab.exit.expected, { timeout: 1500, polling: 'raf' }).catch(() => {})
       Object.assign(r, { landed: await activeKey(), toasts: await toastsSeen() })
@@ -833,17 +836,20 @@ try {
   }
   for (const [key, wait] of [['enter', false], ['afterGoneEnter', true], ['tab', false], ['afterGoneTab', true]]) {
     if (!(await ctxByKeyboard())) { m.ctxExit[key] = null; continue }
+    const exit = wait ? null : await holdExit(pg, '[role="menu"][data-state="closed"]')
     await pg.keyboard.press('Escape')
     await waitMenu(false)
     const r = wait ? {} : { mountedAtEsc: await menusMounted(), focusAtEsc: await focusName() }
     if (wait) await gone()
     if (key.toLowerCase().endsWith('enter')) {
       await pg.keyboard.press('Enter')
+      await exit?.go()
       await anyToast()
       await untilSettled(pg) // 給同一下按鍵可能晚到的第二則 toast;判定只看「出現過」
       r.toasts = await toastsSeen()
     } else {
       await pg.keyboard.press('Tab')
+      await exit?.go()
       await pg.waitForFunction((label) => { const a = document.activeElement; return !!a && a !== document.body && a.getAttribute('aria-label') !== label && !a.closest('[role="menu"]') }, FILE2, { timeout: 1500, polling: 'raf' }).catch(() => {})
       Object.assign(r, { landed: await activeKey(), toasts: await toastsSeen() })
     }
