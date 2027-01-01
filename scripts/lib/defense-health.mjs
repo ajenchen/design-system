@@ -54,6 +54,9 @@
 // @takes-over packages/design-system/ds-canonical/skills/knowledge-prune/references/prune-dimensions-d5-d10.md#整理 goals
 // @implements packages/design-system/ds-canonical/skills/knowledge-prune/references/prune-dimensions-d5-d10.md#整理 goals 「觸發:`release:status`「防線健康」列出 `defense-health/skill-due/knowledge-prune/goals-<句數>`(`governance/backlog/goal-coverage.json` 現行目標句超過 `goalLimit`)。目標句是 user 的長期目標原話,**不刪**;整理只有三種動作(前兩種由 `scripts/generators/backlog.mjs` goalRowProblems 把關):」
 // @implements packages/design-system/ds-canonical/skills/knowledge-prune/references/prune-dimensions-d5-d10.md#整理 goals 「整理完仍超過上限才調高 `goalLimit`;調高與拿掉任何一列都會被防線健康點名(`goal-limit-raised` / `goal-removed`),要有未結項寫理由。」
+// @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#When to run 「**這一版有 user 拍板而改過的規格、規則、範例或檢查** → 推最後一輪前跑 D1、D4,只看那些改動」
+// @implements packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md#When to run 「沒有這一行,或之後又有帶原話的項做完,防線健康就列 `defense-health/skill-due/knowledge-prune/release-<版號>`,合併前停」
+// @implements packages/design-system/ds-canonical/skills/knowledge-prune/references/phase5-report-template.md#prune commit 訊息 「防線健康拿那個 commit 當時的待辦正本比:它還看不到的項,之後做完照樣點名」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「連續 3 次排程沒綠起,點名還要對得上最近一次紅在哪」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」 value:SHOULD_FIRE_MIN
@@ -1463,6 +1466,10 @@ export function defenseFindings(health, backlogItems) {
         if (overlap.scheduledUnread?.length) push('unmeasured', U('overlap/scheduled'), `檢查重疊的排程讀不到:${overlap.scheduledUnread.join('、')}`)
       }
     }
+    // 這一版的知識整理(BL-1573):鍵帶版號,跟「整理 goals」「180 天全盤」是不同的到期原因
+    const releasePrune = health.releasePrune
+    if (releasePrune?.state === 'due') push('skill-due', `${FINDING_KEY_PREFIX}skill-due/knowledge-prune/release-${health.releasePruneVersion}`, `/knowledge-prune 該跑(推最後一輪前):${releasePrune.reason}`)
+    else if (releasePrune?.state === 'unmeasured') push('unmeasured', U('knowledge-prune/release'), `/knowledge-prune(推最後一輪前):${releasePrune.reason}`)
     for (const item of health.aiSkills || []) {
       const skill = String(item.skill).replace(/^\//, '')
       if (item.state === 'due') push('skill-due', `${FINDING_KEY_PREFIX}skill-due/${skill}`, `/${skill} 到期:${item.reason}`)
@@ -1645,6 +1652,38 @@ export const isFixCommit = (subject) => /(?:^|[^a-z])fix(?:e[sd])?(?![a-z])|修/
 /** 「這條分支做過相似 bug 掃描」的紀錄 = commit 訊息裡獨立一行 `Similar-Bugs-Scan: <範圍與結果>`(不認提到技能名的子字串)。純函式。 */
 export const SIMILAR_BUGS_SCAN_TRAILER = 'Similar-Bugs-Scan'
 export const recordsSimilarBugsScan = (message) => new RegExp(String.raw`^${SIMILAR_BUGS_SCAN_TRAILER}:[ \t]*\S`, 'm').test(String(message ?? ''))
+
+/** 「這一版的知識整理(D1、D4)做過」的紀錄 = 這條分支 commit 訊息裡獨立一行 `Prune-Release: <版號>`(寫法住 knowledge-prune 的 phase5-report-template.md「prune commit 訊息」)。純函式。 */
+export const PRUNE_RELEASE_TRAILER = 'Prune-Release'
+export const recordsReleasePrune = (message, version) => String(message ?? '').split('\n').some((line) => new RegExp(String.raw`^${PRUNE_RELEASE_TRAILER}:[ \t]*(\S+)[ \t]*$`).exec(line)?.[1] === version)
+/** 這一版做完、有使用者原話的項(要整理的清單):done、doneRef 是這一版或排在這一版(合回途中 doneRef 還是 commit),而且 source 有 quote。純函式。 */
+export const releaseQuotedDone = (items, version) => items
+  .filter((item) => item?.status === 'done' && (item.doneRef === version || (!/^\d+\.\d+\.\d+/.test(String(item.doneRef ?? '')) && scheduledVersionLabel(item) === version)) && (Array.isArray(item.source) ? item.source : [item.source]).some((entry) => String(entry?.quote ?? '').trim()))
+  .map((item) => item.id).sort()
+/**
+ * 推最後一輪前的知識整理做了沒(BL-1573)。不只看有沒有那一行:整理那個 commit 當時的待辦正本裡還沒做完的項,整理看不到它,之後做完的照列。
+ * log = `git log --format=%H%x1f%B%x1e origin/main..HEAD` 的輸出(null = 讀不到);itemsAt(sha) = 那個 commit 的 items 陣列,讀不到回 null。
+ * 回 { state: 'ok' | 'due' | 'unmeasured', reason };讀不到一律 unmeasured,不當成做過。純函式。
+ */
+export function releasePruneDue({ version, backlogItems, log, itemsAt }) {
+  const skill = '/knowledge-prune'
+  const blind = (reason) => ({ skill, state: 'unmeasured', reason: `${reason} —— 判不了這一版的知識整理做了沒,不當成做過` })
+  if (!version) return blind('這一版的版號讀不到')
+  if (!Array.isArray(backlogItems)) return blind('待辦正本讀不到')
+  const wanted = releaseQuotedDone(backlogItems, version)
+  if (!wanted.length) return { skill, state: 'ok', reason: `${version} 還沒有做完而且有使用者原話的項` }
+  if (typeof log !== 'string') return blind('這條分支相對 origin/main 的 commit 讀不到')
+  const runs = log.split('\x1e').map((chunk) => chunk.trim().split('\x1f')).filter(([, message]) => recordsReleasePrune(message, version)).map(([sha]) => sha)
+  const seen = new Set()
+  for (const sha of runs) {
+    const then = itemsAt(sha)
+    if (!Array.isArray(then)) return blind(`整理那個 commit ${sha.slice(0, 9)} 的待辦正本讀不到`)
+    for (const id of releaseQuotedDone(then, version)) seen.add(id)
+  }
+  const missed = wanted.filter((id) => !seen.has(id))
+  if (!missed.length) return { skill, state: 'ok', reason: `${version} 的 ${wanted.length} 項都整理過(${runs.map((sha) => sha.slice(0, 9)).join('、')})` }
+  return { skill, state: 'due', reason: `${version} 做完、有使用者原話的 ${missed.length} 項還沒做知識整理(D1、D4):${missed.join('、')};做完在收尾的 prune commit 訊息加一行 ${PRUNE_RELEASE_TRAILER}: ${version}` }
+}
 
 /**
  * 到期的 T5 技能:觸發是機械條件(rule-placement.md 觸發層級 T5),由這裡提出。
@@ -1956,7 +1995,7 @@ export function formatDefenseHealthLines(health) {
     lines.push(`   ${health.overlap?.state !== 'measured' ? '⚠️' : health.overlap.candidates?.length ? '🔴' : 'ⓘ'} ${head}(候選交 /knowledge-prune D1 檢查版判;有候選或量不到而沒有未結待辦點名 → 合併前停)`, ...rest.map((line) => `     ${line.trim()}`))
   }
   lines.push(...formatCheckTotalLines(health?.checkTotal))
-  for (const item of health?.aiSkills || []) {
+  for (const item of [...(health?.releasePrune ? [health.releasePrune] : []), ...(health?.aiSkills || [])]) {
     const mark = item.state === 'due' ? '🔔' : item.state === 'unmeasured' ? '⚠️' : 'ⓘ'
     lines.push(`   ${mark} ${item.skill}:${item.state === 'due' ? '到期 —— 這一批收尾前跑一次。' : item.state === 'unmeasured' ? '量不到 —— ' : ''}${item.reason}`)
   }
@@ -2336,6 +2375,12 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   let branchCommits = null
   const log = git(['log', '--format=%s%x1f%b%x1e', 'origin/main..HEAD'])
   if (log?.ok) branchCommits = String(log.stdout).split('\x1e').map((chunk) => chunk.trim()).filter(Boolean).map((chunk) => { const [subject, body] = chunk.split('\x1f'); return { subject, body } })
+  {
+    const full = git(['log', '--format=%H%x1f%B%x1e', 'origin/main..HEAD'])
+    const itemsAt = (sha) => { const shown = git(['show', `${sha}:${BACKLOG_ITEMS_FILE}`]); try { return shown?.ok ? JSON.parse(shown.stdout).items ?? null : null } catch { return null } }
+    health.releasePruneVersion = version
+    health.releasePrune = releasePruneDue({ version, backlogItems, log: full?.ok ? String(full.stdout) : null, itemsAt })
+  }
   let lastAudit = null
   try { lastAudit = deepAuditLastAt() } catch { lastAudit = null }
   let healthRun
