@@ -102,14 +102,16 @@ export function decideScheduledRunGate({ result, ref, refName }) {
 
 // @value-source: 第八輪 CI 52 分是最近最久的一輪(run 53091332323);90 分 = 等得完一輪再加一輪平常的(約 38 分)。倍數是 AI 推導
 const CI_WAIT_CAP_MS = 90 * 60_000
-const CI_POLL_MS = 60_000
+const CI_POLL_MS = 120_000 // 不帶身分時同一個 IP 一小時 60 次,兩分鐘一次用不到一半
 /** runs = 還沒跑完的 PR CI(null = 這次讀不到)→ 'go' / 'wait' / 'refuse' */
 export function decideCiWait({ runs, waitedMs, capMs = CI_WAIT_CAP_MS }) {
   if (runs && !runs.length && waitedMs > 0) return 'go' // 同一次推送的 CI 可能晚幾秒才建立:第一次看到沒有,再等一輪確認
   return waitedMs >= capMs ? 'refuse' : 'wait'
 }
-const activeCiRuns = async (repository, token) => {
-  const response = await fetch(`https://api.github.com/repos/${repository}/actions/workflows/ci.yml/runs?event=pull_request&per_page=50`, { headers: { accept: 'application/vnd.github+json', ...(token && { authorization: `Bearer ${token}` }) }, signal: AbortSignal.timeout(30_000) })
+/** 這個 job 只有 contents: read。帶 token 被說沒權限(401 / 403)就改成不帶身分讀:公開庫的執行紀錄誰都讀得到,不必加權限 */
+export const activeCiRuns = async (repository, token, get = fetch) => {
+  const response = await get(`https://api.github.com/repos/${repository}/actions/workflows/ci.yml/runs?event=pull_request&per_page=50`, { headers: { accept: 'application/vnd.github+json', ...(token && { authorization: `Bearer ${token}` }) }, signal: AbortSignal.timeout(30_000) })
+  if (token && [401, 403].includes(response.status)) { console.log(`帶 token 讀不到(HTTP ${response.status}),改用公開讀取`); return activeCiRuns(repository, '', get) }
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   return (await response.json()).workflow_runs.filter((run) => run.status !== 'completed').map((run) => `${run.html_url}(${run.head_branch})`)
 }
@@ -126,7 +128,14 @@ async function waitForCi() {
   }
 }
 
-function selftest() {
+async function selftest() {
+  {
+    const asked = [], body = { workflow_runs: [{ status: 'completed' }, { status: 'queued', html_url: 'u', head_branch: 'b' }] }
+    const get = (status) => async (url, { headers }) => { asked.push(Boolean(headers.authorization)); return headers.authorization ? { ok: false, status } : { ok: true, json: async () => body } }
+    const runs = await activeCiRuns('o/r', 't', get(403))
+    if (asked.join() !== 'true,false' || runs.join() !== 'u(b)') throw new Error(`selftest:token 沒權限要改用公開讀取,得到 ${asked.join()} / ${runs.join()}`)
+    if (!await activeCiRuns('o/r', 't', get(500)).then(() => false, () => true)) throw new Error('selftest:伺服器錯誤要當成讀不到')
+  }
   for (const [why, input, want] of [
     ['第一眼沒有在跑 → 再確認一次', { runs: [], waitedMs: 0 }, 'wait'], ['確認過沒有 → 跑', { runs: [], waitedMs: 60_000 }, 'go'],
     ['還在跑 → 等', { runs: ['x'], waitedMs: 60_000 }, 'wait'], ['讀不到 → 等,不當成沒有', { runs: null, waitedMs: 60_000 }, 'wait'],
@@ -199,7 +208,7 @@ function currentBranch(root) {
 }
 
 function main(argv) {
-  if (argv.includes('--selftest')) { selftest(); return 0 }
+  if (argv.includes('--selftest')) return selftest().then(() => 0)
   if (argv.includes('--wait-for-ci')) return waitForCi()
   const valuesOf = (flag) => argv.flatMap((token, index) => (token === flag && index + 1 < argv.length ? [argv[index + 1]] : []))
   const workflows = valuesOf('--workflow')
