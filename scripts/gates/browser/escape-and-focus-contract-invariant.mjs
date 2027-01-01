@@ -500,6 +500,8 @@
  *   CTRL-cmdb(對照)   對話框關著、焦點在頁面上按 ⌘B → 頁面側欄收起、寫 cookie、攔下(量具看得到切換 / cookie / 攔截)
  *   CTRL-scene-swap(對照,量具自己)上一個場景的對話框放慢收起 → 換場景等它真的從頁面拿掉才換(2026-12-24:原本只等「不是開著」,收起動畫還在跑
  *                      就換,對話框收完把焦點還到新場景 —— 有 AppShell 的場景會冒出「跳到主要內容」、蓋住側欄開關,五片裡三片「按不到」)
+ *   CTRL-scene-mouse(對照,量具自己)上一個場景按了鍵、滑鼠停在下一個場景人名會掛上的位置 → 換場景後滑過人名,名片照開(2027-01-01 CI:換場景沒把滑鼠移開,
+ *                      F-hovercard-press 等不到名片;八段結束時滑鼠剛好停在那裡,輪到哪一段在前面看機器快慢)
  *   CTRL-clean / CTRL-button(對照)乾淨的欄位 / 按鈕上第一下 Esc 就關(只量「看得到關閉」,不含焦點去哪)
  *
  * ── 突變 → 該紅的列(--selftest;MUTANTS 是單一來源,這裡是人讀版)──
@@ -4264,6 +4266,9 @@ async function runChecks(page, only, claim = () => true) {
         const left = await page.evaluate(() => ({ dialog: document.querySelector('#scene-dialog')?.dataset.state ?? null, popover: document.querySelector('#scene-popover')?.dataset.state ?? null, bodyPointerEvents: document.body.style.pointerEvents, scene: document.querySelector('main')?.dataset.scene }))
         throw new InstrumentError(`上一個場景的浮層收不掉(換到 ${name} 之前:${JSON.stringify(left)})`)
       })
+    // 滑鼠先移到空的地方才換:留在原處的話,新場景剛好掛到它底下的東西不算「滑上去」(點擊或按鍵之後才到滑鼠底下的,名片故意不開;hover-card.spec.md「A11y 預設」),
+    // 接著 page.hover 只是在它裡面動,名片永遠等不到。前一段是誰看哪條 lane 先空出來,所以時紅時綠(CTRL-scene-mouse 守)
+    await page.mouse.move(2, 700)
     const n = await page.evaluate((s) => window.__scene(s), name)
     await page.waitForSelector(`main[data-scene="${name}"][data-mount="${n}"]`, { timeout: WAIT_CAP_MS })
       .catch(() => { throw new InstrumentError(`場景 ${name} 沒掛上`) })
@@ -9602,6 +9607,19 @@ async function runChecks(page, only, claim = () => true) {
   await slow.evaluate((el) => el.remove())
   needs(swap.closingAt !== null && swap.swappedAt !== null, '對話框沒有「正在收」那一段,或沒換場景 —— 收得慢的情境沒造出來', swap)
   check('CTRL-scene-swap', 'control', '對照(量具自己):上一個場景的對話框放慢到 1.2 秒才收完 → 換上新場景時它已經從頁面拿掉', swap.left === null, swap)
+  // ── CTRL-scene-mouse ──(量具自己:上一段最後一下點擊或按鍵時,滑鼠停在哪裡都不影響下一個場景)
+  await scene('hoverCardReturn')
+  const spot = await page.locator('[data-plain]').boundingBox()
+  await scene('outside')
+  await page.mouse.move(spot.x + 5, spot.y + 5); await d.press('Shift')
+  const stood = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y), [spot.x + 5, spot.y + 5])
+  await scene('hoverCardReturn')
+  const opening = await holdTimers(700)
+  await page.hover('[data-plain]')
+  const asked = await opening.asked()
+  await opening.fire('all'); await opening.end()
+  const landed = { stood, asked, open: !!(await page.$('[data-card-plain]')) }
+  check('CTRL-scene-mouse', 'control', '對照(量具自己):上一個場景按了鍵、滑鼠停在下一個場景人名會掛上的位置 → 換場景後滑過人名,名片照開', landed.stood && landed.asked === 1 && landed.open, landed)
   })
 
   await part(async () => {
