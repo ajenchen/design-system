@@ -151,7 +151,7 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { DEFAULT_BROWSER_LANES, lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
-import { holdExit } from '../../lib/key-in-gap.mjs'
+import { holdExit, holdTimers, mustHaveHeld } from '../../lib/key-in-gap.mjs'
 import { INSTRUMENT_FAIL_MARKER, closeBrowserBetweenRounds, installPendingTimerLedger, launchBrowserOrSkip, untilSettled } from '../../lib/launch-browser.mjs'
 import { InstrumentError, POPPER_NO_REASSERT_ENV, REACT19_TEMPLATE, REACT_DEV_ENV, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, radixOverlayVersions, replaceOnce, resolveSourceRoot, shardFromArgs } from '../../lib/ds-source-harness.mjs'
 
@@ -440,6 +440,13 @@ const MUTANTS = [
     file: 'components/Tooltip/tooltip.tsx',
     expectRed: ['T-provider-shared'],
     apply: (src) => replaceOnce(src, /return insideProvider \? tooltip : <TooltipProvider>/, 'return <TooltipProvider>'),
+  },
+  {
+    id: 'tooltip-no-scan-window',
+    what: '掃描窗口沒了(`skipDelayDuration` 是 0):滑到相鄰那顆又要等 0.5 秒 —— 這時一個計時都扣不到,要報產品不對,不是「沒量到」',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['T-provider-shared'],
+    apply: (src) => replaceOnce(src, /skipDelayDuration = MOTION_DELAY_SKIP_MS/, 'skipDelayDuration = 0'),
   },
   {
     id: 'tooltip-yields-to-held-outer',
@@ -1675,11 +1682,11 @@ async function runTriggerChecks(page, code, { react19 = false } = {}) {
     const bareRuns = [await runBare(false), await runBare(true)]
     check('T-provider-missing', 'contract', '外層沒有 TooltipProvider:放不下的唯讀 Input 畫得出來、滑過看得到全文;切換可編輯 / 唯讀 / 停用時輸入框是同一個元素、焦點還在(一般模式與 StrictMode;BL-816)',
       bareRuns.every((r) => r.ok), bareRuns.map(({ id, present, shown, steps, errors }) => ({ id, present, shown, steps, errors })))
-    // 掃描窗口 = 第一顆關掉後 300 毫秒(Tooltip 的 `skipDelayDuration`)。機器慢時指標還沒走到第二顆,窗口就過了:那一趟量不到「共用」,
-    // 記「關掉 → 第一次碰到第二顆」隔多久,超過就整組重來,三次都太慢算儀器失效(2026-12-31 CI 誤紅:只有一般模式那一掛是 delayed-open)
+    // 掃描窗口 = 第一顆關掉後 300 毫秒(Tooltip 的 `skipDelayDuration`)。機器慢時指標還沒走到第二顆,窗口就過了,量不到「共用」:
+    // 先扣住那個計時,第二顆開了才放(2026-12-31、2027-01-01 誤紅:重來三次也會三次都太慢)
     // @value-source: packages/design-system/src/tokens/motion/motion.spec.md 「| `MOTION_DELAY_SKIP_MS` | `300ms` |」
     const SCAN_WINDOW_MS = 300
-    const runScan = async (strict, tries = 3) => {
+    const runScan = async (strict) => {
       const id = await page.evaluate((s) => window.__tMount('scan', s), strict)
       await frames(6)
       const stateOf = (name) => page.evaluate(([h, n]) => document.querySelector(`[data-t-host="${h}"] [data-t="${n}"]`)?.getAttribute('data-state') ?? null, [id, name])
@@ -1688,12 +1695,7 @@ async function runTriggerChecks(page, code, { react19 = false } = {}) {
       await page.hover(at('匯出'))
       if (!await waitOpen('匯出')) throw new InstrumentError(`${id}:第一顆的提示沒打開,量不到掃描窗口`)
       const first = await stateOf('匯出')
-      await page.evaluate((h) => {
-        const el = (n) => document.querySelector(`[data-t-host="${h}"] [data-t="${n}"]`)
-        const seen = window.__tScan = { closed: 0, entered: 0 }
-        new MutationObserver(() => { if (el('匯出')?.getAttribute('data-state') === 'closed') seen.closed ||= performance.now() }).observe(el('匯出'), { attributes: true, attributeFilter: ['data-state'] })
-        el('列印').addEventListener('pointermove', () => { if (seen.closed) seen.entered ||= performance.now() })
-      }, id)
+      const scanWindow = await holdTimers(page, SCAN_WINDOW_MS)
       // 連續移動(跟真的滑鼠一樣):瞬移只送一次 pointermove,那一次還在 Radix「正往提示內容移動」的保護期內、不算進觸發點
       const box = await (await page.$(at('列印'))).boundingBox()
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 12 })
@@ -1701,18 +1703,14 @@ async function runTriggerChecks(page, code, { react19 = false } = {}) {
       const opened = await waitOpen('列印')
       const second = await stateOf('列印')
       const effects = await page.evaluate((h) => window.__tEffects[h] ?? 0, id)
-      const gap = await page.evaluate(() => { const { closed, entered } = window.__tScan; return closed && entered ? Math.round(entered - closed) : 0 })
+      const held = await scanWindow.release()
       await unmount(id)
-      if (second === 'delayed-open' && gap >= SCAN_WINDOW_MS) {
-        if (tries <= 1) throw new InstrumentError(`${id}:機器太慢,第一顆關掉後 ${gap} 毫秒指標才到第二顆(窗口 ${SCAN_WINDOW_MS}),三次都量不到掃描窗口`)
-        await page.evaluate((h) => { window.__tEffects[h] = 0 }, id) // 作廢的那一趟不算進「重跑幾次」的對照
-        return runScan(strict, tries - 1)
-      }
-      return { id, first, second, opened, gap, effects, ok: first === 'delayed-open' && second === 'instant-open' }
+      if (second === 'instant-open') mustHaveHeld(held, `${id}:第一顆關掉後的掃描窗口`) // 第二顆不對 = 產品紅,不管有沒有扣到
+      return { id, first, second, opened, effects, ok: first === 'delayed-open' && second === 'instant-open' }
     }
     const scanRuns = [await runScan(false), await runScan(true)]
     check('T-provider-shared', 'contract', '外層有一份 TooltipProvider:第一顆等 0.5 秒才出、滑到相鄰那顆立刻出(掃描窗口共用外層那一份,沒有自包;一般模式與 StrictMode;BL-816)',
-      scanRuns.every((r) => r.ok), scanRuns.map(({ id, first, second, opened, gap }) => ({ id, first, second, opened, gap })))
+      scanRuns.every((r) => r.ok), scanRuns.map(({ id, first, second, opened }) => ({ id, first, second, opened })))
     // 產品控制的外層提示:這次不開 → 裡面放不下的字照出全文;開了(當下或晚一點)→ 只留外層那一個
     const runHeld = async (mode) => {
       const id = await page.evaluate((k) => window.__tMount(k, false), `held-${mode}`)
@@ -2135,18 +2133,23 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
     ]) {
       const seen = []
       for (const content of contents) {
-        await scene({ kind: 'scrolled', left: 180, ...content }, { width: SMALL.width, height: 420 })
-        await page.waitForSelector('[data-probe="content"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('Popover 沒有打開') })
-        await settle('[data-probe="content"]')
         const at = `[data-probe="content"] ${content.shape ? '[data-area]' : '[data-slot="surface-body"]'}`, area = page.locator(at)
-        const startedAt = await area.evaluate((el, top) => new Promise((moving) => {
-          el.addEventListener('scroll', () => moving(el.scrollTop), { once: true })
-          el.scrollTo({ top, behavior: 'smooth' })
-        }), goal)
-        await page.setViewportSize({ width: SMALL.width, height: 380 })
-        const resizedAt = await area.evaluate((el) => el.scrollTop)
-        // 變矮之後讀到 0 = 位置被夾掉了,那正是要抓的;「真的在捲」看變矮之前
-        if (!(startedAt > 0 && resizedAt < goal)) throw new InstrumentError(`${id}:視窗變矮時不在捲動途中(${startedAt} → ${resizedAt})—— 情境沒造出來`)
+        // 瀏覽器的平滑捲約半秒就播完、停不住:機器頓一下,視窗變矮時已經捲完,要驗的情境不存在。整個關掉重開、再造到成立為止;判定只判成立的那一次,紅了不重來
+        let startedAt, resizedAt
+        for (const until = Date.now() + WAIT_CAP_MS; ;) {
+          await scene({ kind: 'scrolled', left: 180, ...content }, { width: SMALL.width, height: 420 })
+          await page.waitForSelector('[data-probe="content"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('Popover 沒有打開') })
+          await settle('[data-probe="content"]')
+          startedAt = await area.evaluate((el, top) => new Promise((moving) => {
+            el.addEventListener('scroll', () => moving(el.scrollTop), { once: true })
+            el.scrollTo({ top, behavior: 'smooth' })
+          }), goal)
+          await page.setViewportSize({ width: SMALL.width, height: 380 })
+          resizedAt = await area.evaluate((el) => el.scrollTop)
+          // 變矮之後讀到 0 = 位置被夾掉了,那正是要抓的;「真的在捲」看變矮之前
+          if (startedAt > 0 && resizedAt < goal) break
+          if (Date.now() > until) throw new InstrumentError(`${id}:視窗變矮時不在捲動途中(${startedAt} → ${resizedAt})—— 情境沒造出來`)
+        }
         await page.waitForFunction(([selector, top]) => document.querySelector(selector).scrollTop === top, [at, goal], { timeout: 3000 }).catch(() => {})
         seen.push({ ...content, startedAt, resizedAt, end: await area.evaluate((el) => el.scrollTop) })
       }
@@ -2522,17 +2525,12 @@ async function runSidewaysChecks(page, settle) {
   const kept = await show({ w: NARROW }), box = await page.locator(PANEL).boundingBox()
   const to = { x: box.x + box.width - 20, y: box.y + 150 }, STEPS = 10
   // Radix 的斜移保護只有 300 毫秒(離開入口起算),滑鼠要在那之前走過下一列。這一段先扣住那個計時、進到子選單才放:慢機走得再久都還在保護時間內(2026-12-30 CI:走過下一列時已經超過 300 毫秒)
-  await page.evaluate(() => {
-    const set = window.setTimeout, clear = window.clearTimeout, list = []
-    let id = -1, asked = 0
-    window.setTimeout = (run, ms, ...args) => { if (ms !== 300) return set.call(window, run, ms, ...args); asked += 1; list.push({ id: --id, run: () => run(...args) }); return id }
-    window.clearTimeout = (which) => { const at = list.findIndex((one) => one.id === which); if (at < 0) clear.call(window, which); else list.splice(at, 1) }
-    window.__releaseGrace = () => { window.setTimeout = set; window.clearTimeout = clear; delete window.__releaseGrace; for (const one of list) one.run(); return asked }
-  })
+  const grace = await holdTimers(page, 300)
   for (let i = 1; i <= STEPS; i += 1) { await page.mouse.move(from.x + (to.x - from.x) * i / STEPS, from.y + (to.y - from.y) * i / STEPS); await page.evaluate(() => new Promise((done) => requestAnimationFrame(done))) }
-  if (!await page.evaluate(() => window.__releaseGrace())) throw new InstrumentError('L-side-diagonal:離開入口時沒有排 300 毫秒的斜移保護 —— 要扣住的計時對不上,這一列又會看機器快慢')
+  const held = await grace.release()
   await settle('[role="menu"]') // 保護時間過了,被驗的就是「過了也沒關」
   const open = await page.locator('[role="menu"][data-state="open"]').count() // 正在收的不算開著
+  if (kept.side === 'left' && open === 2) mustHaveHeld(held, 'L-side-diagonal:離開入口時的斜移保護')
   check('L-side-diagonal', '子選單留在左側時,滑鼠從入口往左下斜著移、經過下一列,進到子選單 → 子選單一直開著', kept.side === 'left' && open === 2, { kept, open })
   await page.mouse.move(1, 1)
   return checks

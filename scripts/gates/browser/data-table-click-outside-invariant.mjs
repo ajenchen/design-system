@@ -2977,6 +2977,7 @@ const SOURCE_ROWS = [
         const bar = document.querySelector('[data-datatable-vscroll-proxy]'), box = document.querySelector('[data-datatable-hscroll]'), row = [...box.querySelectorAll('[data-row-index]')].reduce((a, b) => (+b.dataset.rowIndex >= +a.dataset.rowIndex ? b : a)), more = document.createElement('div'), was = box.scrollHeight
         const real = performance.now.bind(performance); let clock = real(), drawn = 0; performance.now = () => clock
         window.__keep = true; bar.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, buttons: 0 }))
+        const waits = window.__kept.length // 只數放開那一刻排上的:時鐘定住,虛擬化器等「捲完了」的那個算出來也剛好 150ms,機器頓一下就跟著進來
         const draw = (e) => { if (!e.isTrusted) { drawn++; clock += 200 } }; box.addEventListener('scroll', draw)
         more.style.height = '300px'; (row.querySelector('[role="gridcell"]') ?? row).append(more)
         for (let n = 0, still = 0; n < 60 && still < 3; n++) { await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0))); still = drawn && box.scrollHeight - box.clientHeight - box.scrollTop < 1 ? still + 1 : 0 }
@@ -2984,10 +2985,10 @@ const SOURCE_ROWS = [
         const again = window.__kept.splice(0); box.removeEventListener('scroll', draw); const ahead = clock - real(); performance.now = () => real() + ahead
         await new Promise((done) => setTimeout(done, 400)) // 固定等待:過了「離上次帶動 150ms」,再等的那一個這時叫才算數
         more.style.height = '600px'; window.__unkeep(); for (const fn of again) fn()
-        return { drawn, due: due.length, again: again.length, grew: box.scrollHeight - was }
+        return { drawn, waits, again: again.length, grew: box.scrollHeight - was }
       })
       // 前面已經有紅的(拖到底本身就壞了)就不看這一步,照樣回報紅;前面全對、這裡卻做不出來才是量不到
-      if (pasted.drawn && pasted.due === 1) {
+      if (pasted.drawn && pasted.waits === 1) {
         await untilSettled(page, '貼回最底後放開'); const stuck = await read()
         seen.push([`放開後還在等時長高、剛貼回最底 ${pasted.again ? '' : '沒有等就收尾、'}離底 ${stuck.left}`, pasted.again === 1 && pasted.grew >= 400 && stuck.left <= 1])
       } else if (seen.every(([, ok]) => ok)) throw new InstrumentError(`等的時候長高:表格沒有自己貼回最底、或放開時沒有在等(${JSON.stringify(pasted)}),量不到`)
