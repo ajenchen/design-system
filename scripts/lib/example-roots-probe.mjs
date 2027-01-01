@@ -274,14 +274,47 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, hide = fals
     const alone = new CSSStyleSheet()
     // 反過來:只留說明字,其他全藏(連偽元素)。認不出說明字的舊頁 → 留每一段字,那些元素自己的底與框也不畫
     window.__onlyExampleCaptions = () => {
-      alone.replaceSync('body *, body *::before, body *::after, body::before, body::after { visibility: hidden !important; transition: none !important }')
+      alone.replaceSync('body *, body *::before, body *::after, body::before, body::after { visibility: hidden !important; transition: none !important } details[open]:not(#a):not(#a)::details-content { overflow: visible !important; clip-path: none !important; mask: none !important; filter: none !important; contain: none !important; content-visibility: visible !important; transition: none !important }')
       document.adoptedStyleSheets = [...document.adoptedStyleSheets.filter((one) => one !== sheet), alone]
       CSS.highlights.delete('example-captions')
       for (const child of drawn) show(child, 'hidden')
+      // 外層(連說明字自己)會裁掉東西的樣式全部拿掉再拍:帶著它拍,這一張跟原圖被切得一樣,看不出切到說明字(BL-1199)。
+      // 不去算「哪一種切得到」(2026-12-31、2027-01-01 兩次列舉都漏):拿掉之後字沒有動、拍起來也跟原圖一樣,才是沒被切。
+      // 溢出隱藏拿掉會改排版的那幾樣(外距合併、彈性盒子的最小寬高)一起補回;補不回、字動了 → 不算,照原路問
+      const outside = (el) => el.assignedSlot ?? el.parentElement ?? el.getRootNode().host ?? null
+      const chain = new Set()
+      for (const { el } of texts) if (!docText || docEls.has(el)) for (let up = el; up; up = outside(up)) chain.add(up)
+      // 捲動過的外層不動它:拿掉溢出會捲回原點,放回時元件會收到捲動
+      const page = document.documentElement // 它的溢出與捲動是整個視窗的,不裁說明字
+      const scrolled = new Set([...chain].filter((el) => el !== page && (el.scrollLeft || el.scrollTop)))
+      const spot = ({ el }) => [...el.childNodes].filter((n) => n.nodeType === 3).flatMap((node) => { const range = document.createRange(); range.selectNodeContents(node); return [...range.getClientRects()].flatMap((b) => [b.left, b.top, b.width, b.height]) })
+      const before = texts.map(spot)
+      const plans = [...chain].filter((el) => !scrolled.has(el)).map((el) => {
+        const cs = getComputedStyle(el)
+        const set = []
+        for (const [name, none] of [['clip-path', 'none'], ['mask-image', 'none'], ['mask-border-source', 'none'], ['-webkit-mask-box-image-source', 'none'], ['clip', 'auto'], ['filter', 'none'], ['content-visibility', 'visible']]) if (cs.getPropertyValue(name) && cs.getPropertyValue(name) !== none) set.push([name, none])
+        const contain = cs.contain.replace('strict', 'size layout style').replace('content', 'layout style').replace(/\bpaint\b/, '').trim() || 'none'
+        if (contain !== cs.contain) set.push(['contain', contain])
+        if (el !== page && (cs.overflowX !== 'visible' || cs.overflowY !== 'visible')) {
+          set.push(['overflow', 'visible'])
+          if (cs.display === 'block') set.push(['display', 'flow-root'])
+          if (cs.display === 'list-item') set.push(['display', 'flow-root list-item'])
+          for (const name of ['min-width', 'min-height']) if (cs.getPropertyValue(name) === 'auto') set.push([name, '0px'])
+        }
+        return [el, set]
+      })
+      for (const [el, set] of plans) if (set.length) {
+        if (!touched.has(el)) touched.set(el, el.getAttribute('style'))
+        for (const [name, value] of set) el.style.setProperty(name, value, 'important')
+      }
       for (const el of docText ? docEls : texts.map((text) => text.el)) {
         show(el, 'visible')
         if (!docText) for (const [name, value] of [['background', 'none'], ['border-color', 'transparent'], ['box-shadow', 'none'], ['outline', 'none'], ['backdrop-filter', 'none']]) el.style.setProperty(name, value, 'important')
       }
+      // 展開區的內容盒只能用樣式表蓋,寫在 @layer 裡的 !important 蓋不過:再讀一次,沒真的拿掉就當成會裁
+      const stillCuts = (el) => { if (el.tagName !== 'DETAILS' || !el.open) return false; const cs = getComputedStyle(el, '::details-content'); return cs.overflowX !== 'visible' || cs.overflowY !== 'visible' || cs.clipPath !== 'none' || cs.maskImage !== 'none' || cs.filter !== 'none' || cs.contain !== 'none' }
+      // 每一段字有沒有留在原處(版面單位 1/64 以內),而且外層沒有捲動過、也沒有還在裁的
+      return texts.map((text, i) => { const now = spot(text); for (let up = text.el; up; up = outside(up)) if (scrolled.has(up) || stillCuts(up)) return false; return now.length === before[i].length && now.every((v, k) => Math.abs(v - before[i][k]) <= 1 / 64) })
     }
     window.__showExampleCaptions = () => {
       // 先不准過場再放回,放完才交還:不然帶過場的元件會從藏起來的樣子慢慢變回來,後面拍到半路

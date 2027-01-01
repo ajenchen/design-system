@@ -341,13 +341,17 @@ test('matrix:只在某一格跑的 step 只驗那一格;分片要整組 0/n…n-
   }
 })
 
-test('真 ci.yml:準備步驟(build:lib / build-storybook)、續行(composition-fidelity)、分片(a11y)都對得到;根目錄 build 不被樣板冒充', () => {
+test('真 ci.yml:準備步驟(build:lib / build-storybook)、續行(composition-fidelity)、分片(a11y)、單格都對得到;根目錄 build 不被樣板冒充', () => {
   const planState = loadDeterministicDeepAuditPlan({ repoRoot: ROOT })
   const context = loadCiAttestationContext(ROOT)
   const real = mapPlanCommandsToCiSteps({ commands: planState.plan.commands, steps: context.steps, packageScripts: context.packageScripts })
   for (const id of ['build-library', 'build-storybook', 'composition-fidelity', 'a11y-all-stories']) assert.ok(real.get(id).length >= 1, `${id} 在 PR CI 跑卻對不到`)
   assert.ok(real.get('a11y-all-stories').every((place) => place.shards?.values.length >= 2), 'a11y 是分片跑的,每個位置都要帶整組分片')
-  assert.ok(real.get('composition-fidelity').every((place) => place.onlyCell?.key === 'part'), 'composition-fidelity 只在第 b 格跑')
+  // 哪一條在哪一格會隨併格改變(2027-01-01 composition-fidelity 從第 b 格變成整個 job 一格),所以比的是「讀出來的格 = ci.yml 那一步自己寫的 if」,不寫死哪一條
+  const places = [...real.values()].flat()
+  const written = (place) => /^matrix\.part == '(\w+)'$/.exec(context.steps.find((step) => step.job === place.job && step.step === place.step)?.if ?? '')?.[1]
+  assert.deepEqual(places.map((place) => place.onlyCell?.value), places.map(written), '只在某一格跑的 step,讀出來的格要等於它自己寫的 if')
+  assert.ok(places.some((place) => place.onlyCell) && places.some((place) => !place.onlyCell), '兩種都要有,不然上一行比不出東西')
   assert.ok(context.steps.every((step) => ['default', 'other'].includes(step.checkout)))
   assert.ok(!real.get('spec-deadlinks').some((place) => place.job === 'verify-authority-candidate'), '簽出 base / 候選的 job 不得替指令作證')
 })

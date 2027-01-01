@@ -2553,6 +2553,15 @@ const closeEach = async (page, d, kind) => {
   if (kind === '名片') await page.mouse.move(2, 2); else await page.keyboard.press('Escape')
   await page.waitForFunction((sel) => !document.querySelector(sel), LAYER).catch(() => { throw new InstrumentError(`${kind}沒有關掉`) }); await d.settle()
 }
+// 關掉的那一刻產品自己要先離開。沒有的話,瀏覽器之後也會補一次,平常趕在內容拿掉之前,機器卡幾張畫面就趕不上(React 一直記著那個輸入框)→ 補的那一次不給 React,結果不看機器快慢。
+// 排在產品那一支觀察者後面才開始擋:產品自己的那一次已經過了。只拿弱引用,不然收不回來的就是這一支
+const onlyOwnLeave = (page, kind) => page.evaluate((sel) => {
+  const box = document.activeElement?.closest(sel); if (!box) return false
+  const ref = new WeakRef(box)
+  const late = (event) => { const at = ref.deref(); if (!at?.isConnected) window.removeEventListener('focusout', late, true); else if (at.contains(event.target)) event.stopImmediatePropagation() }
+  new MutationObserver((_, o) => { o.disconnect(); window.addEventListener('focusout', late, true) }).observe(box, { attributes: true, attributeFilter: ['data-state'] })
+  return true
+}, LAYER).then((on) => { if (!on) throw new InstrumentError(`${kind}:焦點不在裡面`) })
 const SOURCE_ROWS = [
   // 一定排第一(整份名單的第一列,不只這一組):整頁共用的觀察由頁面上第一個用到的元件建,抓著的也是它;不是第一張表就看不到
   { id: 'M-close-frees-table', group: 'close-free', show: 'blank', what: '頁面上第一張表格開過一次選單後關掉、換成別的,產品還拿著它的 `table` → 整張表與那個選單都收得回來(BL-1424、BL-1427)',
@@ -2633,6 +2642,7 @@ const SOURCE_ROWS = [
         for (const kind of some) for (let k = 0; k < 2; k++) {
           await openEach(page, d, kind)
           await page.evaluate(([kind, sel]) => { for (const el of document.querySelectorAll(sel)) window.__freed.push([kind, new WeakRef(el)]) }, [kind, LAYER])
+          if (motion === 'reduce') await onlyOwnLeave(page, kind)
           await closeEach(page, d, kind)
           await page.mouse.click(...await spotOf(page, '#alive')); await d.settle()
         }
@@ -2977,6 +2987,7 @@ const SOURCE_ROWS = [
         const bar = document.querySelector('[data-datatable-vscroll-proxy]'), box = document.querySelector('[data-datatable-hscroll]'), row = [...box.querySelectorAll('[data-row-index]')].reduce((a, b) => (+b.dataset.rowIndex >= +a.dataset.rowIndex ? b : a)), more = document.createElement('div'), was = box.scrollHeight
         const real = performance.now.bind(performance); let clock = real(), drawn = 0; performance.now = () => clock
         window.__keep = true; bar.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, buttons: 0 }))
+        const waits = window.__kept.length // 只數放開那一刻排上的:時鐘定住,虛擬化器等「捲完了」的那個算出來也剛好 150ms,機器頓一下就跟著進來
         const draw = (e) => { if (!e.isTrusted) { drawn++; clock += 200 } }; box.addEventListener('scroll', draw)
         more.style.height = '300px'; (row.querySelector('[role="gridcell"]') ?? row).append(more)
         for (let n = 0, still = 0; n < 60 && still < 3; n++) { await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0))); still = drawn && box.scrollHeight - box.clientHeight - box.scrollTop < 1 ? still + 1 : 0 }
@@ -2984,10 +2995,10 @@ const SOURCE_ROWS = [
         const again = window.__kept.splice(0); box.removeEventListener('scroll', draw); const ahead = clock - real(); performance.now = () => real() + ahead
         await new Promise((done) => setTimeout(done, 400)) // 固定等待:過了「離上次帶動 150ms」,再等的那一個這時叫才算數
         more.style.height = '600px'; window.__unkeep(); for (const fn of again) fn()
-        return { drawn, due: due.length, again: again.length, grew: box.scrollHeight - was }
+        return { drawn, waits, again: again.length, grew: box.scrollHeight - was }
       })
       // 前面已經有紅的(拖到底本身就壞了)就不看這一步,照樣回報紅;前面全對、這裡卻做不出來才是量不到
-      if (pasted.drawn && pasted.due === 1) {
+      if (pasted.drawn && pasted.waits === 1) {
         await untilSettled(page, '貼回最底後放開'); const stuck = await read()
         seen.push([`放開後還在等時長高、剛貼回最底 ${pasted.again ? '' : '沒有等就收尾、'}離底 ${stuck.left}`, pasted.again === 1 && pasted.grew >= 400 && stuck.left <= 1])
       } else if (seen.every(([, ok]) => ok)) throw new InstrumentError(`等的時候長高:表格沒有自己貼回最底、或放開時沒有在等(${JSON.stringify(pasted)}),量不到`)
@@ -3986,7 +3997,7 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /'data-\[state=closed\]:overlay-exit-hold'/, "''") },
   { id: 'closed-late-untold', group: 'close-each', what: '不是 modal 的對話框拿掉前不先離開(修前):焦點跟著內容一起拿掉', file: 'lib/overlay-focus-return.ts', red: ['M-close-tells-left'],
     apply: (src) => replaceOnce(src, /\n {2}node\.addEventListener\('animationend', /, '\n  void (') },
-  { id: 'closed-declined-untold', group: 'close-each', what: '產品擋掉還焦點時不先離開(修前):焦點跟著內容一起拿掉', file: 'lib/overlay-focus-return.ts', red: ['M-close-tells-left'],
+  { id: 'closed-declined-untold', group: 'close-each', what: '產品擋掉還焦點時不先離開(修前):焦點跟著內容一起拿掉,React 也一直記著那個輸入框', file: 'lib/overlay-focus-return.ts', red: ['M-close-frees-each', 'M-close-tells-left'],
     apply: (src) => replaceOnce(src, /\n {8}leave\(\)\n/, '\n') },
   // 收起途中又打開,焦點現在有兩步顧著:沒有提早離開(這一道)、打開時放回裡面(`reopened`;單獨拿掉它由 overlay-nested-dismiss 守)。只弄壞一步,M-close-still-hidden 最後一格不會紅 → 兩步一起拿掉
   { id: 'closed-late-leaves-early', group: 'close-each', what: '不是 modal 的對話框一關就停用、離開,又打開時也不放回裡面:焦點掉到頁面本身', file: 'lib/overlay-focus-return.ts', red: ['M-close-late-tab', 'M-close-still-hidden'],

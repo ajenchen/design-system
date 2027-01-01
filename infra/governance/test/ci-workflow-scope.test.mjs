@@ -356,16 +356,17 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     for (const alias of ['i18n-labels-override', 'overlay-story-contract']) controlGroups.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     // Tag 列逐格閘在 b 跑整趟 + --selftest(分過片,時間與收回的理由記在 ci.yml 該 job 檔頭)。
     // 對照:放錯格、只跑一片、少了 --selftest、另有別的步驟再跑一次,各自紅在這裡。
-    const searchable = splitJob('verify-browser-searchable-fields', ['a', 'b'])
+    const searchable = splitJob('verify-browser-searchable-fields', ['a', 'b', 'c'])
     searchable.onlyIn(/^npm run test:searchable-field-keys$/, 'a')
     // 2026-12-26:PeoplePicker 單人那支一格跑滿 25 分被取消 → 對照組分四片(第 0 片含整趟判定),同一天再分五片(四片時估最長 20.3 分);少一片、兩格跑同一片、改回不分片、另有別的步驟再跑一次,各自紅在這裡
     for (const [k, part] of ['a', 'a', 'a', 'a', 'a'].entries()) searchable.onlyIn(new RegExp(`^node scripts/gates/browser/people-picker-sole-person-parity-invariant\\.mjs --selftest --shard=${k}/5$`), part)
     assert.deepEqual(source.split('\n').map((line) => line.trim()).filter((line) => !line.startsWith('#') && /people-picker-sole-person-parity/.test(line)),
       ['0/5', '1/5', '2/5', '3/5', '4/5'].map((shard) => `node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=${shard}`),
       'ci.yml 只准這五行跑 PeoplePicker 單人那支(五片合起來 = 每一個對照組各一次)')
-    searchable.onlyIn(/^npm run test:tag-overflow-room$/, 'b')
+    searchable.onlyIn(/^node scripts\/gates\/browser\/tag-overflow-room-invariant\.mjs$/, 'b')
+    searchable.onlyIn(/^node scripts\/gates\/browser\/tag-overflow-room-invariant\.mjs --selftest$/, 'c')
     assert.deepEqual(source.split('\n').map((line) => line.trim()).filter((line) => !line.startsWith('#') && /tag-overflow-room/.test(line)),
-      ['npm run test:tag-overflow-room'], 'ci.yml 只准這一行跑 Tag 列逐格閘(別名 = 整趟 + --selftest)')
+      ['', ' --selftest'].map((args) => `node scripts/gates/browser/tag-overflow-room-invariant.mjs${args}`), 'ci.yml 只准這兩行跑 Tag 列逐格閘(判定、對照組各一次)')
     assert.equal(JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts['test:tag-overflow-room'], 'node scripts/gates/browser/tag-overflow-room-invariant.mjs && node scripts/gates/browser/tag-overflow-room-invariant.mjs --selftest',
       'test:tag-overflow-room 必須是整趟 + --selftest')
     // 2026-12-22:可搜尋選單焦點閘 15.1 分一格 → 判定(a)與對照組(b)各一格;任一半不見、放錯格都紅在這裡
@@ -2503,8 +2504,20 @@ test('排程監看在分支上合併前就跑、合併後立刻讀回:push 只�
     // (4) 其他每個 job:needs 閘,push 只在閘判「跑」才跑;其他事件照舊(pull_request 那一面維持原本的行為)
     for (const [id, job] of Object.entries(document.jobs)) {
       if (id === REQUEST_GATE_JOB) continue
-      assert.deepEqual([job.needs].flat(), [REQUEST_GATE_JOB], `${file} ${id}:必須 needs ${REQUEST_GATE_JOB}`)
-      const runs = (event_name, run = '') => Boolean(evaluateExpression(job.if, { github: { event_name }, needs: { [REQUEST_GATE_JOB]: { outputs: { run } } }, cancelled: false }))
+      // 夜間整套另等 PR 的 CI(wait-for-ci):那一格照閘判、只有排程不等;整套照那一格的結果判
+      const waits = file === 'governance-harnesses.yml' ? document.jobs['wait-for-ci'] : null, isWait = job === waits
+      assert.deepEqual([job.needs].flat(), waits && !isWait ? [REQUEST_GATE_JOB, 'wait-for-ci'] : [REQUEST_GATE_JOB], `${file} ${id}:必須 needs ${REQUEST_GATE_JOB}`)
+      const evaluate = (job, event_name, run, waited) => Boolean(evaluateExpression(job.if, { github: { event_name }, needs: { [REQUEST_GATE_JOB]: { outputs: { run } }, 'wait-for-ci': { result: waited } }, cancelled: false }))
+      const runs = (event_name, run = '') => evaluate(job, event_name, run, waits && evaluate(waits, event_name, run) ? 'success' : 'skipped')
+      if (isWait) {
+        assert.equal(runs('schedule'), false, '排程不等 PR 的 CI')
+        for (const event_name of ['workflow_dispatch', 'repository_dispatch']) assert.equal(runs(event_name), true, `${event_name} 先等`)
+        assert.equal(job.steps.at(-1).run, 'node scripts/gates/static/scheduled-run-request.mjs --wait-for-ci')
+        assert.equal(job.permissions, undefined, '等的那一格不得加權限')
+        assert.equal(runs('push', 'true'), true); assert.equal(runs('push', 'false'), false)
+        continue
+      }
+      if (waits) for (const event_name of ['push', 'workflow_dispatch', 'repository_dispatch']) assert.equal(evaluate(job, event_name, 'true', 'failure'), false, `${id}:等太久被拒絕 → ${event_name} 不跑`)
       assert.equal(runs('push', 'true'), true, `${file} ${id}:閘判跑 → 跑`)
       assert.equal(runs('push', 'false'), false, `${file} ${id}:閘判略過 → 不跑`)
       assert.equal(runs('push', ''), false, `${file} ${id}:閘紅了(沒有輸出)→ 不跑`)
@@ -3150,7 +3163,7 @@ const ANNOTATED_WORKFLOWS = ['ci.yml', 'ci-red-cell-watch.yml', 'escape-focus-ne
 // 退回 bash 的 job(理由寫在各 job 的註解;下面的判定也驗「理由仍成立」—— 簽到完整 repo 根了就得拿掉)
 // BL-340(2026-12-09):verify 改成簽出 repo 跑 --fan-in,不再退回 bash(走預設的註解 shell)
 // 2026-12-19(0.1.0-beta.168 sched 包):四支排程 workflow 的 request-gate 同 rebake-gate,只稀疏簽出請求檔與判定腳本
-const PLAIN_SHELL_JOBS = { 'verify-published-consumer.yml': ['report-scheduled-failure'], 'ci.yml': ['verify-authority-candidate'], 'visual-regression.yml': ['rebake-gate'], ...Object.fromEntries(SCHEDULED_RUN_WORKFLOWS.map((file) => [file, [REQUEST_GATE_JOB]])) }
+const PLAIN_SHELL_JOBS = { 'verify-published-consumer.yml': ['report-scheduled-failure'], 'ci.yml': ['verify-authority-candidate'], 'visual-regression.yml': ['rebake-gate'], ...Object.fromEntries(SCHEDULED_RUN_WORKFLOWS.map((file) => [file, file === 'governance-harnesses.yml' ? [REQUEST_GATE_JOB, 'wait-for-ci'] : [REQUEST_GATE_JOB]])) }
 
 function annotateShellProblems(file, doc, plainJobs = []) {
   const problems = []
