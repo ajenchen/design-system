@@ -178,7 +178,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-audit-coverage-metadata | `generated/governance/audit-coverage-matrix.json` | `sha256:6c9e2b903f486f48dcb894737505dd3f3d397828132f49cac62494b1018bb06b` |
 | governance-authority-setup-cli | `scripts/gates/static/setup-authority-governance.mjs` | `sha256:668866a87ec8e4491c4f8e06fbd3ef6503acbfc0cea4537d6ef48b1463016785` |
 | governance-authority-setup-tests | `infra/governance/test/authority-setup.test.mjs` | `sha256:e50727daf6ea1d3b96aadd501a0cb1159305e2ef901b66d27258b450f6dbe1a4` |
-| governance-baseline-authority | `infra/governance/baseline/` | `sha256:56ee00143d2983d29a644691bc151e63e55e427d292e5369bc04a1bd85635d7b` |
+| governance-baseline-authority | `infra/governance/baseline/` | `sha256:3ea80b55cda353472dc5505ca04f4a121dcdc4e996da39b5f45483d031b790b5` |
 | governance-build-graph-definition | `scripts/data/governance-build-graph.json` | `sha256:50c8c817dae3223204f7eab165df6a656fa3152ed3db8f7f5f11296f10458e81` |
 | governance-build-graph-runner | `scripts/gates/static/governance-build-graph.mjs` | `sha256:7e261546dd878cb6f2ccadc2fa59bdd720fdecb432c8c4462391e03b04c417da` |
 | governance-build-graph-schema | `scripts/schemas/governance-build-graph.schema.json` | `sha256:76a37adaa8d2076bab67447c36b412c5480d652269732b37659f473b3c05a239` |
