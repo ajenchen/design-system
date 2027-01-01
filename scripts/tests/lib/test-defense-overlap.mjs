@@ -354,11 +354,11 @@ const ROWS = [
     return (r.ok && !r.candidates.some((key) => key.startsWith('ci-scope')) && !r.unmeasured.some((row) => row.key.startsWith('ci-scope'))) || JSON.stringify(r)
   }],
   ['零捕獲:job 自己的建置前提(整步只有建套件 / 建 Storybook / 還原共用建置)不列候選、次數照算;同一步混了檢查 → 照列(BL-490 (2))', (m) => {
-    const steps = [['Build libs', 'npm run build:lib'], ['Restore build', 'node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"'], ['Build and check', 'npm run build:lib\nnode check.mjs'], ['Check', 'node check.mjs']]
+    const steps = [['Build libs', 'npm run build:lib'], ['Restore build', 'node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"'], ['Restore reference', 'node scripts/lib/browser-build-artifact.mjs --restore-reference="$RUNNER_TEMP/reference-storybook" --expect-commit="$(git merge-base HEAD origin/main)"'], ['Build and check', 'npm run build:lib\nnode check.mjs'], ['Check', 'node check.mjs']]
     const doc = { jobs: { gates: { name: 'Gates', steps: steps.map(([name, run]) => ({ name, run })) } } }
     const entries = [1, 2, 3].map((id) => zrun(id, 'gates', [zjob('Gates', 'success', steps.map(([name]) => [name, 'success']))]))
     const r = m.zeroCatchSteps({ runs: entries.map((entry) => entry.run), jobsByRun: new Map(entries.map((entry) => [String(entry.run.id), entry.jobs])), docsBySha: new Map([['gates', doc]]), currentDoc: doc, minOpportunities: 3 })
-    return (JSON.stringify(r.candidates) === '["gates › Build and check","gates › Check"]' && r.prerequisites === 2 && r.rows.find((row) => row.key === 'gates › Build libs')?.opportunities === 3) || JSON.stringify(r)
+    return (JSON.stringify(r.candidates) === '["gates › Build and check","gates › Check"]' && r.prerequisites === 3 && r.rows.find((row) => row.key === 'gates › Build libs')?.opportunities === 3) || JSON.stringify(r)
   }],
   ['零捕獲:步驟搬到別的 job → 用跑的指令對回現在那一步(舊 job 擋過 = 新那一步擋過)', (m) => {
     const r = zc(m, [zrun(1, 'old', [zjob('Legacy gates', 'failure', [['Gate X', 'failure']])]), ...passes('new', 3)])

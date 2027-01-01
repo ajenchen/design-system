@@ -73,7 +73,7 @@ const SETUP_LINE = /^(?:npm run --silent setup:dependencies|npx --no-install pla
  * job 自己的建置前提(BL-490 (2)):每一行都是「建套件 / 建 Storybook / 打包或還原共用建置」的步驟。後面的檢查沒有它就跑不了,
  * 判它退場沒有意義(判了也永遠留)→ 不列零捕獲候選;擋下 / 跑完次數照算(rows,CI 成本以 job 加總要用)。混了別的指令的步驟不算。
  */
-const BUILD_PREREQUISITE_LINE = /^(?:npm run build:lib|npm run build-storybook|node scripts\/lib\/browser-build-artifact\.mjs --(?:pack|restore)=\S+)$/
+const BUILD_PREREQUISITE_LINE = /^(?:npm run build:lib|npm run build-storybook|node scripts\/lib\/browser-build-artifact\.mjs --(?:pack|restore)(?:-reference)?=\S+(?: --expect-commit=\S.*)?)$/
 
 const lower = (value) => String(value ?? '').toLowerCase()
 /** 一步 run 裡真的會跑的那幾行(去空行與整行註解) */
