@@ -2,13 +2,19 @@
 /**
  * @takes-over packages/design-system/ds-canonical/rules/work-process.md#每一包 「(到「紅」為止 DS repo 專用;使用端照「本機檢查」5 項)改到預覽看得見的元件原始碼(`scripts/tools/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE`;範例檔、只改註解的與新元件不算)時,交件另附逐狀態對照收據(在本機拍,CI 沒有這一步;「要瀏覽器的交 CI」不含它):`scripts/tools/state-compare.mjs` 在起點與修後兩份建置上各拍一次(靜止 / 滑過 / 點擊或進編輯 / 鍵盤焦點 × 淺深色,逐像素 + 讀屏樹 + 焦點落點),每處差異寫原因,收據列進草稿 `stateCompare`;缺收據或有沒寫原因的差異,`merge-point.mjs --check-draft` 紅。」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「`scripts/tools/state-compare.mjs` 在起點與修後兩份建置上各拍一次(靜止 / 滑過 / 點擊或進編輯 / 鍵盤焦點 × 淺深色,逐像素 + 讀屏樹 + 焦點落點),每處差異寫原因」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「另用 `state-compare.mjs --timing` 排整張反應快慢的表(同樣不交 CI)」
  * @gate-contract
  *   保證: 同一套動作在「起點」與「修後」兩份 Storybook 建置上各做一次(靜止 / 逐格滑過 / 逐格點擊或進編輯後 Esc / 從頁首按 Tab 的焦點落點;
  *         淺色與深色),每一格記整頁截圖、讀屏樹(Playwright ariaSnapshot)與焦點落點;--diff 逐格比三種(逐像素 / 讀屏樹文字 / 焦點落點),
  *         每一處差異要嘛在 --explain 寫了原因、要嘛算「沒寫原因」;收據寫兩份建置的 commit(build-info.json)、格數與每一處差異。
  *         逐像素 = 任一色版差 ≥ 2 階就算不同,低對比的底色與 1px 的線都算得到(判法與理由見 pixelDelta)。
  *         收據只描述量到的事:拍不到的格、讀屏樹讀取失敗或焦點紀錄缺失都記在 missing,不算相同。
- *   紅: --selftest 兩面對照 —— (1) 純函式:兩份輸出完全相同 → 0 差異;改一張圖的一個像素 / 讀屏樹一個字 / 焦點落點一個欄位 → 各報一處、
+ *         --timing:表格的每一種操作在四個時候各快還是慢,起點與修後同一輪輪流量,整張表一次排出來(操作清單、判法、門檻的理由 → ../lib/timing-table.mjs);
+ *         還沒有量法的操作也各印一列;真的慢了也看不出來的寫「看不出來」,量不到的寫「沒量到」,都跟「沒變慢」分開計、逐格點名。
+ *         第一版只印表、寫收據,變慢不擋(exit 0);大半的格沒有數字 → exit 1,不算量過。整張量過的另存一份在 git 目錄,release:status「防線健康」讀它。
+ *   紅: --selftest 兩面對照 —— (0) 反應快慢的排程與判定(假的量測,不開瀏覽器):同版對同版、兩邊一起忙、只慢前三輪 → 0 格變慢;真退步的樣子 → 變慢;
+ *       真的慢 10 毫秒但機器太吵 → 只能是看不出來,寫成沒變慢的不到兩成;沒量到、只量到一部分、配對太少、十下只看到一下、修後看不到 → 各自點名;
+ *       (1) 純函式:兩份輸出完全相同 → 0 差異;改一張圖的一個像素 / 讀屏樹一個字 / 焦點落點一個欄位 → 各報一處、
  *       沒寫原因;寫了原因 → 0 處沒寫原因;一邊少一格 → missing;整塊底色 245 → 255、1px 線 208 → 255 → 各自紅,差 1 階 → 0;
  *       (2) 有 --storybook 時:同一份建置拍兩次 → 0 差異(儀器穩定);視窗以下同樣那兩種低對比改動 → 靜止格紅;
  *       第二次注入「滑過時底色變」的 CSS → 只有滑過那幾格紅、靜止格不紅;注入改 aria-label → 讀屏樹紅;拿掉第一個停點 → 焦點落點紅;
@@ -32,6 +38,9 @@
 //        另比頁面丟的錯(含 ResizeObserver loop)。改到元件時兩族都跑;只跑這一族 --filter=seq-。不用建 Storybook,改前改後各給一棵樹(都要先 `npm ci`,用自己鎖住的依賴)。這種輸出只給人比對用,不能當交件收據(沒有滑過、點擊格,receiptProblems 會擋)。
 //   node scripts/tools/state-compare.mjs --diff --base=<起點的 --shoot 輸出> --head=<修後的 --shoot 輸出> --receipt=<收據.json>
 //        [--explain=<說明.json>](`{ "<格的 key 或結尾 * 的前綴>": "原因" }`;key 形如 `<story>|<theme>|<state>|<kind>`)
+//   node scripts/tools/state-compare.mjs --timing --base=<起點 storybook-static> --head=<修後 storybook-static> [--ref=<更早一版>] [--receipt=<收據.json>]
+//        表格反應快慢的整張表(操作 × 剛打開 / 捲動中 / 剛停下 / 靜止)。量的時候別跑別的重工作:4 核、別的工作也在跑時,一張表實測 37 分,而且大半的格只能寫「看不出來」;機器閒著會快一些。--ref 另比「跟更早那一版比有沒有慢」。
+//        查一格時才用:[--ops=<操作 id,逗號分隔>] [--states=open,scrolling,stopped,idle](這種收據記 whole: false,不算整張表)、[--cpu=4](處理器放慢幾倍)
 //   node scripts/tools/state-compare.mjs --selftest [--storybook=<storybook-static>](沒給建置只跑純函式那一半,並印「瀏覽器那一半沒量到」)[--source](加跑產品寫法那一段)
 //
 // 格的命名:static / hover-c<欄> / click-c<欄> / tab-<第幾下>;有 `[role=row][data-row-index=0]` 的範例滑過 / 點擊第 0 列的格,
@@ -517,6 +526,7 @@ async function selftest() {
   expect(block.px === 1200 && block.max === 10, `整塊底色 245 → 255 → ${block.px} 像素不同`)
   expect(line.px === 30 && line.box.join() === '20,0,20,29', `1px 直線 208 → 255 → ${line.px} 像素不同`)
   expect(step.px === 0 && pixelDelta(white, white).px === 0 && pixelDelta(white, image(() => 255, 41)).px === -1, '差 1 階、完全相同 → 0;尺寸不同 → -1')
+  await (await import('../lib/timing-table.mjs')).timingSelftest(expect)
   // (2) 瀏覽器:同一份建置拍兩次 + 注入三種改動
   const sb = arg('storybook', '')
   if (!sb) { console.log('  ⚠ 沒給 --storybook:瀏覽器那一半沒量到(不是通過)') }
@@ -653,8 +663,65 @@ function printSourceDiff(r, receipt) {
   return r.unexplained || r.missing.length ? 1 : 0
 }
 
+const TIMING_MODE = 'timing'
+/** 表格反應快慢的整張表(操作與判法 → ../lib/timing-table.mjs;怎麼量 → ../lib/timing-measure.mjs)。第一版只印表、寫收據,變慢也回 0;大半的格沒有數字 = 1 */
+async function timing() {
+  const dirs = Object.fromEntries(['base', 'head', 'ref'].map((side) => [side, arg(side)]).filter(([, dir]) => dir).map(([side, dir]) => [side, resolve(dir)]))
+  const bad = Object.values(dirs).filter((dir) => !existsSync(join(dir, 'index.json')))
+  if (!dirs.base || !dirs.head || bad.length) { console.error(`用法:--timing --base=<起點 storybook-static> --head=<修後 storybook-static> [--ref=<更早一版>] [--receipt=<收據.json>]${bad.length ? `;不是 Storybook 建置:${bad.join('、')}` : ''}`); return 2 }
+  const [{ runTimingTable, formatTimingTable, countTiming, timingSummary, timingDoubts, wholeTable, timingRecordFile, TIMING_VERSION, MIN_DIFF_MS, ACCEPT_MS, ACCEPT_SHARE, STATES }, { prepareBuild, measureOnce, STORY }, { startA11yStaticServer }, { loadavg, cpus }] = await Promise.all([import('../lib/timing-table.mjs'), import('../lib/timing-measure.mjs'), import('../lib/a11y-static-server.mjs'), import('node:os')])
+  const cpu = Number(arg('cpu', '1')), only = arg('ops') ? arg('ops').split(',') : null, states = arg('states') ? arg('states').split(',') : STATES.map(([id]) => id)
+  const load = () => +loadavg()[0].toFixed(1), loads = [load()], from = Date.now()
+  if (loads[0] > cpus().length / 2) console.log(`⚠ 機器正在忙(負載 ${loads[0]}、${cpus().length} 核):兩邊會一起慢,抖動變大,小的差會看不出來`)
+  const builds = {}, spent = {}
+  try {
+    for (const [side, dir] of Object.entries(dirs)) {
+      let info = {}
+      try { info = JSON.parse(readFileSync(join(dir, 'build-info.json'), 'utf8')) } catch {}
+      const build = { label: side, dir, commit: info.commit ?? null, version: info.version ?? null, dirty: info.dirty ?? [], server: await startA11yStaticServer({ rootDirectory: dir, defaultFile: 'iframe.html' }) }
+      builds[side] = build
+    }
+    // 比的是不是兩份不一樣、說得出是哪一版的建置:開跑前先講,不要等半小時
+    const sideOf = (b) => b && { storybook: b.dir, commit: b.commit, version: b.version, dirty: b.dirty }
+    const doubts = timingDoubts(Object.fromEntries(Object.entries(builds).map(([side, b]) => [side, sideOf(b)])))
+    for (const doubt of doubts) console.log(`⚠ ${doubt}`)
+    for (const build of Object.values(builds)) build.geometry = await prepareBuild(build)
+    const sides = Object.fromEntries(Object.entries(builds).map(([side, b]) => [side, b.version ?? side]))
+    const all = !only && states.length === STATES.length
+    // 每一輪都寫一次:一張表要半小時上下,中途停掉還有已經量到的(whole: false = 不是整張量過的表)
+    const receiptOf = (cells, done) => { const count = countTiming(cells); return { tool: RECEIPT_TOOL, mode: TIMING_MODE, version: TIMING_VERSION, at: new Date().toISOString(), story: STORY, base: sideOf(builds.base), head: sideOf(builds.head), ...(builds.ref ? { ref: sideOf(builds.ref) } : {}), ...(doubts.length ? { doubts } : {}), whole: wholeTable(count, { done, all }), cpu, minDiffMs: MIN_DIFF_MS, accept: [ACCEPT_MS, ACCEPT_SHARE], seconds: Math.round((Date.now() - from) / 1000), load: loads, count, cells } }
+    const write = (receipt) => writeFileSync(arg('receipt'), JSON.stringify(receipt, null, 1))
+    const cells = await runTimingTable({
+      sides, only, states,
+      measure: async (side, state, ops, round) => {
+        const began = Date.now()
+        try { return await measureOnce({ build: builds[side === 'again' ? 'base' : side], state, ops, round, cpu }) } finally { spent[state] = (spent[state] ?? 0) + (Date.now() - began) / 1000 }
+      },
+      onRound: ({ batch, round, cells: ran, left, snapshot }) => { loads.push(load()); if (arg('receipt')) write(receiptOf(snapshot(), false)); console.log(`  ${batch ? '可疑的重量' : '篩選'} 第 ${round + 1} 輪:量了 ${ran} 個數字,還沒定的 ${left} 個(${Math.round((Date.now() - from) / 1000)} 秒,負載 ${loads.at(-1)})`) },
+    })
+    const receipt = receiptOf(cells, true), { count, seconds } = receipt, nameOf = (side) => `${sides[side]}${builds[side].commit ? `(${builds[side].commit.slice(0, 9)})` : ''}`
+    console.log(`\n表格反應快慢:${nameOf('base')} → ${nameOf('head')}${builds.ref ? `,另比 ${nameOf('ref')}` : ''};毫秒,中位${cpu > 1 ? `;處理器放慢 ${cpu} 倍` : ''};範例 ${STORY}\n`)
+    for (const line of formatTimingTable(cells, sides, { only, states })) console.log(line)
+    console.log('')
+    for (const line of timingSummary(count, { ref: builds.ref ? sides.ref : null })) console.log(line)
+    console.log(`花了 ${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒(負載 ${Math.min(...loads)}–${Math.max(...loads)};${STATES.filter(([id]) => spent[id]).map(([id, label]) => `${label} ${Math.round(spent[id])} 秒`).join('、')})`)
+    console.log(`差不到 ${MIN_DIFF_MS} 毫秒的不算變慢;慢 ${ACCEPT_MS} 毫秒或起點的 ${ACCEPT_SHARE * 100}%(取大的)以內就看得出來,才寫「沒變慢」。這次只印表、不擋`)
+    for (const doubt of doubts) console.log(`⚠ ${doubt}`)
+    if (arg('receipt')) { write(receipt); console.log(`收據 ${arg('receipt')}`) }
+    // 整張量過的另存一份在 git 目錄(跟技能執行紀錄同一個根),release:status「防線健康」拿它判這一版的表格量過沒有
+    if (receipt.whole) {
+      const { ensureRuntimeEvidenceRoot, prepareRuntimeEvidenceFile } = await import('../lib/governance-runtime-evidence.mjs')
+      ensureRuntimeEvidenceRoot({ repoRoot: ROOT })
+      const file = prepareRuntimeEvidenceFile({ repoRoot: ROOT, relativePath: timingRecordFile(receipt) })
+      writeFileSync(file, `${JSON.stringify(receipt)}\n`, { mode: 0o600 }); console.log(`執行紀錄 ${file}`)
+    } else if (all) console.log('⚠ 大半的格沒有數字,不算量過整張表:不記執行紀錄')
+    return count.cells && (!all || receipt.whole) && count.missing.length + count.few.length < count.cells ? 0 : 1
+  } finally { for (const build of Object.values(builds)) await build.server.stop() }
+}
+
 async function main() {
   if (flag('selftest')) return selftest()
+  if (flag('timing')) return timing()
   if (flag('shoot')) {
     const sb = arg('storybook'); const out = arg('out'); const source = arg('source')
     if (source && out) {

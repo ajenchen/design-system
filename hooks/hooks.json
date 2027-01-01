@@ -363,7 +363,7 @@
         ]
       },
       {
-        "matcher": "mcp__claude-code-remote__send_message",
+        "matcher": "mcp__claude-code-remote__send_message|PushNotification",
         "hooks": [
           {
             "type": "command",
@@ -445,7 +445,7 @@
               "--group",
               "4",
               "--group-id",
-              "gb60d08a55aa2448c",
+              "ge336bdbc8d35e79a",
               "--target-role",
               "ds-author"
             ]

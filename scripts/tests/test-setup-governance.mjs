@@ -174,6 +174,7 @@ function fixture({
   copyFileSync('scripts/lib/registry-install-verification.mjs', join(root, 'scripts/lib/registry-install-verification.mjs'))
   copyFileSync('scripts/lib/failure-lines.mjs', join(root, 'scripts/lib/failure-lines.mjs')) // 上一支用到
   copyFileSync('scripts/lib/consumer-control-plane-policy.mjs', join(root, 'scripts/lib/consumer-control-plane-policy.mjs'))
+  copyFileSync('scripts/lib/package-skills.mjs', join(root, 'scripts/lib/package-skills.mjs'))
   write(poisonedUserConfig, 'registry=https://attacker.invalid/\nignore-scripts=false\n')
   write(poisonedGlobalConfig, 'registry=https://attacker.invalid/\nstrict-ssl=false\n')
 
@@ -2456,7 +2457,7 @@ test('consumer governance guide is canonical, protected, exact-hash managed and 
   const checker = readFileSync('scripts/governance-check.mjs', 'utf8')
   assert.match(
     checker,
-    /const fixedGovernanceEntryNames = new Set\(\[\s*'a11y-debt-baseline\.json', 'consumer-governance\.md', 'content-debt-baseline\.json', 'ds-dev-warning-claims\.txt', 'lock\.json', 'lock\.schema\.json',\s*'npm-registry\.json', 'overlay\.md', 'shared-workspaces\.json',\s*\]\)/,
+    /const fixedGovernanceEntryNames = new Set\(\[\s*'a11y-debt-baseline\.json', 'consumer-governance\.md', 'content-debt-baseline\.json', 'ds-dev-warning-claims\.txt', 'lock\.json', 'lock\.schema\.json',\s*'npm-registry\.json', 'overlay\.md', 'package-skills\.json', 'shared-workspaces\.json',\s*\]\)/,
   )
   const refresh = readFileSync('scripts/refresh-fork-launchers.mjs', 'utf8')
   assert.match(refresh, /launcherDestination\.split\('\/'\)\.slice\(0, -1\)\.join\('\/'\)/)

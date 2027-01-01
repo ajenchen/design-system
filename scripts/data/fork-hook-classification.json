@@ -219,7 +219,7 @@
     },
     {
       "hook": "check_session_message_route.sh",
-      "reason": "DS-author 協調者對別的 session 傳訊的寫入前改道(BL-718:本機桌面 → ListAgents → SendMessage);判準讀 DS provider registry 對到的 CLAUDE_CODE_ENTRYPOINT / CLAUDE_CODE_REMOTE,產品端沒有這條傳訊流程(consumer-feedback-triage Step 7 在 DS)。"
+      "reason": "DS-author 協調者對別的 session 傳訊的寫入前改道(BL-718:本機桌面 → ListAgents → SendMessage);判準讀 DS provider registry 對到的 CLAUDE_CODE_ENTRYPOINT / CLAUDE_CODE_REMOTE,產品端沒有這條傳訊流程(consumer-feedback-triage Step 7 在 DS)。同一支另擋派出去的工作階段推播(判法在 DS 的 hook 入口,產品端不派工)。"
     },
     {
       "hook": "check_solo_workflow.sh",

@@ -26,7 +26,7 @@ import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleSto
 import { readReuseEvidence, readReusePlan } from '../lib/ci-round-reuse-github.mjs'
 import { classifyFullSuite, expectedCiJobNames, readBaseCiEvidence as readBaseCiEvidenceVia, readRunJobs, runIsFullSuiteGreen, skippableJobs } from '../lib/ci-full-suite.mjs'
 import { fullOutputRequested, summarizeReleaseReport, writeFullOutput } from '../lib/output-summary.mjs'
-import { DEFENSE_MERGE_STOP, adapterFailureGitDir, defenseMergeStop, mainFolderGitDir, formatDefenseHealthLines, lastSkillRunAcross, newestDeepAuditEvidenceAcross, remoteRepositoryKey, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readLocalHookLatency, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage, readHandinFolders, readJobPages, parseCandidateRecord } from '../lib/defense-health.mjs'
+import { DEFENSE_MERGE_STOP, adapterFailureGitDir, defenseMergeStop, mainFolderGitDir, formatDefenseHealthLines, lastSkillRunAcross, newestDeepAuditEvidenceAcross, remoteRepositoryKey, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readLocalHookLatency, readTimingRecords, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage, readHandinFolders, readJobPages, parseCandidateRecord } from '../lib/defense-health.mjs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, resolve, join } from 'node:path'
@@ -5684,7 +5684,7 @@ export function defenseHealthForReport(repository, monitorsReadout, { read = rea
         return readAdapterFailureLog(adapterFailureGitDir(common.status === 0 ? common.stdout.trim() : null)) // BL-500:副本跑時讀主資料夾那一份
       },
       // BL-526:hook 延遲讀本機對話紀錄(主資料夾那一份;沒有紀錄 = 儀器量不到,照發現點名)
-      readHookLatencyReading: () => readLocalHookLatency(),
+      readHookLatencyReading: () => readLocalHookLatency(), readTimingTables: () => readTimingRecords(skillDirectories), // 後者 = 表格反應快慢的整張表(只列出)
       // BL-744:每個工作樹的交件夾(tmp/merge<版>/<包>/)裡,已交件、還沒派規格核對的包
       readHandins: () => {
         const listed = run('git', ['worktree', 'list', '--porcelain'], { allowFailure: true })

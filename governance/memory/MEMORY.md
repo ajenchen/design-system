@@ -14,7 +14,7 @@
 - [feedback_ship_then_revert_anti_pattern.md](feedback_ship_then_revert_anti_pattern.md) — 產品／UI／UX SSOT 真取捨需 exact target-bound decision;工程 remediation AUTO;單獨一個「可以 / OK」怎麼算看 M36(a);unknown fail closed
 - [feedback_propose_discipline.md](feedback_propose_discipline.md) — 回 user、提方案、引規格或原話之前先看:中文人話、claim 附 file:line、引文先讀它所在的段落、待決題先 grep 既有立場、token 只花在 user 要的任務、下游回報走 `/consumer-feedback-triage`
 - [feedback_codex_full_access_standing_auth.md](feedback_codex_full_access_standing_auth.md) — user 明確要 codex / 比稿 / 2nd opinion 時看:常設授權、地端入口 `codex-exec.mjs`、沒成功就停、最強禁降檔、dual-track 三層禁 pass-through
-- [feedback_push_always_call.md](feedback_push_always_call.md) — runtime 有 PushNotification capability 時 substantive turn 結尾必 call、同一段回覆不送兩次;能力缺席 = nonblocking/unobserved
+- [feedback_push_always_call.md](feedback_push_always_call.md) — 派出去的工作階段與子代理不推播、由協調者統一通知;使用者直接對話的那一個照推(有 PushNotification capability 時)、同一段回覆不送兩次;能力缺席 = nonblocking/unobserved
 - [Storybook addon preset 必為 ESM](feedback_storybook_addon_preset_esm.md) — Storybook 10 起 preset 以 ESM 載入(`fileURLToPath(import.meta.resolve())`),官方不支援 CJS preset;8.x 的規則不再適用
 - [feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md](feedback_ssot_mechanical_p0_not_p1_warn_2026_05_27.md) — SSOT canonical = 必 P0 BLOCKER 機械強制 with per-line escape comment;禁 P1 WARN soft signal(user 原話)
 - [feedback_ai_ground_truth_unreliable_mechanical_primary.md](feedback_ai_ground_truth_unreliable_mechanical_primary.md) — 對不對靠機械量測(pixel/DOM/tsc/playwright),AI 判斷只當補充;新稽核層只加不換

@@ -950,7 +950,7 @@ serial_end
 export GOVERNANCE_PROJECT_DIR="$PROJECT_DIR"
 
 # Tests 93-99(2026-11-21,工作包 E7):回合判斷共用 lib/_turn_boundary.sh(交接 process-audit 根因 8)。
-# hook 回饋不切回合;背景通知只切 Mechanism 6(沒人在看的回覆要自己推播)。
+# hook 回饋不切回合;背景通知叫醒的回合不要求推播(2027-01-01,先前要求),使用者自己那則訊息開始的照舊要求。
 LONG_REPLY='這一輪把三個檔案的改動都提交了,測試結果、改了哪些地方、還剩什麼都整理在下面。第一個是回合判斷,第二個是推播範圍,第三個是分類器擋下的回報範圍。每一項都附了對應的測試編號,之後要追查可以直接從測試名稱找回來。'
 push_case() {
   # 推播能力由環境宣告(同 test_stop_self_audit_push_gate.sh);參數同 run_test_locales
@@ -971,7 +971,14 @@ T95=$(printf '%s\n' "$(rec_user '收尾')" "$(rec_text "$LONG_REPLY")" \
   "$(rec_push '三個檔案都提交了')" "$(rec_result 'Terminal notification sent. Mobile push requested.')" \
   "$(jq -nc '{type:"user",origin:{kind:"task-notification",producer:"session-task"},message:{role:"user",content:"<task-notification>\n<status>completed</status>\n</task-notification>"}}')" \
   "$(rec_text "背景測試跑完了。$LONG_REPLY")")
-push_case "Test 95: 背景通知叫醒的回覆沒推播(通知切 Mechanism 6 的回合)→ block" 1 "$T95" "PUSH-NOTIFICATION"
+push_case "Test 95: 背景通知叫醒的回覆沒推播 → no block(2027-01-01 前擋)" 0 "$T95"
+T95A=$(printf '%s\n' "$(rec_user '收尾')" "$(rec_text "$LONG_REPLY")" \
+  "$(jq -nc '{type:"user",origin:{kind:"task-notification",producer:"session-task"},message:{role:"user",content:"<task-notification>\n<status>completed</status>\n</task-notification>"}}')" \
+  "$(jq -nc '{type:"attachment",attachment:{type:"queued_command",commandMode:"prompt",origin:{kind:"human"},prompt:"順便把測試結果也整理給我"}}')" \
+  "$(rec_text "背景測試跑完了。$LONG_REPLY")")
+push_case "Test 95a: 被叫醒之後使用者中途送訊息進來、沒推播(使用者在等回覆)→ block" 1 "$T95A" "PUSH-NOTIFICATION"
+T95C=$(printf '%s\n' "$T95" "$(rec_user '再整理一次')" "$(rec_text "$LONG_REPLY")")
+push_case "Test 95c: 背景通知之後使用者自己又開一個回合、沒推播 → block(對照組)" 1 "$T95C" "PUSH-NOTIFICATION"
 # Test 95b(D-16):同一段話擋到上限就放,正式預設(遙測關)也照算;換對話、換回合、記不下來時重新照擋。
 # 改前:次數只記在遙測檔,正式預設不寫 → 每次都擋,註解寫的上限從沒生效。
 limit_case() {

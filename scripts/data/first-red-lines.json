@@ -1,5 +1,5 @@
 {
- "about": "推上去第一次讀回就紅、而且在那一輪的頭本機重現過的檢查行,加上推前別的指令抓到、漏掉就會讓第一次讀回紅的行(第七輪推前四支,照當時回報收,沒另外重現;治理登記那一支,af08afd7b 推上去之後在本機抓到,重現過),和紅的那一行要先有的產出(size-limit 量的是 npm run --silent build 與 build:size 建出來的)(line = ci.yml 原文;BL-1021)。--merge-point --cheap-static(PR 開著時 .husky/pre-push 自己跑,草稿也算)推前一律先跑沒有 notFixed 的每一行(要先建 lib 的由執行器先建),不看單支秒數。2026-12-31 又收六輪(52963412109 到 53022266388):每一輪都有推前抓得到的紅,55 格裡 36 格(含弄壞對照的片段過期 15 格,由 test:gate-control-group 抓);整輪全抓得到的只有一輪,跟前四輪合起來是十輪裡兩輪;其餘是少紅幾格、早一輪修。再收兩輪(53045983910、53053781517):前一輪那四支有兩支早就在名單上,推之前沒有人在那個 commit 跑;後一輪整輪只紅一支、三分鐘,寫在 notFixed。整份一次約 10 分(三十八行加 build:lib;2026-12-31 本機實跑三十七行 621 秒,之後夜間那一行多 50 秒、待辦對帳 2 秒),雲端一輪約 40 分。不跑的行在 notFixed 寫理由。localCommand = 本機改跑的窄版(整條太久,或要 Storybook / 瀏覽器):只跑改到的檔、只跑判定那一半,或(夜間那一行)只跑改到、而且秒數檔記著 10 秒內的那幾支,加紅過的 40 秒那一支(拿掉外層指定的瀏覽器路徑:版本對不上時整支量不到);每一條都在紅的那個頭跑過、也紅。localPrep = 窄版要先建的(範例清單要兩個套件建好才列得出來;沒建過的副本 2027-01-01 實測結束碼 2)。執行時標「窄版」、整條另列交 CI。localSeconds = 本機單獨量到的秒數(有 localCommand 的是窄版的)。test:public-surface 72 秒是四支全跑完;紅的那幾輪第一支就停,只量到約 20 秒。readsStorybook: false = 原始碼判會說「有讀」、但 2026-12-30 用 strace 追過這一行與它叫起的子行程確實沒讀 storybook-static/,所以不為它建 Storybook(53045983910 那三列是在沒有 storybook-static/ 的副本實跑、都過);scriptHash = 實測當時這一行直接執行的腳本指紋,對不上就照舊建並印一句(不含它們 import 的檔:整個引用閉包約 590 檔、常常在改,蓋進來等於每次都對不上)。import 的檔改了抓不到,這時本機可能紅或漏,CI 照跑。新一輪有新的首紅就加一列;node 與 npm run 兩種叫法都收,照 ci.yml 原文比。",
+ "about": "推上去第一次讀回就紅、而且在那一輪的頭本機重現過的檢查行,加上推前別的指令抓到、漏掉就會讓第一次讀回紅的行(第七輪推前四支,照當時回報收,沒另外重現;治理登記那一支,af08afd7b 推上去之後在本機抓到,重現過),和紅的那一行要先有的產出(size-limit 量的是 npm run --silent build 與 build:size 建出來的)(line = ci.yml 原文;BL-1021)。--merge-point --cheap-static(PR 開著時 .husky/pre-push 自己跑,草稿也算)推前一律先跑沒有 notFixed 的每一行(要先建 lib 的由執行器先建),不看單支秒數。2026-12-31 又收六輪(52963412109 到 53022266388):每一輪都有推前抓得到的紅,55 格裡 36 格(含弄壞對照的片段過期 15 格,由 test:gate-control-group 抓);整輪全抓得到的只有一輪,跟前四輪合起來是十輪裡兩輪;其餘是少紅幾格、早一輪修。再收兩輪(53045983910、53053781517):前一輪那四支有兩支早就在名單上,推之前沒有人在那個 commit 跑;後一輪整輪只紅一支、三分鐘,寫在 notFixed。整份一次約 10 分(三十八行加 build:lib;2026-12-31 本機實跑三十七行 621 秒,之後夜間那一行多 50 秒、待辦對帳 2 秒),雲端一輪約 40 分。2027-01-01 再收三行(第一次讀回紅、名單上沒有,各 5 到 7 秒)。同一天整份實跑 40 行 726 秒(跟主線比改到 354 個檔,夜間 188 秒與掛鉤重播 98 秒跟著變長)。試過把還沒紅過的短檢查也先跑,沒有收:5 秒內的 143 行實跑 149 秒,回測這一版的紅,整輪省得下的只有 53079923399 一次(那支 5 到 6 秒,在上限邊上);推 18 次平均每次省約 2 分,花約 2 分半。不跑的行在 notFixed 寫理由。localCommand = 本機改跑的窄版(整條太久,或要 Storybook / 瀏覽器):只跑改到的檔、只跑判定那一半,或(夜間那一行)只跑改到、而且秒數檔記著 10 秒內的那幾支,加紅過的 40 秒那一支(拿掉外層指定的瀏覽器路徑:版本對不上時整支量不到);每一條都在紅的那個頭跑過、也紅。localPrep = 窄版要先建的(範例清單要兩個套件建好才列得出來;沒建過的副本 2027-01-01 實測結束碼 2)。執行時標「窄版」、整條另列交 CI。localSeconds = 本機單獨量到的秒數(有 localCommand 的是窄版的)。test:public-surface 72 秒是四支全跑完;紅的那幾輪第一支就停,只量到約 20 秒。readsStorybook: false = 原始碼判會說「有讀」、但 2026-12-30 用 strace 追過這一行與它叫起的子行程確實沒讀 storybook-static/,所以不為它建 Storybook(53045983910 那三列是在沒有 storybook-static/ 的副本實跑、都過);scriptHash = 實測當時這一行直接執行的腳本指紋,對不上就照舊建並印一句(不含它們 import 的檔:整個引用閉包約 590 檔、常常在改,蓋進來等於每次都對不上)。import 的檔改了抓不到,這時本機可能紅或漏,CI 照跑。新一輪有新的首紅就加一列;node 與 npm run 兩種叫法都收,照 ci.yml 原文比。",
  "reds": [
   {
    "run": "52712767555",
@@ -7,7 +7,7 @@
    "line": "node scripts/gates/static/schedule-deferral-gate.mjs --base=origin/main",
    "localSeconds": 1,
    "readsStorybook": false,
-   "scriptHash": "887adab7f870"
+   "scriptHash": "c6b109d891ec"
   },
   {
    "run": "52712767555",
@@ -43,7 +43,7 @@
    "line": "node scripts/tests/gates/static/test-exemption-expiry-invariant.mjs",
    "localSeconds": 3,
    "readsStorybook": false,
-   "scriptHash": "ef609eb54722"
+   "scriptHash": "27ac57f0eb53"
   },
   {
    "run": "52755236611",
@@ -59,7 +59,7 @@
    "line": "npm run test:public-surface",
    "localSeconds": 72,
    "readsStorybook": false,
-   "scriptHash": "2f74757ce51e"
+   "scriptHash": "ac2fbd4c2068"
   },
   {
    "run": "52712767555",
@@ -98,7 +98,7 @@
    "line": "npm run test:gate-control-group",
    "localSeconds": 1,
    "readsStorybook": false,
-   "scriptHash": "4e0070f89437"
+   "scriptHash": "3a070877ed26"
   },
   {
    "run": "第七輪推前",
@@ -122,7 +122,7 @@
    "line": "node scripts/gates/static/ds-range-latest-root.mjs --check",
    "localSeconds": 0.5,
    "readsStorybook": false,
-   "scriptHash": "7ce66ee4b7af"
+   "scriptHash": "72519be65631"
   },
   {
    "run": "第九輪",
@@ -154,7 +154,7 @@
    "line": "node scripts/gates/static/validate-knowledge-prune-run.mjs --commits-only auto",
    "localSeconds": 4,
    "readsStorybook": false,
-   "scriptHash": "17f54fe701e9"
+   "scriptHash": "72282649cd19"
   },
   {
    "run": "52875661141",
@@ -336,7 +336,7 @@
    "line": "npm run test:gate-control-group",
    "localSeconds": 3,
    "readsStorybook": false,
-   "scriptHash": "4e0070f89437"
+   "scriptHash": "3a070877ed26"
   },
   {
    "run": "53045983910",
@@ -367,6 +367,27 @@
    "line": "node scripts/gates/static/merge-point.mjs --selftest",
    "localSeconds": 150,
    "notFixed": "一支約 150 秒(雲端 193 秒),每推一次都跑;收進來的這幾輪只紅過這一次(缺口表 G-21 那一格的對照)。省下的時間跟花掉的差不多,交雲端;改到這支或缺口表的那一包,交件前自己跑"
+  },
+  {
+   "run": "53067519097",
+   "head": "3d5ff8747",
+   "line": "node scripts/gates/static/audit-linkto-integrity.mjs --check",
+   "localSeconds": 5,
+   "readsStorybook": false,
+   "scriptHash": "be573675d3f0"
+  },
+  {
+   "run": "53079923399",
+   "head": "493b0b06a",
+   "line": "node scripts/tests/gates/static/test-repository-hygiene-invariant.mjs",
+   "localSeconds": 5,
+   "localCommand": "node scripts/gates/static/repository-hygiene-invariant.mjs --profile=authority --check --tracked-only"
+  },
+  {
+   "run": "53091332323",
+   "head": "0aae6382b",
+   "line": "node --test scripts/tests/lib/test-deep-audit-ci-attestation.mjs",
+   "localSeconds": 7
   }
  ]
 }

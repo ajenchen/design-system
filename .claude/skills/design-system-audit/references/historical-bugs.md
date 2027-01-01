@@ -2039,6 +2039,7 @@ v23:0.1.0-beta.168 合回點第一次 CI 讀回 34 / 44 輪紅;靜態紅出現�
 | v35 | 2026-12-25 | 逐狀態對照在本機拍 | `governance/planning/2026-12-25-work-process-evidence-v35.md` |
 | v36 | 2026-12-26 | 只讀工作派唯讀代理 | `governance/planning/2026-12-26-work-process-evidence-v36.md` |
 | v37 | 2026-12-27 | 同類不算新發現 | `governance/planning/2026-12-27-work-process-evidence-v37.md` |
+| v38 | 2026-12-30 | 畫面十問 | `governance/planning/2026-12-30-work-process-evidence-v38.md` |
 
 ## DataTable 自適應緩衝(2026-09-12 到 2026-12-14)
 

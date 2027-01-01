@@ -128,7 +128,7 @@ function indexHoldsDeclaredSymlink(root, path, declaredTarget) {
 
 function usage(message) {
   if (message) console.error(`repository hygiene:${message}`)
-  console.error('usage: node scripts/gates/static/repository-hygiene-invariant.mjs [--check] [--root <repo>] [--profile <authority|product-consumer>] [--json] | --print-ignore(印 R11 應有的 .ignore 內容)')
+  console.error('usage: node scripts/gates/static/repository-hygiene-invariant.mjs [--check] [--root <repo>] [--profile <authority|product-consumer>] [--json] [--tracked-only] | --print-ignore(印 R11 應有的 .ignore 內容)')
   process.exit(2)
 }
 
@@ -139,6 +139,7 @@ function parseArgs(argv) {
   let now = null
   let list = false
   let printIgnore = false
+  let trackedOnly = false
   const seen = new Set()
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index]
@@ -156,6 +157,10 @@ function parseArgs(argv) {
       if (seen.has('list')) usage('duplicate --list')
       seen.add('list')
       list = true
+    } else if (argument === '--tracked-only') {
+      if (seen.has('tracked-only')) usage('duplicate --tracked-only')
+      seen.add('tracked-only')
+      trackedOnly = true
     } else if (argument === '--check') {
       if (seen.has('check')) usage('duplicate --check')
       seen.add('check')
@@ -179,13 +184,14 @@ function parseArgs(argv) {
       else profile = value
     } else usage(`unknown argument ${argument}`)
   }
-  return { root: resolve(root), profile, json, now, list, printIgnore }
+  return { root: resolve(root), profile, json, now, list, printIgnore, trackedOnly }
 }
 
-function gitInventory(root) {
+/** trackedOnly(--tracked-only,推送前那一次用):只看追蹤檔 —— 推上去的只有它們,工作樹裡還沒加進 git 的草稿不該擋推送;平常照樣兩種都看 */
+function gitInventory(root, trackedOnly) {
   let output
   try {
-    output = execFileSync('git', ['-C', root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+    output = execFileSync('git', ['-C', root, 'ls-files', '-z', '--cached', ...(trackedOnly ? [] : ['--others', '--exclude-standard'])], {
       encoding: 'buffer',
       maxBuffer: 64 * 1024 * 1024,
       timeout: 30_000,
@@ -643,7 +649,7 @@ export function validateFutureReservedEntries({ profileName, profile, inventoryP
   return profile.futureReservedEntries.map((entry) => entry.pathPrefix)
 }
 
-export function auditRepositoryHygiene({ root, profileName, policy, informationArchitecture = null, now = new Date() }) {
+export function auditRepositoryHygiene({ root, profileName, policy, informationArchitecture = null, now = new Date(), trackedOnly = false }) {
   if (policy?.schemaVersion !== 2
     || policy.authority !== 'packages/design-system/ds-canonical/references/repository-hygiene.md'
     || !Array.isArray(policy.transientExemptPrefixes)
@@ -664,7 +670,7 @@ export function auditRepositoryHygiene({ root, profileName, policy, informationA
   }
 
   const violations = []
-  const paths = gitInventory(root)
+  const paths = gitInventory(root, trackedOnly)
   const present = []
   const topLevels = new Set()
   const symlinks = new Map()
@@ -849,7 +855,7 @@ async function main() {
         informationArchitecture = { ...own, rules: false }
       }
     }
-    result = auditRepositoryHygiene({ root: args.root, profileName: args.profile, policy, informationArchitecture, now: args.now ?? new Date() })
+    result = auditRepositoryHygiene({ root: args.root, profileName: args.profile, policy, informationArchitecture, now: args.now ?? new Date(), trackedOnly: args.trackedOnly })
   } catch (error) {
     console.error(`❌ repository-hygiene-invariant FAIL:${error.message}`)
     return 1

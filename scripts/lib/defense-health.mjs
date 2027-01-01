@@ -84,7 +84,7 @@ import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 
@@ -99,6 +99,7 @@ import { parseNameStatusZ, splitNulPaths } from './git-nul-paths.mjs'
 import { createGitPathReader } from './git-path-at-rev.mjs'
 import { isNarrowStep, PLACE_LABEL, PLACEMENT_BLIND, placementFindings } from './check-placement.mjs'
 import { discoverRuleFiles, ruleUnits } from './implements-trace.mjs'
+import { countTiming, TIMING_RECORD_DIR, TIMING_VERSION, timingConcerns, timingWatched } from './timing-table.mjs'
 import { USER_ITEM_KINDS, corpusTextsFrom, deferrals, reasonOf, scheduledVersionLabel, versionNumber } from './schedule-deferral.mjs'
 // release-orchestrator.mjs 從這裡一併匯入(不在它檔頭另加一行:那支檔被其他檔以行號引用,加行會讓引用移位)
 export { readFailureClassCoverage } from './failure-class-coverage.mjs'
@@ -2080,7 +2081,7 @@ export function formatDefenseHealthLines(health) {
   }
   lines.push(...formatCheckLedgerLines(health?.checkLedger, health))
   lines.push(...formatAdapterFailureLines(health?.adapterFailures), ...formatConsumerReportLines(health?.consumerReports), ...formatUserFollowupLines(health?.userFollowups))
-  lines.push(...formatContextCostLines(health?.contextCost), ...formatMainFolderLagLines(health?.mainFolderLag))
+  lines.push(...formatContextCostLines(health?.contextCost), ...formatMainFolderLagLines(health?.mainFolderLag), ...formatTimingTableLines(health?.timingTable))
   lines.push(...formatCiCostLines(health?.ciCost), ...formatPrCiCostLines(health?.ciCostPr), ...formatVerdictLines(health?.verdicts), ...formatHookLatencyLines(health?.hookLatency), ...formatHookDebtLines(health?.hookDebt), ...formatHandinLines(health?.handins), ...formatCiRedUnreadLines(health?.ciRedUnread))
   const findings = Array.isArray(health?.findings) ? health.findings : null
   if (!findings) lines.push('   🚫 發現清單:沒有讀回 —— release:auto 不合併(證明不了每一項發現都有人點名)')
@@ -2256,7 +2257,7 @@ function readOverlap({ historyError, history, scheduleFiles, ciWorkflowFile, rea
  * readBacklog() → items 陣列或 null;deepAuditLastAt() → Date 或 null;workflowRunFiles = on: workflow_run 的 workflow 檔名。
  * 篩選寫在網址上 ≠ 回來的就是那種東西(GitHub 對不認得的參數靜默忽略):每一筆都拿自己的欄位對一次篩選,對不上 = 量不到。
  */
-export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, readHookRegistrations = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/hooks/registrations.json'), 'utf8')), readFailureRegistry = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8')), readProtections = null, ciHeadroom, version = null, thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'data', 'gate-reachability-baseline.json'), 'utf8')), readRepoText = (path) => readFileSync(join(REPO_ROOT, path), 'utf8'), readFailureClasses = () => readFailureClassCoverageAt(REPO_ROOT), readConsumerLedger = () => readConsumerLedgerAt(REPO_ROOT), readAdapterFailures, readMainFolder = null, readWorkflowDoc = readWorkflowYaml, measureStepOverlap = measureOverlap, readCiDocsAt = null, readHookLatencyReading = null, readHookDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, HOOK_REPLAY_BASELINE_FILE), 'utf8')), readHandins = null, readVerdicts = () => JSON.parse(readFileSync(join(REPO_ROOT, DEFENSE_VERDICTS_FILE), 'utf8')), componentNames = () => readdirSync(join(REPO_ROOT, 'packages/design-system/src/components'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name), readGoalDeferralCorpus = () => readDeferralCorpus(REPO_ROOT), now = new Date() }) {
+export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.yml', workflowRunFiles = [], githubBatch, git, readBacklog, deepAuditLastAt, governanceHealthLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), humanRows = [], skillLastRun = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readMergeLedger = () => null, readFrozenList = () => null, readHookRegistrations = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/hooks/registrations.json'), 'utf8')), readFailureRegistry = () => JSON.parse(readFileSync(join(REPO_ROOT, 'packages/design-system/ds-canonical/references/failure-class-registry.json'), 'utf8')), readProtections = null, ciHeadroom, version = null, thresholdLedger = () => ({ state: 'unreadable', reason: '沒有注入讀法' }), readRepositoryIa = () => ({ error: '沒有注入讀法' }), readImplementsDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, 'scripts', 'data', 'gate-reachability-baseline.json'), 'utf8')), readRepoText = (path) => readFileSync(join(REPO_ROOT, path), 'utf8'), readFailureClasses = () => readFailureClassCoverageAt(REPO_ROOT), readConsumerLedger = () => readConsumerLedgerAt(REPO_ROOT), readAdapterFailures, readMainFolder = null, readTimingTables = null, readWorkflowDoc = readWorkflowYaml, measureStepOverlap = measureOverlap, readCiDocsAt = null, readHookLatencyReading = null, readHookDebt = () => JSON.parse(readFileSync(join(REPO_ROOT, HOOK_REPLAY_BASELINE_FILE), 'utf8')), readHandins = null, readVerdicts = () => JSON.parse(readFileSync(join(REPO_ROOT, DEFENSE_VERDICTS_FILE), 'utf8')), componentNames = () => readdirSync(join(REPO_ROOT, 'packages/design-system/src/components'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name), readGoalDeferralCorpus = () => readDeferralCorpus(REPO_ROOT), now = new Date() }) {
   const backlogItems = (() => { try { return readBacklog() } catch { return null } })()
   const health = { schedules: monitors ? escalateScheduledMonitors({ monitors, backlogItems }) : null, shouldFire: [], falseReds: null, zeroCatch: null, aiSkills: [] }
   const base = `repos/${repository}/actions/workflows`
@@ -2400,6 +2401,8 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
   try { health.mainFolderLag = readMainFolder ? readMainFolder() : readMainFolderLag({ git, now }) } catch (error) { health.mainFolderLag = { state: 'unreadable', reason: error.message } }
   const tagList = git(['for-each-ref', '--format=%(refname:short)%09%(creatordate:short)%09%(creatordate:iso-strict)', 'refs/tags/v*'])
   const tagDates = tagList?.ok ? parseReleaseTagDates(tagList.stdout) : null
+  // 表格反應快慢的整張表跟上這一版沒有(注入才讀;只印不擋)
+  if (readTimingTables) { try { health.timingTable = timingTableHealth({ git, version, tags: tagDates, records: readTimingTables() }) } catch (error) { health.timingTable = { state: 'unreadable', reason: error instanceof Error ? error.message : String(error) } } }
   let components = []
   try { components = componentNames() } catch { components = [] }
   health.consumerReports = consumerReportTrend({ items: backlogItems, tags: tagDates, version, components })
@@ -2810,6 +2813,51 @@ export function formatMainFolderLagLines(lag) {
   const where = `HEAD ${lag.head.slice(0, 9)}、origin/main ${lag.originMain ? lag.originMain.slice(0, 9) : '量不到'}${lag.via === 'main-folder-origin' ? '(主資料夾自己的 origin/main,可能沒 fetch)' : ''};${lag.folder}`
   if (!lag.behind) return [`   ⓘ 主資料夾落後 origin/main:0 天(${where})`]
   return [`   ⚠️ 主資料夾落後 origin/main:${lag.behind} 個 commit,最舊一個 ${lag.days ?? '量不到'} 天前(${lag.oldestAt})—— session 的 hook 跑的是主資料夾檢出的舊程式(${where})`]
+}
+
+/**
+ * 表格反應快慢的整張表(state-compare.mjs --timing 量完寫的執行紀錄)有沒有跟上這一版。只列出、不擋合併,不進 findings。
+ * 要保證的性質:這一版改過的表格與共用浮層,量過一張「上一個發布版 → 現在」的整張表。拿來判的是兩份建置的 commit 跟發布版 tag、跟 HEAD
+ * 之間那些檔有沒有不同(不是版號字樣,也不是量的日期):起點的那些檔要跟 tag 一樣,修後的要跟 HEAD 一樣。量的工具也要是現在這一版(判法變了,舊紀錄的判定不算數)。
+ * 紀錄跟工作樹走(在哪一份工作樹量就寫在那一份的 git 目錄),所以連同同一個 repo 的其他工作樹一起讀。
+ */
+export function readTimingRecords(gitDirectories, { fs = { existsSync, readdirSync, readFileSync } } = {}) {
+  const list = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir) : [])
+  const roots = new Set(gitDirectories.filter(Boolean).flatMap((dir) => {
+    const common = basename(dirname(dir)) === 'worktrees' ? dirname(dirname(dir)) : dir
+    return [dir, common, ...list(join(common, 'worktrees')).map((name) => join(common, 'worktrees', name))]
+  }))
+  return [...roots].map((root) => join(root, 'governance-runtime', 'evidence', TIMING_RECORD_DIR)).flatMap((dir) => list(dir).filter((name) => name.endsWith('.json')).flatMap((name) => {
+    try { return [JSON.parse(fs.readFileSync(join(dir, name), 'utf8'))] } catch { return [] }
+  }))
+}
+export function timingTableHealth({ git, version = null, tags = null, records = null }) {
+  const previous = tags?.filter((tag) => !version || compareVersions(tag.version, version) < 0).at(-1)
+  if (!previous) return { state: 'unreadable', reason: '找不到上一個發布版的 tag' }
+  const released = `v${previous.version}`
+  const moved = (from, to) => { const diff = git(['diff', '--name-only', '-z', from, to, '--', 'packages/design-system/src']); return diff?.ok ? splitNulPaths(diff.stdout).filter(timingWatched) : null }
+  const touched = moved(released, 'HEAD')
+  if (!touched) return { state: 'unreadable', released, reason: `讀不到 ${released} 到現在改了哪些檔` }
+  if (!touched.length) return { state: 'idle', released }
+  if (!records) return { state: 'unreadable', released, reason: '讀不到執行紀錄' }
+  const short = (side) => `${side.version ?? '版號不明'}(${side.commit.slice(0, 9)})`, few = (files) => `${files.slice(0, 2).join('、')}${files.length > 2 ? ` 等 ${files.length} 支` : ''}`
+  const whole = records.filter((r) => r?.whole === true && r.base?.commit && r.head?.commit && Array.isArray(r.cells)).sort((a, b) => String(b.at).localeCompare(String(a.at)))
+  let why = null
+  for (const record of whole) {
+    const { base, head } = record, from = moved(released, base.commit), since = moved(head.commit, 'HEAD')
+    const off = record.version !== TIMING_VERSION ? `舊版工具量的(第 ${record.version ?? '?'} 版,現在是第 ${TIMING_VERSION} 版)` : base.dirty?.length || head.dirty?.length ? '量的建置帶著沒提交的改動' : !from || !since ? '量的那一版 commit 不在這個 repo' : from.length ? '起點不是上一個發布版' : since.length ? `量完之後又改了 ${few(since)}` : null
+    if (!off) return { state: 'covered', released, at: record.at, between: `${short(base)} → ${short(head)}`, count: countTiming(record.cells) }
+    why ??= `最後一張完整的表(${String(record.at).slice(0, 10)},${short(base)} → ${short(head)}):${off}`
+  }
+  return { state: 'due', released, touched, files: few(touched), reason: why ?? '還沒有一張完整的表' }
+}
+export function formatTimingTableLines(table) {
+  if (table === undefined) return []
+  if (table?.state === 'idle') return [`   ⓘ 表格反應快慢:${table.released} 之後沒改到表格與共用浮層,不用量`]
+  if (table?.state === 'covered') return [`   ⓘ 表格反應快慢:這一版量過(${String(table.at).slice(0, 10)},${table.between});${[`沒變慢 ${table.count.ok.length} / ${table.count.cells} 格`, ...timingConcerns(table.count)].join(';')}`]
+  if (table?.state !== 'due') return [`   ⚠️ 表格反應快慢:量不到這一版量過沒有(${table?.reason || '沒有讀回'})`]
+  return [`   🔔 表格反應快慢:該量 —— ${table.released} 之後改了 ${table.files};${table.reason}(只列出,不擋合併)。跑(約半小時,別同時跑別的重工作):`,
+    `      node scripts/tools/state-compare.mjs --timing --base=<${table.released} 建的 storybook-static> --head=<現在這一版建的 storybook-static>`]
 }
 
 /** `git for-each-ref --format=%(refname:short)%09%(creatordate:short)%09%(creatordate:iso-strict) refs/tags/v*` 的輸出 → [{ version, date, at }](依版號排序;at = 發布時刻的毫秒數,沒有第三欄就不帶)。 */

@@ -511,7 +511,7 @@
     },
     "session_message_route": {
       "dims": [],
-      "note": "2026-12-19 ship(governance-only,非元件,BL-718):PreToolUse mcp__claude-code-remote__send_message —— 本機桌面 session(CLAUDE_CODE_ENTRYPOINT=claude-desktop、不是 CLAUDE_CODE_REMOTE 雲端)擋下並指向 ListAgents → SendMessage(reference_auto_mode_sandbox_boundaries.md 第六節)"
+      "note": "2026-12-19 ship(governance-only,非元件,BL-718):PreToolUse mcp__claude-code-remote__send_message —— 本機桌面 session(CLAUDE_CODE_ENTRYPOINT=claude-desktop、不是 CLAUDE_CODE_REMOTE 雲端)擋下並指向 ListAgents → SendMessage(reference_auto_mode_sandbox_boundaries.md 第六節);2027-01-01 加 PushNotification —— 派出去的工作階段與子代理擋下,改寫信給協調者(rules/work-process.md「派工單」)"
     },
     "propose_discipline": {
       "dims": [],

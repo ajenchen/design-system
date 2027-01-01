@@ -180,6 +180,7 @@ import {
 } from '../../lib/ds-source-harness.mjs'
 import { DEFAULT_BROWSER_LANES, lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { rowsOfMutant, runSourceRows, sourceMutantShards } from '../../lib/ds-source-rows.mjs'
+import { holdExit } from '../../lib/key-in-gap.mjs'
 import { PNG } from 'pngjs'
 
 const SELFTEST = process.argv.includes('--selftest')
@@ -2538,6 +2539,8 @@ const closeFrees = (open) => async ({ page, d }) => {
   if (!(await page.evaluate(() => !!window.__table?.options))) throw new InstrumentError('沒有拿著這張表的 table')
   return [!kept, kept ? `回收後還在:${kept}` : '回收後不在了']
 }
+/** 停在收起途中,做完 `go()` 才往下收。不靠把動畫拉長:機器頓一下,拉長的那一段也會在頓的時候播完(2027-01-01 CI) */
+const holdClosing = (page) => holdExit(page, '[data-state="closed"]')
 // 每一種浮層各一個的那個案例(close-each):打開、關掉一種
 const LAYER = '[role="dialog"], [role="menu"], [data-radix-popper-content-wrapper] > *'
 const spotOf = (page, sel) => page.evaluate((sel) => { const el = [...document.querySelectorAll(sel)].findLast((el) => el.checkVisibility({ visibilityProperty: true })), r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] }, sel) // 不經 locator:它會拿著元素不放
@@ -2553,6 +2556,15 @@ const closeEach = async (page, d, kind) => {
   if (kind === '名片') await page.mouse.move(2, 2); else await page.keyboard.press('Escape')
   await page.waitForFunction((sel) => !document.querySelector(sel), LAYER).catch(() => { throw new InstrumentError(`${kind}沒有關掉`) }); await d.settle()
 }
+// 關掉的那一刻產品自己要先離開。沒有的話,瀏覽器之後也會補一次,平常趕在內容拿掉之前,機器卡幾張畫面就趕不上(React 一直記著那個輸入框)→ 補的那一次不給 React,結果不看機器快慢。
+// 排在產品那一支觀察者後面才開始擋:產品自己的那一次已經過了。只拿弱引用,不然收不回來的就是這一支
+const onlyOwnLeave = (page, kind) => page.evaluate((sel) => {
+  const box = document.activeElement?.closest(sel); if (!box) return false
+  const ref = new WeakRef(box)
+  const late = (event) => { const at = ref.deref(); if (!at?.isConnected) window.removeEventListener('focusout', late, true); else if (at.contains(event.target)) event.stopImmediatePropagation() }
+  new MutationObserver((_, o) => { o.disconnect(); window.addEventListener('focusout', late, true) }).observe(box, { attributes: true, attributeFilter: ['data-state'] })
+  return true
+}, LAYER).then((on) => { if (!on) throw new InstrumentError(`${kind}:焦點不在裡面`) })
 const SOURCE_ROWS = [
   // 一定排第一(整份名單的第一列,不只這一組):整頁共用的觀察由頁面上第一個用到的元件建,抓著的也是它;不是第一張表就看不到
   { id: 'M-close-frees-table', group: 'close-free', show: 'blank', what: '頁面上第一張表格開過一次選單後關掉、換成別的,產品還拿著它的 `table` → 整張表與那個選單都收得回來(BL-1424、BL-1427)',
@@ -2633,6 +2645,7 @@ const SOURCE_ROWS = [
         for (const kind of some) for (let k = 0; k < 2; k++) {
           await openEach(page, d, kind)
           await page.evaluate(([kind, sel]) => { for (const el of document.querySelectorAll(sel)) window.__freed.push([kind, new WeakRef(el)]) }, [kind, LAYER])
+          if (motion === 'reduce') await onlyOwnLeave(page, kind)
           await closeEach(page, d, kind)
           await page.mouse.click(...await spotOf(page, '#alive')); await d.settle()
         }
@@ -2665,18 +2678,19 @@ const SOURCE_ROWS = [
     } },
   { id: 'M-close-late-tab', group: 'close-each', show: 'blank', what: '不是 modal 的對話框、側板:按 Esc 後馬上按 Shift+Tab 或 Tab → 收完焦點回打開它的那一顆,不停在頁面別處;減少動態時沒有收起途中 → 跟在打開它的那一顆上按一樣(BL-1473)',
     run: async ({ page, d }) => {
-      const wrong = [], css = await page.addStyleTag({ content: '[data-state="closed"] { animation-duration: 600ms !important }' }) // 拉長:慢的機器也來得及在收起途中按
+      const wrong = []
       await showEach(page, d, 'no-preference')
       for (const kind of ['並存的對話框', '並存的側板']) for (const key of ['Shift+Tab', 'Tab']) {
-        await openEach(page, d, kind)
+        await openEach(page, d, kind); const closing = await holdClosing(page)
         await page.keyboard.press('Escape'); await page.keyboard.press(key)
         if (!(await page.evaluate((sel) => document.querySelector(sel)?.dataset.state === 'closed', LAYER))) throw new InstrumentError(`${kind}:按 ${key} 時不在收起途中`)
+        await closing.go()
         await page.waitForFunction((sel) => !document.querySelector(sel), LAYER); await d.settle()
         const at = await page.evaluate(() => document.activeElement?.dataset?.free ?? document.activeElement?.tagName)
         if (at !== kind) wrong.push(`${kind} ${key}:停在 ${at}`)
       }
       await showEach(page, d, 'reduce')
-      const pressed = async (press) => { await press(); await page.waitForFunction((sel) => !document.querySelector(sel), LAYER); await d.settle(); return page.evaluate(() => document.activeElement?.closest('[data-free]')?.dataset.free ?? document.activeElement?.tagName) }
+      const pressed = async (press) => { const closing = await holdClosing(page); await press(); await closing.go(); await page.waitForFunction((sel) => !document.querySelector(sel), LAYER); await d.settle(); return page.evaluate(() => document.activeElement?.closest('[data-free]')?.dataset.free ?? document.activeElement?.tagName) }
       for (const kind of ['並存的對話框', '並存的側板']) for (const key of ['Shift+Tab', 'Tab']) {
         await page.focus(`[data-free="${kind}"]`)
         const want = await pressed(() => page.keyboard.press(key))
@@ -2686,7 +2700,6 @@ const SOURCE_ROWS = [
           if (at !== want) wrong.push(`減少動態 ${kind} ${how} ${key}:停在 ${at}(應為 ${want})`)
         }
       }
-      await css.evaluate((el) => el.remove())
       return [!wrong.length, wrong.join(';') || '兩種都回打開它的那一顆;減少動態時從那一顆往前、往後走']
     } },
   { id: 'M-close-at-load', group: 'close-each', show: 'blank', what: '一進頁面就開著、不是 modal 的對話框、側板:按 Esc → 焦點回觸發鈕;那一列已經拿掉 → 下一列。兩種動態一樣(BL-1473)',
@@ -2719,11 +2732,10 @@ const SOURCE_ROWS = [
   { id: 'M-close-still-hidden', group: 'close-each', show: 'blank', what: '減少動態時浮層收起後多留的那一格:讀屏讀不到、點不到、拿不到焦點;連續開關、關一個同時開另一個都不留兩份;產品把動畫全部關掉也照樣拿掉(BL-1473)',
     run: async ({ page, d }) => {
       const wrong = [], layers = () => page.evaluate((sel) => [...document.querySelectorAll(sel)].map((el) => `${el.getAttribute('role')}:${el.getAttribute('aria-label') ?? el.querySelector('h2')?.textContent ?? ''}`).join('、') || '沒有', LAYER)
-      const css = await page.addStyleTag({ content: '[data-state="closed"] { animation-duration: 600ms !important }' }) // 那一格拉長才量得到
       await showEach(page, d, 'reduce')
       for (const kind of ['對話框', '側板', '小面板', '選單', '下拉選單', '日期', '確認框', '自己接焦點的小面板']) { // 名片、不是 modal 的對話框不留那一格(motion.spec.md)
         await openEach(page, d, kind)
-        const was = await page.evaluateHandle((sel) => [...document.querySelectorAll(sel)], LAYER)
+        const was = await page.evaluateHandle((sel) => [...document.querySelectorAll(sel)], LAYER), closing = await holdClosing(page) // 停在那一格才量得到
         await page.keyboard.press('Escape')
         await page.waitForFunction((all) => all.every((el) => el.dataset.state === 'closed' || !el.dataset.state), was)
         const got = await page.evaluate(async (all) => {
@@ -2740,9 +2752,9 @@ const SOURCE_ROWS = [
         await was.dispose()
         if (!got[0]) wrong.push(`${kind}:一關就拿掉,沒有多留那一格`)
         else if (got[1]) wrong.push(`${kind}:${got[1]}`)
+        await closing.go()
         await page.waitForFunction((sel) => !document.querySelector(sel), LAYER); await page.mouse.click(...await spotOf(page, '#alive')); await d.settle()
       }
-      await css.evaluate((el) => el.remove())
       const flip = async (what, steps, want) => {
         // 每一步要等畫面真的換了才走下一步:只讓出一個計時器,React 19 會把開、關、開併成一次畫,中間那一下關沒有發生
         await page.evaluate(async (steps) => { for (const kind of steps) { window.__openOne(kind); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))) } }, steps); await d.settle()
@@ -2758,13 +2770,13 @@ const SOURCE_ROWS = [
       for (const kind of ['對話框', '小面板', '選單']) { await openEach(page, d, kind); await closeEach(page, d, kind) }
       await none.evaluate((el) => el.remove())
       await showEach(page, d, 'no-preference'); await flip('不是 modal 的打開', ['並存的對話框'], 'dialog:備註')
-      const slow = await page.addStyleTag({ content: '[data-state="closed"] { animation-duration: 600ms !important }' }) // 收起拉長,重開一定落在收起途中
+      const closing = await holdClosing(page) // 重開一定落在收起途中
       const half = await page.evaluateHandle((sel) => document.querySelector(sel), LAYER)
       await page.evaluate(() => window.__openOne(''))
       await page.waitForFunction((el) => el.isConnected && el.dataset.state === 'closed', half, { timeout: 5_000 }).catch(() => { throw new InstrumentError('不是 modal 的對話框沒有停在收起途中') })
       await page.evaluate(() => window.__openOne('並存的對話框'))
       await page.waitForFunction((el) => el.dataset.state === 'open', half, { timeout: 5_000 }).catch(() => { throw new InstrumentError('收起途中重開的不是同一個節點') })
-      await d.settle(); await slow.evaluate((el) => el.remove()); await half.dispose()
+      await closing.go(); await d.settle(); await half.dispose()
       if (await layers() !== 'dialog:備註') wrong.push(`不是 modal 的收起到一半又打開:剩 ${await layers()}`)
       if (!(await page.evaluate((sel) => !!document.activeElement.closest(sel), LAYER))) wrong.push('不是 modal 的收起到一半又打開:焦點沒有回到裡面')
       return [!wrong.length, wrong.join(';') || '8 種都讀不到、點不到、拿不到焦點;連續開關只留該留的那一個;動畫全關也拿掉']
@@ -3987,7 +3999,7 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /'data-\[state=closed\]:overlay-exit-hold'/, "''") },
   { id: 'closed-late-untold', group: 'close-each', what: '不是 modal 的對話框拿掉前不先離開(修前):焦點跟著內容一起拿掉', file: 'lib/overlay-focus-return.ts', red: ['M-close-tells-left'],
     apply: (src) => replaceOnce(src, /\n {2}node\.addEventListener\('animationend', /, '\n  void (') },
-  { id: 'closed-declined-untold', group: 'close-each', what: '產品擋掉還焦點時不先離開(修前):焦點跟著內容一起拿掉', file: 'lib/overlay-focus-return.ts', red: ['M-close-tells-left'],
+  { id: 'closed-declined-untold', group: 'close-each', what: '產品擋掉還焦點時不先離開(修前):焦點跟著內容一起拿掉,React 也一直記著那個輸入框', file: 'lib/overlay-focus-return.ts', red: ['M-close-frees-each', 'M-close-tells-left'],
     apply: (src) => replaceOnce(src, /\n {8}leave\(\)\n/, '\n') },
   // 收起途中又打開,焦點現在有兩步顧著:沒有提早離開(這一道)、打開時放回裡面(`reopened`;單獨拿掉它由 overlay-nested-dismiss 守)。只弄壞一步,M-close-still-hidden 最後一格不會紅 → 兩步一起拿掉
   { id: 'closed-late-leaves-early', group: 'close-each', what: '不是 modal 的對話框一關就停用、離開,又打開時也不放回裡面:焦點掉到頁面本身', file: 'lib/overlay-focus-return.ts', red: ['M-close-late-tab', 'M-close-still-hidden'],

@@ -6,7 +6,7 @@
     "canonicalHookRegistry": "packages/design-system/ds-canonical/hooks/registrations.json",
     "providerRegistry": "packages/governance/canonical/providers.json",
     "inputSha256": {
-      "hookRegistrations": "sha256:0aa65cb4b2da7912004480cfcc355a8c0bd30eef091be27d4a42ebe211cd8dc4",
+      "hookRegistrations": "sha256:551ea8dda1b153b53f95f45e35f7e15ba60396c39643eddedbf345eb21d021fd",
       "providerRegistry": "sha256:8e6bc0014ae514ba92d1ef82689c8940fffdccadd9a5517978b5ce28e4688197",
       "coverageSchema": "sha256:79d4e199003bbd39714ac2ec182e949d2b3586a29fbb5d0dfbe6890128c2c08f"
     }
@@ -86,7 +86,7 @@
         },
         {
           "event": "PreToolUse",
-          "canonicalMatcher": "mcp__claude-code-remote__send_message",
+          "canonicalMatcher": "mcp__claude-code-remote__send_message|PushNotification",
           "hook": "check_session_message_route.sh",
           "kind": "hook",
           "runtime": "bash",
@@ -94,7 +94,7 @@
           "inputContract": "event-v1",
           "transcriptRequirement": "none",
           "nativeEvent": "PreToolUse",
-          "projectedMatcher": "mcp__claude-code-remote__send_message",
+          "projectedMatcher": "mcp__claude-code-remote__send_message|PushNotification",
           "nativeCoverage": "projected",
           "certificationImpact": "runtime-certification-required"
         },
@@ -841,7 +841,7 @@
         },
         {
           "event": "PreToolUse",
-          "canonicalMatcher": "mcp__claude-code-remote__send_message",
+          "canonicalMatcher": "mcp__claude-code-remote__send_message|PushNotification",
           "hook": "check_session_message_route.sh",
           "kind": "hook",
           "runtime": "bash",
@@ -849,7 +849,7 @@
           "inputContract": "event-v1",
           "transcriptRequirement": "none",
           "nativeEvent": "PreToolUse",
-          "projectedMatcher": "mcp__claude-code-remote__send_message",
+          "projectedMatcher": "mcp__claude-code-remote__send_message|PushNotification",
           "nativeCoverage": "projected",
           "certificationImpact": "runtime-certification-required"
         },
@@ -1659,7 +1659,7 @@
         },
         {
           "event": "PreToolUse",
-          "canonicalMatcher": "mcp__claude-code-remote__send_message",
+          "canonicalMatcher": "mcp__claude-code-remote__send_message|PushNotification",
           "hook": "check_session_message_route.sh",
           "kind": "hook",
           "runtime": "bash",

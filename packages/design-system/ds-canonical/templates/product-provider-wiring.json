@@ -37,6 +37,7 @@
     "setup:all",
     "setup:governance",
     "setup:provider-cli",
+    "skills:refresh",
     "sync-all",
     "sync:workspace-dependencies",
     "verify:consumer"
