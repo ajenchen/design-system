@@ -4100,7 +4100,8 @@ function DataTableInner<TData extends RowData>(
     switchTo(pass.draft)
   })
   const { ids: rowIds, before: rowIdsBefore, keep: mayKeep } = useKeepPlace(rows), box = centerBodyRef.current
-  const changed = rowIds !== rowIdsBefore, live = changed && !(hidden || !wasVirtualRef.current)
+  // 產品剛捲過、捲動事件還沒到:虛擬化器還記著舊位置,照它補新掛上的列高會捲回原處(剛停下補列那一次最常撞上)。判法同虛擬化器自己的(跟上次看到的差超過 1px)
+  const changed = rowIds !== rowIdsBefore, live = !(hidden || !wasVirtualRef.current) && (changed || !virtualizerRef.current!['scrollState'] && Math.abs(shellRef.current.renderOffset! - virtualizerRef.current!['_lastSeenOffset']!) > 1)
   // 關掉的虛擬化器記的位置是舊的,整張都畫時讀捲動盒。換資料時也讀:產品在同一刻自己捲過,虛擬化器晚一格才知道,照它記的算會捲回舊位置
   const topNow = (live ? box!.scrollTop + shown!._holdOffset : wasVirtualRef.current ? shown?.scrollOffset : hidden ? awayRef.current.top : box?.scrollTop) ?? 0, keep = mayKeep && topNow > 0
   // 只給這一遍用,不寫進 `shown`:這一遍沒提交時,虛擬化器要等通知到了才知道捲過,才會掛上那裡的列
@@ -8665,7 +8666,7 @@ function DataTableInner<TData extends RowData>(
 
   // 這一遍的列都畫好了:先把虛擬化器換回畫面上那一份,提交時才換上這一遍的(上方 `place` 的說明)。
   // 換回去要連「該掛哪些列」一起(`getVirtualItems`),不然之後每捲一下都多重畫一次,轉場一直被打斷、換不上去
-  if (changed) {
+  if (changed || live) {
     pass.draft = place()
     switchTo(shown!)
   }
