@@ -126,6 +126,9 @@
  *                                                                               圖用 scripts/tools/shoot-review-pictures.mjs 拍,清單檔的 records 指到它寫的 shots.json
  *   (三種頁有「要你決定」的題目時)--asks=[<名稱>=]<清點檔>,…            各台的使用者訊息清點(scripts/lib/session-asks.mjs):題目在裡面已有答覆 → 指名那一則、不出頁(BL-839);
  *                                                                               只有這一台在工作 → 改寫 --single-session。兩個都沒寫 → 停(沒讀清點不是沒答過)
+ *   (三種頁)--removes-from=<上一份頁檔> --same-url=<那一頁的網址或編號>          他正在看的那一頁,把定案的題拿掉、用同一個網址重發:題目要是上一份的真子集、留下的一字不差
+ *                                                                               (沒填的說明從上一份帶過來),不成立就不出頁;成立的把上一份的指紋寫進 manifest,發布時 hook 再比一次。
+ *                                                                               上一份要給現在線上的那一個檔 —— 給成更早的一份,機器看不出來
  *   node scripts/gates/static/user-review-page.mjs --verify-page=<html>                      驗頁面:項目 ⊆ 給看集合、骨架沒被改、head 沒過期、要你看的前後圖或「沒有圖:理由」、
  *                                                                               圖檔都在頁面旁且內容雜湊 = 檔名、同一張圖只放一次
  *   node scripts/gates/static/user-review-page.mjs --check                                   CI:帳本 reviewPage 欄形狀 + 印分類結果
@@ -170,7 +173,7 @@ import {
   LEDGER_NOTE_KINDS, LEDGER_REPO_PATH, REVIEW_PAGE_SKIPS, ledgerShapeProblems, parseSpecRef, pathCovers, reviewPageProblems,
 } from '../../../packages/design-system/tools/changes/ledger.mjs'
 import {
-  AI_NOTE_PLACEHOLDER, MANIFEST_RELATIVE, REVIEW_PAGE_FORMAT, REVIEW_PAGE_MAX_BYTES, REVIEW_PAGE_MAX_DATA_URIS, decisionAskProblems, emptyAiNotes, jargonProblems, layoutProblems, pageProblems, parseMarker, sizeProblems, skeletonDigest, themeProblems,
+  AI_NOTE_PLACEHOLDER, MANIFEST_RELATIVE, carryNotes, previousPage, removalProblems, REVIEW_PAGE_FORMAT, REVIEW_PAGE_MAX_BYTES, REVIEW_PAGE_MAX_DATA_URIS, decisionAskProblems, emptyAiNotes, jargonProblems, layoutProblems, pageProblems, parseMarker, sizeProblems, skeletonDigest, themeProblems,
 } from '../../../packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
 import { changedCode } from '../../lib/mutant-list-changes.mjs'
@@ -2742,7 +2745,20 @@ function shotSourceOf(r, records, dir) {
     builds: shotBuilds({ base: sha(r.base), head: sha(r.head), git: (a) => mustGit(a, '讀拍圖紀錄的提交'), tryGit: (a) => git(a).status === 0 }),
   }
 }
-function writeCardPage(r, cardsFile, out, { asks, single, manifest = manifestFile() }) {
+/** 拿掉定案的題重發時,「已定案」只留上一份就有的那幾列:剛答完的題直接拿掉,不在同一頁補一行(SKILL「上一句的「各一行」只用在另開新頁時」)。previousHtml = null(新頁)→ 全列。 */
+export const settledForPage = (settled, previousHtml = null) => (previousHtml === null ? settled : settled.filter((d) => previousHtml.includes(`data-settled-item="${esc(d.id)}"`)))
+/** --removes-from / --same-url:回要寫出去的頁與 manifest 要多記的 previous;兩個都沒帶 = 原樣。只帶一個、讀不到、題目沒少、內容變了 → 丟錯(不出頁)。 */
+export function asRemoval(html, { from, url, readFile = (p) => readFileSync(p, 'utf8') }) {
+  if (!from && !url) return { html, extra: {} }
+  if (!from || !url) throw new Error('--removes-from 與 --same-url 要一起帶')
+  const before = readFile(from)
+  const previous = previousPage(before, url)
+  const carried = carryNotes(html, before)
+  const problems = removalProblems(carried, previous, url)
+  if (problems.length) throw new Error(`不能用同一個網址重發:${problems.join(';')}。改發成新的一頁(拿掉這兩個參數)`)
+  return { html: carried, extra: { previous } }
+}
+function writeCardPage(r, cardsFile, out, { asks, single, manifest = manifestFile(), removal = {} }) {
   const spec = JSON.parse(readFileSync(cardsFile, 'utf8'))
   const readImage = (f) => { const file = resolve(dirname(cardsFile), f); return existsSync(file) ? readFileSync(file) : null }
   const index = spec.storybook ? join(resolve(dirname(cardsFile), spec.storybook), 'index.json') : null
@@ -2751,12 +2767,13 @@ function writeCardPage(r, cardsFile, out, { asks, single, manifest = manifestFil
   const problems = [...askedBefore((spec.decisions ?? []).map(cardBacklogId), { asks, single }), ...page.problems, ...cardProblems(page.html, page.manifest)]
   for (const p of problems) console.error(`✘ ${p}`)
   if (problems.length) return false
+  const { html, extra } = asRemoval(page.html, removal)
   // 給沒參與做頁的人逐句對:頁上寫的現況 ↔ 還沒改的那一版真的做了什麼、看到什麼(沒看到的結果不寫在頁上)
   for (const e of page.evidence) console.log(`核對\t${e.id}\t頁上寫:${e.texts.join(' / ')}\n${e.runs.map((x) => `\t做過:${recordLine(x)}\n\t看到:${x.saw?.length ? x.saw.join('、') : '(只看那張圖)'}`).join('\n')}`)
-  writeFileSync(out, page.html)
+  writeFileSync(out, html)
   for (const [src, bytes] of page.assets) { const f = join(dirname(out), src); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, bytes) }
   mkdirSync(dirname(manifest), { recursive: true })
-  writeFileSync(manifest, `${JSON.stringify({ schemaVersion: 1, format: REVIEW_PAGE_FORMAT, base: r.base, version: r.version, ...page.manifest, pageSha256: createHash('sha256').update(page.html).digest('hex') }, null, 2)}\n`)
+  writeFileSync(manifest, `${JSON.stringify({ schemaVersion: 1, format: REVIEW_PAGE_FORMAT, base: r.base, version: r.version, ...page.manifest, ...extra, pageSha256: createHash('sha256').update(html).digest('hex') }, null, 2)}\n`)
   const leftFile = `${out}.left.json`
   writeFileSync(leftFile, `${JSON.stringify(page.coverage.left, null, 1)}\n`)
   console.log(`卡片頁:${out}(${page.manifest.look.length} 張卡、${Buffer.byteLength(page.html)} bytes、圖檔 ${page.assets.size} 個);給看 ${r.items.length} 項裡沒放上卡片 ${page.coverage.left.length} 項,逐項理由:${leftFile};manifest:${manifest}`)
@@ -3137,6 +3154,43 @@ function selftest() {
     const why = (cx) => classify({ candidates: cands.filter((x) => x.path === PNG), rows: rowsWith(ok), ctx: cx }).candidates[0].checks.map((k) => k.detail).join(' ; ')
     eq(/user 看的那張 = repo 裡這張/.test(why(c())), true, '理由:同一張')
     eq(/≠ repo 裡這張/.test(why(c({ repo: otherPng }))), true, '理由:換了圖')
+  })
+  t('同一個網址重發:拿掉定案的題 → 出頁、說明照抄、manifest 記上一份;多一題、題目改字、一題沒少、檔不對、只帶一個參數 → 不出頁', () => {
+    const q = (n, title = `合成題 ${n}`) => ({ ...backlog.get(B5), id: `${B5}${n}`, title })
+    const page = (...decisions) => renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [], decisions, preview: '', decisionsOnly: true }).html
+    const url = 'https://claude.ai/artifact/old'
+    const before = page(q(1), q(2)).replace(/(<!--ai-note:([^>]+)-->)[\s\S]*?(<!--\/ai-note:\2-->)/g, '$1<div class="ask"><p>回甲或乙($2)</p></div>$3')
+    const redo = (html, over = {}) => { try { return asRemoval(html, { from: 'before.html', url, readFile: () => before, ...over }) } catch (error) { return error.message } }
+    const kept = redo(page(q(2)))
+    eq([typeof kept, kept.html?.includes(`回甲或乙(${B5}2)`), Object.keys(kept.extra?.previous?.items ?? {}).length, kept.extra?.previous?.url].join(), `object,true,2,${url}`, '少一題')
+    eq(/多了上一份沒有的題目/.test(redo(page(q(1), q(3)))), true, '換一題')
+    eq(/多了上一份沒有的題目/.test(redo(page(q(1), q(2), q(3)))), true, '多一題')
+    eq(/內容變了/.test(redo(page(q(2, '改過的題目')))), true, '留下的題目改字')
+    eq(/一題都沒少/.test(redo(page(q(1), q(2)))), true, '一題都沒少')
+    eq(/骨架跟標記的指紋不同/.test(redo(page(q(2)), { readFile: () => before.replace('合成題 1', '手改') })), true, '上一份被手改過')
+    eq(/要一起帶/.test(redo(page(q(2)), { url: null })), true, '只帶一個參數')
+    eq(redo(page(q(2)), { from: null, url: null }).html, page(q(2)), '兩個都沒帶 → 原樣')
+    // 題目以外的字:新題不能從標題、頁首、怎麼回、要操作的清單、已定案那一區進來;件數與題目拿光的句子照常變
+    const fill = (html) => html.replace(/(<!--ai-note:([^>]+)-->)[\s\S]*?(<!--\/ai-note:\2-->)/g, '$1<div class="ask"><p>回甲或乙</p></div>$3')
+    const swap = (was, now, old = fill(was)) => {
+      return redo(now, { readFile: () => old })
+    }
+    const swapCards = (was, now) => swap(was, now, was)
+    const extra = /題目以外的字多了或改了/
+    const full = (decisions, over = {}) => renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [], decisions, preview: '', ...over }).html
+    eq(extra.test(swap(full([q(1), q(2)]), full([q(1)], { settled: [backlog.get(B8)] }))), true, '已定案多一列')
+    const answered = [backlog.get(B8)]
+    eq(typeof swap(full([q(1), q(2)]), full([q(1)], { settled: settledForPage(answered, full([q(1), q(2)])) })), 'object', '剛答完的題:產生器不補已定案那一列 → 放行')
+    eq([settledForPage(answered, full([q(1)], { settled: answered })).length, settledForPage(answered).length].join(), '1,1', '上一份就有的那一列留著;新頁全列')
+    eq(extra.test(swap(full([q(1), q(2)]), full([q(1)], { preview: 'https://x.test' }))), true, '頁首多一個連結')
+    eq(typeof swap(full([q(1), q(2)]), full([])), 'object', '一般頁全部拿掉')
+    const withNote = (decisions, note) => fill(renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [], decisions, preview: '', decisionsOnly: true, follows: ['https://claude.ai/artifact/z'] }).html).replace(/(<!--ai-note:follows-->)[\s\S]*?(<!--\/ai-note:follows-->)/, `$1<p>${note}</p>$2`)
+    eq(/題目以外的說明變了:follows/.test(redo(withNote([q(1)], '另外請你決定表頭顏色'), { readFile: () => withNote([q(1), q(2)], '少了一題') })), true, '題目以外的說明變了')
+    const card = (n, over = {}) => ({ id: `q${n}`, title: `${n}. 要不要`, now: '現在這樣', change: '改成那樣', why: '比較清楚', shots: [], ...over })
+    const cards = (ns, over = {}) => renderCards({ heading: `${ns.length} 題請你選`, choicesOnly: true, cards: [], decisions: ns.map((n) => card(n)), replyExample: `${ns[0] ?? 1} 用另一種`, ...over })
+    eq(typeof swapCards(cards([1, 2, 3]), cards([2, 3])), 'object', '卡片頁:件數與例子的題號跟著變')
+    eq(typeof swapCards(cards([1, 2], { choicesOnly: false }), cards([], { choicesOnly: false })), 'object', '卡片頁全部拿掉')
+    for (const [what, over] of Object.entries({ 標題: { heading: '2 題請你選,要不要砍掉日曆' }, 頁首: { lead: '另外請決定表頭顏色' }, 怎麼回: { askText: '沒回就當作同意' }, 頁尾: { footNote: '還有一題:日曆要不要拿掉週末' }, 要操作的清單: { operate: ['按住拖曳時會不會跳'] } })) eq(extra.test(swapCards(cards([1, 2, 3]), cards([1, 2], over))), true, `卡片頁${what}多了字`)
   })
   t('asked:改由決策題或 user 已答的待辦代表 → 不在「要你看」(含【AI 推導】的規格段);都不是 → 上頁', () => {
     eq(verdicts({ skip: 'asked', backlog: B5 }).tsx, 'skip', '決策題代表')
@@ -4254,7 +4308,8 @@ if (isMain) {
       const out = opt('out')
       if (!out) throw new Error('--page 要給 --out=<html 路徑>')
       const inventory = { asks: opt('asks'), single: args.includes('--single-session') }
-      if (opt('cards')) process.exit(writeCardPage(r, resolve(opt('cards')), resolve(out), inventory) ? 0 : 1)
+      const removal = { from: opt('removes-from') && resolve(opt('removes-from')), url: opt('same-url') }
+      if (opt('cards')) process.exit(writeCardPage(r, resolve(opt('cards')), resolve(out), { ...inventory, removal }) ? 0 : 1)
       // 「要你看」每一項的前後圖由產生器自己從同機量測放(--images 只是補充);沒帶 --same-machine → 每項寫「沒有圖:沒有同機量測」,驗頁紅
       // --decisions-only:只出正本的決策題(版本中途先問決策;要你看的另出一頁),不量、不放「要你看」與「已定案」
       const decisionsOnly = args.includes('--decisions-only')
@@ -4271,13 +4326,14 @@ if (isMain) {
         for (const p of wrong) console.error(`✘ ${p}`)
         if (wrong.length) process.exit(1)
       }
-      const page = renderPage({ version: r.version, base: r.base, head: r.head, repo: ROOT, items: r.items, decisions: pageDecisions, settled: r.settled, preview: opt('preview') ?? '', images, figures, sameMachine, decisionsOnly, follows: (opt('follows') ?? '').split(',').map((u) => u.trim()).filter(Boolean) })
-      writeFileSync(out, page.html)
+      const page = renderPage({ version: r.version, base: r.base, head: r.head, repo: ROOT, items: r.items, decisions: pageDecisions, settled: settledForPage(r.settled, removal.from ? readFileSync(removal.from, 'utf8') : null), preview: opt('preview') ?? '', images, figures, sameMachine, decisionsOnly, follows: (opt('follows') ?? '').split(',').map((u) => u.trim()).filter(Boolean) })
+      const { html, extra } = asRemoval(page.html, removal)
+      writeFileSync(out, html)
       // 圖是頁面旁的獨立檔(BL-446):<頁面目錄>/img/<內容 sha256>.png;發布時頁面與 img/ 一起(publish_files)
       for (const [src, bytes] of page.assets) { const f = join(dirname(resolve(out)), src); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, bytes) }
       const file = manifestFile()
       mkdirSync(dirname(file), { recursive: true })
-      writeFileSync(file, `${JSON.stringify({ schemaVersion: 1, format: REVIEW_PAGE_FORMAT, base: r.base, version: r.version, ...page.manifest, pageSha256: createHash('sha256').update(page.html).digest('hex') }, null, 2)}\n`)
+      writeFileSync(file, `${JSON.stringify({ schemaVersion: 1, format: REVIEW_PAGE_FORMAT, base: r.base, version: r.version, ...page.manifest, ...extra, pageSha256: createHash('sha256').update(html).digest('hex') }, null, 2)}\n`)
       printTable(r)
       for (const [id, f] of Object.entries(figures)) console.log(`圖\t${id}:${f.shots.length || f.refs.length ? `${f.shots.length} 張前後圖(${f.shots.map((s) => `${s.file} ${s.pct ?? '尺寸不同'}%`).join('、')})${f.refs.length ? `;${f.refs.length} 張同圖指向別項` : ''}` : f.none}${f.omitted.length ? `;另 ${f.omitted.length} 張沒放` : ''}${f.staticMiss ? `;${f.staticMiss.detail}` : ''}`)
       console.log(`頁面:${out}(${page.ids.length} 項,${Buffer.byteLength(page.html)} bytes);圖檔 ${page.assets.size} 個在 ${join(dirname(resolve(out)), REVIEW_IMAGE_DIR)}(發布時跟頁面一起);manifest:${file}`)
