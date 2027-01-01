@@ -85,6 +85,8 @@ EVENT=$(printf '%s' "$INPUT" | jq -r '.hook_event_name // ""' 2>/dev/null) \
 # BL-1268(2026-12-26,§21):`git stash pop / apply / branch` 照那一筆暫存動到的檔判(問 git,只讀);`git` 後面夾全域選項(`-c`、`--no-pager`)的
 # apply / am / checkout / restore 照樣認;補丁檔是同一則指令前面才寫的 → 不照磁碟上的舊內容判;`&&` 後面、if 或函式裡給值的變數也代進去判(只加不減)。
 # cherry-pick / merge / rebase / switch 不在此列:寫進來的是已經提交過、看得到紀錄的內容。
+# BL-1604(2027-01-01,§22):`git checkout HEAD -- $(…)` / `-- $F` / `--pathspec-from-file`、`git restore $(…)` 還原哪些檔由指令、變數或清單決定 → 算整批寫入;
+# 用 `$'…'`、`$"…"` 拆開的檔名換成一般引號再判一次。兩者都只多擋。
 # 已知漏擋(照實):目的地整個或目錄那一段是由指令替換指派的變數(`f=$(…); … > "$f"`、`ROOT=$(git rev-parse --show-toplevel); … > "$ROOT/$f"`)、
 # 執行時才組出來的路徑(eval、printf 組字)。判準看的是指令文字,這幾種的值要跑了才知道。
 # 清單由指令產生的迴圈裡,只認重導到迴圈變數;`| tee "$f"`、`cp <檔> "$f"`、`mv "$f.new" "$f"`、變數帶改寫的 `> "${f%.tsx}.tsx"` 仍看不到。
@@ -169,7 +171,7 @@ bash_cmd_writes() {
   # `'x|truncate'`、`grep -n "install" $F` 看起來就像指令,歷史指令重放有 2 筆純讀取因此新擋(兩面對照組 18x36)。
   # 不含引號與反斜線的指令(多數)不多開行程;sed 一次掃完,與長度成正比(bash 3.2 的字元集合取代 2 萬字要 65 秒,不能用)。
   case "$c" in *[\"\'\\]*) ;; *) return 1 ;; esac
-  n=$(printf '%s\n' "$c" | LC_ALL=C sed -E -e "s#'([A-Za-z0-9_./-]*)'#\\1#g" -e 's#"([A-Za-z0-9_./-]*)"#\1#g' -e 's#\\##g')
+  n=$(printf '%s\n' "$c" | LC_ALL=C sed -E -e 's#\$(['"'"'"])#\1#g' -e "s#'([A-Za-z0-9_./-]*)'#\\1#g" -e 's#"([A-Za-z0-9_./-]*)"#\1#g' -e 's#\\##g')
   lead_cmd='(^|[;|&(`'$'\n''])[[:space:]]*'
   for re in "$re_verb" "$re_inplace_sed" "$re_sed_w" "$re_sort_out" "$re_uniq_out" "$re_xargs_writer" \
     "$re_inplace_perl" "$re_git_tree" "$re_git_patch" "$re_prettier_w"; do

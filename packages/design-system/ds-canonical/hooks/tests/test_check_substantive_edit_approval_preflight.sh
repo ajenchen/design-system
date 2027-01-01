@@ -2986,6 +2986,54 @@ expect_pass_silent "21b30. 沒有任何暫存 → 沒東西可寫 → 放行"
 run_hook_bash_cwd 'git stash pop' "$TX_NEUTRAL" "$O_REAL"
 expect_block "21a42. git 問不出來(壞掉的庫)→ 保守擋" "BLOCKER"
 
+# 22. BL-1604:還原哪些檔由指令 / 變數 / 清單決定,以及用 $'…'、$"…" 拆開檔名的重導。22a* 該擋(除了 22a10、22a11 改前就擋,其餘改前放過)、22b* 改前改後都放行。
+W_N=0
+while IFS= read -r case_cmd; do
+  [ -z "$case_cmd" ] && continue
+  W_N=$((W_N+1))
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$S_REAL"
+  expect_block "22a$W_N. $case_cmd → BLOCK" "BLOCKER"
+done <<'EOF'
+git checkout HEAD -- $(git diff --name-only | grep -E 'tsx$')
+git checkout HEAD -- `git diff --name-only`
+git checkout HEAD $(git diff --name-only)
+git checkout $(git diff --name-only)
+git restore $(git diff --name-only)
+git restore --source=HEAD -- "$(git diff --name-only)"
+F=$(git diff --name-only); git checkout HEAD -- $F
+git checkout HEAD --pathspec-from-file=/tmp/list
+git restore --pathspec-from-file /tmp/list
+git checkout HEAD -- $(git diff --name-only -- docs packages)
+git -C . checkout HEAD -- $(git diff --name-only -- docs | sed 's/docs/packages/')
+echo x > packages/design-system/src/components/Button/$'button.tsx'
+echo x > packages/design-system/src/components/Button/but$'ton'.tsx
+echo x > packages/design-system/src/components/Button/$"button.tsx"
+echo x > packages/design-system/src/components/Button/$'\x62utton.tsx'
+echo x > $'packages/design-system/s\162c/components/Button/button.tsx'
+cd packages/design-system/$'src' && echo x > components/Button/button.tsx
+$'cp' docs/a.md packages/design-system/src/components/Button/button.tsx
+EOF
+W_N=0
+while IFS= read -r case_cmd; do
+  [ -z "$case_cmd" ] && continue
+  W_N=$((W_N+1))
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$S_REAL"
+  expect_pass_silent "22b$W_N. $case_cmd → 放行"
+done <<'EOF'
+git checkout $(git rev-parse HEAD)
+git checkout -q --detach $(git merge-base HEAD HEAD)
+git checkout -b x $(git rev-parse HEAD)
+git checkout $(git rev-parse HEAD) -- docs/a.md
+git restore --source=$(git rev-parse HEAD) -- docs/a.md
+git checkout HEAD -- $(git diff --name-only -- docs | grep md)
+B=main; git checkout $B
+echo 'git checkout HEAD -- $(x)' > docs/note.md
+printf $'a\tb\n' > docs/o.md
+grep -c $'\t' docs/a.md > docs/o.md
+echo $'button.tsx' > docs/o.md
+IFS=$'\n'; echo x > docs/o.md
+EOF
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

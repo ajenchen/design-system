@@ -3399,7 +3399,7 @@ function nonWritingCommandList(text) {
 
 // 指令替換的內容(單引號外的 `$(…)` 與反引號)與「替換掉之後」的字串(每個替換換成 X;算術 `$((…))` 換成 0)。
 // 讀不懂(括號 / 引號沒收尾、算術裡又有指令替換)→ null。
-function commandSubstitutions(text) {
+function commandSubstitutions(text, mark = () => 'X') {
   const bodies = []
   let stripped = ''
   let quote = null
@@ -3429,8 +3429,7 @@ function commandSubstitutions(text) {
         end += 1
       }
       if (end >= text.length) return null
-      bodies.push(body)
-      stripped += 'X'
+      stripped += mark(bodies.push(body) - 1)
       index = end + 1
       continue
     }
@@ -3442,8 +3441,7 @@ function commandSubstitutions(text) {
         if (/\$\(|`/u.test(body)) return null
         stripped += '0'
       } else {
-        bodies.push(body)
-        stripped += 'X'
+        stripped += mark(bodies.push(body) - 1)
       }
       index = end + 1
       continue
@@ -4601,6 +4599,45 @@ function codeReceiverIsString(receiver, context) {
   })
 }
 
+// BL-1604:`git checkout HEAD -- $(git diff --name-only …)`、`-- $F`、`--pathspec-from-file=清單`、`git restore $(…)`:還原哪些檔由指令、變數或清單決定,
+// 字面上沒有受管路徑,原本算出 0 個目標而放行。這裡只認「整個路徑就是展開出來的」;`$D/a.mjs` 這種帶字面檔名的照原本判。
+// 不算:提交的位置(`git checkout $(git rev-parse HEAD)`、`--source=$(…)`、`-b x $(…)`、`--detach`);清單由 `git diff|ls-files … -- <字面路徑>` 產生、
+// 後面只接篩選,而那些路徑底下沒有受管檔(listsOnly)。讀不懂 → 算。
+const COMMIT_PRODUCER = /^\s*git(?:\s+-C\s+\S+)?\s+(?:rev-parse|merge-base|rev-list|describe|log|symbolic-ref|branch|show-ref|for-each-ref)\b/u
+function restoresUnlistedPaths(form, listsOnly) {
+  if (!/^git(?:\s+-C\s+\S+)?\s+(?:checkout|restore)(?:\s|$)/u.test(form)) return false
+  const substitutions = commandSubstitutions(form, (index) => `__SUBSTITUTION_${index}__`)
+  const words = substitutions && shellWords(substitutions.stripped)
+  if (!words) return /\$|`|--pathspec-from-file/u.test(form)
+  const start = words.findIndex((word, index) => index > 0 && (word === 'checkout' || word === 'restore') && words[index - 1] !== '-C')
+  const restore = words[start] === 'restore'
+  const operands = []
+  let afterDashes = false
+  let commitOnly = false
+  for (let index = start + 1; index < words.length; index += 1) {
+    const word = words[index]
+    if (!afterDashes && /^--pathspec-from-file(?:=|$)/u.test(word)) return true
+    if (!afterDashes && word === '--') {
+      if (!restore) operands.length = 0
+      afterDashes = true
+    } else if (!afterDashes && word.startsWith('-')) {
+      if (/^(?:-[bB]|--orphan|-d|--detach|-t|--track(?:=.*)?)$/u.test(word)) commitOnly = true
+      if (/^(?:-[bBs]|--orphan|--source|--conflict)$/u.test(word)) index += 1
+    } else operands.push({ word, expands: words.expands[index] })
+  }
+  if (!afterDashes && !restore) {
+    if (commitOnly) return false
+    if (operands.length > 1) operands.shift()
+    else if (!/^__SUBSTITUTION_\d+__$/u.test(operands[0]?.word ?? '')) return false
+  }
+  const single = !afterDashes && !restore && operands.length === 1
+  return operands.some(({ word, expands }) => {
+    const body = substitutions.bodies[/^__SUBSTITUTION_(\d+)__$/u.exec(word)?.[1]]
+    if (body !== undefined) return !(single && COMMIT_PRODUCER.test(body)) && !listsOnly(body)
+    return expands && /^(?:\$(?:\w+|[@*]|\{[^}]*\}))+$/u.test(word)
+  })
+}
+
 export function bashCommandWriteTargets(command, cwd, options = {}) {
   return bashCommandWriteAnalysis(command, cwd, options).targets
 }
@@ -4613,7 +4650,46 @@ export function bashCommandWriteTargets(command, cwd, options = {}) {
 export function bashCommandWriteAnalysis(command, cwd, options = {}) {
   const exact = analyzeWrites(command, cwd, options, false)
   const guessed = analyzeWrites(command, cwd, options, true)
-  return guessed ? { targets: [...new Set([...exact.targets, ...guessed.targets])], uncertain: exact.uncertain || guessed.uncertain } : exact
+  const unquoted = plainDollarQuotes(String(command || ''))
+  const respelled = unquoted === String(command || '') ? [] : [analyzeWrites(unquoted, cwd, options, false), analyzeWrites(unquoted, cwd, options, true)]
+  const all = [exact, guessed, ...respelled].filter(Boolean)
+  return { targets: [...new Set(all.flatMap((each) => each.targets))], uncertain: all.some((each) => each.uncertain) }
+}
+
+// BL-1604:`> src/$'index.ts'`、`$"…"`、`s\162c` 這種拆開檔名的引號,逐字切時拼不回檔名而漏擋。換成一般引號的同一個字再判一次,跟原判定取聯集(只多擋)。
+// 換不成的(內容有單引號、換行或控制字 —— 不會是受管檔名)原樣留著。
+const ANSI_C_ESCAPE = /\\(?:x([0-9a-f]{1,2})|u([0-9a-f]{1,4})|U([0-9a-f]{1,8})|([0-7]{1,3})|([\s\S]))/giu
+function plainDollarQuotes(text) {
+  let plain = ''
+  let quote = null
+  for (let index = 0; index < text.length;) {
+    const character = text[index]
+    if (quote !== "'" && character === '\\') {
+      plain += text.slice(index, index + 2)
+      index += 2
+      continue
+    }
+    if (!quote && character === '$' && text[index + 1] === '"') {
+      index += 1
+      continue
+    }
+    const ansi = !quote && character === '$' && /^\$'((?:[^'\\]|\\[\s\S])*)'/u.exec(text.slice(index))
+    if (ansi) {
+      const decoded = ansi[1].replace(ANSI_C_ESCAPE, (whole, hex, short, long, octal, other) => {
+        const code = hex ?? short ?? long
+        if (code) return Number.parseInt(code, 16) <= 0x10ffff ? String.fromCodePoint(Number.parseInt(code, 16)) : whole
+        if (octal) return String.fromCharCode(Number.parseInt(octal, 8) & 255)
+        return '\\"?'.includes(other) ? other : other === "'" ? "'" : '\n'
+      })
+      plain += /['\p{Cc}]/u.test(decoded) ? ansi[0] : `'${decoded}'`
+      index += ansi[0].length
+      continue
+    }
+    if (quote ? character === quote : character === "'" || character === '"') quote = quote ? null : character
+    plain += character
+    index += 1
+  }
+  return plain
 }
 
 function analyzeWrites(command, cwd, { isDirectory = isExistingDirectory }, anywhere) {
@@ -4951,6 +5027,17 @@ function analyzeWrites(command, cwd, { isDirectory = isExistingDirectory }, anyw
       for (const target of patchApplyTargets(form, directories, text, isDirectory, rewritten)) addSegmentTarget(target)
     }
     const word = segment.split(/\s/u, 1)[0]
+    const restoreRoots = gitDirectory && !segmentUnresolved ? segmentDirectories.slice(workingDirectories.length) : segmentDirectories
+    const listsNothingGoverned = (body) => {
+      const [list, ...filters] = splitShellSegments(body)?.segments ?? []
+      const paths = /^\s*git\s+(?:diff|ls-files)(?:\s+[\w./@^~-]+)*\s+--((?:\s+[\w.@][\w./@-]*)+)\s*$/u.exec(list ?? '')?.[1]
+      return Boolean(paths) && filters.every((filter) => /^\s*(?:grep|head|tail|sort|uniq)\s[^<>$`]*$/u.test(filter))
+        && paths.trim().split(/\s+/u).every((path) => restoreRoots.every((current) => !isGovernedApprovalTarget(resolvePath(current, path))
+          && !governedTargetsUnderDirectory(resolvePath(current, path), isDirectory).length))
+    }
+    if (restoresUnlistedPaths(gitForm, listsNothingGoverned)) {
+      for (const current of restoreRoots) for (const target of governedTargetsUnderDirectory(current, isDirectory)) addSegmentTarget(target)
+    }
     let directoryArguments = resultsFeedAnotherCommand
       || SHELL_BULK_WRITER_WORDS.has(word)
       || /^git(?:\s+-C\s+\S+)?\s+(?:checkout|restore|ls-files)(?:\s|$)/u.test(gitForm)
