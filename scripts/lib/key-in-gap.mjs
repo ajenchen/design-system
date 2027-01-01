@@ -38,3 +38,18 @@ export async function holdExit(page, selector) {
   const style = await page.addStyleTag({ content: `${selector} { animation-play-state: paused !important }` })
   return { go: () => style.evaluate((el) => el.remove()) }
 }
+
+/**
+ * 產品(或 Radix)給人一段很短的時間(掃描窗口、斜移保護都是 300 毫秒),要在裡面做完一件事時用:扣住剛好 `ms` 毫秒的計時器,做完叫 `release()` 才讓它們到。
+ * 機器頓多久都還在那段時間裡。一個都沒扣到 = 要扣的計時對不上,這一列又會看機器快慢 → 儀器失效。
+ */
+export async function holdTimers(page, ms, what) {
+  await page.evaluate((held) => {
+    const set = window.setTimeout, clear = window.clearTimeout, list = []
+    let id = -1, asked = 0
+    window.setTimeout = (run, ms, ...args) => { if (ms !== held) return set.call(window, run, ms, ...args); asked += 1; list.push({ id: --id, run: () => run(...args) }); return id }
+    window.clearTimeout = (which) => { const at = list.findIndex((one) => one.id === which); if (at < 0) clear.call(window, which); else list.splice(at, 1) }
+    window.__releaseTimers = () => { window.setTimeout = set; window.clearTimeout = clear; delete window.__releaseTimers; for (const one of list) one.run(); return asked }
+  }, ms)
+  return { release: async () => { if (!await page.evaluate(() => window.__releaseTimers())) throw new InstrumentError(`${what}:沒有排 ${ms} 毫秒的計時 —— 要扣住的計時對不上`) } }
+}
