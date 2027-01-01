@@ -11,6 +11,10 @@
  *      散開到量再多對也不會夠的,當場停。
  *   4. 湊不到五對可用的(看不出是哪次輸入、畫面沒變、頁面沒收到、十下只看到一下)→ 「沒量到」或「可用的配對太少」,不當成沒變慢。
  *      起點量得到、修後量不到 → 「可疑」,單獨點名:慢到等不到,看起來就是量不到。
+ *   5. 量得到數字、但有幾下沒看到的:剩下的那些不能代表沒看到的(多半就是最慢的)。哪一邊有沒看到的,那一格就印「修後看到 50/80 下、起點 80/80」,結尾與提醒也算幾格。
+ *      修後看到的明顯比起點少 → 不寫「沒變慢」:先多量幾對(偶爾漏一下的會補回來),還是少就是「看不出來」。
+ *
+ * 看不到的慢法:一輪取的是中位,十下裡只有四下很慢、其餘照舊,中位不動,會寫「沒變慢」(那四下慢過 3 秒才會變成沒看到,由第 5 點接手)。要抓這種,得看每一輪最慢的幾下,現在沒有看。
  *
  * 門檻為什麼是 4 毫秒、不是一格畫面 16.7 毫秒:0.1.0-beta.168 起滑鼠進表格就掛著跟捲動走的動畫,滑過格的外框平均晚 10 毫秒左右,不到一格 —— 用一格當門檻會說沒變慢。
  * 慢的樣子是「2 到 20 毫秒平均散開」,不是每一下都慢同樣多,所以一輪連量十下取中位,而且每一下的送出時刻錯開(固定間隔會跟畫面更新對齊,看不到)。
@@ -18,7 +22,8 @@
  * 可接受範圍(AI 推導):10 毫秒與起點中位的一成,取大的那個。10 毫秒 = 這次真的漏掉的那個退步有多大,比它鬆就會再漏一次;
  * 本來就要幾百毫秒的(按標題排序、剛停下的收尾)同一台機器自己比自己就差幾十毫秒,拿 10 毫秒要求它永遠看不出來,所以照比例放寬,放寬了多少直接印在那一格。
  */
-export const TIMING_VERSION = 2
+/** 判法或量法變了就加一:舊版量的收據與執行紀錄不算數,要重量(merge-point.mjs 與 defense-health.mjs 都看它) */
+export const TIMING_VERSION = 3
 /** 中位差至少幾毫秒才算慢(再小就跟同一份建置自己比自己分不出) */
 // @value-source: governance/planning/2027-01-01-work-process-evidence-v39.md 「中位差不到 4 毫秒的不算變慢。」
 export const MIN_DIFF_MS = 4
@@ -35,6 +40,14 @@ export const ACCEPT_SHARE = 0.1
 /** 真的慢那麼多時,至少幾成抓得到才算看得出來 */
 const CAUGHT_SHARE = 0.8
 const DRAWS = 400
+/**
+ * 修後沒看到的比起點多到這樣,就不寫「沒變慢」(AI 推導,兩條中一條就算):整輪沒有數字的多兩輪以上,或看到的比例不到起點的九成。
+ * 同一版自己比自己也會漏看幾下,兩邊的比例多半差不到一成,所以一成以內不算;多一輪可能是剛好,多兩輪就不當成剛好。
+ */
+// @value-source: governance/planning/2027-01-01-work-process-evidence-v39.md 「整輪沒有數字的比起點多 2 輪以上」
+export const BLIND_ROUNDS_MORE = 2
+// @value-source: governance/planning/2027-01-01-work-process-evidence-v39.md 「看到的比例不到起點的 0.9 倍」
+export const SEEN_SHARE = 0.9
 
 export const STATES = [['open', '剛打開'], ['scrolling', '捲動中'], ['stopped', '剛停下'], ['idle', '靜止']]
 export const METRICS = { enter: '進頁面', paint: '畫出來', gap: '最長停頓', tail: '收尾', block: '卡住' }
@@ -109,13 +122,16 @@ const floorFor = (noise, minDiff) => minDiff / 2 + at(noise.map(Math.abs), 1 - 2
 /** 准寫「沒變慢」:真的慢出可接受範圍時看得出來,而且現在看到的差不到可接受範圍的一半(過半又不夠判變慢 = 再量,量完還是這樣就是看不出來) */
 const calm = (visible, diff, accept) => visible <= accept && diff * 2 <= accept
 
-/** 篩選那一批 → open(還要再量)/ suspect / ok / unclear / few / missing。diffs = 可用的配對,tried = 已經跑了幾輪,base = 起點中位 */
-export function judgeScreen(diffs, tried, base, minDiff = MIN_DIFF_MS) {
+/** 修後沒看到的是不是明顯比對方多(檔頭第 5 點)。head / other = { seen: 看到幾下, asked: 送了幾下, blind: 幾輪沒有數字 } */
+export const seenLess = (head, other) => head.blind - other.blind >= BLIND_ROUNDS_MORE || head.seen * other.asked < SEEN_SHARE * other.seen * head.asked
+
+/** 篩選那一批 → open(還要再量)/ suspect / ok / unclear / few / missing。diffs = 可用的配對,tried = 已經跑了幾輪,base = 起點中位,less = 修後看到的明顯比較少 */
+export function judgeScreen(diffs, tried, base, { minDiff = MIN_DIFF_MS, less = false } = {}) {
   const pairs = diffs.length, slow = diffs.filter((d) => d > minDiff / 2).length, said = (state, more = {}) => ({ state, slow, pairs, ...(pairs ? { diff: median(diffs) } : {}), ...more })
   if (pairs < PAIRS[0]) return said(tried < PAIRS[0] + SPARE_ROUNDS ? 'open' : pairs ? 'few' : 'missing')
   if (looksSlow(diffs, minDiff)) return said('suspect')
   const noise = centred(diffs), visible = smallestVisible(noise, pairs, { minDiff }), accept = acceptFor(base)
-  if (calm(visible, median(diffs), accept)) return said('ok', { visible, accept })
+  if (calm(visible, median(diffs), accept) && !less) return said('ok', { visible, accept })
   return said(pairs >= MORE_PAIRS || tried >= MORE_PAIRS + SPARE_ROUNDS || floorFor(noise, minDiff) > accept ? 'unclear' : 'open', { visible, accept })
 }
 
@@ -145,12 +161,14 @@ export async function runTimingTable({ sides, measure, only = null, states = STA
   const diffsOf = (cell, batch, from, to) => rounds(cell, batch).filter((v) => v[from] != null && v[to] != null).map((v) => v[to] - v[from])
   const midOf = (cell, side) => { const v = [0, 1].flatMap((batch) => rounds(cell, batch)).map((x) => x[side]).filter((x) => x != null); return v.length ? round1(median(v)) : null }
   const usable = (cell, side) => rounds(cell, 0).filter((v) => v[side] != null).length
+  const sight = (cell, side) => { const [seen, asked] = cell.seen[side] ?? [0, 0]; return { seen, asked, blind: [0, 1].flatMap((batch) => rounds(cell, batch)).filter((v) => v[side] === null).length } }
+  const less = (cell, side) => seenLess(sight(cell, 'head'), sight(cell, side))
   const snapshot = () => cells.map((cell) => {
     const { op, state, metric, got, tried, seen, whys, results } = cell
     const tidy = (r) => Object.fromEntries(Object.entries(r).map(([key, v]) => [key, typeof v === 'number' ? round1(v) : key === 'first' ? tidy(v) : v]))
     // 起點大半的輪都看得到、修後大半看不到:慢到等不到,看起來就是量不到
     const lost = UNMEASURED.has(results.base.state) && usable(cell, 'base') * 2 > tried[0] && usable(cell, 'head') * 2 <= tried[0]
-    return { op, state, metric, base: midOf(cell, 'base'), head: midOf(cell, 'head'), ...(sides.ref ? { ref: midOf(cell, 'ref') } : {}), versus: Object.fromEntries(Object.entries(results).map(([side, r]) => [side, tidy(r)])), ...(lost ? { lost } : {}), rounds: tried, seen, ...(whys.size ? { why: [...whys].sort((x, y) => y[1] - x[1]).slice(0, 2).map(([why, times]) => `${why}(${times} 輪)`).join('、') } : {}), values: got.map((list) => Object.fromEntries(list)) }
+    return { op, state, metric, base: midOf(cell, 'base'), head: midOf(cell, 'head'), ...(sides.ref ? { ref: midOf(cell, 'ref') } : {}), versus: Object.fromEntries(Object.entries(results).map(([side, r]) => [side, less(cell, side) ? { ...tidy(r), state: r.state === 'ok' ? 'unclear' : r.state, less: true } : tidy(r)])), ...(lost ? { lost } : {}), rounds: tried, seen, ...(whys.size ? { why: [...whys].sort((x, y) => y[1] - x[1]).slice(0, 2).map(([why, times]) => `${why}(${times} 輪)`).join('、') } : {}), values: got.map((list) => Object.fromEntries(list)) }
   })
   for (const batch of [0, 1]) {
     const live = () => cells.filter((cell) => versus.some((side) => cell.results[side].state === (batch ? 'again' : 'open')))
@@ -167,7 +185,8 @@ export async function runTimingTable({ sides, measure, only = null, states = STA
         let rows
         try { rows = await measure(side, state, ops, batch * 100 + round) } catch (error) { rows = ops.map((op) => ({ op, values: {}, why: { all: String(error?.message ?? error).split('\n')[0] } })) }
         for (const cell of now.filter((cell) => cell.state === state && ops.includes(cell.op))) {
-          const row = rows.find((r) => r.op === cell.op), list = row?.values[cell.metric] ?? [], asked = Math.max(list.length, row?.asked?.[cell.metric] ?? 0), seen = (cell.seen[side] ??= [0, 0])
+          const row = rows.find((r) => r.op === cell.op), list = row?.values[cell.metric] ?? [], asked = Math.max(list.length, row?.asked?.[cell.metric] ?? 1), seen = (cell.seen[side] ??= [0, 0])
+          // 量到一半壞掉的那一輪不知道送了幾下:至少一下,不能當成沒送
           seen[0] += list.length; seen[1] += asked
           // 送了十下只看到一下:剩下那一下不能代表這一輪(看不到的多半就是最慢的)
           const enough = list.length > 0 && list.length * 2 >= asked
@@ -182,7 +201,7 @@ export async function runTimingTable({ sides, measure, only = null, states = STA
           const before = cell.results[side]
           if (before.state !== (batch ? 'again' : 'open')) continue
           const diffs = diffsOf(cell, batch, side, 'head'), base = midOf(cell, side)
-          if (!batch) { cell.results[side] = judgeScreen(diffs, round + 1, base, minDiff); continue }
+          if (!batch) { cell.results[side] = judgeScreen(diffs, round + 1, base, { minDiff, less: less(cell, side) }); continue }
           const r = judgeAgain(diffs, round + 1, { base, first: diffsOf(cell, 0, side, 'head'), repeats: diffsOf(cell, batch, 'base', 'again'), minDiff })
           if (r.state !== 'open') cell.results[side] = { ...r, first: before.first }
         }
@@ -196,6 +215,8 @@ export async function runTimingTable({ sides, measure, only = null, states = STA
 const n = (v) => (v == null ? '?' : v < 10 ? v.toFixed(1) : String(Math.round(v)))
 /** 捲動中的表身看得到的只有「進頁面」:那一塊本來就一直在變 */
 const halfBlind = (op, state) => state === 'scrolling' && OPERATIONS.find((o) => o.id === op)?.states === inBody
+/** 這一邊有沒有送了卻沒看到的 */
+const unseen = (cell, side) => { const [seen, asked] = cell.seen?.[side] ?? [0, 0]; return seen < asked }
 /** 一格(操作 × 時候)屬於哪一類,由重到輕只算一類;side = 跟誰比 */
 function classOf(cells, side = 'base') {
   const has = (...states) => cells.some((cell) => states.includes(cell.versus[side].state)), all = (...states) => cells.every((cell) => states.includes(cell.versus[side].state))
@@ -211,20 +232,25 @@ const CLASS_LABEL = { slow: '**變慢**', lost: '**可疑,修後量不到**', fe
 /** 一格的字。cells = 這一格量的幾個數字;names = { base, head, ref? } */
 function cellText(cells, state, names) {
   const visible = (r) => `慢 ${n(r.visible)} 以上才看得出來`
+  /** 為什麼看不出來 */
+  const unsure = (r) => (r.visible > r.accept ? `${visible(r)},可接受 ${n(r.accept)}` : r.less && r.diff * 2 <= r.accept ? '修後沒看到的比較多,不算沒變慢' : `中間差 ${n(r.diff)},不夠判變慢,也不算沒變慢`)
+  const sight = (cell, side) => `${(cell.seen?.[side] ?? [0, 0]).join('/')}`
   const say = (cell) => {
     const r = cell.versus.base, what = METRICS[cell.metric], moved = `${n(cell.base)} → ${n(cell.head)}`
     if (r.state === 'slow') return `${what} **慢 ${n(r.diff)}** ${moved}(${r.slow}/${r.pairs} 對,抖動 ${n(r.jitter)})`
     if (UNMEASURED.has(r.state)) return `${what} ${cell.lost ? '起點看得到、修後看不到' : r.state === 'few' ? `只有 ${r.pairs} 對可用` : '沒量到'}(${cell.why ?? '沒有數字'})`
     if (r.state === 'ok') return `${what} 沒變慢 ${moved}(${visible(r)})`
-    return `${what} ${r.state === 'unclear' ? '看不出來' : '還沒量完'} ${moved}${r.visible == null ? '' : r.visible <= r.accept ? `(中間差 ${n(r.diff)},不夠判變慢,也不算沒變慢)` : `(${visible(r)},可接受 ${n(r.accept)})`}`
+    return `${what} ${r.state === 'unclear' ? '看不出來' : '還沒量完'} ${moved}${r.visible == null ? '' : `(${unsure(r)})`}`
   }
+  /** 有沒看到的就把幾下看到幾下寫出來:數字只代表看到的那些 */
+  const sayUnseen = (cell) => (unseen(cell, 'base') || unseen(cell, 'head') ? `,修後看到 ${sight(cell, 'head')} 下、起點 ${sight(cell, 'base')}` : '')
   const sayOld = (cell) => {
     const r = cell.versus.ref
     if (!r) return ''
-    return `〔${names.ref} ${n(cell.ref)}${r.state === 'slow' ? `,**比它慢 ${n(r.diff)}**` : r.state === 'unclear' ? `,比它看不出來(${visible(r)})` : UNMEASURED.has(r.state) ? ',比它沒量到' : ''}〕`
+    return `〔${names.ref} ${n(cell.ref)}${r.state === 'slow' ? `,**比它慢 ${n(r.diff)}**` : r.state === 'unclear' ? `,比它看不出來(${unsure(r)})` : UNMEASURED.has(r.state) ? ',比它沒量到' : ''}${unseen(cell, 'ref') ? `,看到 ${sight(cell, 'ref')} 下` : ''}〕`
   }
   const blind = halfBlind(cells[0].op, state) ? [`${METRICS.paint} 沒量到(那一塊本來就一直在變,分不出是哪次輸入)`] : []
-  return `${CLASS_LABEL[classOf(cells)]}:${[...cells.map((cell) => say(cell) + sayOld(cell)), ...blind].join(';')}`
+  return `${CLASS_LABEL[classOf(cells)]}:${[...cells.map((cell) => say(cell) + sayUnseen(cell) + sayOld(cell)), ...blind].join(';')}`
 }
 
 /** 整張表(Markdown)。沒有量法的格印「還沒有量法」,不適用的印「—」與原因 */
@@ -243,7 +269,7 @@ export function formatTimingTable(cells, names, { only = null, states = STATES.m
   return lines
 }
 
-/** 一格 = 操作 × 時候,每一格只進一類(加起來 = cells);fewSeen、partlyUnclear 與比更早那版的幾類是另外點名,會重複 */
+/** 一格 = 操作 × 時候,每一格只進一類(加起來 = cells);lessSeen、someUnseen、fewSeen、partlyUnclear 與比更早那版的幾類是另外點名,會重複 */
 export function countTiming(cells) {
   const by = new Map()
   for (const cell of cells) { const key = `${cell.op}|${cell.state}`; by.set(key, [...(by.get(key) ?? []), cell]) }
@@ -254,6 +280,8 @@ export function countTiming(cells) {
     cells: by.size,
     ...Object.fromEntries(Object.keys(CLASS_LABEL).map((name) => [name, pick((list) => classOf(list) === name)])),
     partlyUnclear: pick((list) => classOf(list) === 'partly' && list.some((cell) => cell.versus.base.state === 'unclear')),
+    lessSeen: pick((list) => list.some((cell) => cell.versus.base.less)),
+    someUnseen: pick((list) => list.some((cell) => Object.keys(cell.seen ?? {}).some((side) => unseen(cell, side)))),
     fewSeen: pick((list) => list.some((cell) => Object.values(cell.seen ?? {}).some(([seen, asked]) => asked && seen * 2 < asked))),
     slowerThanRef: against('slow'), refUnclear: pick((list) => list[0].versus.ref && classOf(list, 'ref') !== 'slow' && list.some((cell) => cell.versus.ref.state === 'unclear')), refMissing: against('missing', 'few'),
     noMethod: OPERATIONS.flatMap((op) => STATES.filter(([state]) => !op.states?.[state]?.na && !(op.id && op.states?.[state]))).length,
@@ -264,7 +292,8 @@ const listed = ([label, items, more = ''], names = Infinity) => `${label} ${item
 const concernsOf = (count, ref) => [
   ['變慢', count.slow], ['可疑,起點看得到、修後看不到', count.lost], ['看不出來', count.unclear],
   ['只量到一部分', count.partly, count.partlyUnclear.length ? `(其中量得到的那個數字也看不出來 ${count.partlyUnclear.length} 格)` : ''],
-  ['沒量到', count.missing], ['可用的配對太少', count.few], ['還沒量完', count.open], ['送出的輸入看到不到一半', count.fewSeen],
+  ['沒量到', count.missing], ['可用的配對太少', count.few], ['還沒量完', count.open],
+  ['修後沒看到的比起點多', count.lessSeen], ['送出的輸入有的沒看到', count.someUnseen, count.fewSeen.length ? `(其中看到不到一半 ${count.fewSeen.length} 格)` : ''],
   ...(ref ? [[`比 ${ref} 慢`, count.slowerThanRef], [`比 ${ref} 看不出來`, count.refUnclear], [`比 ${ref} 沒量到`, count.refMissing]] : []),
 ]
 /** 表印完之後的結尾:每一類幾格、哪幾格。「沒變慢」只報數,其餘都點名,0 格也寫 */
@@ -370,6 +399,24 @@ export async function timingSelftest(expect) {
   expect(r.count.few.length === 1 && /只有 \d 對可用/.test(r.text), `反應快慢:可用的配對不到 ${PAIRS[0]} 對 → 「可用的配對太少」`)
   r = await run({ base: tenth(quick), head: tenth(quick) })
   expect(r.count.missing.length === 1 && r.count.fewSeen.length === 1 && /送了 10 下只看到 1 下/.test(r.text), '反應快慢:送了十下只看到一下 → 那一輪不算數,另外點名')
+  // 量得到數字、但有的沒看到:剩下的不能代表沒看到的。表印幾下看到幾下,結尾與提醒都點名;修後少得明顯就不准寫沒變慢
+  const half = (one) => { let taken = 0; return (random, round) => (taken++ % 2 ? null : one(random, round)) }
+  const told = ({ count }) => [timingSummary(count), timingConcerns(count)].every((lines) => ['修後沒看到的比起點多 1 格:滑過格', '送出的輸入有的沒看到 1 格:滑過格'].every((text) => lines.some((line) => line.startsWith(text))))
+  for (const [what, head, seen] of [['三輪裡有一輪整輪 3 秒內沒看到', (random, round) => (round % 3 === 1 ? null : quick(random)), '90/130'], ['每輪十下有五下 3 秒內沒看到', half(quick), '50/100']]) {
+    r = await run({ base: quick, head })
+    expect(r.count.ok.length === 0 && r.count.unclear.length === 1 && told(r) && new RegExp(`進頁面 看不出來 [^;]*修後沒看到的比較多,不算沒變慢\\),修後看到 ${seen} 下、起點 `).test(r.text), `反應快慢:起點每一下都看到、修後${what} → 不寫沒變慢,表、結尾、提醒都點名(實得 ${r.text.split('\n')[2]})`)
+  }
+  // 每一下都看到的那幾輪不少,少的是整輪壞掉的(不知道送了幾下):照輪數也要抓到
+  r = await run({ base: quick, head: (random, round) => { if (round < 2) throw new Error('頁面掛了'); return quick(random) } })
+  expect(r.count.ok.length === 0 && told(r), '反應快慢:修後有兩輪整輪壞掉、其餘每一下都看到 → 不寫沒變慢')
+  // 先可疑、重量那批數字不慢了,但重量時有的輪沒看到
+  r = await run({ base: quick, head: (random, round) => (round < 100 ? 40 : round % 4 ? quick(random) : null) })
+  expect(r.cells[0].rounds[1] > 0 && r.count.ok.length === 0 && r.count.unclear.length === 1 && told(r), '反應快慢:重量那一批有三輪沒看到 → 一樣不寫沒變慢')
+  // 一輪只有一下的操作偶爾漏一下:多量幾對補得回來,寫沒變慢,但照樣點名
+  r = await run({ base: quick, head: (random, round) => (round ? quick(random) : null) }, 1, names, states, 1)
+  expect(r.count.ok.length === 1 && r.count.lessSeen.length === 0 && r.count.someUnseen.length === 1 && r.cells[0].rounds[0] > PAIRS[0] + 1 && /沒變慢 [^;]*,修後看到 9\/10 下、起點 10\/10/.test(r.text), `反應快慢:只漏一下 → 多量幾對再判(量了 ${r.cells[0].rounds[0]} 輪),沒看到的那一下仍印出來`)
+  const everySeen = await run({ base: quick, head: quick })
+  expect(everySeen.count.ok.length === 1 && !/看到/.test(everySeen.text) && !timingConcerns(everySeen.count).length, '反應快慢:每一下都看到 → 不多印')
   r = await run({ base: quick, head: quick }, 1, names, ['scrolling'])
   expect(r.count.partly.length === 1 && r.count.ok.length === 0 && /\| 只量到一部分:進頁面 沒變慢.*畫出來 沒量到/.test(r.text), '反應快慢:捲動中只看得到「進頁面」→ 只量到一部分,不以「沒變慢」開頭')
   r = await run({ base: quick, head: spread }, 1)
@@ -379,6 +426,9 @@ export async function timingSelftest(expect) {
   const three = { base: 'b', head: 'c', ref: 'a' }
   r = await run({ base: spread, head: spread, ref: quick }, 1, three)
   expect(r.count.slow.length === 0 && r.count.slowerThanRef.length === 1, '反應快慢:跟起點一樣、比更早那一版慢 → 兩件事分開寫')
+  // 起點與修後一樣常沒看到:兩邊比得起來,照判;更早那版每一下都看到,就不能說沒比它慢
+  r = await run({ base: half(quick), head: half(quick), ref: quick }, 1, three)
+  expect(r.count.ok.length === 1 && r.count.lessSeen.length === 0 && r.count.someUnseen.length === 1 && r.count.refUnclear.length === 1 && /比它看不出來\(修後沒看到的比較多,不算沒變慢\)/.test(r.text), `反應快慢:起點與修後一樣常沒看到 → 照判、點名;比更早那版多 → 比它看不出來(實得 ${r.text.split('\n')[2]})`)
   const refLost = await run({ base: quick, head: quick, ref: blank }, 1, three), summary = timingSummary(refLost.count, { ref: 'a' }).join('\n')
   expect(refLost.count.refMissing.length === 1 && /比 a 沒量到 1 格:滑過格/.test(summary) && /比它沒量到/.test(refLost.text), '反應快慢:更早那版每一輪都量不到 → 結尾點名「比 a 沒量到」,不當成沒比它慢')
   const classes = ['slow', 'ok', 'lost', 'unclear', 'partly', 'missing', 'few', 'open']

@@ -99,7 +99,7 @@ import { parseNameStatusZ, splitNulPaths } from './git-nul-paths.mjs'
 import { createGitPathReader } from './git-path-at-rev.mjs'
 import { isNarrowStep, PLACE_LABEL, PLACEMENT_BLIND, placementFindings } from './check-placement.mjs'
 import { discoverRuleFiles, ruleUnits } from './implements-trace.mjs'
-import { countTiming, TIMING_RECORD_DIR, timingConcerns, timingWatched } from './timing-table.mjs'
+import { countTiming, TIMING_RECORD_DIR, TIMING_VERSION, timingConcerns, timingWatched } from './timing-table.mjs'
 import { USER_ITEM_KINDS, corpusTextsFrom, deferrals, reasonOf, scheduledVersionLabel, versionNumber } from './schedule-deferral.mjs'
 // release-orchestrator.mjs 從這裡一併匯入(不在它檔頭另加一行:那支檔被其他檔以行號引用,加行會讓引用移位)
 export { readFailureClassCoverage } from './failure-class-coverage.mjs'
@@ -2818,7 +2818,7 @@ export function formatMainFolderLagLines(lag) {
 /**
  * 表格反應快慢的整張表(state-compare.mjs --timing 量完寫的執行紀錄)有沒有跟上這一版。只列出、不擋合併,不進 findings。
  * 要保證的性質:這一版改過的表格與共用浮層,量過一張「上一個發布版 → 現在」的整張表。拿來判的是兩份建置的 commit 跟發布版 tag、跟 HEAD
- * 之間那些檔有沒有不同(不是版號字樣,也不是量的日期):起點的那些檔要跟 tag 一樣,修後的要跟 HEAD 一樣。
+ * 之間那些檔有沒有不同(不是版號字樣,也不是量的日期):起點的那些檔要跟 tag 一樣,修後的要跟 HEAD 一樣。量的工具也要是現在這一版(判法變了,舊紀錄的判定不算數)。
  * 紀錄跟工作樹走(在哪一份工作樹量就寫在那一份的 git 目錄),所以連同同一個 repo 的其他工作樹一起讀。
  */
 export function readTimingRecords(gitDirectories, { fs = { existsSync, readdirSync, readFileSync } } = {}) {
@@ -2845,7 +2845,7 @@ export function timingTableHealth({ git, version = null, tags = null, records = 
   let why = null
   for (const record of whole) {
     const { base, head } = record, from = moved(released, base.commit), since = moved(head.commit, 'HEAD')
-    const off = base.dirty?.length || head.dirty?.length ? '量的建置帶著沒提交的改動' : !from || !since ? '量的那一版 commit 不在這個 repo' : from.length ? '起點不是上一個發布版' : since.length ? `量完之後又改了 ${few(since)}` : null
+    const off = record.version !== TIMING_VERSION ? `舊版工具量的(第 ${record.version ?? '?'} 版,現在是第 ${TIMING_VERSION} 版)` : base.dirty?.length || head.dirty?.length ? '量的建置帶著沒提交的改動' : !from || !since ? '量的那一版 commit 不在這個 repo' : from.length ? '起點不是上一個發布版' : since.length ? `量完之後又改了 ${few(since)}` : null
     if (!off) return { state: 'covered', released, at: record.at, between: `${short(base)} → ${short(head)}`, count: countTiming(record.cells) }
     why ??= `最後一張完整的表(${String(record.at).slice(0, 10)},${short(base)} → ${short(head)}):${off}`
   }

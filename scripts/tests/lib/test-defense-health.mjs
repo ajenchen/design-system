@@ -38,6 +38,7 @@ import {
 import { ensureRuntimeEvidenceDirectory, resolveRuntimeEvidencePath } from '../../lib/governance-runtime-evidence.mjs'
 import { defenseHealthForReport, readBranchProtections, shimCheckRows, skillRunGitDirectories, withGitHubReadBudget } from '../../tools/release-orchestrator.mjs'
 import { settledReadStore, settledReads } from '../../lib/settled-github-reads.mjs'
+import { TIMING_VERSION } from '../../lib/timing-table.mjs'
 
 const items = [
   { id: 'BL-1', status: 'open', title: '修 governance-harnesses.yml 的預算' },
@@ -2233,7 +2234,7 @@ test('表格反應快慢的整張表:這一版改過表格 → 沒有表、起�
   const git = ([, , , from, to]) => (at[from] && at[to] ? { ok: true, stdout: Object.keys(at.HEAD).filter((path) => at[from][path] !== at[to][path]).map((path) => `${path}\0`).join('') } : { ok: false, stdout: '' })
   const tags = [{ version: '0.1.0-beta.168' }, { version: '0.1.0-beta.169' }], version = '0.1.0-beta.170'
   const cell = (op, state) => ({ op, state: 'idle', metric: 'enter', versus: { base: { state } } })
-  const record = (over = {}) => ({ whole: true, at: '2027-01-01T08:00:00Z', base: { commit: sha('a'), version: '0.1.0-beta.169', dirty: [] }, head: { commit: sha('b'), version, dirty: [] }, cells: [cell('hovercell', 'ok'), cell('hoverrow', 'unclear')], ...over })
+  const record = (over = {}) => ({ version: TIMING_VERSION, whole: true, at: '2027-01-01T08:00:00Z', base: { commit: sha('a'), version: '0.1.0-beta.169', dirty: [] }, head: { commit: sha('b'), version, dirty: [] }, cells: [cell('hovercell', 'ok'), cell('hoverrow', 'unclear')], ...over })
   const judge = (records, over = {}) => timingTableHealth({ git, version, tags, records, ...over })
   const due = (records, over) => { const table = judge(records, over), text = formatTimingTableLines(table).join('\n'); assert.equal(table.state, 'due', text); assert.match(text, /node scripts\/tools\/state-compare\.mjs --timing --base=<v0\.1\.0-beta\.169 建的 storybook-static>/, '列出來的時候要印出要跑的那一行'); return text }
   assert.match(due([]), /該量 —— v0\.1\.0-beta\.169 之後改了 .*DataTable\/data-table\.tsx;還沒有一張完整的表/)
@@ -2242,6 +2243,7 @@ test('表格反應快慢的整張表:這一版改過表格 → 沒有表、起�
   assert.match(due([record({ head: { commit: sha('c'), version, dirty: [] } })]), /量完之後又改了 .*data-table\.tsx/)
   assert.match(due([record({ head: { commit: sha('b'), version, dirty: ['x.tsx'] } })]), /沒提交的改動/)
   assert.match(due([record({ head: { commit: sha('d'), version, dirty: [] } })]), /commit 不在這個 repo/, '讀不到那個 commit ≠ 沒有差別')
+  for (const old of [TIMING_VERSION - 1, undefined]) assert.match(due([record({ version: old })]), /舊版工具量的\(第 .+ 版,現在是第 \d+ 版\)/, '量的工具不是現在這一版 → 舊紀錄不算量過')
   const good = formatTimingTableLines(judge([record({ at: '2027-01-02T00:00:00Z', base: { commit: sha('c'), dirty: [] } }), record()])).join('\n')
   assert.match(good, /這一版量過\(2027-01-01,0\.1\.0-beta\.169\(aaaaaaaaa\) → 0\.1\.0-beta\.170\(bbbbbbbbb\)\);沒變慢 1 \/ 2 格;看不出來 1 格:滑過列/, '別張量錯的比較新也沒關係,有一張量對就算;範例與別的元件改了不算表格改過')
   assert.match(formatTimingTableLines(judge([], { git: (args) => git([...args.slice(0, 3), 'HEAD', args[4]]) })).join('\n'), /沒改到表格與共用浮層,不用量/, '這一版沒改到 → 不列')
