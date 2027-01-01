@@ -2986,6 +2986,133 @@ expect_pass_silent "21b30. 沒有任何暫存 → 沒東西可寫 → 放行"
 run_hook_bash_cwd 'git stash pop' "$TX_NEUTRAL" "$O_REAL"
 expect_block "21a42. git 問不出來(壞掉的庫)→ 保守擋" "BLOCKER"
 
+# 22. BL-1604:還原哪些檔由指令 / 變數 / 清單決定,以及用 $'…'、$"…" 拆開檔名的重導。22a* 該擋(多數改前放過)、22b* 改前改後都放行。
+W_N=0
+while IFS= read -r case_cmd; do
+  [ -z "$case_cmd" ] && continue
+  W_N=$((W_N+1))
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$S_REAL"
+  expect_block "22a$W_N. $case_cmd → BLOCK" "BLOCKER"
+done <<'EOF'
+git checkout HEAD -- $(git diff --name-only | grep -E 'tsx$')
+git checkout HEAD -- `git diff --name-only`
+git checkout HEAD $(git diff --name-only)
+git checkout $(git diff --name-only)
+git restore $(git diff --name-only)
+git restore --source=HEAD -- "$(git diff --name-only)"
+F=$(git diff --name-only); git checkout HEAD -- $F
+git checkout HEAD --pathspec-from-file=/tmp/list
+git restore --pathspec-from-file /tmp/list
+git checkout HEAD -- $(git diff --name-only -- docs packages)
+git -C . checkout HEAD -- $(git diff --name-only -- docs | sed 's/docs/packages/')
+echo x > packages/design-system/src/components/Button/$'button.tsx'
+echo x > packages/design-system/src/components/Button/but$'ton'.tsx
+echo x > packages/design-system/src/components/Button/$"button.tsx"
+echo x > packages/design-system/src/components/Button/$'\x62utton.tsx'
+echo x > $'packages/design-system/s\162c/components/Button/button.tsx'
+cd packages/design-system/$'src' && echo x > components/Button/button.tsx
+$'cp' docs/a.md packages/design-system/src/components/Button/button.tsx
+git checkout HEAD -- $(ls packages/design-system/src/components/Button)
+git checkout HEAD -- $(git -C packages ls-files -- design-system)
+for f in $(git diff --name-only); do git checkout HEAD -- "$f"; done
+git diff --name-only | while read -r f; do git checkout HEAD -- "$f"; done
+for f in docs/a.md $(cat list); do git checkout HEAD -- "$f"; done
+F=docs/a.md; F=$(cat list); git checkout HEAD -- $F
+F=docs/a.md; read F < list; git checkout HEAD -- $F
+FILES=(docs/a.md packages); git checkout HEAD -- "${FILES[@]}"
+git checkout $(cd . && git diff --name-only | head -3)
+git checkout $(git --no-pager diff --name-only)
+git checkout $(git show --name-only --format= HEAD)
+git checkout $(grep -rl Button packages)
+git checkout $(find packages -name '*.tsx')
+T=$(mktemp -d); git -C $T status; git checkout HEAD -- $F
+T=$(mktemp -d); (cd $T && ls); git checkout HEAD -- $F
+T=$(mktemp -d); setup() { cd $T; }; git checkout HEAD -- $(git diff --name-only)
+T=$(mktemp -d); false && cd $T; git restore $(git diff --name-only)
+T=$(mktemp -d); if [ -f x ]; then cd $T; fi; git restore $(git diff --name-only)
+T=$(mktemp -d); cd $T; cd -; git restore $(git diff --name-only)
+F=docs/a.md; source e.sh; git checkout HEAD -- $F
+F=docs/a.md; . ./e.sh; git checkout HEAD -- $F
+F=docs/a.md; eval "$(cat e.sh)"; git checkout HEAD -- $F
+F="docs/a.md docs/b.md"; load_list; git checkout HEAD -- $F
+F=docs/a.md; [ -f x ] && F=packages; git checkout HEAD -- $F
+F=docs/a.md; F+=x; git checkout HEAD -- $F
+git checkout HEAD -- $(echo docs/a.md | grep "" list)
+git checkout HEAD -- $(echo docs/a.md | sort list)
+git checkout HEAD -- $(echo docs/a.md | head -1 list)
+git checkout HEAD -- $(echo docs/a.md | sort < list)
+git checkout HEAD -- $(git diff -- docs)
+ls docs/*.md | while read -r f; do git restore "$f"; done < list
+for f in $(git diff --name-only); do git checkout $f; done
+F=$(git diff --name-only); git checkout $F
+git diff --name-only | while read -r f; do git checkout "$f"; done
+while read -r f; do git checkout "$f"; done < <(git diff --name-only)
+L=$(git diff --name-only); for f in $L; do git checkout $f; done
+export GIT_WORK_TREE=/x; git checkout HEAD -- $(git diff --name-only -- docs)
+EOF
+W_N=0
+while IFS= read -r case_cmd; do
+  [ -z "$case_cmd" ] && continue
+  W_N=$((W_N+1))
+  run_hook_bash_cwd "$case_cmd" "$TX_NEUTRAL" "$S_REAL"
+  expect_pass_silent "22b$W_N. $case_cmd → 放行"
+done <<'EOF'
+git checkout $(git rev-parse HEAD)
+git checkout -q --detach $(git merge-base HEAD HEAD)
+git checkout -b x $(git rev-parse HEAD)
+git checkout $(git rev-parse HEAD) -- docs/a.md
+git restore --source=$(git rev-parse HEAD) -- docs/a.md
+git checkout HEAD -- $(git diff --name-only -- docs | grep md)
+B=main; git checkout $B
+echo 'git checkout HEAD -- $(x)' > docs/note.md
+printf $'a\tb\n' > docs/o.md
+grep -c $'\t' docs/a.md > docs/o.md
+echo $'button.tsx' > docs/o.md
+IFS=$'\n'; echo x > docs/o.md
+for f in docs/a.md docs/b.md; do git checkout HEAD -- "$f"; done
+for f in $(git diff --name-only -- docs); do git checkout HEAD -- "$f"; done
+git diff --name-only -- docs | while IFS= read -r f; do git checkout HEAD -- "$f"; done
+F="docs/a.md docs/b.md"; git checkout HEAD -- $F
+FILES=(docs/a.md docs/b.md); git checkout HEAD -- "${FILES[@]}"
+git checkout HEAD -- $(git ls-files docs)
+git checkout HEAD -- $(git diff --name-only -- docs/*.md | sort)
+git checkout $(git tag | tail -1)
+git checkout $(git --no-pager log -1 --format=%H)
+git checkout $(gh api repos/a/b/pulls/3 --jq .head.ref)
+T=$(mktemp -d); git -C $T checkout HEAD -- $F
+T=$(mktemp -d); cd $T && git checkout HEAD -- $F
+T=$(mktemp -d); cd "$T" || exit 1; git checkout HEAD -- $F
+B=$(git branch --show-current); git checkout $B
+for b in main dev; do git checkout $b; done
+git checkout $(git status -sb | head -1)
+set -e; for f in docs/a.md docs/b.md; do if [ -f "$f" ]; then git checkout HEAD -- "$f"; fi; done
+EOF
+
+# 22c. 算得出是哪些檔 → 只要那些檔的同意,不多要整批(多要 = 使用者同意過的檔也還原不了)。ONE、TWO = 兩支元件檔
+W_N=0
+while IFS= read -r case_cmd; do
+  [ -z "$case_cmd" ] && continue
+  W_N=$((W_N+1))
+  case "$case_cmd" in *TWO*) W_WANT='button.tsx tag.tsx' ;; *) W_WANT='button.tsx' ;; esac
+  W_GOT=$(W_CMD="$case_cmd" W_LIB="$SCRIPT_DIR/../lib/approval-evidence.mjs" W_CWD="$S_REAL" node --input-type=module -e '
+    const { bashCommandWriteTargets } = await import(process.env.W_LIB)
+    const src = "packages/design-system/src/components"
+    const command = process.env.W_CMD.replaceAll("ONE", `${src}/Button/button.tsx`).replaceAll("TWO", `${src}/Tag/tag.tsx`)
+    console.log(bashCommandWriteTargets(command, process.env.W_CWD).map((path) => path.split("/").pop()).sort().join(" "))' 2>&1)
+  if [ "$W_GOT" = "$W_WANT" ]; then
+    PASS=$((PASS+1)); echo "  ✓ 22c$W_N. $case_cmd → 只算 $W_WANT"
+  else
+    FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - 22c$W_N"; echo "  ✗ 22c$W_N. $case_cmd → 該是「$W_WANT」,算成「$W_GOT」"
+  fi
+done <<'EOF'
+for f in ONE TWO; do git checkout HEAD -- "$f"; done
+F="ONE TWO"; git checkout HEAD -- $F
+FILES=(ONE TWO); git checkout HEAD -- "${FILES[@]}"
+git checkout HEAD -- $(git diff --name-only -- ONE)
+git checkout HEAD -- $(echo ONE)
+git diff --name-only -- ONE TWO | while read -r f; do git restore "$f"; done
+EOF
+
 echo ""
 echo "=== Summary ==="
 echo "Passed: $PASS / $((PASS + FAIL))"

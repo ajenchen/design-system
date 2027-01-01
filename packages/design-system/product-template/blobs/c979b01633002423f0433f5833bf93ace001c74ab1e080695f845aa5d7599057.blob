@@ -3399,7 +3399,7 @@ function nonWritingCommandList(text) {
 
 // 指令替換的內容(單引號外的 `$(…)` 與反引號)與「替換掉之後」的字串(每個替換換成 X;算術 `$((…))` 換成 0)。
 // 讀不懂(括號 / 引號沒收尾、算術裡又有指令替換)→ null。
-function commandSubstitutions(text) {
+function commandSubstitutions(text, mark = () => 'X') {
   const bodies = []
   let stripped = ''
   let quote = null
@@ -3429,8 +3429,7 @@ function commandSubstitutions(text) {
         end += 1
       }
       if (end >= text.length) return null
-      bodies.push(body)
-      stripped += 'X'
+      stripped += mark(bodies.push(body) - 1)
       index = end + 1
       continue
     }
@@ -3442,8 +3441,7 @@ function commandSubstitutions(text) {
         if (/\$\(|`/u.test(body)) return null
         stripped += '0'
       } else {
-        bodies.push(body)
-        stripped += 'X'
+        stripped += mark(bodies.push(body) - 1)
       }
       index = end + 1
       continue
@@ -4601,6 +4599,215 @@ function codeReceiverIsString(receiver, context) {
   })
 }
 
+// BL-1604:`git checkout HEAD -- $(git diff --name-only …)`、`-- $F`、`--pathspec-from-file=清單`、`git restore $(…)`:還原哪些檔由指令、變數或清單決定,
+// 字面上沒有受管路徑,原本算出 0 個目標而放行。這裡只認「整個路徑就是展開出來的」;`$D/a.mjs` 這種帶字面檔名的照原本判。
+// 不算提交的位置(`--source=$(…)`、`-b x $(…)`、`--detach`);沒有 `--`、只有一個 `$(…)` 或變數時兩種都可能,會產生檔案清單的(FILE_LISTER)才算檔案。
+// 回傳:null = 沒有這種路徑;{ bulk } = 有一個算不出是哪些檔 → 呼叫端算整批;{ paths } = 算得出來的字面路徑(檔或目錄),只算這些。
+const FILE_LISTER = new RegExp(String.raw`(?:^|[;&|(\n\x60])\s*(?:git\s+(?:-\S+\s+(?:\S+\s+)?)*?(?:diff|ls-files|ls-tree|status(?!\s+(?:-sb?|-b|--short)?\s*(?:-b|-sb|--branch)))\b|(?:ls|find|fd)(?=\s|$)|(?:git\s+grep|[ef]?grep|rg)\s[^;|&\n]*?\s?(?:-[A-Za-z]*[lL]|--files(?:-with(?:out)?-match(?:es)?)?)(?=\s|$))|\s--name-(?:only|status)\b`, 'u')
+function restoredPaths(form, { listed, variable, holdsFiles }) {
+  if (!/^git(?:\s+-C\s+\S+)?\s+(?:checkout|restore)(?:\s|$)/u.test(form)) return null
+  const bulk = { bulk: true, paths: [] }
+  const substitutions = commandSubstitutions(form, (index) => `__SUBSTITUTION_${index}__`)
+  const words = substitutions && shellWords(substitutions.stripped)
+  if (!words) return /\$|`|--pathspec-from-file/u.test(form) ? bulk : null
+  const start = words.findIndex((word, index) => index > 0 && (word === 'checkout' || word === 'restore') && words[index - 1] !== '-C')
+  const restore = words[start] === 'restore'
+  const operands = []
+  let afterDashes = false
+  let commitOnly = false
+  for (let index = start + 1; index < words.length; index += 1) {
+    const word = words[index]
+    if (!afterDashes && /^--pathspec-from-file(?:=|$)/u.test(word)) return bulk
+    if (!afterDashes && word === '--') {
+      if (!restore) operands.length = 0
+      afterDashes = true
+    } else if (!afterDashes && word.startsWith('-')) {
+      if (/^(?:-[bB]|--orphan|-d|--detach|-t|--track(?:=.*)?)$/u.test(word)) commitOnly = true
+      if (/^(?:-[bBs]|--orphan|--source|--conflict)$/u.test(word)) index += 1
+    } else operands.push({ word, expands: words.expands[index] })
+  }
+  const bodyOf = (word) => substitutions.bodies[/^__SUBSTITUTION_(\d+)__$/u.exec(word)?.[1]]
+  if (!afterDashes && !restore) {
+    if (commitOnly) return null
+    if (operands.length > 1) operands.shift()
+    else if (!FILE_LISTER.test(bodyOf(operands[0]?.word) ?? '') && !(operands[0]?.expands && holdsFiles(operands[0].word))) return null
+  }
+  const lists = operands.flatMap(({ word, expands }) => {
+    const body = bodyOf(word)
+    if (body !== undefined) return [listed(body)]
+    if (!expands || !/^(?:\$(?:\w+|[@*]|\{[^}]*\}))+$/u.test(word)) return []
+    const name = /^\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)(?:\[[@*]\])?\})$/u.exec(word)
+    return [name && variable(name[1] ?? name[2])]
+  })
+  if (!lists.length) return null
+  return lists.every(Boolean) ? { bulk: false, paths: lists.flat() } : bulk
+}
+
+// ── 算得出是哪些檔:只有「認得、而且一定會跑到」的寫法(2027-01-01 第二次核對後反過來寫)──
+// 原本是「看起來算得出來就算,再逐一補例外」,補一次漏一批(source 換掉變數、篩選指令自己讀檔、`done < 清單`、不一定有跑的 cd)。
+// 現在認不得的一律回 null → 呼叫端算整批。要多認一種寫法,加進下面的清單,並在測試 22a 補它的反面。
+const QUIET = /\s*(?:2>\s*\/dev\/null|2>&1)(?=\s|$)/gu
+function plainWords(text) {
+  const quiet = text.replace(QUIET, '')
+  const words = /[<>]/u.test(quiet) ? null : shellWords(quiet)
+  return words && !words.expands.some(Boolean) ? [...words] : null
+}
+const FILTERS = {
+  sort: (rest) => rest.every((word) => /^-[urnVfd]+$/u.test(word)),
+  uniq: (rest) => !rest.length,
+  head: (rest) => /^(?:-n ?)?-?\d*$/u.test(rest.join(' ')) && rest.every((word) => word.startsWith('-') || rest[0] === '-n'),
+  tail: (rest) => FILTERS.head(rest),
+  grep: (rest) => rest.filter((word) => !word.startsWith('-')).length === 1 && rest.every((word) => !word.startsWith('-') || /^-[EFGivwx]+$/u.test(word)),
+}
+const PRODUCERS = {
+  git: (rest) => {
+    const [subcommand, ...words] = rest[0] === '--no-pager' ? rest.slice(1) : rest
+    const dashes = words.indexOf('--')
+    const before = dashes < 0 ? words : words.slice(0, dashes)
+    const options = before.filter((word) => word.startsWith('-'))
+    if (subcommand === 'diff') {
+      return dashes >= 0 && options.includes('--name-only') && options.every((word) => /^--(?:name-only|cached|staged|diff-filter=[A-Za-z]+)$/u.test(word)) ? words.slice(dashes + 1) : null
+    }
+    if (subcommand !== 'ls-files' || !options.every((word) => /^(?:-[cdmo]+|--(?:cached|deleted|modified|others|exclude-standard))$/u.test(word))) return null
+    return [...before.filter((word) => !word.startsWith('-')), ...(dashes < 0 ? [] : words.slice(dashes + 1))]
+  },
+  echo: (rest) => rest,
+  printf: ([format, ...rest]) => (/^%s(?:\\n| )$/u.test(format ?? '') ? rest : null),
+  // `ls <目錄>` 只印檔名、不印路徑 → 不算
+  ls: (rest) => (rest.every((word) => /[*?]|\.\w+$/u.test(word)) ? rest : null),
+  find: (rest) => {
+    const tests = rest.findIndex((word) => word.startsWith('-'))
+    return tests < 0 || /^(?:-(?:name|iname|type|maxdepth|mindepth) \S+ ?)+$/u.test(rest.slice(tests).join(' ')) ? rest.slice(0, tests < 0 ? undefined : tests) : null
+  },
+}
+function literalPathsListed(body) {
+  const split = splitShellSegments(body)
+  if (!split || split.separators.some((each) => each !== '|')) return null
+  const [producer, ...filters] = split.segments.map(plainWords)
+  if (!producer?.length || !filters.every((words) => words?.length && Object.hasOwn(FILTERS, words[0]) && FILTERS[words[0]](words.slice(1)))) return null
+  return Object.hasOwn(PRODUCERS, producer[0]) ? literalPaths(PRODUCERS[producer[0]](producer.slice(1))) : null
+}
+// 萬用字元取它前面那一層目錄
+function literalPaths(words) {
+  if (!words?.length || words.some((word) => !word || /^[-:~]|[$`{}()\\\s]/u.test(word))) return null
+  return words.map((word) => (/[*?[]/u.test(word) ? word.slice(0, word.search(/[*?[]/u)).replace(/[^/]*$/u, '') || '.' : word))
+}
+function wordListPaths(text) {
+  const substitutions = commandSubstitutions(text, (index) => `__SUBSTITUTION_${index}__`)
+  const words = substitutions && shellWords(substitutions.stripped)
+  if (!words?.length || /[<>]/u.test(substitutions.stripped)) return null
+  const lists = words.map((word, index) => {
+    const body = substitutions.bodies[/^__SUBSTITUTION_(\d+)__$/u.exec(word)?.[1]]
+    if (body !== undefined) return literalPathsListed(body)
+    return words.expands[index] ? null : literalPaths([word])
+  })
+  return lists.every(Boolean) ? lists.flat() : null
+}
+
+// 不會改到變數、工作目錄、指令意思的指令。其他(source、eval、read、declare、set --、函式、別名、沒見過的字)→ 整則算不出來。
+const KEEPS_SHELL_STATE = /^(?:git|echo|ls|cat|grep|rg|sed|awk|head|tail|sort|uniq|wc|test|\[|true|false|:|npm|npx|node|python3?|cp|mv|mkdir|touch|diff|cmp|find|date|sleep|pwd|basename|dirname|tee|jq|gh|curl|exit|printf(?!\s+-v)|set(?:\s+[-+][a-zA-Z]*(?:\s+pipefail)?)+\s*$)(?=\s|$)/u
+// 逐段讀整則指令。回傳 null = 有一段認不得;否則 { variable(名字, 段), temporary(目錄的字, 段), places(段) }。
+function readShellState(rawSegments, separators) {
+  const text = rawSegments.join('\n')
+  if (/\$\{\w+:?=|\(\(|\bGIT_[A-Z_]+=|--(?:git-dir|work-tree)\b|(?:^|[\s;])IFS=(?!\S*\s+read\b)/u.test(text)) return null
+  const assignments = []
+  const loops = []
+  const moves = []
+  const open = []
+  for (const [index, raw] of rawSegments.entries()) {
+    let statement = raw.trim()
+    for (let keyword; (keyword = /^(do|then|else|elif|if|!)(?=\s|$)/u.exec(statement));) {
+      if (keyword[1] === 'if') open.push({ kind: 'if' })
+      if (keyword[1] === 'do' && open.at(-1)?.kind !== 'loop') return null
+      if (/^(?:then|else|elif)$/u.test(keyword[1]) && open.at(-1)?.kind !== 'if') return null
+      statement = statement.slice(keyword[0].length).trim()
+    }
+    if (!statement || statement.startsWith('#')) continue
+    const end = /^(fi|done)(?:\s+(?:2>\s*\/dev\/null|2>&1))*$/u.exec(statement)
+    if (end) {
+      const block = open.pop()
+      if (block?.kind !== (end[1] === 'fi' ? 'if' : 'loop')) return null
+      block.end = index
+      continue
+    }
+    const list = /^for\s+([A-Za-z_]\w*)\s+in\b(.*)$/su.exec(statement)
+    const fed = /^while\s+(?:IFS=\S*\s+)?read\s+(?:-r\s+)?([A-Za-z_]\w*)$/u.exec(statement)
+    if (list || fed) {
+      let start = index
+      if (fed) while (separators[start - 1] === '|') start -= 1
+      if (fed && start === index) return null
+      const loop = { kind: 'loop', name: (list ?? fed)[1], source: list ? list[2] : rawSegments.slice(start, index).join('|'), fed: Boolean(fed), start: index }
+      open.push(loop)
+      loops.push(loop)
+      continue
+    }
+    const assigned = /^(?:export\s+)?([A-Za-z_]\w*)=/u.exec(statement)
+    if (assigned) {
+      const value = statement.slice(assigned[0].length)
+      const array = /^\((.*)\)$/su.exec(value)
+      const stripped = commandSubstitutions(value)?.stripped
+      const read = array ? null : readShellWord(stripped ?? '', 0)
+      if (stripped === undefined || (!array && value && read?.end !== stripped.length)) return null
+      assignments.push({ name: assigned[1], index, nested: open.length > 0, source: array ? array[1] : value, literal: read && !read.expands && stripped === value ? read.word : null })
+      continue
+    }
+    if (/^cd\s/u.test(statement)) {
+      moves.push({ index, nested: open.length > 0, to: /^cd\s+(\S+)$/u.exec(statement)?.[1] ?? null })
+      continue
+    }
+    if (!KEEPS_SHELL_STATE.test(statement)) return null
+  }
+  if (open.length) return null
+  // 跑到第 at 段時,第 index 段一定已經在同一個 shell 跑過而且成功
+  const surelyRan = ({ index, nested }, at) => !nested && index < at && !['|', '&'].includes(separators[index])
+    && ([undefined, ';', '\n'].includes(separators[index - 1]) || separators.slice(index - 1, at).every((each) => each === '&&'))
+  const valueOf = (name, at) => {
+    const all = assignments.filter((each) => each.name === name)
+    const around = loops.filter((each) => each.name === name)
+    if (around.length + all.length !== 1) return null
+    if (around.length) return around[0].start < at && at < around[0].end ? around[0] : null
+    return surelyRan(all[0], at) ? all[0] : null
+  }
+  const temporary = (word, at) => {
+    const name = /^["']?\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})["']?$/u.exec(word ?? '')
+    const value = name && valueOf(name[1] ?? name[2], at)
+    return Boolean(value?.index !== undefined && /^["']?\$\(\s*mktemp\s+(?:-d|--directory)\s*\)["']?$/u.test(value.source))
+  }
+  return {
+    temporary,
+    variable: (name, at) => {
+      const value = valueOf(name, at)
+      if (!value) return null
+      if (value.fed) return literalPathsListed(value.source)
+      return value.literal ? literalPaths(value.literal.split(/\s+/u).filter(Boolean)) : wordListPaths(value.source)
+    },
+    // 這一段在哪裡跑:'here' = 前面沒有換過目錄,或換去哪讀得出來;'temporary' = 剛建的暫存目錄;null = 不知道
+    place: (at) => {
+      const before = moves.filter((each) => each.index < at)
+      if (before.every((each) => each.to && !/^["']?(?:-|~)|[$`]/u.test(each.to))) return 'here'
+      const [move] = before
+      const exits = separators[move.index] === '||' && /^\s*exit(?:\s+\d+)?\s*$/u.test(rawSegments[move.index + 1] ?? '') && move.index + 1 < at
+      return before.length === 1 && temporary(move.to, move.index) && (exits ? surelyRan({ ...move }, move.index + 1) : surelyRan(move, at) && separators[move.index] !== '||') ? 'temporary' : null
+    },
+  }
+}
+// 變數的值是不是列檔指令給的(迴圈清單、`F=$(git diff …)`、管線餵的 read、再轉一手的變數)。這裡只決定「算不算檔案」,寧可算。
+function variableHoldsFiles(word, rawSegments, separators, seen = new Set()) {
+  const name = /^\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)(?:\[[@*]\])?\})$/u.exec(word)
+  const variable = name?.[1] ?? name?.[2]
+  if (!variable || seen.has(variable)) return false
+  seen.add(variable)
+  const given = new RegExp(`(?<![\\w$])${variable}(?:\\[[^\\]]*\\])?\\+?=|\\bfor\\s+${variable}\\s+in\\b|\\b(?:read|mapfile|readarray)\\b[^;\\n|&]*\\b${variable}\\b`, 'u')
+  return rawSegments.some((raw, index) => {
+    if (!given.test(raw)) return false
+    if (/\bread\b/u.test(raw) && rawSegments.slice(index).some((each) => /^\s*done\b[^<]*</u.test(each) && FILE_LISTER.test(each))) return true
+    let start = index
+    while (separators[start - 1] === '|') start -= 1
+    const source = rawSegments.slice(start, index + 1).join('|')
+    return FILE_LISTER.test(source) || [...source.matchAll(/\$(?:[A-Za-z_]\w*|\{[A-Za-z_]\w*(?:\[[@*]\])?\})/gu)].some(([each]) => variableHoldsFiles(each, rawSegments, separators, seen))
+  })
+}
+
 export function bashCommandWriteTargets(command, cwd, options = {}) {
   return bashCommandWriteAnalysis(command, cwd, options).targets
 }
@@ -4613,7 +4820,46 @@ export function bashCommandWriteTargets(command, cwd, options = {}) {
 export function bashCommandWriteAnalysis(command, cwd, options = {}) {
   const exact = analyzeWrites(command, cwd, options, false)
   const guessed = analyzeWrites(command, cwd, options, true)
-  return guessed ? { targets: [...new Set([...exact.targets, ...guessed.targets])], uncertain: exact.uncertain || guessed.uncertain } : exact
+  const unquoted = plainDollarQuotes(String(command || ''))
+  const respelled = unquoted === String(command || '') ? [] : [analyzeWrites(unquoted, cwd, options, false), analyzeWrites(unquoted, cwd, options, true)]
+  const all = [exact, guessed, ...respelled].filter(Boolean)
+  return { targets: [...new Set(all.flatMap((each) => each.targets))], uncertain: all.some((each) => each.uncertain) }
+}
+
+// BL-1604:`> src/$'index.ts'`、`$"…"`、`s\162c` 這種拆開檔名的引號,逐字切時拼不回檔名而漏擋。換成一般引號的同一個字再判一次,跟原判定取聯集(只多擋)。
+// 換不成的(內容有單引號、換行或控制字 —— 不會是受管檔名)原樣留著。
+const ANSI_C_ESCAPE = /\\(?:x([0-9a-f]{1,2})|u([0-9a-f]{1,4})|U([0-9a-f]{1,8})|([0-7]{1,3})|([\s\S]))/giu
+function plainDollarQuotes(text) {
+  let plain = ''
+  let quote = null
+  for (let index = 0; index < text.length;) {
+    const character = text[index]
+    if (quote !== "'" && character === '\\') {
+      plain += text.slice(index, index + 2)
+      index += 2
+      continue
+    }
+    if (!quote && character === '$' && text[index + 1] === '"') {
+      index += 1
+      continue
+    }
+    const ansi = !quote && character === '$' && /^\$'((?:[^'\\]|\\[\s\S])*)'/u.exec(text.slice(index))
+    if (ansi) {
+      const decoded = ansi[1].replace(ANSI_C_ESCAPE, (whole, hex, short, long, octal, other) => {
+        const code = hex ?? short ?? long
+        if (code) return Number.parseInt(code, 16) <= 0x10ffff ? String.fromCodePoint(Number.parseInt(code, 16)) : whole
+        if (octal) return String.fromCharCode(Number.parseInt(octal, 8) & 255)
+        return '\\"?'.includes(other) ? other : other === "'" ? "'" : '\n'
+      })
+      plain += /['\p{Cc}]/u.test(decoded) ? ansi[0] : `'${decoded}'`
+      index += ansi[0].length
+      continue
+    }
+    if (quote ? character === quote : character === "'" || character === '"') quote = quote ? null : character
+    plain += character
+    index += 1
+  }
+  return plain
 }
 
 function analyzeWrites(command, cwd, { isDirectory = isExistingDirectory }, anywhere) {
@@ -4858,6 +5104,9 @@ function analyzeWrites(command, cwd, { isDirectory = isExistingDirectory }, anyw
       }
     }
   }
+  // `bash -c '…'` 拆開後看不出哪一段在哪個 shell 跑 → 算不出來
+  let state
+  const shellState = () => (state === undefined ? state = reliable && rawSegments.length === rawSplit.segments.length && rawSegments.every((raw, index) => raw === rawSplit.segments[index]) ? readShellState(rawSegments, separators) : null : state)
   for (const [segmentIndex, segment] of segments.entries()) {
     if (!segment) continue
     const change = directoryChange(segment, home)
@@ -4951,6 +5200,24 @@ function analyzeWrites(command, cwd, { isDirectory = isExistingDirectory }, anyw
       for (const target of patchApplyTargets(form, directories, text, isDirectory, rewritten)) addSegmentTarget(target)
     }
     const word = segment.split(/\s/u, 1)[0]
+    const restoreRoots = gitDirectory && !segmentUnresolved ? segmentDirectories.slice(workingDirectories.length) : segmentDirectories
+    const restored = restoredPaths(gitForm, {
+      listed: literalPathsListed,
+      variable: (name) => shellState()?.variable(name, segmentIndex),
+      holdsFiles: (word) => variableHoldsFiles(word, rawSegments, separators)
+        || Boolean(shellState()?.place(segmentIndex) && shellState().variable(word.replace(/[${}]|\[[@*]\]/gu, ''), segmentIndex)),
+    })
+    const place = restored && shellState()?.place(segmentIndex)
+    if (restored && !(gitDirectory ? shellState()?.temporary(gitDirectory[1], segmentIndex) : place === 'temporary')) {
+      if (!place || (gitDirectory && segmentUnresolved)) restored.bulk = true
+      for (const current of restoreRoots) {
+        for (const path of restored.bulk ? ['.'] : restored.paths) {
+          const target = resolvePath(current, path)
+          if (isGovernedApprovalTarget(target)) addSegmentTarget(target)
+          else for (const inside of governedTargetsUnderDirectory(target, isDirectory)) addSegmentTarget(inside)
+        }
+      }
+    }
     let directoryArguments = resultsFeedAnotherCommand
       || SHELL_BULK_WRITER_WORDS.has(word)
       || /^git(?:\s+-C\s+\S+)?\s+(?:checkout|restore|ls-files)(?:\s|$)/u.test(gitForm)
