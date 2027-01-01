@@ -2781,6 +2781,11 @@ syncBuiltinESMExports()
   const units = runnerUnits(chosen, { mergePoint: true, cheapOnly: true, measurements: { ciReadable: true, local: new Map() }, mergePointPlacement: place, firstRed: narrowed })
   assert.deepEqual(units.map((u) => [u.index, Boolean(u.skip), u.script]), [[1, false, 'node scripts/a.mjs --quick\n'], [2, true, 'node scripts/a.mjs\n'], [3, true, 'set -e\nnode scripts/b.mjs\n']])
   assert.deepEqual([units[0].prep, units[0].mustMeasure], [[], true])
+  // 窄版要先建的寫在紀錄裡 → 掛在窄版那一格(執行器先建);整條那一格照舊不建。只准寫執行器自己會跑的前置
+  const built = firstRedLines({ reds: [{ line: narrow, localSeconds: 5, localCommand: 'node scripts/a.mjs --quick', localPrep: ['npm run build:lib'] }] })
+  assert.deepEqual(runnerUnits(chosen, { mergePoint: true, cheapOnly: true, measurements: { ciReadable: true, local: new Map() }, mergePointPlacement: place, firstRed: built }).slice(0, 2).map((u) => u.prep), [['npm run build:lib'], []])
+  const { AUTO_PREP } = await import('../../../gates/static/ci-steps-for-changes.mjs')
+  assert.deepEqual([red.get('npm run test:a11y-corpus').localPrep, [...red.values()].flatMap((r) => r.localPrep).filter((l) => !AUTO_PREP.includes(l))], [['npm run build:lib'], []])
   // 窄版過了不能讀成整條過了:名字寫明窄版、秒數記在自己的鍵,整條另列「交 PR CI」
   assert.ok(units[0].step.includes('(窄版):node scripts/a.mjs --quick') && units[0].part !== units[1].part && units[1].skip.includes('整條由 CI 判'))
   // 整行照跑的首紅行,住在有 shell 結構的步驟也收;同一步沒紅過的行不收

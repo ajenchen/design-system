@@ -2192,14 +2192,14 @@ export function runnerUnits(picked, { envFacts = null, closureOf = null, readTex
   const skippedOutputs = new Map() // job → Map(tmp 路徑 → 產出它的步驟名)
   // 首紅紀錄寫了 localCommand 的行:本機跑那條窄版,自成一個單位,不受所在步驟的瀏覽器 / 環境前提影響(mergePointLinesOf 說明);其餘照原本的步驟判
   const narrowOf = (s, line) => (mergePoint && s.mergePointLines?.includes(line) ? firstRed.get(line.trim())?.localCommand ?? null : null)
-  // 收據與步驟名都標「窄版」,秒數記在自己的鍵;整條另列一筆 SKIP —— 窄版過了 ≠ 整條過了
+  // 窄版要先建的(localPrep)也寫在紀錄裡,由執行器建一次、後面共用:沒建過的副本裡範例清單列不出來,推送前會卡在「沒量到」。收據與步驟名都標「窄版」,秒數記在自己的鍵;整條另列一筆 SKIP —— 窄版過了 ≠ 整條過了
   const narrowUnits = picked.flatMap((s) => s.commands.filter((line) => narrowOf(s, line)).flatMap((line) => {
     const verdict = mergePointPlacement?.get(mergePointLineKey(s, line)) ?? { place: GITHUB, why: '合回點:這一行不在逐行判定裡(沒有算到)—— 交 CI' }
     const whole = { job: s.job, jobName: s.jobName, step: `${s.step}(${mergePointPart(line)})`, ciStep: s.step, part: mergePointPart(line), cwd: s.workingDirectory ?? null, env: { CI: 'true', GITHUB_BASE_REF: 'main' }, prep: [], script: `${localCommand(line)}\n` }
     if (verdict.place !== LOCAL) return [{ ...whole, skip: `${MERGE_POINT_TO_CI}${verdict.why}` }]
     const part = narrowPart(line)
     return [
-      { ...whole, step: `${s.step}(${part}:${narrowOf(s, line)})`, part, mustMeasure: true, script: `${narrowOf(s, line)}\n`, skip: null },
+      { ...whole, step: `${s.step}(${part}:${narrowOf(s, line)})`, part, mustMeasure: true, prep: firstRed.get(line.trim()).localPrep ?? [], script: `${narrowOf(s, line)}\n`, skip: null },
       { ...whole, skip: `${MERGE_POINT_TO_CI}本機只跑了窄版(${narrowOf(s, line)}),整條由 CI 判` },
     ]
   }))
