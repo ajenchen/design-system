@@ -24,6 +24,7 @@
  */
 import { InstrumentError, REPO_ROOT, bundleDsHarness, compileDsCss, mountHarness, mutantFor, replaceOnce } from '../../lib/ds-source-harness.mjs'
 import { closeBrowsersAtExit, launchBrowserOrSkip, settleAfterInteraction } from '../../lib/launch-browser.mjs'
+import { PageException, freshPage, pageExceptionControl, productLine, watchPage } from '../../lib/page-exceptions.mjs'
 
 const URL0 = 'https://meet.example.com/room/checkout-review'
 const HARNESS = `
@@ -61,15 +62,18 @@ const CELL = (id) => `[data-row="${id}"] [data-editing]`
 
 /** 每一趟判過的每一條;途中以「沒量到」停下時,已經有的產品紅從這裡印 */
 const judged = []
-async function measure(browser, code, css) {
-  const out = []
-  judged.push(out)
-  const ck = (group, name, ok, detail = '') => out.push({ group, name, ok: Boolean(ok), detail })
+async function measure(browser, code, css, steps = measureCells) {
   const context = await browser.newContext({ viewport: { width: 900, height: 700 } })
   await context.route(/^https:/, (route) => route.fulfill({ contentType: 'text/html', body: 'ok' }))
   const page = await context.newPage()
   const { pageErrors } = await mountHarness(page, code, CELL('locked'))
   await page.addStyleTag({ content: css })
+  return watchPage(page, pageErrors).judge(() => steps(page))
+}
+async function measureCells(page) {
+  const out = [], context = page.context()
+  judged.push(out)
+  const ck = (group, name, ok, detail = '') => out.push({ group, name, ok: Boolean(ok), detail })
   const settle = async () => { if (!(await settleAfterInteraction(page, { capMs: 10_000 })).ok) throw new InstrumentError('版面等不到靜止') }
   const cell = (id) => page.locator(CELL(id))
   const box = (id) => cell(id).boundingBox()
@@ -180,7 +184,6 @@ async function measure(browser, code, css) {
   }
   const table = page.locator('[data-outside="table"]'), links = await table.locator('a').allInnerTexts(), tableText = await table.innerText()
   ck('L10', '表格連結格:不是網址照原字,是網址照舊顯示 label', tableText.includes('report.pdf') && links.length === 1 && links[0].trim() === '加入會議' && tableText.split('加入會議').length === 2, `${tableText} | ${links}`)
-  if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors[0]}`)
   return out
 }
 
@@ -210,12 +213,12 @@ let failed = 0
 try {
   const css = await compileDsCss({ root: REPO_ROOT, extraSources: [HARNESS] })
   /** 每一趟各開一個瀏覽器(launch-browser 用單行程模式開:同一個瀏覽器關掉一頁再開下一頁會整個結束) */
-  const run = async (mutate) => {
+  const run = async (mutate, steps) => {
     const code = await bundleDsHarness({ root: REPO_ROOT, harness: HARNESS, harnessName: 'inline-edit-link', mutate })
     mutate?.assertApplied?.()
     const browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
     browsers.push(browser)
-    return measure(browser, code, css)
+    return measure(browser, code, css, steps)
   }
   if (!process.argv.includes('--selftest')) {
     const rows = await run()
@@ -234,15 +237,17 @@ try {
       }
       return done
     }))).flat()
+    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟驗
+    verdicts.push(...(await pageExceptionControl({ go: (_, steps) => run(undefined, steps) })).map((line) => ({ ok: false, line: `✗ ${line}` })))
     for (const v of verdicts) console.log(v.line)
     const bad = verdicts.filter((v) => !v.ok).length
     console.log(bad ? `\n✗ ${bad} / ${verdicts.length} 種弄壞沒被抓到` : `\n✓ ${verdicts.length} 種弄壞全部被抓到`)
     failed = bad ? 1 : 0
   }
 } catch (error) {
-  console.error(error instanceof InstrumentError ? `✗ INSTRUMENT-FAIL ${error.message}` : error)
+  console.error(error instanceof PageException ? productLine(error) : error instanceof InstrumentError ? `✗ INSTRUMENT-FAIL ${error.message}` : error)
   if (!process.argv.includes('--selftest')) for (const r of judged.flat().filter((x) => !x.ok)) console.error(`✗ [${r.group}] ${r.name} | ${r.detail}`)
-  failed = error instanceof InstrumentError ? 2 : 1
+  failed = error instanceof InstrumentError && !(error instanceof PageException) ? 2 : 1
 } finally {
   process.exitCode = failed
   await closeBrowsersAtExit(browsers)

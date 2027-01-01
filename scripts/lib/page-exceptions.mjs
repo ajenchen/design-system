@@ -39,6 +39,10 @@ export function watchPage(page, pageErrors) {
   return { take, gone, blame, check, judge, left, dispose: () => page.off('pageerror', onError).off('framenavigated', onNavigated).off('crash', onGone).off('close', onGone) }
 }
 
+/** 開範例頁(openStory)的錯是不是範例自己拋的:Storybook 錯誤頁、渲染失敗,或頁面丟出沒接住的例外。有沒有同源缺檔由呼叫端另外看 */
+export const storyThrew = (error) => ['storybook-error', 'render-errored'].includes(error.kind)
+  || (error.kind === 'render-health' && /page exceptions=/.test(error.reason) && !/critical resource/.test(error.reason))
+
 const throwLate = (page) => page.evaluate(() => new Promise((done) => { setTimeout(() => { setTimeout(done); throw new Error('對照用的例外') }) }))
 const CASES = [
   ['頁面丟例外', throwLate, true],
@@ -46,12 +50,14 @@ const CASES = [
   ['沒有例外,步驟自己走不下去', (page) => page.waitForSelector('#gone', { timeout: 200 }), false],
   ['丟了例外之後頁面當掉', async (page) => { await throwLate(page); await page.goto('chrome://crash') }, false],
 ]
-/** 對照:`open()` 開一個新分頁 → { page, close };`go(page, steps)` = 這支閘自己的那一趟,只把「量」換成 `steps`。回傳不符的幾條 */
-export async function pageExceptionControl({ open, go }) {
+/** `pageExceptionControl` 的 `open`:每次開一個新瀏覽器的新分頁(對照會把它弄當掉) */
+export const freshPage = (launch, context = {}) => async () => { const browser = await launch(); return { page: await (await browser.newContext(context)).newPage(), close: () => browser.close() } }
+/** 對照:`open()` 開一個新分頁 → { page, close }(閘的那一趟自己開瀏覽器的不用給);`go(page, steps)` = 這支閘自己的那一趟,只把「量」換成 `steps(量的那一頁)`。回傳不符的幾條 */
+export async function pageExceptionControl({ open = async () => ({ page: null, close: () => {} }), go }) {
   const wrong = []
   for (const [what, steps, product] of CASES) {
     const { page, close } = await open()
-    const error = await go(page, () => steps(page)).then(() => null, (e) => e)
+    const error = await go(page, (own = page) => steps(own)).then(() => null, (e) => e)
     await close()
     const said = error instanceof PageException ? productLine(error) : ''
     if (!error || (error instanceof PageException) !== product || said.includes(INSTRUMENT_FAIL_MARKER) || (product && !said.includes('對照用的例外'))) wrong.push(`對照「${what}」:判成${!error ? '通過' : error instanceof PageException ? '產品紅' : '沒量到'},應為${product ? '產品紅' : '沒量到'}(${String(error?.message).split('\n')[0]})`)
