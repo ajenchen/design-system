@@ -31,7 +31,7 @@
 **為什麼是固定值,而且不再加大**:一次全量 commit 要留在 **Long Tasks API 的 50ms 界線**內,跨過去瀏覽器就把那一段算成長工(user 感受到的卡頓),多掛的列都算在這一次裡;緩衝也只把空白壓小、不會消除 —— AG 的文件也只說「This is to act as a buffer as **on some slower machines and browsers, a blank space can be seen as the user scrolls**」(https://www.ag-grid.com/javascript-data-grid/dom-virtualisation/);零空白靠下方的骨架底。依機器能力自適應的公式用過(2026-09-12 到 2026-12-14),在現在的結構上兩面量測反而較差,公式與當時的實測 → `packages/design-system/ds-canonical/skills/design-system-audit/references/historical-bugs.md`「DataTable 自適應緩衝(2026-09-12 到 2026-12-14)」。4× 節流沒有在現在的結構上重量(固定 10 在兩容器結構的 4× 下較差),列為未驗。
 
 **機械閘** `scripts/gates/browser/data-table-overscan-adaptive-invariant.mjs`(刻意做成**機器無關** —— 絕對門檻只是在量跑閘的那台機器):
-A1 緩衝不低於 consumer 的 overscan / A2 不超過 AG Grid 的 10(`rowBuffer` 預設,https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/entities/gridOptions.ts#L836-L841 ;產品自己傳更大的 `overscan` 時照產品的,見 A5)/ A3 能力越強緩衝不得更小 / A5 緩衝 = max(consumer overscan, 10),快慢兩台都驗 / A6 捲動方向那一側實際掛著的列數對得上回報的列數/ A7、A8 見「捲得比重畫快時不多掛」「收到位置的那個畫面更新就畫完」。對照組把回報值改成 0 與 99 → A1/A2 必紅。停住時掛幾列由 `scripts/gates/browser/data-table-scroll-cost.mjs` S4 數(數列數,與機器快慢無關)。
+A1 緩衝不低於 consumer 的 overscan / A2 不超過 AG Grid 的 10(`rowBuffer` 預設,https://github.com/ag-grid/ag-grid/blob/v33.3.2/packages/ag-grid-community/src/entities/gridOptions.ts#L836-L841 ;產品自己傳更大的 `overscan` 時照產品的,見 A5)/ A3 能力越強緩衝不得更小 / A5 緩衝 = max(consumer overscan, 10),快慢兩台都驗 / A6 捲動方向那一側實際掛著的列數對得上回報的列數 / A7、A8 見「捲得比重畫快時不多掛」「收到位置的那個畫面更新就畫完」。對照組把回報值改成 0 與 99 → A1/A2 必紅。停住時掛幾列由 `scripts/gates/browser/data-table-scroll-cost.mjs` S4 數(數列數,與機器快慢無關)。
 
 ### 六之三、Runtime perf budget canonical(2026-05-14 codex+Layer A)
 
