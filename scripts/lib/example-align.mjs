@@ -150,13 +150,29 @@ const STANDALONE_SETUP = (wanted) => {
     if (getComputedStyle(el).visibility !== 'hidden' && [...range.getClientRects()].some((b) => b.width > 1 && b.height > 1)) letters.push({ el, range, text: node.textContent.trim() })
   }
   const known = (el) => docEls.has(el) || (el.tagName === 'TH' && Boolean(el.closest('.document-table')))
-  const loose = letters.filter(({ el }) => !known(el)).map(({ text }) => text)
-  const said = letters.filter(({ el }) => known(el)).map(({ text }) => text)
   // 每一塊在第幾張表、第幾列、第幾格、格子裡第幾個
   const tables = [...document.querySelectorAll('table')].filter((table) => owner(table) < 0)
   const cells = els.map((el) => el.parentElement?.closest('td, th') ?? null)
+  // 哪一格:第幾張表、畫面上第幾列第幾欄、原始碼第幾列第幾格;表格包在別的表格裡時,前面接上外面那一格
+  const rank = (all, one, edge) => { const at = (el) => el.getBoundingClientRect()[edge]; return [...all].filter((other) => at(other) < at(one) - 0.5).length }
+  const pathOf = (cell) => {
+    if (!cell) return '表格外'
+    const [row, table] = [cell.parentElement, cell.closest('table')]
+    const outer = table.parentElement.closest('td, th')
+    return [...(outer ? [pathOf(outer)] : []), tables.indexOf(table), rank(table.rows, row, 'top'), rank(row.cells, cell, 'left'), row.rowIndex, cell.cellIndex].join('/')
+  }
+  // 說明文字:哪一格的哪一句、畫成什麼樣子。known = 認得出是說明文字;styled = 範例檔自己又寫了行內樣式(可能是字的色樣、字級示範)
+  const words = letters.map(({ el, text }) => {
+    const cell = el.closest('td, th')
+    const cs = getComputedStyle(el)
+    let styled = false
+    for (let up = el; up && up.tagName !== 'TABLE' && !up.querySelector('table'); up = up.parentElement) if (/(?:^|;)\s*(?:color|font|background|border|text-|opacity|outline|box-shadow|letter-spacing|filter)/.test(up.getAttribute('style') ?? '')) styled = true
+    return { cell: pathOf(cell), text, known: known(el), head: cell?.tagName === 'TH', styled, colour: cs.color, look: [cs.color, cs.fontSize, cs.fontWeight].join(' ') }
+  })
+  // 格子自己的底(表頭不算:那是規格表的樣子):格子可能就是色樣
+  const fills = tables.flatMap((table) => [...table.querySelectorAll('tbody, tr, td')]).filter((el) => owner(el) < 0 && tables.includes(el.closest('table'))).map((el) => { const cs = getComputedStyle(el); return [pathOf(el.closest('td') ?? el.querySelector('td, th')), el.tagName, /, 0\)$|\/ 0\)$/.test(cs.backgroundColor) ? '' : cs.backgroundColor, cs.backgroundImage === 'none' ? '' : cs.backgroundImage, cs.boxShadow === 'none' ? '' : cs.boxShadow, cs.outlineStyle === 'none' ? '' : cs.outline] }).filter((one) => one.slice(2).some(Boolean)).map((one) => one.join(' '))
   if (cells.some((cell) => !cell || owner(cell) >= 0)) return { problem: '有一塊範例不在說明表格的格子裡' }
-  const place = els.map((el, i) => ({ cell: [tables.indexOf(cells[i].closest('table')), cells[i].parentElement.rowIndex, cells[i].cellIndex, cells.slice(0, i).filter((one) => one === cells[i]).length].join('/'), align: getComputedStyle(cells[i]).verticalAlign }))
+  const place = els.map((el, i) => ({ cell: `${pathOf(cells[i])}/${cells.slice(0, i).filter((one) => one === cells[i]).length}`, table: tables.indexOf(cells[i].closest('table')), align: getComputedStyle(cells[i]).verticalAlign }))
   const rects = els.map((el) => { const all = [el, ...el.querySelectorAll('*')].map((n) => n.getBoundingClientRect()).filter((b) => b.width > 1 && b.height > 1); return { x0: Math.min(...all.map((b) => b.left)), y0: Math.min(...all.map((b) => b.top)), x1: Math.max(...all.map((b) => b.right)), y1: Math.max(...all.map((b) => b.bottom)) } })
   // 外層捲動過 → 拿掉溢出會捲回原點,不拍;外層圓角蓋到元件 → 分不出有沒有切到
   for (const [i, el] of els.entries()) for (let up = outside(el); up && up !== document.documentElement; up = outside(up)) {
@@ -178,17 +194,24 @@ const STANDALONE_SETUP = (wanted) => {
     if (style === null) cell.removeAttribute('style'); else cell.setAttribute('style', style)
     content.set(cell, { left: top.left, top: top.top, bottom: bottom.bottom })
   }
-  const items = place.map((one, i) => { const c = content.get(cells[i]); const r = rects[i]; return { ...one, left: r.x0 - c.left, top: r.y0 - c.top, middle: (r.y0 + r.y1 - c.top - c.bottom) / 2, box: [r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0] } })
+  // 色樣旁邊的那一句字:同一格、同一行裡最近的那一段。色樣跟著它走,所以比的是跟它的距離
+  const beside = els.map((el, i) => {
+    const r = rects[i]
+    const near = letters.filter((one) => one.el.closest('td, th') === cells[i]).flatMap(({ range, text }) => [...range.getClientRects()].filter((b) => b.top < r.y1 && b.bottom > r.y0).map((b) => ({ text, side: b.left >= r.x1 - 1 ? '右' : b.right <= r.x0 + 1 ? '左' : '上', gap: Math.max(b.left - r.x1, r.x0 - b.right), drop: (r.y0 + r.y1 - b.top - b.bottom) / 2 })))
+    return near.sort((a, b) => a.gap - b.gap)[0] ?? null
+  })
+  const items = place.map((one, i) => { const c = content.get(cells[i]); const r = rects[i]; return { ...one, left: r.x0 - c.left, top: r.y0 - c.top, middle: (r.y0 + r.y1 - c.top - c.bottom) / 2, beside: beside[i], box: [r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0] } })
 
   // 從這裡開始改樣子:這一頁拍完就關,不放回
   const nodes = els.map((el) => [el, ...el.querySelectorAll('*')].filter((n) => getComputedStyle(n).visibility !== 'hidden'))
   for (const node of nodes.flat()) node.setAttribute('data-standalone', '')
   for (const { el } of letters) el.setAttribute('data-standalone-words', '')
+  for (const { el } of letters) if (el.tagName === 'CODE' && known(el)) el.setAttribute('data-standalone-code', '')
   for (const el of document.body.querySelectorAll('table, thead, tbody, tfoot, tr, th, td')) if (furniture.has(el.tagName) && owner(el) < 0) el.setAttribute('data-standalone-table', '')
   const shell = new Set()
   for (const el of [...els.map(outside), ...letters.map((one) => one.el)]) for (let up = el; up; up = outside(up)) shell.add(up)
   for (const up of shell) if (up !== page && (up.scrollLeft || up.scrollTop)) return { problem: '外層捲動過' }
-  const words = new Highlight(...letters.map(({ range }) => range))
+  const lit = new Highlight(...letters.map(({ range }) => range))
   const all = (name) => `[${name}], [${name}]::before, [${name}]::after`
   const noWords = '::highlight(standalone-words) { color: transparent; -webkit-text-fill-color: transparent } [data-standalone-words] { text-decoration: none !important } [data-standalone-words]::marker { color: transparent !important }'
   const noItems = `${all('data-standalone')} { visibility: hidden !important }`
@@ -198,7 +221,7 @@ const STANDALONE_SETUP = (wanted) => {
   const LOOKS = {
     asis: '', // 原樣
     ground: noWords + noItems, // 元件也拿掉:看它背後的底色
-    blank: noWords + noItems + noLook, // 表格的線與底也拿掉:整頁要是空的
+    blank: noWords + noItems + plain('data-standalone-table') + plain('data-standalone-code'), // 表格的線與底、行內程式碼的底也拿掉:整頁要是空的(別的字自己有底、有框的會留下來)
     bare: noItems, // 只拿掉元件:說明文字那幾行要跟原圖一樣(元件沒有蓋到字)
     letters: noItems + noLook, // 只留說明文字,外層照樣裁、上面疊的東西照樣在
     lettersAlone: `${nothing} [data-standalone-words] { visibility: visible !important } ${noLook}`, // 同一批字,別的全藏、外層不裁:跟上面那張一樣才是沒被蓋、沒被切
@@ -222,6 +245,7 @@ const STANDALONE_SETUP = (wanted) => {
   const everywhere = () => [...document.body.querySelectorAll('*')].map((el) => { const b = el.getBoundingClientRect(); return `${b.left},${b.top},${b.width},${b.height}` }).join('|')
   const was = everywhere()
   const tall = page.scrollHeight
+  if (page.scrollWidth > page.clientWidth) return { problem: '頁面比畫面寬,看不全' }
   document.body.style.position = 'relative'
   // 每一張的畫布都一樣大:整頁搬動會改變可以捲的範圍,瀏覽器切圖塊的方式跟著變,同一個圓角在同一個位置會差 1 / 255
   const room = document.createElement('div')
@@ -240,15 +264,15 @@ const STANDALONE_SETUP = (wanted) => {
   // only = 只留哪幾塊(沒給 = 全部);by = 整頁搬多遠
   window.__standalone = (look, only, by) => {
     sheet.replaceSync(`*, *::before, *::after { transition: none !important; caret-color: transparent !important } ${LOOKS[look]}`)
-    if (LOOKS[look].includes('::highlight')) CSS.highlights.set('standalone-words', words); else CSS.highlights.delete('standalone-words') // 掛著就算沒樣式也會讓字分段畫,邊緣差一點
+    if (LOOKS[look].includes('::highlight')) CSS.highlights.set('standalone-words', lit); else CSS.highlights.delete('standalone-words') // 掛著就算沒樣式也會讓字分段畫,邊緣差一點
     nodes.forEach((list, i) => { for (const node of list) node.toggleAttribute('data-standalone-show', !only || only.includes(i)) })
     document.body.style.left = `${by?.[0] ?? 0}px`
     document.body.style.top = `${by?.[1] ?? 0}px`
     canvas.style.setProperty('background-image', `linear-gradient(${turn++ % 360}deg, transparent, transparent)`, 'important')
-    void document.body.offsetWidth
+    return els.map((el) => { const b = el.getBoundingClientRect(); return [b.left, b.top] })
   }
   const lines = letters.flatMap(({ range }) => [...range.getClientRects()].map((b) => [b.left, b.top, b.width, b.height]))
-  return { items, loose, said, lines, tall }
+  return { items, words, fills, lines, tall, tables: tables.map((table) => { const b = table.getBoundingClientRect(); return [b.left, b.top, b.width, b.height] }), at: els.map((el) => { const b = el.getBoundingClientRect(); return [b.left, b.top] }) }
 }
 
 /** 一張圖裡一塊範圍是不是只有一種顏色 → 那個顏色(含透明度);不是、或整塊在畫面外 → null。skip(x, y) 的點不看。 */
@@ -280,7 +304,12 @@ export async function shootStandalone(page, pairs, side, { docChunks }) {
   await page.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks, expose: true })
   const facts = await page.evaluate(STANDALONE_SETUP, pairs.map((pair) => pair[side]))
   if (facts.problem) return facts
-  const look = async (name, only, by, clip) => { await page.evaluate((args) => window.__standalone(...args), [name, only, by]); return shot(clip) }
+  const look = async (name, only, by, clip) => {
+    const at = await page.evaluate((args) => window.__standalone(...args), [name, only, by])
+    // 真的搬到了才算:固定在視窗上的東西不跟著動,拍到的會是一片空白
+    if (only?.some((i) => [0, 1].some((axis) => Math.abs(at[i][axis] - facts.at[i][axis] - by[axis]) > 1 / 32))) return null
+    return shot(clip)
+  }
   const { width, height } = page.viewportSize()
   const seen = ([x, y, w, h]) => x < width && y < height && x + w > 0 && y + h > 0
   const shown = facts.items.filter((item) => seen(item.box))
@@ -294,67 +323,84 @@ export async function shootStandalone(page, pairs, side, { docChunks }) {
     return false
   }
   const asis = await look('asis')
-  const ground = await look('ground')
-  const grounds = shown.map((item) => flatColour(ground, item.box))
-  if (grounds.includes(null)) return { problem: '元件背後不是單一顏色' }
-  // 整頁都看,連畫面外的:上一版有、這一版拿掉的東西也在這裡現形
+  // 整頁都看,連畫面外的:每一塊背後的底色;上一版有、這一版拿掉的東西也在這裡現形
   const blanks = []
-  for (let top = 0; top < facts.tall; top += height) blanks.push(flatColour(await look('blank', null, [0, -top]), [0, 0, width, height]))
+  const behind = facts.items.map(() => new Set())
+  for (let top = 0; top < facts.tall; top += height) {
+    const ground = await look('ground', null, [0, -top])
+    for (const [i, { box: [x, y, w, h] }] of facts.items.entries()) if (seen([x, y - top, w, h])) behind[i].add(flatColour(ground, [x, y - top, w, h]))
+    blanks.push(flatColour(await look('blank', null, [0, -top]), [0, 0, width, height]))
+  }
+  if (behind.some((colours) => colours.size !== 1 || colours.has(null))) return { problem: '元件背後不是單一顏色' }
+  const grounds = behind.map((colours) => [...colours][0])
+  const stand = (colour) => page.evaluate((c) => window.__standaloneGround(c), `#${colour.toString(16).padStart(8, '0')}`) // 元件單獨站在哪個底色上
   if (blanks.includes(null) || new Set(blanks).size !== 1) return { problem: '元件、說明文字、說明表格以外還畫了別的東西' }
   const lines = facts.lines.filter(seen)
   if (!await same('asis', 'bare', lines)) return { problem: '元件蓋到說明文字' }
-  const kept = await look('items')
+  const kept = new Map()
+  for (const colour of new Set(grounds)) { await stand(colour); kept.set(colour, await look('items')) }
+  await stand(blanks[0])
   if (!await page.evaluate(() => window.__standaloneUnclip())) return { problem: '外層的裁切拿掉之後字會動、或拿不掉,看不出有沒有切到' }
   const lettersAlone = await look('lettersAlone')
   if (lines.some((line) => !sameIn(letters, lettersAlone, line))) return { problem: '說明文字上面疊了別的東西,或被外層切掉一截' }
-  const free = await look('items')
-  if (!sameIn(kept, free, [0, 0, width, height])) return { problem: '外層的樣式動到元件(切掉一截或變色)' }
-  // 原圖裡那一塊要等於「元件單獨放在同一個底色上」:字、裝飾、跟底色同色的東西蓋在上面,都會不一樣
-  for (const colour of new Set(grounds)) {
-    const mine = shown.filter((_, i) => grounds[i] === colour).map((item) => item.box)
-    await page.evaluate((c) => window.__standaloneGround(c), `#${colour.toString(16).padStart(8, '0')}`)
-    let clean = false
-    for (let n = 0; n < 3 && !clean; n++) { const alone = await look('items'); clean = mine.every((box) => sameIn(asis, alone, box)) }
-    if (!clean) return { problem: '有東西蓋在元件上' }
-  }
-  await page.evaluate((c) => window.__standaloneGround(c), `#${blanks[0].toString(16).padStart(8, '0')}`)
   const near24 = (x, y) => shown.some(({ box: [left, top, w, h] }) => x >= left - STANDALONE_MARGIN && x < left + w + STANDALONE_MARGIN && y >= top - STANDALONE_MARGIN && y < top + h + STANDALONE_MARGIN)
-  if (flatColour(free, [0, 0, width, height], near24) === null) return { problem: '元件在離自己很遠的地方也畫了東西' }
+  // 每一塊都站在自己背後的那個底色上比:跟整頁同色的字與圖示,放在整頁的底色上會看不見
+  for (const colour of new Set(grounds)) {
+    await stand(colour)
+    const mine = facts.items.filter((item, i) => grounds[i] === colour && seen(item.box)).map((item) => item.box)
+    let alone = null
+    // 原圖裡那一塊要等於「元件單獨放在同一個底色上」:字、裝飾、跟底色同色的東西蓋在上面,都會不一樣
+    for (let n = 0; n < 3 && !(alone && mine.every((box) => sameIn(asis, alone, box))); n++) alone = await look('items')
+    if (!mine.every((box) => sameIn(asis, alone, box))) return { problem: '有東西蓋在元件上' }
+    if (!sameIn(kept.get(colour), alone, [0, 0, width, height])) return { problem: '外層的樣式動到元件(切掉一截或變色)' }
+    if (flatColour(alone, [0, 0, width, height], near24) === null) return { problem: '元件在離自己很遠的地方也畫了東西' }
+  }
   // 只留元件,在兩版原來的位置各拍一張。兩邊要落在完全相同的座標上:只有小數位置相同、整數位置不同時,有的色樣與圓角還是會差一點(實量 128 塊裡有 1 塊)。
   // 搬動得一樣多、裁下來的範圍又不相碰的幾塊放在同一張拍,省時間
   const M = STANDALONE_MARGIN
-  // 畫面外的搬進來:先整頁搬半個畫面的整數倍(同一段的幾塊搬得一樣多),放不下才個別搬
+  // 畫面外的搬進來:先整頁搬半個畫面的整數倍(同一段的幾塊搬得一樣多);連同四周放不進畫面的拍不完整,不拍
   const into = (start, size, room) => {
-    const fits = (at) => at >= M && at + size + M + 1 <= room
+    const fits = (at) => at >= 0 && at + size + 1 <= room
     const half = Math.floor(room / 2)
-    const paged = start - half * Math.floor((start - M) / half)
+    const paged = start - half * Math.floor(start / half)
     if (fits(start) || fits(paged)) return fits(start) ? start : paged
-    const whole = Math.floor(start)
-    return start - whole + Math.min(Math.max(whole, M), Math.max(M, room - Math.ceil(size) - M - 1))
+    return null
   }
   const todo = pairs.flatMap((pair, i) => [pair.oldAt, pair.newAt].map((spot, which) => {
     const size = pair.newAt.slice(2)
     const to = [0, 1].map((axis) => into(spot[axis], size[axis], [width, height][axis]))
     const [x, y] = to.map((v) => Math.max(0, Math.floor(v) - M))
     const [right, bottom] = [Math.min(width, Math.floor(to[0]) + Math.ceil(size[0]) + M + 1), Math.min(height, Math.floor(to[1]) + Math.ceil(size[1]) + M + 1)]
+    if (to.includes(null)) return null
     return { i, which, by: to.map((v, axis) => v - pair[`${side}At`][axis]), clip: { x, y, width: right - x, height: bottom - y } }
   }))
+  if (todo.includes(null)) return { problem: '元件比畫面大,拍不完整' }
   const clear = (a, b) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y
   const taken = pairs.map(() => [])
+  const inked = new Map() // 整頁的哪一點是哪一塊畫的
+  let standing = null
   while (todo.length) {
     const batch = []
-    for (const one of todo) if (!batch.length || (one.by.every((v, axis) => Math.abs(v - batch[0].by[axis]) < 1 / 128) && batch.every((other) => other.i !== one.i && clear(other.clip, one.clip)))) batch.push(one)
+    for (const one of todo) if (!batch.length || (grounds[one.i] === grounds[batch[0].i] && one.by.every((v, axis) => Math.abs(v - batch[0].by[axis]) < 1 / 128) && batch.every((other) => other.i !== one.i && clear(other.clip, one.clip)))) batch.push(one)
     const only = batch.length === 1 ? batch[0].clip : undefined
+    if (grounds[batch[0].i] !== standing) { standing = grounds[batch[0].i]; await stand(standing) }
     const png = await look('items', batch.map(({ i }) => i), batch[0].by, only)
+    if (!png) return { problem: '元件不跟著頁面移動(固定在視窗上),拍不到' }
     for (const one of batch) {
       const { clip } = one
       const [x, y] = only ? [0, 0] : [clip.x, clip.y]
       const hash = createHash('sha256').update(`${clip.width}x${clip.height}|`)
       for (let row = y; row < y + clip.height; row++) hash.update(png.data.subarray((row * png.width + x) * 4, (row * png.width + x + clip.width) * 4))
       taken[one.i][one.which] = hash.digest('hex')
+      // 兩塊畫到同一點 → 誰在上面看得出來,單獨拍看不到
+      if (one.which === (side === 'old' ? 0 : 1)) for (let row = 0; row < clip.height; row++) for (let col = 0; col < clip.width; col++) {
+        if (png.data.readUInt32BE(((y + row) * png.width + x + col) * 4) === grounds[one.i]) continue
+        const spot = Math.round(clip.y + row - one.by[1]) * 65536 + Math.round(clip.x + col - one.by[0])
+        if ((inked.get(spot) ?? one.i) !== one.i) return { problem: '兩塊元件疊在一起' }
+        inked.set(spot, one.i)
+      }
       todo.splice(todo.indexOf(one), 1)
     }
   }
-  const items = facts.items.map(({ box, ...rest }, i) => ({ ...rest, seen: seen(box), ground: seen(box) ? flatColour(ground, box) : null, shots: taken[i].join('+') }))
-  return { items, loose: facts.loose, said: facts.said }
+  return { items: facts.items.map((item, i) => ({ ...item, ground: grounds[i], shots: taken[i].join('+') })), words: facts.words, fills: facts.fills, tables: facts.tables }
 }

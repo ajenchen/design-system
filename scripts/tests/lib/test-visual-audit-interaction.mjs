@@ -515,7 +515,7 @@ test('review example pixels:元件沒變、只差說明文字與規格表間距 
   }
   const was = sheet()
   const good = {}
-  for (const [what, after] of [['內距', { pad: 8.3 }], ['表格線的顏色', { pad: 10, line: '#bbb' }], ['第一欄的字變長', { name: '主要按鈕(整頁只放一顆)' }], ['說明字放大', { size: 14, pad: 9 }]]) {
+  for (const [what, after] of [['內距', { pad: 8.3 }], ['表格線的顏色', { pad: 10, line: '#bbb' }], ['第一欄的字變長', { name: '主要按鈕(整頁只放一顆)' }], ['說明字放大', { size: 13, pad: 9 }]]) {
     const { first, spacing } = good[what] = await prove(was, sheet(after))
     assert.equal(first.proven, false, `對照:${what}變了,第一條證不出來(不然這一題沒有在測單獨比)`)
     assert.equal(spacing.proven, true, `只有規格表的${what}變了:${spacing.reason}`)
@@ -527,6 +527,13 @@ test('review example pixels:元件沒變、只差說明文字與規格表間距 
   // 裝飾畫在表格外層的 ::after:跟底色同色,整頁拿掉元件與字之後看不見,蓋在東西上才看得出來
   const veil = (left, top) => ({ css: `[data-veil] { position: relative } [data-veil]::after { content: ""; position: absolute; left: ${left}px; top: ${top}px; width: 30px; height: 9px; background: #fff }`, wrap: (table) => `<div data-veil>${table}</div>` })
   const shade = (overflow) => ({ css: '.card { box-shadow: 0 -5px 0 #06c }', cells: [`<div style="overflow: ${overflow}">${card()}</div>`, PLAIN[1]] })
+  const dark = (text) => ({ cells: [`${card('background: none', text)}`, PLAIN[1]], css: 'tr:first-child td { background: #222 }' })
+  const tint = (style) => ({ cells: [PLAIN[0], `${PLAIN[1]}<div class="document-caption" style="color: ${style}">主要文字</div>`] })
+  const note = (text) => `<div class="document-caption">${text}</div>`
+  const link = '<a class="card" style="background: none; color: #06c; padding: 0">編輯</a>'
+  const stack = (z) => ({ cells: [`${card(`position: relative; z-index: ${z}`)}${card('position: relative; z-index: 1; margin-left: -20px; background: #c00', '取消')}`, PLAIN[1]] })
+  const pinned = (text) => ({ cells: [PLAIN[0], PLAIN[1] + card('position: fixed; left: 300px; top: 150px', text)] })
+  const wide = (text) => ({ cells: [PLAIN[0], PLAIN[1] + `<div>${card('width: 470px; text-align: right', text)}</div>`] })
   const low = (cell) => ({ cells: [PLAIN[0], PLAIN[1], cell], css: 'tr:last-child td { padding-top: 260px }' })
   for (const [what, after, before] of [
     ['元件差 1 像素', { cells: first(card(), card('', '<i style="position: absolute; width: 1px; height: 1px; background: #fff"></i>新增任務')) }],
@@ -562,6 +569,17 @@ test('review example pixels:元件沒變、只差說明文字與規格表間距 
     ['元件上面疊了一塊', veil(110, 16), veil(300, 16)],
     ['說明字上面疊了一塊', veil(16, 12), veil(300, 12)],
     ['旁邊畫的東西換色', { wrap: (table) => `${table}<b style="display: block; width: 30px; height: 9px; background: #c00"></b>` }, { wrap: (table) => `${table}<b style="display: block; width: 30px; height: 9px; background: #0c0"></b>` }],
+    // 核對者 2027-01-01 找到的 8 種:跟整頁同色的部分、拿字當樣本、格子當色樣、少一個只剩字的元件、疊放次序、畫面上對調、色樣離開自己的字、沒拍完整
+    ['深底格子裡的白字換字', dark('刪除任務'), dark('新增任務')],
+    ['說明字裡的字色樣換色', tint('#0a0'), tint('#06c')],
+    ['帶底色的說明字換底色', tint('#222; background: #fdd'), tint('#222; background: #dfd')],
+    ['格子本身是色樣', { css: 'tr:first-child td:first-child { background: #fdd }' }, { css: 'tr:first-child td:first-child { background: #dfd }' }],
+    ['少一個連結,別格有同一句字', { cells: [PLAIN[0] + note('編輯'), PLAIN[1]] }, { cells: [PLAIN[0] + note('編輯'), PLAIN[1] + link] }],
+    ['兩塊重疊、誰在上面對調', stack(2), stack(0)],
+    ['兩列在畫面上對調', { css: 'tbody { display: flex; flex-direction: column-reverse }' }, { css: 'tbody { display: flex; flex-direction: column }' }],
+    ['色樣離開自己的字', { css: '.dot { position: relative; top: 9px }' }],
+    ['固定在視窗上的元件換字', pinned('刪除任務'), pinned('新增任務')],
+    ['比畫面寬的元件,尾端換字', wide('刪除任務'), wide('新增任務')],
     ['畫面外少一個色樣', { ...low(PLAIN[0].replace(dot(), '')) }, { ...low(PLAIN[0]) }],
   ]) {
     const { first: one, spacing, png } = await prove(before ? sheet(before) : was, sheet({ pad: 8.3, ...after }))

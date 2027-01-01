@@ -369,22 +369,42 @@ function selftestCaptionOnly() {
   const [wasBytes, nowBytes] = [PNG.sync.write(was.png), PNG.sync.write(now.png)]
   const entry = alignEntryOf('x.png', sideOf(was, wasBytes), sideOf(now, nowBytes))
   if (entry?.standalone?.length !== 1 || alignEntryOf('x.png', sideOf(old, bytes.old), sideOf(now, nowBytes))?.standalone) throw new Error(`selftest 元件單獨比:骨架一樣又有逐塊清單的才排單獨拍,得到 ${JSON.stringify(entry)}`)
-  const item = { cell: '0/0/1/0', align: 'top', left: 0, top: 0, middle: 4, seen: true, ground: 0xffffffff, shots: 'a+b' }
-  const alone = (patch = {}, { items = [{ ...item, ...patch }], loose = [], said = ['說明'] } = {}) => ({ items, loose, said })
+  const item = { cell: '0/0/1/0/1/0', table: 0, align: 'top', left: 0, top: 0, middle: 4, beside: null, seen: true, box: [10, 30, 60, 20], ground: 0xffffffff, shots: 'a+b' }
+  const word = (text, patch = {}) => ({ cell: '0/0/0/0/0', text, known: true, head: false, styled: false, colour: 'rgb(38, 38, 38)', look: 'rgb(38, 38, 38) 12px 400', ...patch })
+  const alone = (patch = {}, { items = [{ ...item, ...patch }], words = [word('說明')], fills = [], tables = [[0, 0, 90, 90]] } = {}) => ({ items, words, fills, tables })
+  const say = (...words) => alone({}, { words })
+  const dot = (patch = {}) => alone({ beside: { text: '主色', side: '右', gap: 4, drop: 0.5, ...patch } })
+  const swatches = { items: [{ at: 1, kind: 'swatch' }] }
+  const both = (a, b) => alone({}, { items: [{ ...item, box: a }, { ...item, box: b }] })
+  const [red, blue] = [{ colour: 'rgb(200, 0, 0)' }, { colour: 'rgb(0, 0, 200)' }]
+  const [grey, pale] = [{ look: '淡 12px 400' }, { look: '更淡 12px 400' }]
   const spacingFaces = [
     ['元件一樣、位置一樣', alone(), alone(), true],
     ['靠上對齊的只看上緣', alone(), alone({ middle: 9 }), true],
     ['置中對齊的只看中線', alone({ align: 'middle' }), alone({ align: 'middle', top: 9 }), true],
-    ['上一版認不出的字,這一版的說明文字裡有同一句', alone({}, { loose: ['備註'] }), alone({}, { said: ['說明', '備註'] }), true],
-    ['只有一版看得到的不比底色', alone({ seen: false, ground: null }), alone(), true],
-    ['單獨拍的不一樣', alone(), alone({ shots: 'a+c' }), false], ['沒拍成', alone({ shots: undefined }), alone({ shots: undefined }), false], ['換了一格', alone(), alone({ cell: '0/1/1/0' }), false],
+    ['說明文字改寫、整批換樣子', say(word('甲'), word('乙'), word('丙')), say(word('甲', grey), word('乙', grey), word('改寫')), true],
+    ['上一版認不出的字,這一版同一格有同一句', say(word('備註', { known: false })), say(word('備註')), true],
+    ['有顏色的字(連結)沒變', say(word('總覽', { known: false, ...blue })), say(word('總覽', blue)), true],
+    ['色樣上下移,但還在同一句字旁邊', dot(), dot({ drop: 1 }), true, swatches],
+    ['單獨拍的不一樣', alone(), alone({ shots: 'a+c' }), false], ['沒拍成', alone({ shots: undefined }), alone({ shots: undefined }), false], ['換了一格', alone(), alone({ cell: '0/1/1/1/1/0' }), false],
     ['往右', alone(), alone({ left: 1 }), false], ['往下', alone(), alone({ top: 1 }), false], ['中線移了', alone({ align: 'middle' }), alone({ align: 'middle', middle: 5 }), false], ['對齊方式換了', alone(), alone({ align: 'middle' }), false],
-    ['底色', alone(), alone({ ground: 0xfafafaff }), false], ['底色不是單一顏色', alone({ ground: null }), alone({ ground: null }), false],
-    ['上一版認不出的字不見了', alone({}, { loose: ['備註'] }), alone(), false], ['這一版有認不出的字', alone(), alone({}, { loose: ['備註'] }), false],
-    ['塊數不同', alone(), alone({}, { items: [item, item] }), false], ['拍的時候說有問題', alone(), { problem: '外層捲動過' }, false], ['只有一邊單獨拍', alone(), undefined, false],
+    ['底色', alone(), alone({ ground: 0xfafafaff }), false],
+    ['格子自己的底色', alone(), alone({}, { fills: ['0/0/0/0/0 TD red'] }), false],
+    ['兩張表左右對調', alone({}, { tables: [[0, 0, 40, 40], [50, 0, 40, 40]] }), alone({}, { tables: [[50, 0, 40, 40], [0, 0, 40, 40]] }), false],
+    ['色樣離開自己的字', dot(), dot({ drop: 1.6 }), false, swatches], ['色樣換到別句旁邊', dot(), dot({ text: '次色' }), false, swatches], ['色樣換到字的另一邊', dot(), dot({ side: '左' }), false, swatches], ['色樣旁邊沒字了', dot(), alone(), false, swatches],
+    ['上一版認不出的字不見了', say(word('備註', { known: false })), say(word('說明')), false], ['同一句從兩處變一處', say(word('備註', { known: false }), word('備註', { known: false })), say(word('備註')), false], ['同一句跑到別格', say(word('備註', { known: false })), say(word('備註', { cell: '0/1/1/0/0' })), false],
+    ['這一版有認不出的字', alone(), say(word('備註', { known: false })), false], ['這一版的字另外寫了樣式', say(word('說明')), say(word('說明', { styled: true })), false],
+    ['有顏色的字換顏色', say(word('紅', red)), say(word('紅', blue)), false], ['有顏色的字變灰', say(word('紅', red)), say(word('紅')), false], ['多了有顏色的字', say(), say(word('紅', red)), false], ['有顏色的字不見了', say(word('紅', red)), say(), false],
+    ['同一種樣子的字變成兩種', say(word('甲'), word('乙')), say(word('甲'), word('乙', grey)), false], ['同一格同一句變成兩種', say(word('甲'), word('甲')), say(word('甲', grey), word('甲', pale)), false],
+    ['塊數不同', alone(), both(item.box, item.box), false], ['拍的時候說有問題', alone(), { problem: '外層捲動過' }, false], ['只有一邊單獨拍', alone(), undefined, false],
   ]
-  for (const [name, a, b, want] of spacingFaces) {
-    const again = (one, buffer, standalone) => ({ ...sideOf(one, buffer), aligned: { 'x.png': { pngSha256: sha256(buffer), shots: {}, ...(standalone ? { standalone } : {}) } } })
+  // 任兩塊的左右上下(畫面上對調、原始碼沒動)
+  const pair = [{ kind: 'example' }, { kind: 'example' }]
+  const order = (a, b) => proveSpacingOnly(was, now, { pairs: pair, oldShot: a, headShot: b }).proven
+  const [left, right] = [[10, 30, 20, 20], [40, 30, 20, 20]]
+  if (!order(both(left, right), both(left, [60, 30, 20, 20])) || order(both(left, right), both(right, left)) || order(both(left, right), both(left, [25, 30, 20, 20]))) throw new Error('selftest 元件單獨比:兩塊離遠了要收,左右對調、疊在一起都不收')
+  for (const [name, a, b, want, more = {}] of spacingFaces) {
+    const again = (one, buffer, standalone) => ({ ...sideOf({ ...one, measure: { ...one.measure, ...more } }, buffer), aligned: { 'x.png': { pngSha256: sha256(buffer), shots: {}, ...(standalone ? { standalone } : {}) } } })
     const result = captionOnlyOf('x.png', again(was, wasBytes, a), again(now, nowBytes, b))
     if (result.proven !== want || (want && (result.spacing !== true || result.blocks.length !== 1))) throw new Error(`selftest 元件單獨比:「${name}」應${want ? '' : '不'}證得出,得到 ${JSON.stringify(result)}`)
   }
