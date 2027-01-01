@@ -27,14 +27,21 @@ const CASES = [
 ]
 
 /**
- * 慢機器上當掉:走不下去的錯先到,「頁面關掉」的通知與還沒回答的問話都晚 2 秒(2027-01-01 GitHub 上三格被判成產品紅;本機約 0.03 秒,真的瀏覽器重現不出來,所以用假的頁面)。
- * 另一面:頁面還答得出話 = 真的是那個例外造成的,要判產品。
+ * 慢機器上當掉:走不下去的錯先到,通知很晚才到,或瀏覽器當在那裡、問什麼都不回答(2027-01-01 GitHub 上兩輪都被判成產品紅;本機約 0.03 秒就有通知,真的瀏覽器重現不出來,所以用假的頁面)。
+ * 另一面:頁面還答得出話,或頁面不回答、瀏覽器有回答(頁面自己卡住)= 真的是那個例外造成的,要判產品。
+ * `page` / `browser`:問它時 'answers' 回答、'silent' 一直不回答、'late' 晚 2 秒才說不在了。
  */
-const SLOW_PAGES = [['丟了例外之後頁面當掉,通知晚 2 秒才到', true, false], ['丟了例外,頁面還在', false, true]]
-async function slowNotice([what, dies, product]) {
-  const heard = new Map()
-  const page = { on: (name, told) => { heard.set(name, told); return page }, off: () => page, isClosed: () => false, evaluate: async () => { if (dies) { await new Promise((done) => setTimeout(done, 2000)); throw new Error('page.evaluate: Target page, context or browser has been closed') } return 0 } }
-  const error = await watchPage(page, ['對照用的例外']).judge(async () => { throw new Error('page.goto: net::ERR_ABORTED at chrome://crash') }).then(() => null, (e) => e)
+const SLOW_PAGES = [
+  { what: '丟了例外之後頁面當掉,通知晚 2 秒才到', page: 'late', browser: 'late', product: false },
+  { what: '丟了例外之後整個瀏覽器不回答', page: 'silent', browser: 'silent', product: false, answerCapMs: 200 },
+  { what: '丟了例外之後頁面自己卡住,瀏覽器還有回答', page: 'silent', browser: 'answers', product: true, answerCapMs: 200 },
+  { what: '丟了例外,頁面還在', page: 'answers', browser: 'answers', product: true },
+]
+const replies = (how, value) => how === 'answers' ? Promise.resolve(value) : new Promise((_, lost) => { if (how === 'late') setTimeout(() => lost(new Error('Target page, context or browser has been closed')), 2000) })
+async function slowNotice({ what, page: pageHow, browser: browserHow, product, answerCapMs }) {
+  const browser = { newBrowserCDPSession: () => replies(browserHow, { detach: async () => {} }) }
+  const page = { on: () => page, off: () => page, isClosed: () => false, context: () => ({ browser: () => browser }), evaluate: () => replies(pageHow, 0) }
+  const error = await watchPage(page, ['對照用的例外'], { answerCapMs }).judge(async () => { throw new Error('page.goto: net::ERR_ABORTED at chrome://crash') }).then(() => null, (e) => e)
   return error instanceof PageException === product ? null : `${what}:判成${product ? '沒量到' : '產品紅'}(${error?.message})`
 }
 

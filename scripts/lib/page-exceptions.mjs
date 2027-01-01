@@ -17,7 +17,8 @@ export { PageException, productLine }
 /** 頁面或瀏覽器不在了(Playwright 的說法):這時丟的錯是量不到,前面就算有例外也不算裁決 */
 const PAGE_GONE = /Target (page|closed|crashed)|has been closed|[Pp]age crashed|because of a navigation/
 
-export function watchPage(page, pageErrors) {
+/** `answerCapMs`:問頁面等多久(對照用假的頁面時縮短) */
+export function watchPage(page, pageErrors, { answerCapMs = 30_000 } = {}) {
   heardPage(page)
   const from = new Map(), left = new Set()
   const onError = (e) => from.set(String(e?.message || e), String(e?.stack ?? '').split('\n').filter((line) => /^\s+at /.test(line)).slice(0, 4).map((line) => line.trim().replace(/^at /, '').split(' (')[0]).join(' ← '))
@@ -27,15 +28,23 @@ export function watchPage(page, pageErrors) {
   const take = () => { const said = [...new Set(pageErrors.splice(0))]; return said.length ? said.map((one) => (from.get(one) ? `${one}(${from.get(one)})` : one)).join(' | ') : null }
   /**
    * 這個錯是不是因為頁面不在了。換頁、關掉的通知比錯誤晚到:先等半秒;還沒有就直接問頁面,答得出話才算還在
-   * (慢機器上當掉的通知晚過半秒,只等時間會把當掉判成產品紅)。問了 30 秒沒有回答也沒有通知 = 頁面自己卡住,不算不在。
+   * (慢機器上當掉的通知晚過半秒,只等時間會把當掉判成產品紅)。
+   * 問到時限都沒有回答 → 看瀏覽器答不答:瀏覽器有答 = 頁面自己卡住,不算不在;瀏覽器也沒有答 = 整個瀏覽器當在那裡,沒量到
+   * (2027-01-01 GitHub 上當掉之後 30 秒都不結束也不回答;本機頁面跑不完時,瀏覽器 0.02 秒就回答)。
    */
   const gone = async (error) => {
     if (page.isClosed()) onGone()
     for (let i = 0; i < 25 && !left.size; i++) await new Promise((done) => setTimeout(done, 20))
     if (!left.size) {
-      let tired
-      await Promise.race([page.evaluate(() => 0).catch((said) => { if (PAGE_GONE.test(String(said?.message))) onGone() }), new Promise((done) => { tired = setTimeout(done, 30_000) })])
+      const browser = page.context().browser()
+      let tired, browserAnswers = !browser // 拿不到瀏覽器就問不了,照頁面自己卡住判
+      browser?.newBrowserCDPSession().then((session) => { browserAnswers = true; return session.detach() }).catch(() => {})
+      const answered = await Promise.race([
+        page.evaluate(() => 0).catch((said) => { if (PAGE_GONE.test(String(said?.message))) onGone() }).then(() => true),
+        new Promise((done) => { tired = setTimeout(done, answerCapMs, false) }),
+      ])
       clearTimeout(tired)
+      if (!answered && !browserAnswers) onGone()
     }
     return left.size > 0 || PAGE_GONE.test(String(error?.message))
   }
