@@ -1349,9 +1349,25 @@ test('G-04 / G-14 / G-31 草稿帶進來的花費與預算:這台沒有紀錄時
 test('G-04 用指令改檔的分類(兩面):認得出有寫 → 量不到,不當成只讀;存 log、看檔不算寫', () => {
   for (const command of ['git commit -qF msg', 'git -C /repo apply x.patch', "sed -i 's/a/b/' src/a.ts", 'echo x > src/a.ts', 'cat a | tee docs/b.md', "python3 -c \"open('a.json','w')\"", 'node -e "fs.writeFileSync(f, x)"']) assert.equal(bashWritesFiles(command), true, command)
   for (const command of ['git log --grep=commit', 'npm test > /tmp/a.log 2>&1', 'npm test > $S/a.log', 'ls 2>/dev/null', "node -e 'xs.map((x)=>x.y)'", 'sed -n 1,5p a.ts', "awk '$1 > 5' a.txt"]) assert.equal(bashWritesFiles(command), false, command)
-  // BL-338:核對者把探針寫在暫存處(先 cd 過去、或 heredoc 內文有 => 與 >)不算改檔;去了 repo、認不出去哪、括號裡的 cd 照舊算有寫
+  // BL-338:核對者把探針寫在暫存處(先 cd 過去、或 heredoc 內文有 => 與 >)不算改檔;去了 repo、認不出去哪、括號收起來之後照舊算有寫
   for (const command of ["cd /tmp/s && cat > probe.cjs <<'E'\nxs.map((x) => x.y)\nif (a > b.length) go()\nE", 'S=/tmp/s; cd $S/review; node a.mjs > out.txt', 'cd /tmp/s; cd sub && echo 1 > a.txt', "cat > /tmp/s/p.cjs <<'E'\nconst a = b > c.d\nE\nnode /tmp/s/p.cjs", "sed 's/<[^>]*>/ /g' /tmp/s/index.html | head"]) assert.equal(bashWritesFiles(command), false, command)
   for (const command of ['cd /tmp/s; cd /repo && echo x > src/a.ts', 'cd $UNKNOWN && echo x > src/a.ts', '(cd /tmp/s && ls); echo x > src/a.ts', 'cd /tmp/s && echo x > ../../repo/a.ts', 'cd /tmp/s && git -C /repo commit -m x', "bash <<'E'\necho x > src/a.ts\nE", 'echo "it\'s" > src/a.ts; echo \'b\'', "sh -c 'echo x > src/a.ts'", "cd /tmp/s && cat > p.mjs <<'E'\nfs.writeFileSync(f, x)\nE"]) assert.equal(bashWritesFiles(command), true, command)
+  // 藏在別的寫法裡的改庫,四族都要算有寫;同一種寫法、只碰暫存處的不算
+  const hidden = {
+    'heredoc 或 echo 寫成腳本再執行': ["cat > /tmp/s/x.sh <<'E'\necho x > /repo/a\nE\nbash /tmp/s/x.sh", "cd /tmp/s && cat > x <<'E'\ncd /repo\necho x > a\nE\nsh x", "cat <<'E' > /tmp/s/x\nsed -i s/a/b/ /repo/a\nE\nsource /tmp/s/x", "cat > /tmp/s/x <<'E'\ncp a /repo/a\nE\nchmod +x /tmp/s/x && /tmp/s/x", "cat > /tmp/s/x.sh <<'E'\necho x > src/a.ts\nE", "cat <<'E' | bash\necho x > src/a\nE", "S=/tmp/s; cat > $S/x.txt <<'E'\necho x > src/a\nE\nbash -e $S/x.txt", "echo 'echo x > src/a' > /tmp/x; bash /tmp/x"],
+    '搬檔': ['cp /tmp/s/a src/a.ts', 'mv /tmp/s/a /repo/a', 'install -m 644 /tmp/a /repo/bin/a', 'rsync -a /tmp/s/ /repo/src/', 'cp -t /repo/src /tmp/a /tmp/b', 'mv /repo/a /tmp/s/a', 'ls | xargs -I{} cp {} /repo/', "find /tmp/s -name x -exec cp {} /repo/ \\;", 'cp /tmp/a $DEST', 'cd /repo && cp /tmp/a .', 'git mv a b', 'R=/repo; cp /tmp/a $R/a', 'for f in a b; do cp /tmp/$f src/$f; done'],
+    'shell 帶 -c,選項黏在一起也算': ["bash -lc 'echo x > src/a.ts'", 'bash -lc "cd /repo && echo x > a"', "bash -eo pipefail -c 'echo x > src/a.ts'", "zsh -lic 'cp /tmp/a src/a'", "env A=1 bash -lc 'echo x > src/a'", 'timeout 60 bash -c "git commit -m x"'],
+    '換過資料夾、括號、讀不懂': ['cd /tmp/s && (cd /repo && echo x > a)', '(cd /tmp/s && (cd /repo; echo x > a))', 'cd /tmp/s && (cd $R && echo x > a)', 'cd /tmp/s || cd /repo; echo x > a', 'pushd /tmp/s; popd; echo x > a', 'S=/tmp/s; S=$R; cd $S && echo x > a', 'case $a in x) cd /tmp/s;; esac; echo x > a', 'R=/repo; echo x > $R/a', 'echo $(echo x > src/a)', 'cd /tmp/s | cat; echo x > a', "echo 'unterminated > a", 'npm test > out.log'],
+  }
+  for (const [family, commands] of Object.entries(hidden)) for (const command of commands) assert.equal(bashWritesFiles(command), true, `${family}:${command}`)
+  for (const command of [
+    "cat > /tmp/s/x.sh <<'E'\ncd /tmp/s && node a > out.txt\nE\nbash /tmp/s/x.sh", "cd /tmp/s && cat > x.sh <<'E'\nnode a > out.txt\nE\nbash x.sh", "cat > /tmp/s/notes <<'E'\necho x > src/a.ts\nE", 'cp src/a.ts /tmp/s/', 'S=/tmp/s; mkdir -p $S && cp -r src $S/src',
+    'mv /tmp/s/a /tmp/s/b', 'rsync -a --delete src/ /tmp/s/src/', 'cp -t /tmp/s src/a src/b', 'D=$(mktemp -d); cp src/a $D/ && cd $D && echo x > a', "bash -lc 'npm test > /tmp/a.log'",
+    "bash -lc 'cd /tmp/s && echo x > a'", "bash -c 'ls src'", 'cd /tmp/s && (cd sub && echo x > a)', '(cd /tmp/s && echo x > a.txt)', '(cd /repo && ls); cd /tmp/s; echo x > a',
+    'npm install', 'grep -n "a > b; cp c d" src/a.ts', "rg 'foo(' src > /tmp/a.txt", '[[ a > b ]] && ls', 'if (( a > 3 )); then ls; fi',
+    'git diff > /tmp/s/a.diff; wc -l < /tmp/s/a.diff', 'ls & wait', "# echo x > src/a\nls", 'diff <(cat a) <(cat b)', 'echo $((3 > 2))',
+    'for f in a b; do cat $f > /tmp/s/$f; done',
+  ]) assert.equal(bashWritesFiles(command), false, command)
   assert.deepEqual([categoryOf([], [], true), categoryOf([], [], false), categoryOf(['scripts/a.mjs'], [], true)], ['unknown', 'read-only', 'tool'])
   const tokens = { input: 1, output: 1, cacheRead: 0, cacheWrite: 1, total: 3, fresh: 3 }
   const split = (category) => groupByPackage([{ id: 'a', package: 'p', role: 'implement', tokens, category }, { id: 'b', package: 'p', role: 'review', tokens, category: 'read-only' }])[0].split
@@ -1391,6 +1407,18 @@ test('G-14 --usage-for 寫出來的花費交件要收(兩面):只交草稿、分
     assert.match(windowOf('--since=2026-12-24T08:00:00Z'), /^S1#2026-12-24T08:00:00Z\.\.\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d/)
     assert.equal(windowOf(), 'S1')
     assert.equal(windowOf('--since=2026-12-24T08:00:00Z', '--until=2026-12-24T09:00:00Z'), 'S1#2026-12-24T08:00:00Z..2026-12-24T09:00:00Z')
+    // 這一包是某一支代理做的(--agents):只算它與它再派出去的;主 session、別包的代理不算。指名的代理不存在 → 不寫,不拿別的數字湊
+    mkdirSync(join(dir, 'S1', 'subagents'), { recursive: true })
+    for (const [id, meta] of [['a1', {}], ['kid', { parentAgentId: 'a1' }], ['other', {}]]) {
+      writeFileSync(join(dir, 'S1', 'subagents', `agent-${id}.jsonl`), `${promptLine('0.1.0-beta.170 p 包:你是實作者')}\n${toolLine(`m-${id}`, '2026-12-24T08:20:00.000Z', 'Bash', { command: 'git commit -m x' })}\n`)
+      writeFileSync(join(dir, 'S1', 'subagents', `agent-${id}.meta.json`), JSON.stringify(meta))
+    }
+    const agentsOf = (...flags) => { windowOf(...flags); const { agents, tokens } = JSON.parse(readFileSync(draftFile, 'utf8')).usage; return [[...agents].sort(), tokens.fresh] }
+    assert.deepEqual(agentsOf(), [['S1', 'a1', 'kid', 'other'], 244], '沒指名 = 整個工作階段')
+    assert.deepEqual(agentsOf('--agents=a1'), [['a1', 'kid'], 122])
+    const before = readFileSync(draftFile, 'utf8')
+    for (const flag of ['--agents=a1,nobody', '--agents=,']) assert.equal(spawnSync(process.execPath, ['--', READBACK_CLI, `--usage-for=${draftFile}`, `--session=${sessionFile}`, flag], { cwd: repo, encoding: 'utf8' }).status, 2, flag)
+    assert.equal(readFileSync(draftFile, 'utf8'), before)
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
@@ -1550,10 +1578,22 @@ test('BL-338 先記帳、後套草稿:花費事後從 alignments 補(兩面)—�
   assert.deepEqual([noted.tokens, 'usageUnmeasured' in noted, gone], [tokens, false, ledger.merges[1].packages[4]], '寫過補不回、草稿後來帶來的以量到的為準;沒帶來的理由留著')
   assert.match(blind.usageUnmeasured, /沒帶花費/, '草稿沒帶花費的寫理由,不留空')
   assert.deepEqual(fillDraftUsage(next, 'v1').filled, [], '重跑不再補')
+  // 核對花費跟 --record 走同一支:報告沒帶 → 量不到並寫理由(不是 0);帶了 → 加進核對那一格;核對者本來就讀到 → 不動
+  const withReview = (review, roles = usage.roles) => fillDraftUsage({ merges: [{ id: 'm1', version: 'v1', packages: [empty('p')] }], alignments: [{ version: 'v1', packages: [{ pkg: 'p', at: '2026-12-31T00:00:00Z', usage: { ...usage, roles }, review }] }] }, 'v1').next.merges[0].packages[0]
+  const blank = withReview({ reports: 1, usage: { unmeasured: '../x/r.md:沒帶核對花費' } })
+  assert.deepEqual([blank.tokens, blank.roles.review, blank.perRole.review, blank.reviewUnmeasured], [tokens, null, null, 'r.md:沒帶核對花費'], '報告只留檔名')
+  const both = withReview({ reports: 1, usage: { agents: ['R1'], tokens, wallMinutes: 3 } })
+  assert.deepEqual([both.tokens.fresh, both.roles, both.perRole.review.fresh, both.split.readOnly, 'reviewUnmeasured' in both], [14, { implement: 1, review: 1 }, 7, 7, false])
+  assert.deepEqual([withReview({ reports: 1, usage: { unmeasured: 'r.md:沒帶核對花費' } }, { implement: 1, review: 1 }).roles.review, withReview({ reports: 0 }).roles.review], [1, 0], '讀到的照舊、沒有報告的照舊是 0')
   const gap = { merges: [{ id: 'm1', version: 'v1', packages: [{ ...measured, split: null }] }] }
   const group = { name: 'kept', agents: ['s1'], tokens: measured.tokens, split: { product: 0, tool: 0, readOnly: 7 }, errors: [] }
   const splitOf = (change) => fillSplits(gap, () => [{ ...group, ...change }])
   assert.deepEqual([splitOf({}).filled, splitOf({}).next.merges[0].packages[0].split], [['m1/kept'], group.split])
+  // 只讀到核對那一支:補出來的「產品類 0」是沒讀到實作 → 不補;--record 也一樣不寫
+  const reviewOnly = { implement: 0, review: 1 }
+  assert.deepEqual(fillSplits({ merges: [{ ...gap.merges[0], packages: [{ ...measured, split: null, roles: reviewOnly }] }] }, () => [group]).filled, [])
+  const recorded = (roles) => buildMergeEntry({ groups: [{ ...group, roles, perRole: null, models: [], stops: {}, backlog: [], judgement: { over: [], unmeasured: [] }, budget: null, wallMinutes: 1 }], packageNames: ['kept'], requiredFixes: { kept: 0 } }).entry.packages[0].split
+  assert.deepEqual([recorded(reviewOnly), recorded({ implement: 1, review: 1 })], [null, group.split])
   for (const change of [{ tokens: { ...measured.tokens, output: 8 } }, { agents: ['s1', 's2'] }, { split: null }, { errors: ['讀不到'] }]) assert.deepEqual(splitOf(change).filled, [], JSON.stringify(change))
 })
 

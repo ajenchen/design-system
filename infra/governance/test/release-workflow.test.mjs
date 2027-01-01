@@ -4919,7 +4919,7 @@ if (args.includes('--parallel')) {
 }
 `
 const ORCHESTRATOR = 'scripts/tools/release-orchestrator.mjs'
-const PUSH_CHECK_FILES = ['scripts/tools/public-push-check.mjs', 'scripts/tools/release-self-audit.mjs', 'scripts/lib/defense-health.mjs', 'scripts/lib/settled-github-reads.mjs']
+const PUSH_CHECK_FILES = ['scripts/tools/public-push-check.mjs', 'scripts/tools/release-self-audit.mjs', 'scripts/lib/defense-health.mjs', 'scripts/lib/settled-github-reads.mjs', 'scripts/lib/check-placement.mjs']
 const isWrite = line => !line.startsWith('GET ')
 const isReportHealth = line => /event=schedule|event=workflow_run/.test(line)
 
@@ -4962,7 +4962,7 @@ async function playRelease(base, name, scene, edits = []) {
   writeFileSync(join(repo, ORCHESTRATOR), source)
   // 推送前那一支與它讀的兩支也用工作樹現在的
   for (const file of PUSH_CHECK_FILES) writeFileSync(join(repo, file), readFileSync(resolve(ROOT, file), 'utf8'))
-  // 草稿那一推會先跑首輪紅過的那幾支(約 8 到 10 分,會建置):這裡只看有沒有走到那一步,換成記一筆就過;真的那一份由 test-ci-steps-for-changes.mjs 守
+  // 草稿那一推會先跑首輪紅過的那幾支(好幾分鐘,會建置):這裡只看有沒有走到那一步,換成記一筆就過;真的那一份由 test-ci-steps-for-changes.mjs 守
   if (scene.push && scene.draft) {
     const check = readFileSync(join(repo, PUSH_CHECK_FILES[0]), 'utf8')
     assert.equal(check.split(FIRST_RED_CALL).length, 2, `${name}:推送前那一支叫先跑名單的那一行必須剛好出現一次`)

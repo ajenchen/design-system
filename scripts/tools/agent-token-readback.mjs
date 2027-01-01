@@ -142,9 +142,10 @@
 //   也算進 covers(packageTrailerCommits → mergePointCoverage),並另記 coversByTrailer = [{ sha, packages }](讀者據此分得出哪幾個
 //   不是 merge commit、合回的是哪幾包;尾行點名的包不在 --packages → 不寫)。讀者那一半(lib/defense-health.mjs classifyMergePoints
 //   與寫入者共用 branchMergeCommits / packageTrailerCommits,帶尾行的 commit 也要被涵蓋)。
-//   別台機器做的包(G-04 / G-14 / G-31):交件前在那一台跑 node scripts/tools/agent-token-readback.mjs --usage-for=<草稿.json> [--since=<ISO>] [--dry-run]
+//   別台機器做的包(G-04 / G-14 / G-31):交件前在那一台跑 node scripts/tools/agent-token-readback.mjs --usage-for=<草稿.json> [--since=<ISO>] [--until=<ISO>] [--agents=<代理>[,<代理>]] [--dry-run]
 //   —— 自動找這個工作階段的對話紀錄,把花費、牆鐘、實作與核對各幾支寫進草稿 usage(讀不到寫 { unmeasured: 理由 });merge-point --apply 存進
 //   alignments 那一包的列,--record 在這台沒有那一包的對話紀錄時用它(兩邊都沒有 → usageUnmeasured 寫理由)。
+//   這一包是某幾支子代理做的(協調者同時還在做別的事)→ 加 --agents=<代理識別>:只算它們與它們再派出去的,主 session 與別包的代理不算。
 //   核對者在別的工作階段(G-14):交報告前在核對那一台對報告檔跑同一支 --usage-for=<報告.md> --since=<開工> --until=<交件>,在報告留一行
 //   REVIEW_USAGE_MARK 註解(重跑就換掉那一行)。merge-point --apply 讀進同一列的 review.usage;--record 併進那一包的 roles / perRole.review /
 //   tokens(addReviewUsage)。報告沒帶 → 那一包寫 reviewUnmeasured 理由,roles.review 與 perRole.review 是 null,不記 0。
@@ -177,7 +178,7 @@
 
 import { spawnSync } from 'node:child_process'
 import { createReadStream, existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
-import { basename, dirname, join, posix, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { MERGE_PACKAGE_TRAILER, formatPromiseNotice, promiseReadings, REPO_HOOK_ENTRY, idWindow, spansApart, spansOf, currentSessionFile, sessionStartFolder, startLoadsHooks, packageTrailersOf, branchIntegrations, hookLoadState, ciCostDelta, ciCostSnapshot, compactCiCost, jobListProblem, localVsCiSteps, mergePointCovers, readCiCost, readCiDocsAtSha, readJobPages, readRunJobCost } from '../lib/defense-health.mjs'
@@ -186,6 +187,7 @@ import { isNarrowStep, localSamples, localSecondsProblems, measuredReceiptStep, 
 import { registeredHookNames } from '../lib/hook-fire-observability.mjs'
 import { detectConsentRequest } from './release-self-audit.mjs'
 import { draftProblems, readAskRouteSsot } from '../../packages/design-system/ds-canonical/hooks/lib/ask-route.mjs'
+import { bashWritesOutsideScratch } from '../lib/bash-writes.mjs'
 import { maskComments } from '../lib/source-comments.mjs'
 import { promptRecordOrigin } from '../../packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs'
 
@@ -426,32 +428,13 @@ export function toolWorkOf(name, input) {
   if (Array.isArray(input.edits)) return input.edits.map((edit) => `${edit?.old_string ?? ''}\u0000${edit?.new_string ?? ''}`).join('\u0000')
   return typeof input.new_string === 'string' ? `${input.old_string ?? ''}\u0000${input.new_string}` : null
 }
-/** heredoc 內文拿掉、只留開頭那一行(純函式):內文是資料,裡面的 `=>`、`x > y.z` 不是導向。餵給 shell 執行的(bash <<E)留著。 */
-const withoutHeredocBodies = (text) => text.replace(/^(.*?<<-?\s*(["']?)(\w+)\2.*)\n[\s\S]*?\n[ \t]*\3(?=\n|$)/gm, (whole, head) => (/(?:^|[;&|(]\s*|\s)(?:ba|z)?sh\b[^|;&]*<</.test(head) ? whole : head))
-/** 單引號裡的 `<` `>` 是樣式不是導向(sed 's/<[^>]*>//'):整段換成空字串;雙引號照配對跳過,`sh -c '…'` 的內容是指令、留著(純函式)。 */
-const withoutQuotedAngles = (text) => text.replace(/(-c\s+)?(?:"(?:\\.|[^"\\])*"|'[^']*')/g, (whole, run) => (!run && whole.startsWith("'") && /[<>]/.test(whole) ? "''" : whole))
-const inScratch = (path) => /^\/(?:tmp|dev)\//.test(path)
 /**
- * 這段 Bash 指令有沒有改到檔(純函式):git 寫入、就地改寫、導向或 tee 到檔、行內腳本寫檔。寫到暫存處(/tmp、/dev、變數開頭的路徑)的不算 ——
- * 核對者存 log 不是改檔。相對路徑看同一段指令裡前面最後一個 `cd`:去了暫存處才算暫存(只認寫明的絕對路徑,或同一段裡設成絕對路徑的變數;
- * 括號裡的 cd、認不出去哪的照舊算有寫)。只回有沒有,不猜檔名。
+ * 這段 Bash 指令有沒有改到檔(純函式):行內腳本寫檔(字樣,整段都看),其餘(git 寫入、就地改寫、導向、tee、搬檔,含包在 bash -c、heredoc 腳本裡的)照
+ * scripts/lib/bash-writes.mjs。寫到暫存處(/tmp、/dev)的不算 —— 核對者存 log 不是改檔。只回有沒有,不猜檔名。
  */
 export function bashWritesFiles(command) {
   const text = String(command ?? '')
-  if (/\b(?:writeFile(?:Sync)?|write_text)\(|\bopen\([^)\n]*,\s*['"][wa]/.test(text)) return true
-  const shell = withoutHeredocBodies(text)
-  if (/\bgit\b(?:\s+-[cC]\s+\S+)*\s+(?:commit|apply|am|cherry-pick|revert)\b/.test(shell)) return true
-  if (/\b(?:sed|perl)\s+(?:-\S+\s+)*-\w*i\b/.test(shell)) return true
-  const vars = new Map()
-  let cwd = null
-  for (const [, name, value, dir, target] of withoutQuotedAngles(shell).matchAll(/(?:^|[;&\n]\s*|\bexport\s+)(\w+)=["']?(\/[\w./-]+)|(?:^|[;&|\n]\s*)cd\s+([^\s;&|)]+)|(?:(?<![=<>-])>>?|\btee\s+(?:-a\s+)?)\s*["']?((?:[\w~-]|\.{0,2}\/|\.(?=\w))[\w./~-]*)/g)) {
-    if (name) vars.set(name, value)
-    else if (dir) {
-      const to = dir.replace(/["']/g, '').replace(/^\$\{?(\w+)\}?/, (whole, key) => vars.get(key) ?? whole)
-      cwd = to.startsWith('/') ? to : cwd && !/^[$~-]/.test(to) ? posix.resolve(cwd, to) : null
-    } else if (/[./]/.test(target) && !inScratch(target.startsWith('/') || target.startsWith('~') || !cwd ? target : posix.resolve(cwd, target))) return true
-  }
-  return false
+  return /\b(?:writeFile(?:Sync)?|write_text)\(|\bopen\([^)\n]*,\s*['"][wa]/.test(text) || bashWritesOutsideScratch(text)
 }
 /** 改檔工具送的是「舊\0新」成對字串時只取新內容(judgePreToolBlock 比的是要寫進去的東西)。 */
 const writtenOf = (work) => (typeof work === 'string' && work.includes('\u0000') ? work.split('\u0000').filter((_, i) => i % 2 === 1).join('\u0000') : work)
@@ -777,9 +760,16 @@ export function draftUsageOf(ledger, version, budgets = draftBudgetsOf(ledger, v
  */
 export const windowedId = (id, { since = null, until = null } = {}) => (since || until ? `${id}#${since ?? ''}..${until ?? ''}` : id)
 const bareId = (id) => idWindow(id).base
-/** 這台的對話紀錄(主 session + 子代理)→ 草稿 usage(純函式)。主 session 算實作;子代理照 roleOf 分實作 / 核對。模型名稱不寫(公開內容不寫),核對者只記是不是另一支代理。 */
-export function usageForDraft({ session, main, mainCategory, agents, window = {} }) {
-  const all = groupByPackage([{ id: session, package: 'draft', role: 'implement', tokens: main.tokens, category: mainCategory, models: [], stops: main.stops, preToolStops: main.preToolStops, preToolNotRun: main.preToolNotRun, firstAt: main.firstAt, lastAt: main.lastAt, backlog: [] }, ...agents.map((agent) => ({ ...agent, models: [], package: 'draft', role: agent.role ?? 'implement' }))])[0]
+/** 點名的代理加上它們(一路往下)派出去的(純函式)。 */
+export function withDescendants(ids, agents) {
+  const bare = (id) => String(id ?? '').replace(/^agent-/, '')
+  const mine = new Set(ids)
+  for (let size = 0; size !== mine.size;) { size = mine.size; for (const agent of agents) if (mine.has(bare(agent.parentId))) mine.add(agent.id) }
+  return agents.filter((agent) => mine.has(agent.id))
+}
+/** 這台的對話紀錄(主 session + 子代理)→ 草稿 usage(純函式)。主 session 算實作(沒給 = 這一包是代理做的,不算);子代理照 roleOf 分實作 / 核對。模型名稱不寫(公開內容不寫),核對者只記是不是另一支代理。 */
+export function usageForDraft({ session, main = null, mainCategory, agents, window = {} }) {
+  const all = groupByPackage([...(main ? [{ id: session, package: 'draft', role: 'implement', tokens: main.tokens, category: mainCategory, models: [], stops: main.stops, preToolStops: main.preToolStops, preToolNotRun: main.preToolNotRun, firstAt: main.firstAt, lastAt: main.lastAt, backlog: [] }] : []), ...agents.map((agent) => ({ ...agent, models: [], package: 'draft', role: agent.role ?? 'implement' }))])[0]
   const plain = ({ fresh, total }) => ({ fresh, total })
   return { agents: all.agents.map((id) => windowedId(id, window)), tokens: all.tokens, wallMinutes: all.wallMinutes, roles: all.roles, perRole: { implement: plain(all.perRole.implement), review: plain(all.perRole.review) }, split: all.split, stops: all.stops ?? {}, preToolStops: all.preToolStops ?? {}, preToolNotRun: all.preToolNotRun ?? null }
 }
@@ -850,7 +840,7 @@ export function addReviewUsage({ groups, ledger, version, packageNames, coordina
     const known = new Set([...(group?.agents ?? []), ...(coordinatorSession ? [coordinatorSession] : [])].map(bareId))
     const shared = !usage.unmeasured && usage.agents.some((id) => known.has(bareId(id)))
     if (usage.unmeasured || shared) {
-      if (!(group?.roles?.review > 0)) reasons[name] = usage.unmeasured ?? '報告記的是實作者或協調者那個工作階段,分不出核對花多少'
+      if (!(group?.roles?.review > 0)) reasons[name] = usage.unmeasured?.replace(/(?:[\w.~-]*\/)+(?=[\w.-]+\.md:)/g, '') ?? '報告記的是實作者或協調者那個工作階段,分不出核對花多少' // 報告只留檔名:帳本公開,資料夾是交接夾
       continue
     }
     const { agents, tokens } = usage
@@ -887,10 +877,11 @@ export function fillDraftBudgets(ledger, version, since = DRAFT_BUDGET_FILL_FROM
 /**
  * 帳本裡先記帳、草稿花費後來才進 alignments 的包,用那一份補花費(純函式;BL-338:先 --record 後 --apply 時整包記成量不到,治理佔比整版跟著量不到)。
  * 只補沒有花費的(寫過補不回、草稿後來卻帶來的,以量到的為準、拿掉理由);同一版同名的包只補第一筆(同一份花費不記兩次),已經有一筆量到的就不補。補的欄與 buildMergeEntry 同一支算,
- * 必修數、退回重做不動;草稿寫明沒帶的,把那個理由寫進去、不留空。回 { next, filled, left(alignments 有花費、卻不在這一版任何一筆合回點裡的包名 —— 那段花費沒有算進去) }。
+ * 核對花費也一樣(addReviewUsage),必修數、退回重做不動;草稿寫明沒帶的,把那個理由寫進去、不留空。回 { next, filled, left(alignments 有花費、卻不在這一版任何一筆合回點裡的包名 —— 那段花費沒有算進去) }。
  */
 export function fillDraftUsage(ledger, version) {
-  const { groups, reasons } = draftUsageOf(ledger, version)
+  const budgets = draftBudgetsOf(ledger, version)
+  const { groups, reasons } = draftUsageOf(ledger, version, budgets)
   const own = (ledger?.merges ?? []).filter((merge) => version && merge?.version === version)
   const done = new Set(own.flatMap((merge) => merge.packages.filter((pkg) => pkg.tokens && pkg.roles?.implement !== 0).map((pkg) => pkg.name)))
   const filled = []
@@ -899,9 +890,11 @@ export function fillDraftUsage(ledger, version) {
     if (!group) return !pkg.tokens && !pkg.usageUnmeasured && reasons[pkg.name] ? { ...pkg, usageUnmeasured: reasons[pkg.name] } : pkg
     done.add(pkg.name)
     filled.push(`${merge.id}/${pkg.name}`)
-    const [row] = buildMergeEntry({ groups: [group], packageNames: [pkg.name], requiredFixes: {} }).entry.packages
+    // 核對花費跟 --record 走同一支:報告沒帶 → 核對那一格寫量不到,不記 0
+    const reviewed = addReviewUsage({ groups: [group], ledger, version, packageNames: [pkg.name], coordinatorSession: merge.coordinator?.session ?? null, budgets })
+    const [row] = buildMergeEntry({ groups: reviewed.groups, reviewReasons: reviewed.reasons, packageNames: [pkg.name], requiredFixes: {} }).entry.packages
     const { requiredFixes: _fixes, ...usage } = row
-    const { usageUnmeasured: _reason, ...kept } = pkg
+    const { usageUnmeasured: _reason, reviewUnmeasured: _review, ...kept } = pkg
     return { ...kept, ...usage, budget: pkg.budget ?? usage.budget }
   }) }))
   const names = new Set(own.flatMap((merge) => merge.packages.map((pkg) => pkg.name)))
@@ -910,12 +903,12 @@ export function fillDraftUsage(ledger, version) {
 
 /**
  * 花費量到、只有分類量不到的包,用同一份對話紀錄重讀的分類補(純函式;分類的判法修好之後用)。groupsOf(merge) = 那一筆的時間窗重讀出來的各包。
- * 四項 token 與代理逐字相同才補 —— 不同 = 不是同一份讀數,不拿來湊。回 { next, filled }。
+ * 四項 token 與代理逐字相同才補 —— 不同 = 不是同一份讀數,不拿來湊。只讀到核對那一支的包不補:補出來的「產品類 0」是沒讀到實作,不是沒做產品。回 { next, filled }。
  */
 export function fillSplits(ledger, groupsOf) {
   const filled = []
   const merges = (ledger?.merges ?? []).map((merge) => ({ ...merge, packages: merge.packages.map((pkg) => {
-    if (!pkg.tokens || pkg.split) return pkg
+    if (!pkg.tokens || pkg.split || pkg.roles?.implement === 0) return pkg
     const group = groupsOf(merge)?.find((item) => item.name === pkg.name)
     if (!group?.split || group.errors.length || !TOKEN_FIELDS.every((field) => group.tokens[field] === pkg.tokens[field]) || [...group.agents].sort().join() !== [...pkg.agents].sort().join()) return pkg
     filled.push(`${merge.id}/${pkg.name}`)
@@ -1963,7 +1956,8 @@ export function buildMergeEntry({ id, at, version, head = null, covers = [], cov
       // 有核對報告、花費量不到(addReviewUsage)→ 核對那一格是 null 加理由,不記 0
       roles: group?.roles ? { ...group.roles, ...(reviewReasons[name] ? { review: null } : {}) } : null,
       perRole: group?.perRole ? { ...group.perRole, ...(reviewReasons[name] ? { review: null } : {}) } : null,
-      split: group?.split ?? null,
+      // 只讀到核對那一支:實作花在哪一類不知道,不寫「產品類 0」
+      split: group?.roles?.implement === 0 ? null : group?.split ?? null,
       backlog: group?.backlog ?? [],
       models: group?.models ?? [],
       stops: group?.stops ?? {},
@@ -2599,6 +2593,10 @@ async function usageForCli(args) {
       if (agent.id) parents.set(agent.id, { package: agent.package, role: agent.role, backlog: agent.backlog })
       if (!agent.outsideWindow && !agent.error) agents.push(agent)
     }
+    // --agents:這一包是這個工作階段裡某幾支代理做的 → 只算它們(與它們再派出去的),主 session 與別包的代理不算
+    const only = typeof args.agents === 'string' ? args.agents.split(',').map((id) => id.trim()).filter(Boolean) : null
+    const lost = (only ?? []).filter((id) => !agents.some((agent) => agent.id === id))
+    if (only && (!only.length || lost.length)) { console.error(`✗ --agents 指名的代理,這個工作階段這段時間的紀錄裡沒有:${lost.join('、') || '(空的)'}`); return 2 }
     const hookState = hookLoadState({ start: startLoadsHooks(sessionStartFolder(sessionFile)), stopRuns: main.contextParts.stopRuns })
     main.preToolNotRun = preToolNotRunOf(hookState, main.contextParts)
     for (const agent of agents) agent.preToolNotRun = preToolNotRunOf(hookState, agent.contextParts)
@@ -2608,7 +2606,8 @@ async function usageForCli(args) {
     const changed = diff?.status === 0 ? diff.stdout.split('\n').filter(Boolean) : []
     const mainCategory = categoryOf(main.bashWrote ? [...main.touched, ...changed] : main.touched, PRODUCT_VISIBLE, main.bashWrote)
     if (changed.length && categoryOf(changed, PRODUCT_VISIBLE) === 'tool') for (const agent of agents) if (agent.category === 'unknown') agent.category = 'tool'
-    usage = main.replies ? usageForDraft({ session: sessionIdOf(sessionFile), main, mainCategory, agents, window }) : { unmeasured: '對話紀錄裡 0 則回覆帶 usage,證明不了讀得到花費' }
+    const mine = only ? withDescendants(only, agents) : agents
+    usage = only ? usageForDraft({ agents: mine, window }) : main.replies ? usageForDraft({ session: sessionIdOf(sessionFile), main, mainCategory, agents, window }) : { unmeasured: '對話紀錄裡 0 則回覆帶 usage,證明不了讀得到花費' }
   }
   if (isReport) {
     if (!args['dry-run']) writeFileSync(draftFile, withReviewUsageLine(text, usage))

@@ -2725,8 +2725,8 @@ syncBuiltinESMExports()
 
 // BL-1021:首紅紀錄 → 推前先跑。紀錄裡的行要跟 ci.yml 原文一致;不看秒數都收、寫了 notFixed 的不收、實測不讀 Storybook 的不為它建;算法省不到時照樣放本機,而且不說「不值得」
 {
-  const { mergePointLinesOf, stepPrep, lineFingerprint, checkedFirstRed, FIRST_RED_DATA } = await import('../../../gates/static/ci-steps-for-changes.mjs')
-  const { firstRedLines } = await import('../../../lib/check-placement.mjs')
+  const { mergePointLinesOf, stepPrep, lineFingerprint, checkedFirstRed } = await import('../../../gates/static/ci-steps-for-changes.mjs')
+  const { FIRST_RED_DATA, firstRedLines } = await import('../../../lib/check-placement.mjs')
   const { readFileSync } = await import('node:fs')
   const at = (p) => readFileSync(new URL(`../../../../${p}`, import.meta.url), 'utf8')
   const data = JSON.parse(at(FIRST_RED_DATA))

@@ -1379,6 +1379,8 @@ export function governanceShare({ merges, backlogItems, version = undefined, rea
     // 帳本寫了補不回的理由(--usage-unmeasured;沒有花費,或只讀到核對者):同一個理由併成一句,仍是量不到
     if (pkg?.usageUnmeasured) { noted.set(pkg.usageUnmeasured, [...(noted.get(pkg.usageUnmeasured) ?? []), pkg.name]); continue }
     if (reading.gap) { blind.push(`${pkg?.name}(${reading.gap})`); continue }
+    // 只讀到核對那一支:分類裡的「產品類 0」是沒讀到實作,不是沒做產品
+    if (pkg?.roles?.implement === 0) { blind.push(`${pkg.name}(實作花費沒讀到)`); continue }
     if (!split) { blind.push(`${pkg?.name}(花費分類)`); continue }
     if (!Array.isArray(pkg.backlog)) { blind.push(`${pkg.name}(沒有 BL 編號欄,C1 之前的紀錄)`); continue }
     const minus = reading.minus.map((k) => splitOf(counted[k]))

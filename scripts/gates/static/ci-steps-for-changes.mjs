@@ -118,7 +118,7 @@ import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition } from '../../lib
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { parseStatusPathsZ, splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-output-cap.mjs'
-import { firstRedLines, classifyStep, GITHUB, LOCAL, measurementsOf, mergePointBudget, mergePointPart, mergePointSelection, narrowPart, NO_CI_REASON, PLACEMENT_BLIND, PLACEMENT_LEDGER, localFirstSelection, saveReceiptTiming, stepKey } from '../../lib/check-placement.mjs'
+import { FIRST_RED_DATA, firstRedLines, firstRedState, saveFirstRedPass, classifyStep, GITHUB, LOCAL, measurementsOf, mergePointBudget, mergePointPart, mergePointSelection, narrowPart, NO_CI_REASON, PLACEMENT_BLIND, PLACEMENT_LEDGER, localFirstSelection, saveReceiptTiming, stepKey } from '../../lib/check-placement.mjs'
 import { formatSummary, isFailureLine, plainLine, TRUST_SETTINGS_NOISE } from '../../lib/output-summary.mjs'
 import { productRedLines } from '../../lib/product-red-lines.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
@@ -1844,8 +1844,8 @@ export function localFirstLines(picked, steps, opts = {}) {
 }
 /** 純函式:localFirstLines 的行 + 帳本 → 值得先在本機跑哪幾行;省下的只認整步都能先跑的步驟(mergePointBudget saved) */
 export const localFirstOf = (lines, measurements, merges, firstRed) => localFirstSelection(lines, measurements, mergePointBudget(merges, new Set(lines.filter((l) => l.whole).map((l) => l.step)), { saved: true }), firstRed)
-/** 首紅紀錄:推前要先跑哪幾行由它決定(check-placement firstRedLines) */
-export const FIRST_RED_DATA = 'scripts/data/first-red-lines.json'
+/** 推送前那一支叫的就是這一種跑法,或只多了日誌 / 收據 / 排隊:全過才留紀錄給它沿用(縮過範圍、換過帳本的那一趟不是同一件事) */
+export const isFirstRedRun = (args) => ['--merge-point', '--cheap-static', '--run'].every((flag) => args.includes(flag)) && args.every((arg) => /^--(?:merge-point|cheap-static|run|(?:log-dir|receipt|lock-dir)=.+)$/.test(arg))
 export function mergePointPlan(planned, steps, { closureOf = null, readText = null, firstRed = new Map() } = {}) {
   const prior = new Map((planned?.picked ?? []).map((p) => [`${p.job}\u0000${p.step}`, p]))
   const picked = []
@@ -2855,6 +2855,10 @@ cli: if (isDirectRun(import.meta.url)) {
     const main = spawnSync('git', ['log', '-1', '--format=%h %cI', 'origin/main'], { cwd: ROOT, encoding: 'utf8' })
     console.log(main.status === 0 ? `比對用的主線 origin/main = ${main.stdout.trim()}(過期會假紅假綠;更新:${FETCH_HINT})` : `找不到主線 origin/main:${FETCH_HINT}`)
   }
+  // 推送前先跑的那一趟:讀改到的檔之前就記下驗的是哪一份內容,跑完全過才留紀錄(check-placement saveFirstRedPass)
+  const factsNow = () => firstRedState(ROOT, git('rev-parse', 'origin/main^{commit}').trim())
+  let passFacts = null
+  if (isFirstRedRun(args)) try { passFacts = factsNow() } catch { /* 讀不到 = 不留紀錄,推送時照跑 */ }
   const files = changedFiles({ base: askedBase, head, files: argValue('--files') })
   const from = argValue('--files') ? null : (argValue('--base') ?? git('merge-base', head ?? 'HEAD', 'origin/main').trim())
   const self = from ? selfChanges(files, { from, to: head, yaml }) : { changedLines: new Set(), changedJobs: new Set(), changedAliases: new Set(), pkgGlobal: files.includes('package.json') }
@@ -2931,6 +2935,11 @@ cli: if (isDirectRun(import.meta.url)) {
     const { lines, exitCode } = runSummary(results, { ciReadable: measurements.ciReadable, cheapOnly, notWorth: localFirst?.state === 'none' ? localFirst.why : null })
     for (const line of lines) console.log(line)
     if (results.changedMidRun) console.log(`  現在的 HEAD ${git('rev-parse', 'HEAD').trim()};未提交改動與沒被忽略的未追蹤檔:${git('status', '--porcelain').trim().split('\n').filter(Boolean).join('、') || '(無 —— 換了 commit)'}`)
+    if (passFacts && exitCode === 0 && measurements.ciReadable) {
+      let why = results.some((r) => r.status === 'UNMEASURED') ? '有沒量到的' : null
+      try { why ??= saveFirstRedPass(ROOT, passFacts, factsNow()).map((fact) => `${fact}${fact === '工作樹' ? '有沒提交的檔' : '跑到一半變了'}`).join('、') } catch (error) { why = `寫不進去(${error.message})` }
+      console.log(why ? `  這一趟沒留全過的紀錄(${why}):推送時照跑` : '  全過,記下這個 commit:推送時 commit、工作樹、主線、名單都沒變就不重跑')
+    }
     const receiptPath = argValue('--receipt')
     // --head 是近似回放、--job 只跑部分，兩者都不能覆寫整合分支的實測。
     const captureTiming = MERGE_POINT && !jobs && !head && !argValue('--ledger')
