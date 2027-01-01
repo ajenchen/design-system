@@ -4354,7 +4354,7 @@ const AGAIN_ROWS = [
       }
       await page.mouse.move(0, 0); return [out.every(([, moved]) => moved === 0), out.map(([name, moved]) => `${name} ${moved}`).join('、')]
     } },
-  { id: 'H-again-jump', group: 'again-jump', show: 'late-200', what: '換資料(新增、刪除)的同一刻產品自己捲:捲回最上面、捲到最底、把某一列捲進來(scrollIntoView)→ 停在產品捲到的地方,不捲回原處;轉場也一樣,而且還沒換上時,捲到的地方照樣掛滿列',
+  { id: 'H-again-jump', group: 'again-jump', show: 'late-200', what: '換資料(新增、刪除)的同一刻產品自己捲:捲回最上面、捲到最底、把某一列捲進來(scrollIntoView)→ 停在產品捲到的地方,不捲回原處;轉場也一樣,而且還沒換上時,捲到的地方照樣掛滿列;剛停下、表格正要補列的那一刻捲走也一樣',
     run: async ({ page, d }) => {
       const out = []
       for (const wait of [false, true]) for (const how of ['加五列', '刪五列']) for (const to of ['最上面', '最底', '某一列']) {
@@ -4369,6 +4369,19 @@ const AGAIN_ROWS = [
         await d.settle(); let mid = 0
         if (wait) { await page.waitForFunction(() => window.__late.drawn > 0); mid = await off(); await page.evaluate(() => window.__late.go()); await page.waitForFunction(() => window.__late.shown.length !== 200); await d.settle() }
         out.push([`${wait ? '轉場' : ''}${how}捲到${to}`, mid || await off()])
+      }
+      // 剛停下、表格要補列的那一刻捲走:停下的計時器登記的那個動畫影格跑完、補列還沒畫。照登記的先後抓,不看過了幾毫秒
+      for (const to of [0, 500]) {
+        await placeAt(page, d, 'late-200')
+        const hit = await page.evaluate((to) => new Promise((done) => {
+          const box = document.querySelector('[data-datatable-hscroll]'), { setTimeout: timer, requestAnimationFrame: frame } = window; let fromTimer = false
+          const finish = (hit) => { Object.assign(window, { setTimeout: timer, requestAnimationFrame: frame }); done(hit) }
+          window.setTimeout = (f, ms, ...rest) => timer(() => { fromTimer = true; try { f(...rest) } finally { fromTimer = false } }, ms)
+          window.requestAnimationFrame = (f) => { const stop = fromTimer; return frame((t) => { f(t); if (stop) { box.scrollTop = to; finish(true) } }) }
+          timer(() => finish(false), 10_000); box.scrollTop = (box.scrollHeight - box.clientHeight) * 0.8
+        }), to)
+        if (!hit) throw new InstrumentError('沒等到表格停下那一格'); await d.settle()
+        out.push([`剛停下捲到 ${to}`, await page.evaluate((to) => Math.round(document.querySelector('[data-datatable-hscroll]').scrollTop) - to, to)])
       }
       return [out.every(([, moved]) => moved === 0), out.map(([name, moved]) => `${name} ${moved}`).join('、')]
     } },
@@ -4464,6 +4477,8 @@ const AGAIN_MUTANTS = [
     apply: (src) => replaceOnce(src, /const leftWidthRef = React\.useRef\(leftWidth\)\n/, '$&  leftWidthRef.current = leftWidth\n') },
   { id: 'jump-lost', group: 'again-jump', what: '換資料時照虛擬化器記的捲動位置算:產品在同一刻自己捲的那一下還沒通知到,提交時捲回原處(修前)', file: DATA_TABLE, red: ['H-again-jump'],
     apply: (src) => replaceOnce(src, /box!\.scrollTop \+ shown!\._holdOffset/, 'shown!.scrollOffset!') },
+  { id: 'jump-at-stop-lost', group: 'again-jump', what: '剛停下補列時照虛擬化器記的舊位置補列高:產品在那一刻自己捲的還沒通知到,被捲回原處(修前)', file: DATA_TABLE, red: ['H-again-jump'],
+    apply: (src) => replaceOnce(src, /\(changed \|\| !virtualizerRef\.current!\['scrollState'\] && Math\.abs\([^\n]*\) > 1\)/, 'changed') },
   { id: 'jump-told-early', group: 'again-jump', what: '還沒換上就把產品捲到的位置寫進畫面上那一份:捲動的通知到時看起來沒變,那裡的列不掛,整張表是空的', file: DATA_TABLE, red: ['H-again-jump'],
     apply: (src) => replaceOnce(src, /if \(live\) virtualizerRef\.current!\.scrollOffset = topNow/, 'if (live) virtualizerRef.current!.scrollOffset = shown!.scrollOffset = topNow') },
   { id: 'smooth-cut', group: 'again-jump', what: '留在原處一律寫 `scrollTop`:瀏覽器把產品剛叫的平滑捲取消,停在原處(修前)', file: DATA_TABLE, red: ['H-again-smooth', 'H-again-smooth-up'],
