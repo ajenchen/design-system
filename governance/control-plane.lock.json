@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:8e091ed58c2d876f89c982e92acca3a287d79bc0ff784709ad9767771a961bbe",
+      "hash": "sha256:8c80889f3271f0be680644abbc7ccabf63baa27798723762fcf2692458a34770",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:ff90a9ad19c34338c03176ae2edf4ac71b762c9fb624b00c3b01919f049ba2be",
+      "hash": "sha256:8d59cd26357c19296923c50de4000300c0cb7ed5dd3831d96fe49efc2c7ddb88",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132578,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:45e0b94935b8e62286fccd7e9faff3cad4ab61e948e6ad680ccb47d8fc907cb4",
+  "inputDigest": "sha256:2687a2cc907c54a8f2c824ccf826642f69ee712612a6210dd3eac5529ffabfb6",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,7 +518,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:17dd11dee312bf3a6abc83a879ac32f178a5edd6055dce7bdd01964bcc9c2b45",
+  "snapshotDigest": "sha256:287e0d3af602aa5e7bab461285d108dc9a32a344aac2605f0864b26ac60648b2",
   "sources": [
     {
       "hash": "sha256:774f12db2475c59a34118156c55e667dc658d01cd5341f53434871627b872337",
@@ -645,7 +645,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:18af7d50c0334054a83aff508f32dad6e1103fa991184de558fcc6cf52457173",
+      "hash": "sha256:c8e19809df32c52b2e7400411f38935ef468e8cfcec274aa4e09cc2ca7d5fe70",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2945,12 +2945,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:bb8c2a029df93b5335cd40524621ea204c1b599d64041bf27c6226b1e405135e",
+      "hash": "sha256:1a8fc9954c852591dff32d94f3f6036c9181da4b39cb4d4b2f9eb5fefa7c0dc7",
       "id": "provider-hook-coverage-artifact",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "generated/governance/provider-hook-coverage.json",
-      "size": 102152,
+      "size": 102237,
       "type": "file"
     },
     {
@@ -2981,12 +2981,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:6cbd0d25e424557327324feb7fd2b5a92962fd3360f6388ea22f351102c35026",
+      "hash": "sha256:da192d3fc72176fe83506e49174992add30cef01169019c5873c611ce62eed3e",
       "id": "provider-hook-registrations",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "packages/design-system/ds-canonical/hooks/registrations.json",
-      "size": 13059,
+      "size": 13076,
       "type": "file"
     },
     {
@@ -2999,12 +2999,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:fff8f7331c9ff622ef63965e31d79ca6321c0f832f629bdee29fc9876823c55c",
+      "hash": "sha256:0c8583d1fc2859c86e0e8270d46f60af61259237fed0f1baad2f8f3772e35de8",
       "id": "provider-hook-runner",
       "mode": "0755",
       "ownerRepo": "design-system",
       "path": "scripts/run-provider-hook.mjs",
-      "size": 169752,
+      "size": 170030,
       "type": "file"
     },
     {
@@ -3378,7 +3378,7 @@
         "scripts/generated/"
       ],
       "files": 931,
-      "hash": "sha256:f845f9b048d8df8801b7b82ffb91d3bbe2adcc4cd85c62cc5c057c499a405342",
+      "hash": "sha256:3676be9b15243417a76716ce538b6efcf50158285c0a998dda0626bfb9239c43",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
