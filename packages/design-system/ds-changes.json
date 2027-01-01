@@ -2944,6 +2944,7 @@
         {"backlog":["BL-1580"],"exports":["ColumnGroupRowsProps","DataTableColumnGroupParts"],"paths":["packages/design-system/src/lib/dev-warnings.ts"],"reason":"標頭分組內部接線用的兩個型別,產品不用;開發時的提醒改成講新的寫法。"},
         {"backlog":["BL-1579"],"reason":"待辦排程檢查多收一種「使用者叫先不動」的寫法;產品不受影響。"},
         {"paths":["packages/design-system/src/components/SortableList/sortable-list.anatomy.stories.tsx"],"reason":"設計規格表的「鎖定」那一列補一句:底下還有清單的列(例:組名)維持正文色。元件沒有動。","reviewPage":{"skip":"text-only"}},
+        {"paths":["packages/design-system/src/components/DropdownMenu/dropdown-menu.principles.stories.tsx"],"reason":"設計原則頁「什麼時候用」補一句,跟規格講的一樣:同一個選單裡有好幾組要一起調的單選(例如寬和高),選完不收起。元件沒有動。","reviewPage":{"skip":"text-only"}},
         {"backlog":["BL-1556"],"reason":"產品那邊升到 0.1.0-beta.169 時打開年檢視,已經上線;套件的元件與檔案不變。"},
         {"backlog":["BL-1576","BL-1577","BL-1560"],"reason":"DS 自己的發版與雲端檢查:工作流程安全規則改看解析後的值、「發版」後面跟著停頓的話會停下、紅一格馬上在另一台重量並註記。元件的畫面與公開型別不變。"},
         {"backlog":["BL-1594"],"paths":["packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs","packages/design-system/ds-canonical/hooks/check_substantive_edit_approval_preflight.sh","packages/design-system/ds-canonical/fork/launchers/approval-evidence.mjs"],"reason":"AI 寫檔前的核准檢查收緊:使用者在選項題點「不要」、關掉題目或沒回答,不再當成同意。使用端的同一支跟著更新;元件的畫面與公開型別不變。"},
