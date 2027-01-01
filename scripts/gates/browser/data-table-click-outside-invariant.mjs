@@ -4428,7 +4428,7 @@ const AGAIN_ROWS = [
     } },
 ]
 const AGAIN_MUTANTS = [
-  { id: 'grown-table-gone', group: 'again-grown', what: '當場推開不看表格還在不在:列變高的同一格畫面被藏起來或拿掉時丟錯誤,再打開整頁空白(修前;BL-1599)', file: DATA_TABLE, red: ['H-again-grown'],
+  { id: 'again-grown-table-gone', group: 'again-grown', what: '當場推開不看表格還在不在:列變高的同一格畫面被藏起來或拿掉時丟錯誤,再打開整頁空白(修前;BL-1599)', file: DATA_TABLE, red: ['H-again-grown'],
     apply: (src) => replaceOnce(src, /if \(!table \|\| !shellRef\.current\.resized \|\| !useVirtual\) return/, 'if (!shellRef.current.resized || !useVirtual) return') },
   { id: 'hold-table-gone', group: 'again-grown', what: '補捲動位置時不看捲動盒還在不在:Safari 上剛轉過滾輪、補的那一刻被藏起來或拿掉,丟錯誤(修前;BL-1599)', file: DATA_TABLE, red: ['H-again-hold-gone'],
     apply: (src) => replaceOnce(src, /const box = instance\.scrollElement\n +if \(!box\) return .*\n/, 'const box = instance.scrollElement!\n') },
@@ -4501,6 +4501,9 @@ const ROW_SECS = {
   'Q-keep-place': 40, 'Q-keep-place-cross': 46, 'Q-keep-place-hidden': 48, 'Q-keep-place-own-scroll': 46, 'Q-keep-place-filter': 4, 'Q-keep-place-rolling': 6, 'Q-keep-place-not': 4, 'W-paged-outside': 4,
   'K-pick-tab': 17, 'K-pick-tab-sheet': 23, 'E-locked-drops-draft-cell': 12, 'E-locked-drops-draft-sheet': 5, 'E-locked-drops-draft-over': 6, 'E-over-avatar': 6, 'E-column-gone': 12, 'E-gone-to-sheet': 12, 'B-edit-pinned': 10, 'B-edit-pinned-sheet': 13, 'B-edit-covered': 5, 'D-row-edges': 4, 'D-stops': 7, 'M-scroll-frees-rows': 10,
 }
+// 分片表用名字當鍵:三段(本體、再打開、原始碼)合起來有同名的就停,不然會少排一筆
+const sameName = [...MUTANTS, ...AGAIN_MUTANTS, ...SOURCE_MUTANTS].map((m) => m.id).filter((id, i, ids) => ids.indexOf(id) !== i)
+if (sameName.length) throw new InstrumentError(`突變名字重複:${sameName.join('、')}`)
 if (PLAN_ONLY) {
   if (!SOURCE_SHARD || !SELFTEST) throw new InstrumentError('--plan 要配 --selftest --shard=<k>/<n>(n > 1)')
   const placed = [...againPlaced, ...sourceMutantShards(SOURCE_ROWS, SOURCE_MUTANTS, SOURCE_SHARD.n, ROW_SECS, againAhead)].map(([m, k]) => [m.id, k + 1])
