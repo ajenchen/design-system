@@ -2745,6 +2745,8 @@ function shotSourceOf(r, records, dir) {
     builds: shotBuilds({ base: sha(r.base), head: sha(r.head), git: (a) => mustGit(a, '讀拍圖紀錄的提交'), tryGit: (a) => git(a).status === 0 }),
   }
 }
+/** 拿掉定案的題重發時,「已定案」只留上一份就有的那幾列:剛答完的題直接拿掉,不在同一頁補一行(SKILL「上一句的「各一行」只用在另開新頁時」)。previousHtml = null(新頁)→ 全列。 */
+export const settledForPage = (settled, previousHtml = null) => (previousHtml === null ? settled : settled.filter((d) => previousHtml.includes(`data-settled-item="${esc(d.id)}"`)))
 /** --removes-from / --same-url:回要寫出去的頁與 manifest 要多記的 previous;兩個都沒帶 = 原樣。只帶一個、讀不到、題目沒少、內容變了 → 丟錯(不出頁)。 */
 export function asRemoval(html, { from, url, readFile = (p) => readFileSync(p, 'utf8') }) {
   if (!from && !url) return { html, extra: {} }
@@ -3177,6 +3179,9 @@ function selftest() {
     const extra = /題目以外的字多了或改了/
     const full = (decisions, over = {}) => renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [], decisions, preview: '', ...over }).html
     eq(extra.test(swap(full([q(1), q(2)]), full([q(1)], { settled: [backlog.get(B8)] }))), true, '已定案多一列')
+    const answered = [backlog.get(B8)]
+    eq(typeof swap(full([q(1), q(2)]), full([q(1)], { settled: settledForPage(answered, full([q(1), q(2)])) })), 'object', '剛答完的題:產生器不補已定案那一列 → 放行')
+    eq([settledForPage(answered, full([q(1)], { settled: answered })).length, settledForPage(answered).length].join(), '1,1', '上一份就有的那一列留著;新頁全列')
     eq(extra.test(swap(full([q(1), q(2)]), full([q(1)], { preview: 'https://x.test' }))), true, '頁首多一個連結')
     eq(typeof swap(full([q(1), q(2)]), full([])), 'object', '一般頁全部拿掉')
     const withNote = (decisions, note) => fill(renderPage({ version: '9.9.9', base: 'v9.9.8', head: 'c'.repeat(40), repo: '/r', items: [], decisions, preview: '', decisionsOnly: true, follows: ['https://claude.ai/artifact/z'] }).html).replace(/(<!--ai-note:follows-->)[\s\S]*?(<!--\/ai-note:follows-->)/, `$1<p>${note}</p>$2`)
@@ -4321,7 +4326,7 @@ if (isMain) {
         for (const p of wrong) console.error(`✘ ${p}`)
         if (wrong.length) process.exit(1)
       }
-      const page = renderPage({ version: r.version, base: r.base, head: r.head, repo: ROOT, items: r.items, decisions: pageDecisions, settled: r.settled, preview: opt('preview') ?? '', images, figures, sameMachine, decisionsOnly, follows: (opt('follows') ?? '').split(',').map((u) => u.trim()).filter(Boolean) })
+      const page = renderPage({ version: r.version, base: r.base, head: r.head, repo: ROOT, items: r.items, decisions: pageDecisions, settled: settledForPage(r.settled, removal.from ? readFileSync(removal.from, 'utf8') : null), preview: opt('preview') ?? '', images, figures, sameMachine, decisionsOnly, follows: (opt('follows') ?? '').split(',').map((u) => u.trim()).filter(Boolean) })
       const { html, extra } = asRemoval(page.html, removal)
       writeFileSync(out, html)
       // 圖是頁面旁的獨立檔(BL-446):<頁面目錄>/img/<內容 sha256>.png;發布時頁面與 img/ 一起(publish_files)
