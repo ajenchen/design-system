@@ -44,7 +44,8 @@ const RIGS = {
   G3: { css: '[data-dt-column-group] [role="separator"]{pointer-events:none!important}' },
   G4: { css: '.dtHeaderRowGroup [role="columnheader"]{pointer-events:none!important}' },
   G5: { css: '.dtHeaderRowGroup{min-height:120px}' },
-  G6: { css: '.dtHeaderRowGroup [role="columnheader"]{align-items:center!important}' },
+  // 標題格與它裡面的排序區都要置中:排序區跟標頭一樣高,只弄標題格,字還是在第一行
+  G6: { css: '.dtHeaderRowGroup [role="columnheader"],.dtHeaderRowGroup [role="columnheader"]>[role="button"]{align-items:center!important}' },
   G7: { js: () => document.querySelectorAll('[role="columnheader"][aria-label]').forEach((el) => el.removeAttribute('aria-label')) },
   G8: { css: '[data-dt-column-group]>.sticky{position:static!important}' },
   G9: { css: '[data-dt-column-group]{pointer-events:none!important}' },
