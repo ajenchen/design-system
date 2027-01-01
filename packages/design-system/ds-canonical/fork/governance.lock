@@ -7,7 +7,7 @@
     {
       "schemaVersion": 1,
       "file": "AGENTS.md",
-      "sha256": "fac0c5ef61ae59f2225b0d61c98b2abcc7cd17926e206f9cb9a0dd067257f222",
+      "sha256": "c2465971dc5db416edc95c3a7712d6d8cf45844ff9dbccd0b4049e2fc1eceb3d",
       "source": "common instruction compatibility alias",
       "classification": null,
       "destination": null
@@ -1007,7 +1007,7 @@
     {
       "schemaVersion": 1,
       "file": "common/instruction.md",
-      "sha256": "fac0c5ef61ae59f2225b0d61c98b2abcc7cd17926e206f9cb9a0dd067257f222",
+      "sha256": "c2465971dc5db416edc95c3a7712d6d8cf45844ff9dbccd0b4049e2fc1eceb3d",
       "source": "scripts/fork-role-sources/AGENTS.product.md + AGENTS.md#canonical-decision-authority",
       "classification": null,
       "destination": null
@@ -1047,7 +1047,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/lib/package-skills.mjs",
-      "sha256": "ff7b15260ead43f9b52b1bc4769f2ddc044a26eeff5380e7c1da66ad6f99343f",
+      "sha256": "3a20daacd5fefb1e4f6aa0f3332861bdcd7c4eb336524eaa69618b7bf972cfdf",
       "source": "scripts/lib/package-skills.mjs",
       "classification": null,
       "destination": null
@@ -1343,7 +1343,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/884721550b56308812b20917adac7a12f36fdb4ecda6b02460a7f5a219c0c966.blob",
-      "sha256": "b6595eb8b40381384f3a0de22e87eead0a4d61ebb3fc9d1c562cf0981ac60589",
+      "sha256": "33ff2b028fe21f36316b7c2468495f624c18bc788ac6719b09829087cefea6bb",
       "source": "packages/design-system/ds-canonical/templates/consumer-governance.md",
       "classification": null,
       "destination": "governance/consumer-governance.md"
@@ -1535,7 +1535,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/e60b005f9fa52a398b5a8fd9f5bd9e147d4bce0814befd908688916ee04de001.blob",
-      "sha256": "ff7b15260ead43f9b52b1bc4769f2ddc044a26eeff5380e7c1da66ad6f99343f",
+      "sha256": "3a20daacd5fefb1e4f6aa0f3332861bdcd7c4eb336524eaa69618b7bf972cfdf",
       "source": "scripts/lib/package-skills.mjs",
       "classification": null,
       "destination": "scripts/lib/package-skills.mjs"

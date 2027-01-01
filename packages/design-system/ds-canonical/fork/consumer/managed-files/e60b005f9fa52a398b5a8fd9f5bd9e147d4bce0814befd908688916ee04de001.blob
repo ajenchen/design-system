@@ -52,7 +52,9 @@ export function readPackageSkillList(repo) {
   try {
     value = JSON.parse(readFileSync(path, 'utf8'))
   } catch (error) {
-    return broken(`is not valid JSON:${error.message}`)
+    // Node 的訊息有的不帶行號(例:檔案提早結束)→ 補最後一行
+    const where = /line \d+/.test(error.message) ? '' : ` (line ${readFileSync(path, 'utf8').trimEnd().split('\n').length})`
+    return broken(`is not valid JSON:${error.message}${where}`)
   }
   if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).sort().join() !== 'packages,schemaVersion' || value.schemaVersion !== 1 || !Array.isArray(value.packages)) {
     return broken('must be exactly { "schemaVersion": 1, "packages": ["<npm package name>", …] }')
@@ -61,6 +63,13 @@ export function readPackageSkillList(repo) {
   if (wrong.length) return broken(`packages must be npm package names, without a version:${wrong.map((name) => JSON.stringify(name)).join(', ')}`)
   return { present: true, packages: [...new Set(value.packages)].sort(), problems: [] }
 }
+
+/**
+ * 套件寫的說明變成載入時不可能執行、也不可能多開欄位的一行字。JSON 引號不夠:Claude Code 2.1.358 把說明裡的「---」當成開頭欄位結束,
+ * 後面就是內文,「!`指令`」真的會跑(2027-01-01 實測)。所以:反引號拿掉(組不出 !`…` 與 ```! 區塊)、連續的「-」收成一個、換行與看不見的字換成空白。
+ * 順序有意義:看不見的字先換掉,夾在兩個「-」中間才不會躲過。
+ */
+export const plainDescription = (value) => [...value.replace(/[\p{C}\p{Z}\s]+/gu, ' ').replaceAll('`', '').replace(/-{2,}/g, '-').trim()].slice(0, MAX_DESCRIPTION).join('').trim()
 
 /** SKILL.md 開頭欄位的 description,攤成一行純文字。只讀這一欄;讀不出來回空字串。 */
 export function skillDescription(text) {
@@ -83,11 +92,10 @@ export function skillDescription(text) {
       value = value.replace(/^"|"$/g, '')
     }
   } else value = /^[|>]/.test(value) ? value.replace(/^[|>][-+0-9]*[ \t]*(?=\n|$)/, '') : value.replace(/[ \t]#.*$/gm, '')
-  // 換行、控制字與看不見的排版字都換成空白:它會寫進開頭欄位的一行字裡
-  return [...value.replace(/[\p{C}\p{Z}\s]+/gu, ' ').trim()].slice(0, MAX_DESCRIPTION).join('')
+  return plainDescription(value)
 }
 
-/** 指路檔全文。改這段字時,isSkillPointer 要繼續認得改之前的寫法:別人的副本裡還留著舊的那幾個。description 用 JSON 字串寫:也是合法的 YAML 雙引號字串,別人寫的字不會多出欄位。 */
+/** 指路檔全文。改這段字時,isSkillPointer 要繼續認得改之前的寫法:別人的副本裡還留著舊的那幾個。description 先過 plainDescription,再用 JSON 字串寫(也是合法的 YAML 雙引號字串)。 */
 export function skillPointerText({ name, description, source }) {
   return `---
 name: ${name}
@@ -136,7 +144,7 @@ export function expectedSkillPointers(repo, packages, reserved = []) {
       taken.add(name)
       pointers.set(name, skillPointerText({
         name,
-        description: skillDescription(readFileSync(file, 'utf8')) || `${skill} (from ${packageName})`,
+        description: skillDescription(readFileSync(file, 'utf8')) || plainDescription(`${skill} (from ${packageName})`),
         source: `node_modules/${packageName}/skills/${skill}/SKILL.md`,
       }))
     }
@@ -155,7 +163,9 @@ export function isSkillPointer(directory) {
   const [, name, description, packageName, skill] = /^---\nname: (.+)\ndescription: (".*")\n---\n\nFrom the repository root, use the Read tool on `node_modules\/((?:@[^/`]+\/)?[^/`]+)\/skills\/([^/`]+)\/SKILL\.md` /.exec(text) ?? []
   if (!name || name !== directory.split(sep).pop() || !PACKAGE_NAME.test(packageName) || !SKILL_FOLDER.test(skill)) return false
   try {
-    return text === skillPointerText({ name, description: JSON.parse(description), source: `node_modules/${packageName}/skills/${skill}/SKILL.md` })
+    // 說明要是清過的字:自己編一份說明帶指令的指路檔也不認
+    const plain = JSON.parse(description)
+    return plain === plainDescription(plain) && text === skillPointerText({ name, description: plain, source: `node_modules/${packageName}/skills/${skill}/SKILL.md` })
   } catch {
     return false
   }
@@ -186,9 +196,20 @@ function realDirectory(repo, destination) {
   }
   return path
 }
-const pointersIn = (directory) => readdirSync(directory).filter((name) => isSkillPointer(join(directory, name)))
+/**
+ * 本檔寫的夾,不論有沒有被改過或只寫到一半:只有那兩個檔、.gitignore 是我們那一份,SKILL.md(有的話)還指到 node_modules 的技能。
+ * 重生與收走用這一支,才修得回來;檢查放不放行只看逐字相等的 isSkillPointer。 */
+function isOurFolder(directory, expected = false) {
+  if (!safeLstat(directory)?.isDirectory()) return false
+  const files = readdirSync(directory)
+  if (!files.length) return expected
+  if (!files.every((name) => POINTER_FILES.includes(name) && isPlainFile(join(directory, name))) || !files.includes('.gitignore') || readFileSync(join(directory, '.gitignore'), 'utf8') !== IGNORE_TEXT) return false
+  return expected || !files.includes('SKILL.md') || readFileSync(join(directory, 'SKILL.md'), 'utf8').includes('use the Read tool on `node_modules/')
+}
+const pointerText = (directory) => (existsSync(join(directory, 'SKILL.md')) ? readFileSync(join(directory, 'SKILL.md'), 'utf8') : '')
+const pointersIn = (directory, pointers) => readdirSync(directory).filter((name) => isOurFolder(join(directory, name), pointers?.has(name)))
 
-/** 收走本檔產生的全部指路檔(別的檔一個都不碰)。回收走幾個。 */
+/** 收走本檔產生的全部指路檔,被改過的也收(別的檔一個都不碰)。回收走幾個。 */
 export function withdrawSkillPointers(repo, { destinations } = skillSurfaces(repo)) {
   let count = 0
   for (const destination of destinations) {
@@ -203,7 +224,7 @@ export function withdrawSkillPointers(repo, { destinations } = skillSurfaces(rep
 
 /**
  * 重生指路檔:照名單與裝著的套件寫齊,不再需要的刪掉。沒有名單又沒有舊的指路檔 → 什麼都不做。
- * 同名的夾已經有別的內容(被改過、寫到一半)→ 不覆蓋,講出是哪一夾(governance-check 照舊以 GOV-SKILL-004 擋它)。
+ * 自己產生的夾被改過或只寫到一半 → 重寫回來。同名的夾裡有別人的檔 → 不覆蓋,講出是哪一夾(governance-check 照舊以 GOV-SKILL-004 擋它)。
  */
 export function refreshSkillPointers(repo, surfaces = skillSurfaces(repo)) {
   const list = readPackageSkillList(repo)
@@ -214,7 +235,7 @@ export function refreshSkillPointers(repo, surfaces = skillSurfaces(repo)) {
   for (const destination of list.problems.length ? [] : surfaces.destinations) {
     const directory = realDirectory(repo, destination)
     if (!directory) continue
-    for (const name of pointersIn(directory).filter((name) => readFileSync(join(directory, name, 'SKILL.md'), 'utf8') !== pointers.get(name))) {
+    for (const name of pointersIn(directory, pointers).filter((name) => pointerText(join(directory, name)) !== pointers.get(name))) {
       rmSync(join(directory, name), { recursive: true })
       changed = true
     }
@@ -229,7 +250,7 @@ export function refreshSkillPointers(repo, surfaces = skillSurfaces(repo)) {
       changed = true
     }
   }
-  const blocked = kept.map((path) => `${path} was edited or written only halfway, so it was left alone: remove that folder if nobody wrote it by hand, then run npm run skills:refresh again`)
+  const blocked = kept.map((path) => `${path} holds files this command did not write, so it was left alone: move them elsewhere, then run npm run skills:refresh again`)
   return { present: list.present, names: [...pointers.keys()], notices: [...list.problems, ...notices, ...blocked], changed }
 }
 
@@ -239,8 +260,8 @@ export function skillPointerNotices(repo, surfaces = skillSurfaces(repo)) {
   const { pointers, notices } = expectedSkillPointers(repo, list.packages, surfaces.reserved)
   const stale = surfaces.destinations.some((destination) => {
     const directory = realDirectory(repo, destination)
-    const present = directory ? pointersIn(directory) : []
-    return present.length !== pointers.size || present.some((name) => readFileSync(join(directory, name, 'SKILL.md'), 'utf8') !== pointers.get(name))
+    const present = directory ? pointersIn(directory, pointers) : []
+    return present.length !== pointers.size || present.some((name) => pointerText(join(directory, name)) !== pointers.get(name))
   })
   return stale ? [...notices, 'the skills of the listed packages changed, or this checkout has not generated them yet: run npm run skills:refresh (no install, no network; an agent runs it without asking)'] : notices
 }

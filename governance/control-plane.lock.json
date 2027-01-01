@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:a783f6d8227196a19d2b2cfbf7789bbb152674aa9d509c915136f8626ee5eda2",
+      "hash": "sha256:fd608e621c35473320bc87fbe5bf3fb35c4d1b570f8059d29fff3154d6ead71e",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:6a4a94bdde83ec88d350720130d821c9c36a821008afe768a57377d82b32f328",
+      "hash": "sha256:3d328dc3ddc96591e2c544bb6bd14715b101ab049bb66acbd2aae73b5d1b7941",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132578,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:5ed44153e51c44997e59599f69f7fdf2749771458e7679563bc62bfee050bf2e",
+  "inputDigest": "sha256:e6504891a5215537e7ab855760bde68ea7df71dad29ae3d3a9c3f2d66eff630c",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,7 +518,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:c12440e95fd118b865916ecaecb62b2ef0cc0f212d86c8fe3c207f8a515d16f8",
+  "snapshotDigest": "sha256:8a7cd286f32907714c385c1b02c17eafef2359adf2b66700a159c3daa55df729",
   "sources": [
     {
       "hash": "sha256:faad219ed05afe9ebf489b541e08f8a6305b4f62a82bdc44b2183f0971c945ad",
@@ -656,7 +656,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 13,
-      "hash": "sha256:77c978e7ad035991a81a40db6b723339a491d6b9bea4d256e90e1d25f64206c4",
+      "hash": "sha256:d5e1e00ef1899d5952d49700d9488c6f2ea896e19fb20c1d4ce1b988c9651b51",
       "id": "canonical-product-templates",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2772,12 +2772,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:cf54dd56813e0c986f66fce58848d652fe38ca3a860b2087285fb0786939086d",
+      "hash": "sha256:f7966b58d80ab922a0ccfb364ddf52507663a879f2b879b5f87388e5ab6f6acf",
       "id": "product-shared-instruction",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/fork-role-sources/AGENTS.product.md",
-      "size": 7603,
+      "size": 7700,
       "type": "file"
     },
     {
@@ -3378,7 +3378,7 @@
         "scripts/generated/"
       ],
       "files": 933,
-      "hash": "sha256:063a581dd2f4f65d0aa57cb59b0026588a8676fdf0289d928fc31fe8e315d9c6",
+      "hash": "sha256:d7fc0318bb67cba83936a49393c3a0da962232a4ae854881880714b2e73e7bd1",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
