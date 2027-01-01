@@ -87,6 +87,7 @@
  */
 import { DEFAULT_BROWSER_LANES, lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
+import { PageException, freshPage, pageExceptionControl, productLine, watchPage } from '../../lib/page-exceptions.mjs'
 import { InstrumentError, REPO_ROOT, bundleDsHarness, compileDsCss, makeDriver, mountHarness, mutantFor, replaceOnce, resolveSourceRoot, shardFromArgs } from '../../lib/ds-source-harness.mjs'
 import { ciShardCount } from '../../lib/ci-shard-count.mjs'
 
@@ -436,7 +437,7 @@ const DRAG = () => {
 const isAction = (c) => !c.trigger && c.name !== CLEAR
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
-async function runVariant(page, label, mutate) {
+async function runVariant(page, label, mutate, steps = null) {
   // 修改前的樹沒有 lib/flatten-children.ts:harness 以有沒有這支檔決定 import(沒有 = keys 那一格紅)
   const { existsSync } = await import('node:fs')
   const { join } = await import('node:path')
@@ -445,10 +446,10 @@ async function runVariant(page, label, mutate) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness, harnessName: 'bulk-action-bar-overflow-harness.tsx', mutate })
   mutate?.assertApplied?.()
   await page.setViewportSize({ width: 1280, height: 720 })
-  const { pageErrors, dispose } = await mountHarness(page, code, '[data-bar]')
+  const { pageErrors, dispose } = await mountHarness(page, code, '[data-bar]'), watch = watchPage(page, pageErrors)
   const checks = []
   const add = (id, pass, detail) => checks.push({ id, pass: Boolean(pass), detail })
-  try {
+  return watch.judge(steps ? () => steps(page) : async () => {
     await page.addStyleTag({ content: STYLE })
     await page.evaluate(() => document.fonts.ready)
     const d = makeDriver(page)
@@ -1198,9 +1199,8 @@ async function runVariant(page, label, mutate) {
     add('file-list', fileLists.every((x) => x.ok), fileLists.map((x) => x.said).join(';'))
     const keys = await page.evaluate(() => window.__keys)
     add('keys', keys && new Set(keys).size === keys.length, keys ? keys.join(' ') : '沒有 lib/flatten-children.ts')
-    if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
     return { label, checks }
-  } finally { dispose() }
+  }).finally(() => { watch.dispose(); dispose() })
 }
 
 // ── 對照組:單一根因突變;redWhen = 這個突變下該紅的格(由規則推出)──
@@ -1330,6 +1330,8 @@ try {
     if (twice.length) throw new InstrumentError(`突變名重複:${twice.join('、')}`)
     const unclaimed = CHECK_IDS.filter((id) => !MUTANTS.some((m) => m.redWhen(id)))
     if (unclaimed.length) throw new InstrumentError(`${unclaimed.join(' / ')} 沒有任何突變宣告會弄紅它 —— 它的綠燈是零證據`)
+    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟驗(只在第 0 片)
+    if (!SHARD || SHARD.k === 0) problems.push(...await pageExceptionControl({ open: freshPage(() => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })), go: (p, steps) => runVariant(p, '對照', null, steps) }))
   }
   if (SHARD) {
     const inCi = ciShardCount('scripts/gates/browser/bulk-action-bar-overflow-invariant.mjs') // 少一片、重複、兩個 job 切法不同 → 它自己丟錯
@@ -1371,6 +1373,6 @@ try {
   }
 } catch (error) {
   if (!(error instanceof InstrumentError)) throw error
-  console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
+  console.error(error instanceof PageException ? productLine(error) : `\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
   process.exitCode = 1
 }

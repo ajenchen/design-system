@@ -178,6 +178,7 @@ import {
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 import { spreadBySeconds } from '../../lib/spread-by-seconds.mjs'
 import { holdExit, holdForKey, listenNow, mustBeHeld } from '../../lib/key-in-gap.mjs'
+import { PageException, pageExceptionControl, productLine, watchPage } from '../../lib/page-exceptions.mjs'
 
 const { PNG } = createRequire(import.meta.url)('pngjs')
 /** 正在收起的那幾層與它們的遮罩:要「收到一半」時先停住收起動畫(holdExit),不數格數 */
@@ -1774,18 +1775,18 @@ const PRESS_TWICE = async ([x, y]) => {
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
 const VIEWPORT = { width: 1280, height: 960 }
 
-async function runVariant(page, label, mutate, depEnv, only = null) {
+async function runVariant(page, label, mutate, depEnv, only = null, steps = runChecks) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'overlay-nested-dismiss-harness.tsx', mutate, depEnv })
   mutate?.assertApplied?.()
-  const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene]')
+  const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene]'), watch = watchPage(page, pageErrors)
   try {
     await page.addStyleTag({ content: STYLE })
-    const checks = await runChecks(page, only)
+    const checks = await watch.judge(() => steps(page, only))
     const unmeasured = only instanceof Set && [...only].filter((id) => !checks.some((c) => c.id === id))
     if (unmeasured && unmeasured.length) throw new InstrumentError(`要量的 ${unmeasured.join(' / ')} 沒有走到(列名改了沒跟著改)`)
-    if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
     return { label, checks }
   } finally {
+    watch.dispose()
     dispose()
   }
 }
@@ -3156,6 +3157,8 @@ try {
     }
   } else {
     const problems = []
+    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟驗(跟基準同一片)
+    if ((!SHARD || SHARD.k === 0) && !LOCKED18 && !VERSION_DEPENDENT && !ONLY) problems.push(...await pageExceptionControl({ open: async () => { const b = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }); return { page: await (await b.newContext({ viewport: VIEWPORT })).newPage(), close: () => b.close() } }, go: (p, steps) => runVariant(p, '對照', null, undefined, null, steps) }))
     // 基準只在不分片或第 0 片跑(見 SHARD 的說明);其他片 contractIds = null,靜態覆蓋也由第 0 片驗
     let contractIds = null
     const withBaseline = !SHARD || SHARD.k === 0
@@ -3250,7 +3253,10 @@ try {
     }
   }
 } catch (error) {
-  if (error instanceof InstrumentError) {
+  if (error instanceof PageException) {
+    console.error(productLine(error))
+    process.exitCode = 1
+  } else if (error instanceof InstrumentError) {
     console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
     process.exitCode = 1
   } else {

@@ -98,6 +98,7 @@
  */
 import { DEFAULT_BROWSER_LANES, lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
+import { PageException, freshPage, pageExceptionControl, productLine, watchPage } from '../../lib/page-exceptions.mjs'
 import {
   InstrumentError,
   REPO_ROOT,
@@ -2328,16 +2329,16 @@ async function runChecks(page) {
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
 const VIEWPORT = { width: 1280, height: 900 }
 
-async function runVariant(page, label, mutate) {
+async function runVariant(page, label, mutate, steps = runChecks) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'data-table-panel-reset-clear-harness.tsx', mutate })
   mutate?.assertApplied?.()
-  const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene]')
+  const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene]'), watch = watchPage(page, pageErrors)
   try {
     await page.addStyleTag({ content: STYLE })
-    const checks = await runChecks(page)
-    if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
+    const checks = await watch.judge(() => steps(page))
     return { label, checks }
   } finally {
+    watch.dispose()
     dispose()
   }
 }
@@ -2386,6 +2387,8 @@ try {
     }
   } else {
     const problems = []
+    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟驗(跟基準同一片)
+    if (!SHARD || SHARD.k === 0) problems.push(...await pageExceptionControl({ open: freshPage(() => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }), { viewport: VIEWPORT }), go: (p, steps) => runVariant(p, '對照', null, steps) }))
     // 基準、錨點對照與靜態覆蓋只在不分片或第 0 片跑(見 SHARD 的說明;各片都跑 = 同一件事一次 CI 跑 n 次);其他片 contractIds = null
     let contractIds = null
     if (!SHARD || SHARD.k === 0) {
@@ -2450,7 +2453,10 @@ try {
     }
   }
 } catch (error) {
-  if (error instanceof InstrumentError) {
+  if (error instanceof PageException) {
+    console.error(productLine(error))
+    process.exitCode = 1
+  } else if (error instanceof InstrumentError) {
     console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
     process.exitCode = 2
   } else {

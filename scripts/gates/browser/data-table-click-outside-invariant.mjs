@@ -162,6 +162,7 @@
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, parkPointer, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
+import { PageException, pageExceptionControl, productLine, watchPage } from '../../lib/page-exceptions.mjs'
 import {
   EXPECTED_CHANGE_CAP_MS,
   InstrumentError,
@@ -1773,16 +1774,15 @@ async function runChecks(page, label) {
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
 const VIEWPORT = { width: 1280, height: 960 }
 
-async function runVariant(page, label, mutate, style = STYLE) {
+async function runVariant(page, label, mutate, style = STYLE, steps = runChecks) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'data-table-click-outside-harness.tsx', mutate })
   mutate?.assertApplied?.()
-  const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene]')
+  const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene]'), watch = watchPage(page, pageErrors)
   try {
     await page.addStyleTag({ content: style })
-    const result = await runChecks(page, label)
-    if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
-    return result
+    return await watch.judge(() => steps(page, label))
   } finally {
+    watch.dispose()
     dispose()
   }
 }
@@ -1819,6 +1819,8 @@ try {
     }
   } else {
     const problems = []
+    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟驗(跟基準同一片)
+    if (OWNER) problems.push(...await pageExceptionControl({ open: async () => { const b = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }); return { page: await (await b.newContext({ viewport: VIEWPORT })).newPage(), close: () => b.close() } }, go: (p, steps) => runVariant(p, '對照', null, STYLE, steps) }))
     const mine = MUTANTS.filter((_, i) => !SHARD || shardOfMutant(i, SHARD.n) === SHARD.k)
     if (!OWNER) console.log(`· 分片 ${SHARD.k}/${SHARD.n}:${mine.length} 個突變;基準與靜態覆蓋只在第 ${1 % SHARD.n} 片跑`)
     if (!OWNER && !mine.length) throw new InstrumentError(`第 ${SHARD.k}/${SHARD.n} 片沒有分到任何突變(片數比突變多)—— 不得讀成通過`)
@@ -1867,7 +1869,10 @@ try {
     }
   }
 } catch (error) {
-  if (error instanceof InstrumentError) {
+  if (error instanceof PageException) {
+    console.error(productLine(error))
+    process.exitCode = 1
+  } else if (error instanceof InstrumentError) {
     console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
     process.exitCode = 1
   } else {

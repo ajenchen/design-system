@@ -40,6 +40,7 @@ import { fileURLToPath } from 'node:url'
 import { resolveProvisionedPlaywrightRuntime } from '../../infra/governance/lib/playwright-runtime.mjs'
 import { startA11yStaticServer } from '../lib/a11y-static-server.mjs'
 import { launchBrowser, openStory, requireStorybookBuild, StoryRenderInstrumentError } from '../lib/launch-browser.mjs'
+import { storyThrew } from '../lib/page-exceptions.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = join(__dirname, '../..')
@@ -184,9 +185,6 @@ try {
 
   // 同源檔案載入失敗(openStory 的失敗請求清單裡,同源的寫成路徑、外部的寫成完整網址)= 建置缺檔,不是 story 壞了
   const sameOriginFailure = (failedRequests) => failedRequests.some((f) => /^(\d{3} )?\//.test(f))
-  // Storybook 自己回報「這則 story 渲染拋錯」的種類(錯誤頁 / render errored / 頁面例外)
-  const isStoryCrash = (error) => ['storybook-error', 'render-errored'].includes(error.kind)
-    || (error.kind === 'render-health' && /page exceptions=/.test(error.reason) && !/critical resource/.test(error.reason))
 
   let nextIndex = 0
   let settledCount = 0
@@ -223,7 +221,7 @@ try {
         await page.goto('about:blank').catch(() => {})
         current = null
 
-        if (instrument && isStoryCrash(instrument) && !sameOriginFailure(instrument.failedRequests)) {
+        if (instrument && storyThrew(instrument) && !sameOriginFailure(instrument.failedRequests)) {
           // 產品裁決:story 自己渲染拋錯(React.Children.only 之類)—— 這正是 smoke 要抓的
           probedCount++
           failures.push({ id, errors: [`STORY CRASH: ${instrument.storybookError || instrument.reason}`, ...record.errors] })

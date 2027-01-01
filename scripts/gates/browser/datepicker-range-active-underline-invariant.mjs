@@ -47,6 +47,7 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { PNG } from 'pngjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, parkPointer } from '../../lib/launch-browser.mjs'
+import { PageException, pageExceptionControl, productLine, watchPage } from '../../lib/page-exceptions.mjs'
 import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import { SELFTEST_STALE_MARKER } from '../../lib/selftest-stale-marker.mjs'
 import {
@@ -495,15 +496,15 @@ const loadStyle = async () => {
   STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS, ...mutated] })
 }
 
-async function runOnce(dpr, mutate, only = null, style = STYLE) {
+async function runOnce(dpr, mutate, only = null, style = STYLE, steps = null) {
   const browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })
   try {
     const context = await browser.newContext({ viewport: { width: 1180, height: 6400 }, deviceScaleFactor: dpr, colorScheme: 'light', reducedMotion: 'reduce' })
     const page = await context.newPage()
     const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'datepicker-range-active-end-harness.tsx', mutate })
     mutate?.assertApplied?.()
-    const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene] [data-case] [data-field-mode]')
-    try {
+    const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene] [data-case] [data-field-mode]'), watch = watchPage(page, pageErrors)
+    return await watch.judge(steps ? () => steps(page) : async () => {
       await page.addStyleTag({ content: style })
       await page.evaluate(() => document.fonts.ready)
       const d = makeDriver(page)
@@ -719,11 +720,8 @@ async function runOnce(dpr, mutate, only = null, style = STYLE) {
         await d.settle()
       }
 
-      if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
       return checks
-    } finally {
-      dispose()
-    }
+    }).finally(() => { watch.dispose(); dispose() })
   } finally {
     await browser.close()
   }
@@ -766,7 +764,8 @@ try {
         + `鍵盤外框 ${by('kframe')}、沒有線 ${by('noline')}、截斷 ${by('truncate')};像素比 ${DPRS.join(' / ')}),對照 ${result.checks.length - contract.length} 列綠`)
     }
   } else {
-    const problems = []
+    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟驗(自己開瀏覽器)
+    const problems = await pageExceptionControl({ go: (_, steps) => runOnce(1, undefined, null, STYLE, steps) })
     let baseline = null, contract = null
     const takeBaseline = (result) => {
       baseline = result
@@ -825,7 +824,10 @@ try {
     }
   }
 } catch (error) {
-  if (error instanceof InstrumentError) {
+  if (error instanceof PageException) {
+    console.error(productLine(error))
+    process.exitCode = 1
+  } else if (error instanceof InstrumentError) {
     console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
     process.exitCode = 1
   } else {

@@ -44,6 +44,7 @@
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
+import { PageException, freshPage, pageExceptionControl, productLine, watchPage } from '../../lib/page-exceptions.mjs'
 import {
   InstrumentError,
   REPO_ROOT,
@@ -346,11 +347,11 @@ const MUTANTS = [
 
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
 
-async function runVariant(page, label, mutate) {
+async function runVariant(page, label, mutate, steps = null) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'avatar-presence-dot-position-harness.tsx', mutate })
   mutate?.assertApplied?.()
-  const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene] [data-row="profile-card-64"] [data-avatar-size]')
-  try {
+  const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene] [data-row="profile-card-64"] [data-avatar-size]'), watch = watchPage(page, pageErrors)
+  return watch.judge(steps ? () => steps(page) : async () => {
     await page.addStyleTag({ content: STYLE })
     await page.evaluate(() => document.fonts.ready)
     // fill 那一格要等 ResizeObserver 量到直徑、重畫完(版面連續靜止);等不到 = 儀器失效
@@ -358,7 +359,6 @@ async function runVariant(page, label, mutate) {
     const measured = await page.evaluate(MEASURE, CASES.map((c) => c.id))
     measured.reshow = await page.evaluate(RESHOW)
     measured.swap = await page.evaluate(SWAP)
-    if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
     const { checks } = judge(measured, { pureRequired: SOURCE_ROOT === REPO_ROOT })
     if (SHOT_DIR) {
       mkdirSync(SHOT_DIR, { recursive: true })
@@ -370,9 +370,7 @@ async function runVariant(page, label, mutate) {
       }
     }
     return { label, checks }
-  } finally {
-    dispose()
-  }
+  }).finally(() => { watch.dispose(); dispose() })
 }
 
 function report({ label, checks }) {
@@ -401,7 +399,8 @@ try {
   } else {
     const baseline = await runVariant(page, '現行原始碼(selftest 基準,必須全綠)', null)
     report(baseline)
-    const problems = []
+    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟驗
+    const problems = await pageExceptionControl({ open: freshPage(() => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })), go: (p, steps) => runVariant(p, '對照', null, steps) })
     const baseRed = redIds(baseline.checks)
     if (baseRed.length) {
       console.log(verdictRedLine(baseRed))
@@ -445,7 +444,10 @@ try {
     }
   }
 } catch (error) {
-  if (error instanceof InstrumentError) {
+  if (error instanceof PageException) {
+    console.error(productLine(error))
+    process.exitCode = 1
+  } else if (error instanceof InstrumentError) {
     console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
     process.exitCode = 1
   } else {

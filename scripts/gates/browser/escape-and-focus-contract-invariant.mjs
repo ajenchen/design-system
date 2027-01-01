@@ -602,6 +602,7 @@ import {
   shardFromArgs,
 } from '../../lib/ds-source-harness.mjs'
 import { holdExit } from '../../lib/key-in-gap.mjs'
+import { PageException, pageExceptionControl, productLine, watchPage } from '../../lib/page-exceptions.mjs'
 import { MUTANTS } from '../../lib/escape-and-focus-mutants.mjs'
 import { radixOverlayVersions } from '../../lib/ds-source-harness.mjs'
 import { spreadBySeconds } from '../../lib/spread-by-seconds.mjs'
@@ -9861,15 +9862,15 @@ async function needStamp(page, want, when) {
 }
 
 /** 走一份:開乾淨的頁、只走這幾段 */
-async function walk(page, code, want, only, nos) {
-  const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene="ctrl"]')
+async function walk(page, code, want, only, nos, steps = runChecks) {
+  const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene="ctrl"]'), watch = watchPage(page, pageErrors)
   try {
     await needStamp(page, want, '開頁之後')
-    const { checks } = await runChecks(page, only, (no) => nos.has(no))
+    const { checks } = await watch.judge(() => steps(page, only, (no) => nos.has(no)))
     await needStamp(page, want, '走完之後')
-    if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
     return checks
   } finally {
+    watch.dispose()
     dispose()
   }
 }
@@ -9988,6 +9989,8 @@ try {
     }
   } else {
     const problems = []
+    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟驗(跟基準同一片)
+    if ((!SHARD || SHARD.k === 0) && !LOCKED18 && !ONLY) problems.push(...await pageExceptionControl({ open: async () => { const b = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }); return { page: await (await b.newContext({ viewport: VIEWPORT })).newPage(), close: () => b.close() } }, go: async (p, steps) => walk(p, `${await bundle(null)}\n;window.__variant = '對照'`, '對照', null, new Set(), steps) }))
     // 基準只在不分片或第 0 片跑(見 SHARD 的說明);其他片 contractIds = null,靜態覆蓋也由第 0 片驗
     let contractIds = null
     const withBaseline = !SHARD || SHARD.k === 0
@@ -10064,7 +10067,10 @@ try {
     }
   }
 } catch (error) {
-  if (error instanceof InstrumentError) {
+  if (error instanceof PageException) {
+    console.error(productLine(error))
+    process.exitCode = 1
+  } else if (error instanceof InstrumentError) {
     console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
     process.exitCode = 1
   } else {

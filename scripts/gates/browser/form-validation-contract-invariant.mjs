@@ -185,6 +185,7 @@ import {
   settleAfterInteraction,
   waitForFocusStable,
 } from '../../lib/launch-browser.mjs'
+import { PageException, freshPage, pageExceptionControl, productLine, watchPage } from '../../lib/page-exceptions.mjs'
 import { DEFAULT_BROWSER_LANES, lanesFromArgs } from '../../lib/browser-lanes.mjs'
 import { SELFTEST_STALE_MARKER } from '../../lib/selftest-stale-marker.mjs'
 import {
@@ -2850,15 +2851,15 @@ async function runChecks(page, mutant) {
 
 // 全程只開一個 context / page:沙箱參數 --single-process 下關掉 context 會把整個瀏覽器帶走(2026-10-01 實測,
 // 第二個變體 newPage 就丟「browser has been closed」)。每個變體先導到 about:blank —— 新的 window,上一份 bundle 的全域不留。
-async function runVariant(page, label, mutate, mutant = null) {
+async function runVariant(page, label, mutate, mutant = null, steps = runChecks) {
   const code = await bundle(mutate)
   mutate?.assertApplied?.()
-  const { pageErrors, dispose } = await mountHarness(page, code, `main[data-mount="1"] ${formSel(CREATE)}`)
+  const { pageErrors, dispose } = await mountHarness(page, code, `main[data-mount="1"] ${formSel(CREATE)}`), watch = watchPage(page, pageErrors)
   try {
-    const checks = await runChecks(page, mutant)
-    if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
+    const checks = await watch.judge(() => steps(page, mutant))
     return { label, checks }
   } finally {
+    watch.dispose()
     dispose()
   }
 }
@@ -2904,6 +2905,8 @@ try {
       .filter((m) => !SHARD || MUTANTS.indexOf(m) % SHARD.n === SHARD.k)
     const notHere = onlyNotRunning({ only: ONLY, ids: MUTANTS.map((m) => m.id), shard: SHARD, shardOf: (id) => MUTANTS.findIndex((m) => m.id === id) % SHARD.n })
     if (notHere) throw new InstrumentError(notHere)
+    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟驗(跟基準同一片)
+    if ((!SHARD || SHARD.k === 0) && !ONLY) problems.push(...await pageExceptionControl({ open: freshPage(() => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }), CONTEXT), go: (p, steps) => runVariant(p, '對照', makeMutate(hookOverride, null), null, steps) }))
     if (!RUN.length) throw new InstrumentError(`這一片沒有任何突變可跑(${process.argv.slice(2).join(' ')})—— 不得讀成通過`)
     // 每一趟彼此獨立:基準與突變排進同一個佇列,分 LANES 條 lane 並行跑(第一條 lane 沿用上面那個分頁),結果依佇列的順序回報
     const queue = [...(!SHARD || SHARD.k === 0 ? [null] : []), ...RUN]
@@ -2968,7 +2971,10 @@ try {
     }
   }
 } catch (error) {
-  if (error instanceof InstrumentError) {
+  if (error instanceof PageException) {
+    console.error(productLine(error))
+    process.exitCode = 1
+  } else if (error instanceof InstrumentError) {
     console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
     process.exitCode = 1
   } else {
