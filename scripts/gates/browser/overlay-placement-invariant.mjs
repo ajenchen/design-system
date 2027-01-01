@@ -154,6 +154,7 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { DEFAULT_BROWSER_LANES, lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { holdExit, holdTimers, mustHaveHeld } from '../../lib/key-in-gap.mjs'
+import { PageException, pageExceptionControl, productLine, watchPage } from '../../lib/page-exceptions.mjs'
 import { INSTRUMENT_FAIL_MARKER, closeBrowserBetweenRounds, installPendingTimerLedger, launchBrowserOrSkip, untilSettled } from '../../lib/launch-browser.mjs'
 import { InstrumentError, POPPER_NO_REASSERT_ENV, REACT19_TEMPLATE, REACT_DEV_ENV, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, radixOverlayVersions, replaceOnce, resolveSourceRoot, shardFromArgs } from '../../lib/ds-source-harness.mjs'
 
@@ -2548,14 +2549,18 @@ async function runSidewaysChecks(page, settle) {
 
 /** 凍住的頁面會拖住後面每一列(沙箱裡整個瀏覽器是同一個行程),所以自己開一個瀏覽器,凍住就關掉重開;凍住 = 等多久都沒有回應,照共用的等待上限等 */
 async function runRestlessChecks(code) {
-  let browser = null, page = null, errors = []
-  const close = async () => { await closeBrowserBetweenRounds(browser); browser = null }
+  let watch = null
+  return restlessChecks(code, (one) => { watch = one }).catch(async (error) => { throw watch ? await watch.blame(error) : error })
+}
+async function restlessChecks(code, watching) {
+  let browser = null, page = null, watch = null
+  const close = async () => { watch?.dispose(); await closeBrowserBetweenRounds(browser); browser = null }
   const ready = async () => {
     if (!browser) {
       browser = await launch()
       page = await openPage(browser)
       await page.setViewportSize({ width: 480, height: 640 })
-      errors = (await mountHarness(page, code, '#ready')).pageErrors
+      watching(watch = watchPage(page, (await mountHarness(page, code, '#ready')).pageErrors))
       await page.addStyleTag({ content: STYLE })
     }
   }
@@ -2579,7 +2584,7 @@ async function runRestlessChecks(code) {
     await page.setViewportSize({ width: 472, height: 640 })
     seen.shrunk = await run('shrink')
     await page.setViewportSize({ width: 480, height: 640 })
-    if (errors.length) throw new InstrumentError(`頁面例外:${errors.join(' | ')}`)
+    watch.check()
     return seen
   }
   /** 點開 → 看得到的每一種樣子(還沒擺、外殼透明的不算)與擺好了卻藏著的格數,再按 Esc 關掉;第一次打開不算,之後 `times` 次才記。
@@ -2617,7 +2622,7 @@ async function runRestlessChecks(code) {
       await page.keyboard.press('Escape')
       await page.waitForFunction(() => !document.querySelector('[data-radix-popper-content-wrapper]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('L-reopen-late-wide:Popover 沒有關掉') })
     }
-    if (errors.length) throw new InstrumentError(`頁面例外:${errors.join(' | ')}`)
+    watch.check()
     return seen
   }
   const read = async (scene) => {
@@ -2659,7 +2664,7 @@ async function runRestlessChecks(code) {
     clearTimeout(timer)
     if (seen) await exit?.go()
     else await close()
-    if (errors.length) throw new InstrumentError(`頁面例外:${errors.join(' | ')}`)
+    watch.check()
     const sides = seen?.sides
     return { ...scene, frozen: !seen, turns: sides?.filter((side, i) => i && side !== sides[i - 1]).length, late: seen?.late, back: seen?.back, self: seen?.self ?? undefined, broken: seen?.broken, end: sides?.at(-1) }
   }
@@ -2686,7 +2691,7 @@ async function runRestlessChecks(code) {
   ]
 }
 
-async function runVariant(page, label, mutate, opts, anchorDepEnv) {
+async function runVariant(page, label, mutate, opts, anchorDepEnv, steps = runChecks) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'overlay-placement-harness.tsx', mutate })
   // T、A 兩支 harness 自己掛一般 / StrictMode(/ Activity)對照:ownsReactMode,--react19-strict 那一趟不再包一層(ds-source-harness.mjs REACT19_STRICT)
   const triggerCode = await bundleDsHarness({ root: SOURCE_ROOT, harness: TRIGGER_HARNESS, harnessName: 'tooltip-trigger-relay-harness.tsx', ownsReactMode: true, mutate, depEnv: REACT_DEV_ENV })
@@ -2694,13 +2699,13 @@ async function runVariant(page, label, mutate, opts, anchorDepEnv) {
   const triggerCode19 = REACT19_FROM ? await bundleDsHarness({ root: SOURCE_ROOT, harness: TRIGGER_HARNESS, harnessName: 'tooltip-trigger-relay-harness.tsx', ownsReactMode: true, mutate, depEnv: REACT_DEV_ENV, resolveFrom: REACT19_FROM }) : null
   const anchorCode = await bundleDsHarness({ root: SOURCE_ROOT, harness: ANCHOR_HARNESS, harnessName: 'popover-virtual-anchor-harness.tsx', ownsReactMode: true, mutate, depEnv: anchorDepEnv ? [REACT_DEV_ENV, anchorDepEnv] : REACT_DEV_ENV, resolveFrom: REACT19_FROM ?? undefined })
   mutate?.assertApplied?.()
-  const { pageErrors, dispose } = await mountHarness(page, code, '#ready')
+  const { pageErrors, dispose } = await mountHarness(page, code, '#ready'), watch = watchPage(page, pageErrors)
   let checks
   try {
     await page.addStyleTag({ content: STYLE })
-    checks = await runChecks(page, opts)
-    if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
+    checks = await watch.judge(() => steps(page, opts))
   } finally {
+    watch.dispose()
     dispose()
   }
   const restlessChecks = await runRestlessChecks(code)
@@ -2752,6 +2757,8 @@ try {
     }
   } else {
     const problems = []
+    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟驗(跟基準同一片)
+    if (!SHARD || SHARD.k === 0) problems.push(...await pageExceptionControl({ open: async () => { const b = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }); return { page: await (await b.newContext({ viewport: WIDE })).newPage(), close: () => b.close() } }, go: (p, steps) => runVariant(p, '對照', null, undefined, undefined, steps) }))
     const covered = new Set()
     const skipped = (m) => m.react18Only && !REACT19_FROM
     // null = 基準;排第一個,所以只在第 0 片(或不分片)
@@ -2804,7 +2811,10 @@ try {
     }
   }
 } catch (error) {
-  if (error instanceof InstrumentError) {
+  if (error instanceof PageException) {
+    console.error(productLine(error))
+    process.exitCode = 1
+  } else if (error instanceof InstrumentError) {
     console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
     process.exitCode = 1
   } else {
