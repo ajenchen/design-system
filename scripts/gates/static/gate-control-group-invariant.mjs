@@ -233,7 +233,6 @@ const LISTS_UNITS = new RegExp(`${DS_SRC}(?:['"\`]|/(?:\\*|\\{|components|patter
 const GREEN_IS_RIGHT = new Map([
   ['token-allowlist-invariant.mjs', '只看 tokens 底下的 css 與登記檔'],
   ['ds-range-latest-root.mjs', '--check 只比 package.json 與兩份鎖檔;原始碼是給瀏覽器那一趟整包複製用的'],
-  ['visual-baseline-diff-report.mjs', '比的是兩份重拍的圖,這裡沒帶圖;正式跑時圖對不到元件就是 unmapped,會紅'],
 ])
 
 /** 列 DS 原始碼的檢查:程式(不算註解)裡寫到那個夾,而且自己列檔。 */
@@ -247,6 +246,8 @@ function gatesListingDsSource() {
 // 住這裡、不做成 test-*.mjs:測試檔的登記表(infra/governance/lib/harness-source-inventory.mjs)只收寫死的腳本名,這裡要跑的名單是從 scripts/gates/static/ 自動列的。
 // 所以沒有測試執行器給的獨立家目錄與時限:只在暫存複本裡跑、不經 shell,每支自己有時限。
 async function selftestMissingSubjects() {
+  // 從 git hook 裡跑時帶著的 GIT_DIR 會讓下面的 git add 改到真的暫存區
+  for (const name of Object.keys(process.env)) if (name.startsWith('GIT_')) delete process.env[name]
   const scratch = mkdtempSync(join(tmpdir(), 'missing-subjects-'))
   try {
     // ── 每一支檢查:在少了元件的樹上跑;元件都在的對照樹本來就紅的(缺 git 歷史、缺建置…),它的紅不算證明 ──
@@ -281,7 +282,7 @@ async function selftestMissingSubjects() {
         if (GREEN_IS_RIGHT.has(name)) { if (code !== 0) problems.push(`${name}:例外過期(已經會紅)`) }
         else if (code === 0) problems.push(`${name}:元件與樣式夾整個不見,照樣綠 —— ${last}`)
         else if (!named && (code === null || (await run(full, name)).code !== 0)) // code 是 null = 超過時限被停掉,沒量到
-          unproven.push(name.replace('.mjs', ''))
+          unproven.push(`${name.replace('.mjs', '')}${code === null ? '(超過時限)' : ''}`)
         else if (shared && !named) problems.push(`${name}:紅了,但沒寫明少了哪一個夾 —— ${last}`)
       }
     }
@@ -289,7 +290,7 @@ async function selftestMissingSubjects() {
     const proven = gates.length - GREEN_IS_RIGHT.size - unproven.length
     if (gates.length < 30 || proven < 30) problems.push(`只認出 ${gates.length} 支、真的量到 ${proven} 支 —— 認法或對照樹壞了`)
     console.log(`${problems.length ? '✗' : '✓'} 對照組(要看的夾不見):${proven} 支列 DS 原始碼的檢查,元件夾拿掉後都會紅(例外 ${GREEN_IS_RIGHT.size} 支)${problems.sort().map((p) => `\n  - ${p}`).join('')}`)
-    if (unproven.length) console.log(`· 沒量到 ${unproven.length} 支(在抄出來的樹上,元件都在也紅):${unproven.sort().join('、')}`)
+    if (unproven.length) console.log(`· 沒量到 ${unproven.length} 支(在抄出來的樹上,元件都在也紅,或超過時限):${unproven.sort().join('、')}`)
     return problems.length === 0
   } finally { rmSync(scratch, { recursive: true, force: true }) }
 }

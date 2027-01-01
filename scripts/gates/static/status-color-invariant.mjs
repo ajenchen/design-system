@@ -46,7 +46,7 @@ const KNOWN_STATUS = ['ProgressBar/progress-bar.tsx', 'CircularProgress/circular
 ].map((file) => `packages/design-system/src/components/${file}`)
 const SHOWS_STATUS = /\b(?:bg|text|border|ring|fill|stroke)-info\b|var\(--info\b|['"]progressbar['"]|ProgressPrimitive\b|react-progress['"]|<progress\b|aria-current'?[=:][^\n]*['"](?:step|date)['"]|\bisToday\b/
 /** 認得出、但同一檔也畫可以按的日子:檔 → 出處 */
-const MIXED = new Map([['packages/design-system/src/components/DateGrid/date-grid.css', 'date-grid.spec.md「視覺狀態」表:today 用 primary,滑過圈用 primary-hover;年檢視的今天用 info。today 該不該跟用色規則改成 info:兩句都查不到使用者原話,commit 96f75ac1(2026-06-05)判過維持 primary(AI 判);兩色現在同值,先不動']])
+const MIXED = new Map([['packages/design-system/src/components/DateGrid/date-grid.css', 'date-grid.spec.md「視覺狀態」表:today 用 primary,滑過圈用 primary-hover;年檢視的今天用 info。today 該不該跟用色規則改成 info:兩句都查不到使用者原話,commit 96f75ac1(2026-06-05)判過維持 primary(AI 判;同一個 commit 記的使用者選項「改用 --info」說的是狀態色);兩色現在同值,先不動']])
 
 // token 使用形式(非 JSX `variant="primary"` prop — 那是 Button 互動入口,合法)。
 const PRIMARY_TOKEN = /\b(bg-primary|text-primary|border-primary|ring-primary|var\(--primary(?:-hover|-active|-subtle)?\)|--primary(?:-hover|-active)\b)/
