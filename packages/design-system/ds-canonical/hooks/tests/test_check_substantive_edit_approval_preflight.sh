@@ -3027,6 +3027,28 @@ git checkout $(grep -rl Button packages)
 git checkout $(find packages -name '*.tsx')
 T=$(mktemp -d); git -C $T status; git checkout HEAD -- $F
 T=$(mktemp -d); (cd $T && ls); git checkout HEAD -- $F
+T=$(mktemp -d); setup() { cd $T; }; git checkout HEAD -- $(git diff --name-only)
+T=$(mktemp -d); false && cd $T; git restore $(git diff --name-only)
+T=$(mktemp -d); if [ -f x ]; then cd $T; fi; git restore $(git diff --name-only)
+T=$(mktemp -d); cd $T; cd -; git restore $(git diff --name-only)
+F=docs/a.md; source e.sh; git checkout HEAD -- $F
+F=docs/a.md; . ./e.sh; git checkout HEAD -- $F
+F=docs/a.md; eval "$(cat e.sh)"; git checkout HEAD -- $F
+F="docs/a.md docs/b.md"; load_list; git checkout HEAD -- $F
+F=docs/a.md; [ -f x ] && F=packages; git checkout HEAD -- $F
+F=docs/a.md; F+=x; git checkout HEAD -- $F
+git checkout HEAD -- $(echo docs/a.md | grep "" list)
+git checkout HEAD -- $(echo docs/a.md | sort list)
+git checkout HEAD -- $(echo docs/a.md | head -1 list)
+git checkout HEAD -- $(echo docs/a.md | sort < list)
+git checkout HEAD -- $(git diff -- docs)
+ls docs/*.md | while read -r f; do git restore "$f"; done < list
+for f in $(git diff --name-only); do git checkout $f; done
+F=$(git diff --name-only); git checkout $F
+git diff --name-only | while read -r f; do git checkout "$f"; done
+while read -r f; do git checkout "$f"; done < <(git diff --name-only)
+L=$(git diff --name-only); for f in $L; do git checkout $f; done
+export GIT_WORK_TREE=/x; git checkout HEAD -- $(git diff --name-only -- docs)
 EOF
 W_N=0
 while IFS= read -r case_cmd; do
@@ -3059,6 +3081,11 @@ git checkout $(git --no-pager log -1 --format=%H)
 git checkout $(gh api repos/a/b/pulls/3 --jq .head.ref)
 T=$(mktemp -d); git -C $T checkout HEAD -- $F
 T=$(mktemp -d); cd $T && git checkout HEAD -- $F
+T=$(mktemp -d); cd "$T" || exit 1; git checkout HEAD -- $F
+B=$(git branch --show-current); git checkout $B
+for b in main dev; do git checkout $b; done
+git checkout $(git status -sb | head -1)
+set -e; for f in docs/a.md docs/b.md; do if [ -f "$f" ]; then git checkout HEAD -- "$f"; fi; done
 EOF
 
 # 22c. 算得出是哪些檔 → 只要那些檔的同意,不多要整批(多要 = 使用者同意過的檔也還原不了)。ONE、TWO = 兩支元件檔
