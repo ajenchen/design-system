@@ -54,7 +54,7 @@ export function docLayoutChunkPaths(modulePaths, assetNames) {
 }
 
 /** 頁面裡跑(async):回 { roots: [{ x, y, w, h, at, tag, part, inner, floating? }] | null, outline, texts, census, docText, problem?, targets?(mark 時)}。docChunks = 說明版面模組 chunk 的網址(絕對)。 */
-export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, hide = false, maxClicksPerRoot = 6, maxClicks = 12, maxFocusRoots = 6 }) => {
+export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, hide = false, expose = false, maxClicksPerRoot = 6, maxClicks = 12, maxFocusRoots = 6 }) => {
   if (!Array.isArray(docChunks) || !docChunks.length) return { roots: null, docText: 0, problem: '沒有說明版面模組的 chunk 可以載(建置裡找不到 DOC_LAYOUT_MODULES 那幾個)' }
   const doc = new Set()
   for (const url of docChunks) {
@@ -150,6 +150,7 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, hide = fals
   const story = document.getElementById('storybook-root')
   const CLEAR = /^rgba\(.*, 0\)$|^transparent$/
   const outline = []
+  const order = [] // outline 第 i 筆是哪個元素
   const texts = []
   // 一段字的行框:行內、裡面只有字的那種(行內程式碼、連結)連自己的底色與內距一起算;其餘只取字。清單的圓點不是文字節點,另加清單左緣到字之間那一格
   const linesOf = (el, cs) => {
@@ -175,6 +176,7 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, hide = fals
     if (b.width <= 1 && b.height <= 1 && !el.children.length) return null
     const at = outline.length
     outline.push(null)
+    order.push(el)
     const lines = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) ? linesOf(el, cs) : []
     if (lines.length) texts.push({ el, lines })
     const down = { moving: moving || Boolean(el.getAnimations?.().length), clip: cs.overflowX === 'visible' ? clip : Math.min(clip, b.right), outer: b }
@@ -249,7 +251,38 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, hide = fals
     if (key) census[key] = (census[key] ?? 0) + 1
   }
   const said = texts.map(({ el, lines }) => ({ doc: docEls.has(el), lines }))
-  const boxes = [...info.keys()].map(boxOf).filter(Boolean)
+  const outside = (el) => el.assignedSlot ?? el.parentElement ?? el.getRootNode().host ?? null
+  const page = document.documentElement // 它的溢出與捲動是整個視窗的,不裁頁面裡的東西
+  // 把這幾個元素會裁掉東西的樣式全部拿掉(行內 !important,樣式表與 @layer 都蓋得過)。溢出隱藏拿掉會改排版的那幾樣(外距合併、彈性盒子的最小寬高)一起補回
+  const unclip = (els, before = () => {}) => {
+    const plans = els.map((el) => {
+      const cs = getComputedStyle(el)
+      const set = []
+      for (const [name, none] of [['clip-path', 'none'], ['mask-image', 'none'], ['mask-border-source', 'none'], ['-webkit-mask-box-image-source', 'none'], ['clip', 'auto'], ['filter', 'none'], ['content-visibility', 'visible']]) if (cs.getPropertyValue(name) && cs.getPropertyValue(name) !== none) set.push([name, none])
+      const contain = cs.contain.replace('strict', 'size layout style').replace('content', 'layout style').replace(/\bpaint\b/, '').trim() || 'none'
+      if (contain !== cs.contain) set.push(['contain', contain])
+      if (el !== page && (cs.overflowX !== 'visible' || cs.overflowY !== 'visible')) {
+        set.push(['overflow', 'visible'])
+        if (cs.display === 'block') set.push(['display', 'flow-root'])
+        if (cs.display === 'list-item') set.push(['display', 'flow-root list-item'])
+        for (const name of ['min-width', 'min-height']) if (cs.getPropertyValue(name) === 'auto') set.push([name, '0px'])
+      }
+      return [el, set]
+    })
+    for (const [el, set] of plans) if (set.length) { before(el); for (const [name, value] of set) el.style.setProperty(name, value, 'important') }
+  }
+  // 展開區的內容盒只能用樣式表蓋,寫在 @layer 裡的 !important 蓋不過:再讀一次,沒真的拿掉就當成會裁
+  const DETAILS_OPEN = 'details[open]:not(#a):not(#a)::details-content { overflow: visible !important; clip-path: none !important; mask: none !important; filter: none !important; contain: none !important; content-visibility: visible !important; transition: none !important }'
+  const stillCuts = (el) => { if (el.tagName !== 'DETAILS' || !el.open) return false; const cs = getComputedStyle(el, '::details-content'); return cs.overflowX !== 'visible' || cs.overflowY !== 'visible' || cs.clipPath !== 'none' || cs.maskImage !== 'none' || cs.filter !== 'none' || cs.contain !== 'none' }
+  const boxOfEl = new Map([...info.keys()].map((el) => [el, boxOf(el)]))
+  const boxes = [...boxOfEl.values()].filter(Boolean)
+  // 說明表格那幾頁另記兩樣,給「元件沒變、只差說明文字與間距」那一條配對用(example-align.mjs 的 standaloneEntry):
+  // items = 每一塊範例,與說明頁自己畫的色樣(有底或有框、裡面沒有字、不是表格本身),照文件順序;spots = outline 第 i 筆的框
+  const painted = [...document.body.querySelectorAll('td *, th *')].filter((el) => info.has(el) && boxOfEl.get(el) && !FURNITURE.has(el.tagName) && !docEls.has(el) && isPainted(el) && !el.textContent.trim() && !rootEls.some((root) => root.contains(el)))
+  const swatches = painted.filter((el) => !painted.some((other) => other !== el && other.contains(el)))
+  const items = document.querySelector('td') ? [...rootEls.map((el) => ({ el, kind: 'example' })), ...swatches.map((el) => ({ el, kind: 'swatch' }))].map(({ el, kind }) => ({ at: order.indexOf(el), kind })).sort((a, b) => a.at - b.at) : []
+  const spots = items.length || document.querySelector('td') ? order.map((el) => boxOfEl.get(el)?.at ?? null) : []
+  if (expose) window.__exampleElements = { order, docEls, furniture: FURNITURE, outside, page, unclip, stillCuts, DETAILS_OPEN }
   if (hide) {
     // 說明字藏起來(不重排):認得出的整個元素藏,裡面不是說明字的照樣看得見;整頁都認不出說明字(手寫的舊頁)→ 只把每一段字的筆畫變透明。
     // 頁上認得出說明字時,認不出的字是元件的,不藏 —— 元件的字凸到說明字底下要看得到
@@ -274,45 +307,24 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, hide = fals
     const alone = new CSSStyleSheet()
     // 反過來:只留說明字,其他全藏(連偽元素)。認不出說明字的舊頁 → 留每一段字,那些元素自己的底與框也不畫
     window.__onlyExampleCaptions = () => {
-      alone.replaceSync('body *, body *::before, body *::after, body::before, body::after { visibility: hidden !important; transition: none !important } details[open]:not(#a):not(#a)::details-content { overflow: visible !important; clip-path: none !important; mask: none !important; filter: none !important; contain: none !important; content-visibility: visible !important; transition: none !important }')
+      alone.replaceSync('body *, body *::before, body *::after, body::before, body::after { visibility: hidden !important; transition: none !important } ' + DETAILS_OPEN)
       document.adoptedStyleSheets = [...document.adoptedStyleSheets.filter((one) => one !== sheet), alone]
       CSS.highlights.delete('example-captions')
       for (const child of drawn) show(child, 'hidden')
       // 外層(連說明字自己)會裁掉東西的樣式全部拿掉再拍:帶著它拍,這一張跟原圖被切得一樣,看不出切到說明字(BL-1199)。
       // 不去算「哪一種切得到」(2026-12-31、2027-01-01 兩次列舉都漏):拿掉之後字沒有動、拍起來也跟原圖一樣,才是沒被切。
       // 溢出隱藏拿掉會改排版的那幾樣(外距合併、彈性盒子的最小寬高)一起補回;補不回、字動了 → 不算,照原路問
-      const outside = (el) => el.assignedSlot ?? el.parentElement ?? el.getRootNode().host ?? null
       const chain = new Set()
       for (const { el } of texts) if (!docText || docEls.has(el)) for (let up = el; up; up = outside(up)) chain.add(up)
       // 捲動過的外層不動它:拿掉溢出會捲回原點,放回時元件會收到捲動
-      const page = document.documentElement // 它的溢出與捲動是整個視窗的,不裁說明字
       const scrolled = new Set([...chain].filter((el) => el !== page && (el.scrollLeft || el.scrollTop)))
       const spot = ({ el }) => [...el.childNodes].filter((n) => n.nodeType === 3).flatMap((node) => { const range = document.createRange(); range.selectNodeContents(node); return [...range.getClientRects()].flatMap((b) => [b.left, b.top, b.width, b.height]) })
       const before = texts.map(spot)
-      const plans = [...chain].filter((el) => !scrolled.has(el)).map((el) => {
-        const cs = getComputedStyle(el)
-        const set = []
-        for (const [name, none] of [['clip-path', 'none'], ['mask-image', 'none'], ['mask-border-source', 'none'], ['-webkit-mask-box-image-source', 'none'], ['clip', 'auto'], ['filter', 'none'], ['content-visibility', 'visible']]) if (cs.getPropertyValue(name) && cs.getPropertyValue(name) !== none) set.push([name, none])
-        const contain = cs.contain.replace('strict', 'size layout style').replace('content', 'layout style').replace(/\bpaint\b/, '').trim() || 'none'
-        if (contain !== cs.contain) set.push(['contain', contain])
-        if (el !== page && (cs.overflowX !== 'visible' || cs.overflowY !== 'visible')) {
-          set.push(['overflow', 'visible'])
-          if (cs.display === 'block') set.push(['display', 'flow-root'])
-          if (cs.display === 'list-item') set.push(['display', 'flow-root list-item'])
-          for (const name of ['min-width', 'min-height']) if (cs.getPropertyValue(name) === 'auto') set.push([name, '0px'])
-        }
-        return [el, set]
-      })
-      for (const [el, set] of plans) if (set.length) {
-        if (!touched.has(el)) touched.set(el, el.getAttribute('style'))
-        for (const [name, value] of set) el.style.setProperty(name, value, 'important')
-      }
+      unclip([...chain].filter((el) => !scrolled.has(el)), (el) => { if (!touched.has(el)) touched.set(el, el.getAttribute('style')) })
       for (const el of docText ? docEls : texts.map((text) => text.el)) {
         show(el, 'visible')
         if (!docText) for (const [name, value] of [['background', 'none'], ['border-color', 'transparent'], ['box-shadow', 'none'], ['outline', 'none'], ['backdrop-filter', 'none']]) el.style.setProperty(name, value, 'important')
       }
-      // 展開區的內容盒只能用樣式表蓋,寫在 @layer 裡的 !important 蓋不過:再讀一次,沒真的拿掉就當成會裁
-      const stillCuts = (el) => { if (el.tagName !== 'DETAILS' || !el.open) return false; const cs = getComputedStyle(el, '::details-content'); return cs.overflowX !== 'visible' || cs.overflowY !== 'visible' || cs.clipPath !== 'none' || cs.maskImage !== 'none' || cs.filter !== 'none' || cs.contain !== 'none' }
       // 每一段字有沒有留在原處(版面單位 1/64 以內),而且外層沒有捲動過、也沒有還在裁的
       return texts.map((text, i) => { const now = spot(text); for (let up = text.el; up; up = outside(up)) if (scrolled.has(up) || stillCuts(up)) return false; return now.length === before[i].length && now.every((v, k) => Math.abs(v - before[i][k]) <= 1 / 64) })
     }
@@ -333,7 +345,7 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, hide = fals
       delete window.__showExampleCaptions
     }
   }
-  if (!mark) return { roots, boxes, outline, texts: said, census, docText }
+  if (!mark) return { roots, boxes, outline, texts: said, census, docText, ...(items.length || spots.length ? { items, spots } : {}) }
 
   for (const n of document.querySelectorAll('[data-review-root], [data-review-click]')) { n.removeAttribute('data-review-root'); n.removeAttribute('data-review-click') }
   const CLICKABLE = 'button, summary, input[type="checkbox"], input[type="radio"], a[href^="#"], [role="button"], [role="tab"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], [role="checkbox"], [role="switch"], [role="radio"], [role="treeitem"], [role="combobox"], [aria-haspopup]:not([aria-haspopup="false"]), [aria-expanded]'

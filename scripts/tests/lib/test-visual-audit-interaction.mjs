@@ -13,8 +13,8 @@ import {
   normalizeVisualInteraction,
 } from '../../lib/visual-audit-interaction.mjs'
 import { EXAMPLE_ROOTS_PROBE } from '../../lib/example-roots-probe.mjs'
-import { alignmentPlan, proveCaptionOnly } from '../../lib/caption-only-change.mjs'
-import { alignedKeys, shootAlignedPlan, measureExamples } from '../../lib/example-align.mjs'
+import { alignmentPlan, proveCaptionOnly, proveSpacingOnly } from '../../lib/caption-only-change.mjs'
+import { alignedKeys, shootAlignedPlan, shootStandalone, standaloneEntry, measureExamples } from '../../lib/example-align.mjs'
 import { examplesKept } from '../../lib/example-kept.mjs'
 import {
   createRenderHealthMonitor,
@@ -471,6 +471,107 @@ test('review example pixels:範例只是換到別的小數位置 → 對齊重�
   const at = (await measure(page)).boxes.find((box) => box.y === 60).at
   assert.deepEqual(await shootAlignedPlan(page, [{ key: 'x', old: at, new: at, tops: [70] }], 'new', { measure, settle }), { x: null })
   assert.equal(await page.evaluate(() => document.body.style.cssText), '', '拍完要把頁面放回原樣')
+})
+
+test('review example pixels:元件沒變、只差說明文字與規格表間距 → 單獨留下證得出;元件或它的位置、底色、色樣變了都證不出(BL-1038)', async (t) => {
+  const browser = await launchBrowser()
+  t.after(() => closeBrowserBetweenRounds(browser))
+  const context = await browser.newContext({ viewport: { width: 480, height: 320 } })
+  let page = await context.newPage()
+  const DOC_CHUNK = 'data:text/javascript,export function DocTable(){}'
+  const card = (style = '', inner = '新增任務') => `<button class="card" style="${style}">${inner}</button>`
+  const dot = (style = 'background: #06c') => `<i class="dot" style="${style}"></i>`
+  // 規格表:pad = 格子內距、line = 表格線的顏色、name = 第一欄的字。cells = 每一列右邊那一格放什麼
+  const PLAIN = [`${card()}<div class="document-caption">${dot()}--primary</div>`, `${card('background: #fff; color: #222; border: 1px solid #ccc', '取消')}<div class="document-caption">${dot('background: #222')}--foreground</div>`]
+  const sheet = ({ pad = 12, line = '#ddd', name = '主要按鈕', size = 12, cells = PLAIN, css = '', wrap = (table) => table } = {}) => `<style>body { margin: 16px; background: #fff; font: 14px/20px sans-serif } .document-table { border-collapse: collapse } td { padding: ${pad}px; border-bottom: 1px solid ${line}; vertical-align: top } .document-caption { font-size: ${size}px; line-height: 1.37; margin: 6px 0 0 }
+      .card { display: inline-block; height: 28px; border: 0; border-radius: 6px; background: #06c; color: #fff; padding: 0 12px; font: inherit } .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px } ${css}</style>
+      <div id="storybook-root"><div data-frame><p class="document-text">規格</p>${wrap(`<table class="document-table"><tbody>${cells.map((cell, n) => `<tr><td><div class="document-label">${n ? '次要' : name}</div></td><td>${cell}</td></tr>`).join('')}</tbody></table>`)}</div></div>`
+  const settle = () => untilSettled(page, '換測試頁', { frames: 3, pendingTimers: false })
+  const open = async (what) => {
+    await page.setContent(what)
+    await page.evaluate(async () => {
+      const { DocTable } = await import('data:text/javascript,export function DocTable(){}') // = DOC_CHUNK
+      const story = { tag: 0, type: () => null, return: { tag: 0, type: () => null, return: null } }
+      const layout = { tag: 0, type: DocTable, return: story, memoizedProps: { children: [] } }
+      const own = { tag: 0, type: () => null, return: story }
+      for (const el of document.querySelectorAll('#storybook-root *')) el.__reactFiber$x = { tag: 5, return: el.closest('.card') ? own : el.matches('.document-table, .dot') ? layout : story, memoizedProps: {} } // 色樣由說明頁的零件畫
+    })
+    await settle()
+  }
+  const shoot = async (what) => { await open(what); return { png: PNG.sync.read(await page.screenshot()), measure: await measureExamples(page, { docChunks: [DOC_CHUNK] }) } }
+  const prove = async (before, after) => {
+    const [old, head] = [await shoot(before), await shoot(after)]
+    const plan = alignmentPlan(old.measure, head.measure, head.png)
+    const shots = {}
+    for (const [side, what] of [['old', before], ['new', after]]) { await open(what); shots[side] = await shootAlignedPlan(page, plan, side, { measure: (p) => p.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks: [DOC_CHUNK] }), settle }) }
+    const first = proveCaptionOnly(old, head, alignedKeys(shots.old, shots.new))
+    const pairs = standaloneEntry(old.measure, head.measure)
+    if (!pairs) return { first, spacing: { proven: false, reason: '沒排' }, png: head.png }
+    const alone = {}
+    for (const [side, what] of [['old', before], ['new', after]]) { await page.close(); page = await context.newPage(); await open(what); alone[side] = await shootStandalone(page, pairs, side, { docChunks: [DOC_CHUNK] }) } // 單獨拍過的頁不能再用
+    await page.close()
+    page = await context.newPage()
+    return { first, spacing: proveSpacingOnly(old, head, { pairs, oldShot: alone.old, headShot: alone.new }), png: head.png }
+  }
+  const was = sheet()
+  const good = {}
+  for (const [what, after] of [['內距', { pad: 8.3 }], ['表格線的顏色', { pad: 10, line: '#bbb' }], ['第一欄的字變長', { name: '主要按鈕(整頁只放一顆)' }], ['說明字放大', { size: 14, pad: 9 }]]) {
+    const { first, spacing } = good[what] = await prove(was, sheet(after))
+    assert.equal(first.proven, false, `對照:${what}變了,第一條證不出來(不然這一題沒有在測單獨比)`)
+    assert.equal(spacing.proven, true, `只有規格表的${what}變了:${spacing.reason}`)
+    assert.equal(spacing.blocks.length, 4, '兩顆按鈕、兩個色樣都比到')
+  }
+  // 反例一律連同內距一起變(12 → 8.3),而且先證明圖真的跟「只變內距」那張不同;放行必須 0
+  const swap = (from, to) => PLAIN.map((cell) => cell.replace(from, to))
+  const first = (from, to) => [PLAIN[0].replace(from, to), PLAIN[1]]
+  // 裝飾畫在表格外層的 ::after:跟底色同色,整頁拿掉元件與字之後看不見,蓋在東西上才看得出來
+  const veil = (left, top) => ({ css: `[data-veil] { position: relative } [data-veil]::after { content: ""; position: absolute; left: ${left}px; top: ${top}px; width: 30px; height: 9px; background: #fff }`, wrap: (table) => `<div data-veil>${table}</div>` })
+  const shade = (overflow) => ({ css: '.card { box-shadow: 0 -5px 0 #06c }', cells: [`<div style="overflow: ${overflow}">${card()}</div>`, PLAIN[1]] })
+  const low = (cell) => ({ cells: [PLAIN[0], PLAIN[1], cell], css: 'tr:last-child td { padding-top: 260px }' })
+  for (const [what, after, before] of [
+    ['元件差 1 像素', { cells: first(card(), card('', '<i style="position: absolute; width: 1px; height: 1px; background: #fff"></i>新增任務')) }],
+    ['元件底色差 1', { cells: first(card(), card('background: #0067cc')) }],
+    ['元件圓角', { css: '.card { border-radius: 7px }' }],
+    ['元件多一條框外的線', { css: '.card { box-shadow: 0 0 0 1px #06c }' }],
+    ['元件畫到很遠的地方', { css: '.card::after { content: ""; position: absolute; left: 300px; width: 9px; height: 9px; background: #06c }' }, { css: '.card::after { content: ""; position: absolute; left: 290px; width: 9px; height: 9px; background: #06c }' }],
+    ['元件裡的字', { cells: first(card(), card('', '新增工作')) }],
+    ['多一個元件', { cells: first(card(), card() + card()) }],
+    ['少一個元件', { cells: first(card(), '') }],
+    ['兩個元件對調', { cells: [PLAIN[1], PLAIN[0]] }],
+    ['換到別格', { cells: [PLAIN[0].replace(card(), ''), card() + PLAIN[1]] }],
+    ['元件往右 1', { cells: first(card(), card('margin-left: 1px')) }],
+    ['元件往下 1', { cells: first(card(), card('margin-top: 1px')) }],
+    ['格子改成置中對齊', { css: 'td { vertical-align: middle; height: 90px }' }],
+    ['元件變寬', { cells: first(card(), card('padding: 0 13px')) }],
+    ['色樣換色', { cells: first(dot(), dot('background: #06d')) }],
+    ['少一個色樣', { cells: first(dot(), '') }],
+    ['多一個色樣', { cells: first(dot(), dot() + dot()) }],
+    ['元件背後的底色', { css: 'td { background: #f7f7f7 }' }],
+    ['只有一列的底色', { css: 'tr:first-child { background: #f7f7f7 }' }],
+    ['整頁的底色', { css: 'body { background: #fdfdfd }' }],
+    ['說明字蓋到元件', { css: '.document-caption { margin-top: -12px; position: relative }' }],
+    ['元件蓋到說明字', { css: '.document-caption { margin-top: -12px } .card { position: relative }' }],
+    ['元件的陰影蓋到說明字', { css: '.card { position: relative; box-shadow: 0 12px 0 #fff }' }, { css: '.card { box-shadow: 0 12px 0 #fff } .document-caption { position: relative }' }],
+    ['外層切到元件的陰影', shade('hidden'), shade('visible')],
+    ['外層切到元件', { wrap: (table) => `<div style="height: 40px; overflow: hidden">${table}</div>` }],
+    ['外層用裁形切到元件', { wrap: (table) => `<div style="clip-path: inset(0 300px 0 0)">${table}</div>` }],
+    ['外層切到說明字', { wrap: (table) => `<div style="height: 122px; overflow: clip">${table}</div>` }],
+    ['外層變淡', { wrap: (table) => `<div style="opacity: 0.9">${table}</div>` }],
+    ['外層換了色調', { wrap: (table) => `<div style="filter: hue-rotate(40deg)">${table}</div>` }],
+    ['外層切到說明字的圓角', { wrap: (table) => `<div style="overflow: hidden; border-radius: 20px 0 0 0">${table.replace('document-label', 'document-label" style="margin: -8px 0 0 -8px')}</div>` }],
+    ['元件上面疊了一塊', veil(110, 16), veil(300, 16)],
+    ['說明字上面疊了一塊', veil(16, 12), veil(300, 12)],
+    ['旁邊畫的東西換色', { wrap: (table) => `${table}<b style="display: block; width: 30px; height: 9px; background: #c00"></b>` }, { wrap: (table) => `${table}<b style="display: block; width: 30px; height: 9px; background: #0c0"></b>` }],
+    ['畫面外少一個色樣', { ...low(PLAIN[0].replace(dot(), '')) }, { ...low(PLAIN[0]) }],
+  ]) {
+    const { first: one, spacing, png } = await prove(before ? sheet(before) : was, sheet({ pad: 8.3, ...after }))
+    if (what !== '畫面外少一個色樣') assert.equal(png.data.equals(good.內距.png.data), false, `${what}:前後圖要真的有差,這一題才算反例`)
+    assert.deepEqual([one.proven, spacing.proven], [false, false], `${what}:不該證得出`)
+  }
+  // 只有骨架與大小都一樣、真的是規格表的頁才多拍
+  const plain = (await shoot(was)).measure
+  assert.equal(standaloneEntry(plain, (await shoot(sheet({ cells: swap('#06c', '#06d') }))).measure), null, '骨架就不一樣的不多拍')
+  assert.equal(standaloneEntry({ ...plain, spots: null }, plain), null, '沒量到的不多拍')
 })
 
 test('Storybook render health rejects empty canvases and critical asset failures', async (t) => {
