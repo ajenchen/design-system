@@ -42,6 +42,7 @@
  *      對照組把 lead 欄位一起竄改成 0 / 99:回報值不對、與實際掛的列數對不上,兩條都必須紅。
  *      這一趟曾經「捲得比重畫快」(回報的 outran ≥ 1,慢機器上會發生)而且停下來時還在那個狀態 → 停下那一次重畫把兩側補回緩衝,
  *      回報的 lead = 緩衝也算對;實際掛的列數一樣要與回報的對得上。
+ *      第一次停下才補滿(2027-01-01,BL-1477),所以捲完先等兩側實際掛的列補滿再讀(判準不變,仍是 10 列);等不到就照當下的列數判,A5 / A6 紅。
  *   A7 **捲得比重畫快時不多掛**(2026-12-17;spec「捲得比重畫快時不多掛」)。兩面都驗,位移由本閘一步一步給,
  *      每一步等那一次重畫提交(列容器的子節點變動)當下讀:
  *      快的一面:每步移動超過「可視高度 + 捲動方向多掛的高度」→ 每一步都必須進入(outrun=1、lead=2、trail=0;2026-12-22 之前 lead 是緩衝那 10 列),每一步之後停下時兩側補回緩衝;
@@ -85,8 +86,6 @@ const SELFTEST = process.argv.includes('--selftest')
 const AG_GRID_ROW_BUFFER = 10
 // @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:12 「**停住、還沒捲過的內容只掛 consumer 的 overscan(預設 5)」
 const MIN_OVERSCAN = 5
-// @value-source: packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md:30 「一次全量 commit 要留在 **Long Tasks API 的 50ms 界線**內」
-const LONG_TASK_MS = 50
 // 捲動方向那一側的緩衝(data-table.tsx `SCROLL_LEAD_ROW_BUFFER`;spec「預掛緩衝」現況;2026-12-17 起 20、2026-12-20 起 10)
 const SCROLL_LEAD_ROW_BUFFER = 10
 // 捲得比重畫快時捲動方向那一側只掛幾列
@@ -94,6 +93,7 @@ const SCROLL_LEAD_ROW_BUFFER = 10
 const SCROLL_OUTRUN_ROW_BUFFER = 2
 // 畫面外列數與回報值容許差幾列:表頭黏在捲動盒頂端佔一列高、可視範圍的頭尾各可能壓到半列
 const ROW_COUNT_SLACK = 2
+// 等兩側補滿的上限(只是「等不到」的上限;等不到照當下的列數判,A5 / A6 紅)。停下補一次
 // 停捲判定(ms):最後一筆捲動處理完之後多久當成停住
 // @value-source: packages/design-system/src/components/DataTable/data-table.tsx 「const SCROLL_END_MS = 150」
 const SCROLL_END_MS = 150
@@ -160,15 +160,21 @@ const sample = async (cpu, forcedOverscan = null, { a7 = null } = {}) => {
     if (cpu > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu })
     const opened = await openStory(page, `${server.origin}/iframe.html?id=${encodeURIComponent(STORY)}&viewMode=story`, {
       waitFor: () => document.querySelectorAll('[data-index]').length > 5,
-      // 捲動是本閘的刺激,不是等待:要先捲過幾步,costPerRow 才會從初始種子收斂到這台機器的實測值。
+      // 捲動是本閘的刺激,不是等待。
       // 每步之間的 24ms 是刺激的節奏(連續滾輪的速率),不是「已渲染」的代理。
       beforeSettle: async (p) => {
         await p.mouse.move(700, 400)
         for (let i = 0; i < 10; i += 1) { await p.mouse.wheel(0, 500); await p.waitForTimeout(24) } // 固定等待:滾輪的輸入節奏(連續捲動的速度就是被驗的條件)
+        // 停下那一次才補滿:等兩側實際掛的列都補滿再讀。等不到就照當下的列數判(A5 / A6 紅)
+        await p.waitForFunction((min) => {
+          const box = document.querySelector('[data-datatable-hscroll]')?.getBoundingClientRect(); if (!box) return false
+          const side = { above: new Set(), below: new Set() }
+          for (const r of document.querySelectorAll('[data-index]')) { const b = r.getBoundingClientRect(); if (b.bottom <= box.top) side.above.add(r.dataset.index); else if (b.top >= box.bottom) side.below.add(r.dataset.index) }
+          return Math.min(side.above.size, side.below.size) >= min
+        }, AG_GRID_ROW_BUFFER - ROW_COUNT_SLACK, { timeout: 10_000 }).catch(() => {})
       },
       // 捲完之後等版面(含 data-shell-state)連續靜止,再在同一個 task 裡讀 —— 取代原本固定睡 600ms。
-      // 緩衝與 oc* 輸入是同一次捲動 commit 一起寫的、閒置時凍住(data-table.tsx `if (scrolling || …)`),
-      // 所以停捲判定(150ms;data-table.tsx `SCROLL_END_MS`)之後那次閒置 commit 不改讀到的值。
+      // 緩衝在停捲判定(150ms;data-table.tsx `SCROLL_END_MS`)之後補滿,上面的 beforeSettle 已經等到補滿;補滿之後的閒置 commit 不再改讀到的值。
       // A6 的 lead / 反向列數要在停捲那一次重畫之後讀才對(進入過「捲得比重畫快」時,那一次才把兩側補回緩衝):連續靜止 10 個影格
       // 約 167ms,比停捲判定長,所以最後一次捲動的重畫提交之後、這段靜止期間內停捲那一次一定會先提交(推算;2026-12-19 同族判定,A7 見檔頭)。
       settleFrames: 10,
@@ -277,19 +283,13 @@ const sample = async (cpu, forcedOverscan = null, { a7 = null } = {}) => {
   }
   const kv = Object.fromEntries(out.state.split(' ').filter(Boolean).map((s) => s.split('=')))
   const visibleRowCount = Math.max(1, Math.ceil(out.viewportHeight / Math.max(1, out.rowHeight)))
-  // costPerRow / fixed 只印在報告行(2026-12-14 起緩衝不再由它們算;oc* 欄位隨公式退場,`??` 留著讀舊建置)。
   return {
     overscan: Number(kv.overscan),
-    costPerRow: Number(kv.ocCostPerRow ?? kv.costPerRow),
-    fixed: Number(kv.ocFixed ?? kv.fixed),
     visibleRowCount: Number(kv.ocRows) > 0 ? Number(kv.ocRows) : visibleRowCount,
     lead: Number(kv.lead), below: out.below, above: out.above,
     trail: Number(kv.trail), outran: Number(kv.outran), steps: out.steps ?? null,
   }
 }
-
-// 報告用:一次全量 commit(視窗列 + 上下各 overscan)離 50ms 長工界線還有多少(不參與判定)
-const predictedHeadroom = (s) => LONG_TASK_MS - s.fixed - s.visibleRowCount * s.costPerRow
 
 try {
   // 對照組:快的那次強制 0(低於下限)、慢的那次強制 99(高於上限,且讓 A3 的單調性反過來)
@@ -298,7 +298,7 @@ try {
   // 慢重畫:A7 每一步從停住出發、A8 連續給;--selftest 各換成對照組(必紅)
   const a7Slow = await sample(1, null, { a7: { slowRedrawMs: A7_SLOW_REDRAW_MS, forceTrail: SELFTEST ? AG_GRID_ROW_BUFFER : null } })
   const a8 = await sample(1, null, { a7: { slowRedrawMs: A7_SLOW_REDRAW_MS, continuous: true, pauseMs: SELFTEST ? A8_CONTROL_PAUSE_MS : A8_STEP_GAP_MS } })
-  const report = (label, s) => console.log(`  ${label}:overscan=${s.overscan} costPerRow=${s.costPerRow} fixed=${s.fixed} 視窗列=${s.visibleRowCount} 預測餘裕=${predictedHeadroom(s).toFixed(1)}ms`)
+  const report = (label, s) => console.log(`  ${label}:overscan=${s.overscan} 視窗列=${s.visibleRowCount}`)
   report('不節流', fast)
   report(SELFTEST ? '對照組(同檔位)' : '4× 節流', slow)
   if (!Number.isFinite(fast.overscan) || !Number.isFinite(slow.overscan)) {
@@ -314,7 +314,7 @@ try {
   const expected = Math.max(MIN_OVERSCAN, AG_GRID_ROW_BUFFER)
   for (const [label, smp] of [['不節流', fast], [SELFTEST ? '對照' : '4×', slow]]) {
     ck(`A5 ${label}:緩衝 = max(consumer overscan ${MIN_OVERSCAN}, AG ${AG_GRID_ROW_BUFFER})`, smp.overscan === expected,
-       `實際 ${smp.overscan} / 應 ${expected}(costPerRow ${smp.costPerRow} fixed ${smp.fixed} 視窗列 ${smp.visibleRowCount})`)
+       `實際 ${smp.overscan} / 應 ${expected}(視窗列 ${smp.visibleRowCount})`)
   }
   // A6(2026-12-17):捲動方向那一側 = max(緩衝, SCROLL_LEAD_ROW_BUFFER)。回報值與實際掛的列數都驗;對照組的 0 / 99 兩條都必紅。
   const expectedLead = Math.max(expected, SCROLL_LEAD_ROW_BUFFER)

@@ -19,9 +19,11 @@
  *              量開發提醒(只在非正式建置有)給 `{ nodeEnv: 'development' }`。
  *   launch = 怎麼開瀏覽器(回 null = 開不了、已印判定);整支只有原始碼段的閘自己給,檔案裡才看得出它開瀏覽器(script-placement.mjs 判定第 4 條)。
  * selftest 另外要求:現行原始碼全綠、每一條非對照列至少被一個突變打紅過(沒有的話它的綠燈是零證據)。
- * 量不到(打包失敗、頁面例外、等不到)= 儀器失效,不讀成通過。回傳結束碼 0 / 1。
+ * 量一列的途中頁面丟出沒接住的例外 = 那一列紅(產品裁決):程式真的丟了錯,不是沒量到,不准自動重跑一次就算過(BL-1599)。錯在上一列剛換走時晚到,會記在下一列。
+ * 量不到(打包失敗、案例沒畫出來、等不到、瀏覽器當掉或頁面換掉)= 儀器失效,不讀成通過。回傳結束碼 0 / 1。
  */
 import { InstrumentError, bundleDsHarness, compileDsCss, dsCssCandidates, dsSourceDir, dsSourceTexts, makeDriver, mountHarness, mutantFor, resolveSourceRoot } from './ds-source-harness.mjs'
+import { watchPage } from './page-exceptions.mjs'
 import { closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, installPendingTimerLedger } from './launch-browser.mjs'
 import { spreadBySeconds } from './spread-by-seconds.mjs'
 import { readFileSync } from 'node:fs'
@@ -122,12 +124,11 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, re
       const results = []
       let next = 0, shown = 0, broken = null
       await Promise.all(on.map(async (page) => {
-        let dispose, at = '掛載'
-        const seen = new Set(), left = () => seen.add('換過頁'), gone = () => seen.add('當掉或被關掉')
+        let dispose, watch, at = '掛載'
         try {
-          const mounted = await mountHarness(page, code, '[data-harness-ready]'), { pageErrors } = mounted
+          const mounted = await mountHarness(page, code, '[data-harness-ready]')
           dispose = mounted.dispose
-          page.on('framenavigated', left).on('crash', gone).on('close', gone)
+          watch = watchPage(page, mounted.pageErrors)
           await page.addStyleTag({ content: sheet })
           await page.setViewportSize(viewport)
           const d = makeDriver(page)
@@ -140,19 +141,20 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, re
             await page.evaluate((id) => window.__show(id), row.show)
             await page.waitForSelector(`[data-case="${row.show}"]`, { state: 'attached', timeout: 10_000 }).catch(() => { throw new InstrumentError(`案例 ${row.show} 沒有渲染出來`) })
             await d.settle()
-            const [ok, detail] = await row.run({ page, d, mutated: Boolean(mutate || depEnv || sheet !== css) })
-            if (pageErrors.length) throw new InstrumentError(`${row.id} 頁面例外:${pageErrors.join(' | ')}`)
+            // 例外把畫面弄沒了,後面的步驟等不到東西:那也是這個例外造成的,照樣判這一列紅
+            let [ok, detail] = await row.run({ page, d, mutated: Boolean(mutate || depEnv || sheet !== css) })
+              .catch(async (error) => { if (!mounted.pageErrors.length || await watch.gone(error)) throw error; return [false, `沒量完(${String(error?.message).split('\n')[0]})`] })
+            const thrown = watch.take()
+            if (thrown) { ok = false; detail = `頁面丟出沒接住的例外:${thrown};${detail}` }
             results[i] = { id: row.id, ok, line: `  ${ok ? '✓' : '✗'} ${row.id.padEnd(24)} ${row.what} | ${detail}` }
             while (results[shown]) print(results[shown++].line)
           }
         } catch (error) {
           // 當下就印、不進 print:沒跑完的那一趟不會印,而且丟錯結束時還沒送出去的輸出會不見。Playwright 對多數通訊錯誤都寫「because of a navigation」,頁面有沒有換過要自己記
           broken ??= error
-          // 換頁、關掉的通知比錯誤晚到:等到其中一個,最多半秒;沒等到只說沒收到,不說沒發生
-          if (page.isClosed()) gone()
-          for (let i = 0; i < 25 && !seen.size; i++) await new Promise((done) => setTimeout(done, 20))
-          console.log(`✗ ${label} 停在 ${at},沒有裁決(${seen.size ? `頁面${[...seen].join('、')}` : '沒收到頁面換過或關掉的通知'}):${String(error?.message ?? error).split('\n')[0]}`)
-        } finally { dispose?.(); page.off('framenavigated', left).off('crash', gone).off('close', gone) }
+          await watch?.gone(error) // 沒等到只說沒收到,不說沒發生
+          console.log(`✗ ${label} 停在 ${at},沒有裁決(${watch?.left.size ? `頁面${[...watch.left].join('、')}` : '沒收到頁面換過或關掉的通知'}):${String(error?.message ?? error).split('\n')[0]}`)
+        } finally { watch?.dispose(); dispose?.() }
       }))
       if (broken) throw broken
       return results.filter((r) => !r.ok).map((r) => r.id)

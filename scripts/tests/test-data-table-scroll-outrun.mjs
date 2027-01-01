@@ -4,6 +4,8 @@
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「位移降到一個可視高度以內、或停止捲動就恢復」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲得比重畫快時不多掛 「位置沒變的重畫不算一次位移」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#收到位置的那個畫面更新就畫完 「收到捲動位置的那一個畫面更新裡就把列畫完、提交」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#收到位置的那個畫面更新就畫完 「同一道捲動指令又寫一次位置也一樣」
+ * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#預掛緩衝(overscan)— 固定 10 列 「反向靠捲動途中留著的列(最多 10),停下只補捲動方向;捲太快、反向中間沒畫過的,同一次補完」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#收到位置的那個畫面更新就畫完 「反向那一側只留已經掛著的列、不新掛」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#收到位置的那個畫面更新就畫完 「上一筆捲動處理完(含那一次重畫)之後安靜滿 150ms 才算停住」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#快滾時分批補列 「改成一次只補 4 列」
@@ -93,8 +95,11 @@ run(real.nextScrollOutrun, 'real')
     ['commit 後才提升', /S\.outrun = S\.outrunNext\n/.test(src)],
     ['列範圍函式讀這一次要套用的狀態,而且把它當依賴', /const outrunNow = shellRef\.current\.outrunNext\n/.test(src) && /\}, \[editingRowIndexes, rows, outrunNow, scrollingNow, rowsBelowFold, batchNow, resolvedEstimate\]\)/.test(src)],
     ['進入後捲動方向那一側只掛 2 列(不超過基本緩衝);停住與沒進入時照舊', /const lead = scrollingNow && outrunNow \? Math\.min\(range\.overscan, SCROLL_OUTRUN_ROW_BUFFER\) : range\.overscan\n/.test(src) && /\n\s+const SCROLL_OUTRUN_ROW_BUFFER = 2\n/.test(src)],
-    ['開始捲的那一次重畫不多掛,第一次停下才補到 10 列(2026-12-28)', /if \(scrolling\) S\.wide \|\|= 1\n\s+else if \(S\.wide === 1\) S\.wide = 2\n/.test(src) && /S\.overscan = S\.wide > 1 \? Math\.max\(effectiveOverscan, AG_GRID_ROW_BUFFER\) : effectiveOverscan\n/.test(src)],
-    ['進入後反向那一側不掛', /const trailMax = scrollingNow && outrunNow \? 0 : range\.overscan\n/.test(src)],
+    ['第一次開始捲不多掛,停下的那一次重畫起(wide 2)才是 10 列;停過之後再捲也是 10(2027-01-01,BL-1477)', /if \(scrolling\) S\.wide \|\|= 1\n\s+else if \(S\.wide === 1\) S\.wide = 2\n/.test(src) && /S\.overscan = S\.wide > 1 \? Math\.max\(effectiveOverscan, AG_GRID_ROW_BUFFER\) : effectiveOverscan\n/.test(src)],
+    ['掛著的列換掉一半以上 → 停過與補到哪一步一起從頭算', /if \(kept \* 2 < S\.full\.size\) S\.wide = 0\n/.test(src)],
+    ['藏起來的表(切走分頁籤)捲動位置讀到 0,不當成捲走:三處讀位置與交給虛擬化器的那一筆都走同一個判斷', /const scrollTopOf = .*box\?\.clientHeight \? box\.scrollTop : S\.lastOffset \?\? 0\n/.test(src) && (src.match(/scrollTopOf\(centerBodyRef\.current, /g) ?? []).length === 3 && /instance\.scrollElement\?\.clientHeight \? offset : instance\.scrollOffset \?\? 0\n/.test(src)],
+    ['跟著提交更新虛擬化器時不當場重畫(提交到一半不能 flushSync)', /useLayoutEffect\(\(\) => duringCommit\(\(\) => virtualizer\._willUpdate\(\)\)\)/.test(src) && /const duringCommit = .*measuringRows = true; try \{ run\(\) \} finally \{ measuringRows = was \}/.test(src)],
+    ['捲得比重畫快時反向那一側不掛;其餘捲動中(第一次也算)留到 10 列', /const trailMax = scrollingNow && outrunNow \? 0 : scrollingNow \? Math\.max\(range\.overscan, AG_GRID_ROW_BUFFER\) : range\.overscan\n/.test(src)],
     ['除錯出口回報的是這一次套用的狀態(與 lead / trail 同一次)', /outrun=\$\{S\.outrunNext \? 1 : 0\}/.test(src) && /'data-shell-state': shellState\(shellRef\.current\)/.test(src)],
   ]
   for (const [name, ok] of checks) { if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 呼叫端|${name}`) }
@@ -129,12 +134,13 @@ runKeep(real.trailingRowsToKeep, 'real')
   const checks = [
     ['捲動中才照「只留已經掛著的」,停住照常掛滿', /const trail = !scrollingNow \? trailMax : trailingRowsToKeep\(\{\n\s+edgeIndex: down \? range\.startIndex : range\.endIndex, step: down \? -1 : 1, maxRows: trailMax, belowFold: down \? 0 : rowsBelowFold,\n\s+isMounted: \(i\) => mountedRowIndexesRef\.current\.has\(i\),\n\s+\}\)\n/.test(src)],
     ['「已經掛著」= 上一次 render 真的掛出去的列號', /mountedRowIndexesRef\.current = new Set\(rowVirtualItems\.map\(\(r\) => r\.index\)\)\n/.test(src)],
-    ['停捲時列範圍當場重算(把反向補滿)', /const scrollingNow = shellRef\.current\.scrolling\n/.test(src) && /outrunNow, scrollingNow, rowsBelowFold, batchNow, resolvedEstimate\]\)/.test(src)],
+    ['停捲時列範圍當場重算,兩側同一次補滿、不晚一步(第一次停下也一樣;BL-1477)', /const scrollingNow = shellRef\.current\.scrolling\n/.test(src) && /outrunNow, scrollingNow, rowsBelowFold, batchNow, resolvedEstimate\]\)/.test(src)],
     ['停捲 = 上一筆捲動處理完之後安靜滿 SCROLL_END_MS:處理完才記時刻,計時器到得太早就把剩下的等完,收到新的一筆就作廢', /if \(quietTimer\) \{ clearTimeout\(quietTimer\); quietTimer = 0 \}\n\s+if \(confirmFrame\) \{ cancelAnimationFrame\(confirmFrame\); confirmFrame = 0 \}\n\s+if \(isScrolling\) \{ tell\(offset, true\); handledAt = performance\.now\(\); return \}\n\s+const remaining = instance\.isScrolling \? handledAt \+ SCROLL_END_MS - performance\.now\(\) : 0\n/.test(src)],
     ['接在虛擬化器收捲動位置的那一步,每一筆都當場交出去', /\n\s+observeElementOffset: observeRowOffset,\n/.test(src) && (src.match(/const observeRowOffset = [\s\S]*?\n {2}\}, \[\]\)\n/)?.[0].match(/requestAnimationFrame\(/g) ?? []).length === 1],
     ['判停才多等一個畫面更新(主執行緒卡住時計時器會搶在下一筆捲動事件之前),捲動中的每一筆不等', /const settle = \(offset: number\) => \{\n\s+if \(document\.visibilityState === 'hidden'\) \{ tell\(offset, false\); return \}\n\s+confirmFrame = requestAnimationFrame\(/.test(src) && /if \(remaining <= 1\) \{ settle\(offset\); return \}/.test(src) && /quietTimer = 0; settle\(offset\) \}, remaining\)/.test(src)],
     ['虛擬化器的停捲判定與這裡是同一個數', /isScrollingResetDelay: SCROLL_END_MS,/.test(src)],
     ['這一次 render 的列照捲動盒當下的位置算,提交後才升為已提交', /S\.renderOffset = offsetNow\n/.test(src) && /S\.committedRenderOffset = S\.renderOffset\n/.test(src)],
+    ['同一道捲動指令又寫一次位置 → 當場補一筆捲動事件(自動換行的表按 End 不閃;2027-01-01,BL-1477);第一次寫不補', /const command = instance\['scrollState'\], again = called && shellRef\.current\.command === command\n\s+shellRef\.current\.command = command\n\s+if \(again\) box\.dispatchEvent\(new Event\('scroll'\)\)\n/.test(src)],
     ['收到捲動位置的那一個畫面更新裡就畫完', /\n\s+if \(sync && !measuringRows\) flushSync\(bumpShellTick\)\n/.test(src) && /const virtualizer = useRowVirtualizer\(\{\n/.test(src)],
   ]
   for (const [name, ok] of checks) { if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 呼叫端(反向與停捲)|${name}`) }

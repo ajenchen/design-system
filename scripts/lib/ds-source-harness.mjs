@@ -503,7 +503,7 @@ export function mutantFor(root, file, apply) {
   return mutate
 }
 
-/** 寫入空白頁、塞 bundle、等 harness 掛好(選擇器)。頁面例外收進陣列由呼叫端判儀器失效。 */
+/** 寫入空白頁、塞 bundle、等 harness 掛好(選擇器)。頁面例外收進陣列,由呼叫端判成產品紅(page-exceptions.mjs)。 */
 export async function mountHarness(page, code, readySelector, { capMs = 10_000 } = {}) {
   const pageErrors = []
   const onError = (e) => pageErrors.push(String(e?.message || e))

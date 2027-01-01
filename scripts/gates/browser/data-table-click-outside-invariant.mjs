@@ -181,6 +181,7 @@ import {
 } from '../../lib/ds-source-harness.mjs'
 import { DEFAULT_BROWSER_LANES, lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { rowsOfMutant, runSourceRows, sourceMutantShards } from '../../lib/ds-source-rows.mjs'
+import { sourceRowsControl } from '../../lib/ds-source-rows-control.mjs'
 import { holdExit } from '../../lib/key-in-gap.mjs'
 import { PNG } from 'pngjs'
 
@@ -236,7 +237,7 @@ const FRAME_ANCHOR = /const \{ pagination, enableRowDrag, enableColumnReorder \}
 /** 再打開時對捲動位置的那一行拿掉 */
 const noOffsetSync = (src) => replaceOnce(src, /if \(known != null && Math\.abs\(known - body\.scrollTop\) > 1\) body\.dispatchEvent\(new Event\('scroll'\)\)/, '')
 /** 藏著時讀到的 0 照收,不沿用藏之前的位置 */
-const zeroCounts = (src) => replaceOnce(src, /!offset && instance\.scrollElement\?\.clientHeight === 0 \? instance\.scrollOffset \?\? 0 : offset/, 'offset')
+const zeroCounts = (src) => replaceOnce(replaceOnce(src, /box\?\.clientHeight \? box\.scrollTop : S\.lastOffset \?\? 0/, 'box?.scrollTop ?? 0'), /instance\.scrollElement\?\.clientHeight \? offset : instance\.scrollOffset \?\? 0/, 'offset')
 const MUTANTS = [
   ...[['pagination', 'wantedPagination', 'W-toggle-pagination', '分頁', 'W-toggle-elsewhere'], ['enableRowDrag', 'wantsRowDrag', 'W-toggle-row-drag', '列拖曳'], ['enableColumnReorder', 'wantsColumnReorder', 'W-toggle-column-reorder', '欄位重排']].map(([key, wanted, red, name, ...also]) => ({
     id: `${red.slice(2)}-while-editing`,
@@ -1736,7 +1737,7 @@ async function runChecks(page, label) {
           window.__hideFar(false)
           requestAnimationFrame(() => {
             const painted = new MessageChannel()
-            // 讀完再走 400ms:打開後的停住判定(150ms)會把兩側的列補滿,藏著時量錯的列高到這時才把位置推走,停下後的那一次要讀在它後面
+            // 讀完再走 400ms:打開後的停住判定(150ms)之後把兩側的列補滿,藏著時量錯的列高到這時才把位置推走,停下後的那一次要讀在它後面
             painted.port1.onmessage = async () => { const seen = now(); await clock.wait(400); clock.stop(); done(seen) }
             painted.port2.postMessage(0)
           })
@@ -1885,7 +1886,7 @@ async function pressFar(page, d, from, part, key, on, { show = 'up-actions', rol
   await installPendingTimerLedger(page, { currentDocument: true })
   await page.evaluate(() => window.__show('blank')); await d.settle(); await page.evaluate((id) => window.__show(id), show); await d.settle()
   await page.evaluate((f) => { const box = document.querySelector('[data-datatable-hscroll]'); box.scrollTop = (box.scrollHeight - box.clientHeight) * f }, part)
-  // 停捲的判定(150ms 的計時器)到了才補滿剩下的列,位置會再補一次:等計時器都到了才算停,不然起點是補之前的
+  // 停捲的判定(150ms 的計時器)到了之後才補滿剩下的列,位置會再補:等計時器都到了才算停,不然起點是補之前的
   await untilSettled(page, `捲到${from}`)
   const { ok, x, y, ...first } = await page.evaluate((on) => {
     const box = document.querySelector('[data-datatable-hscroll]'), b = box.getBoundingClientRect(), row = [...box.querySelectorAll('[data-row-index]')].find((el) => { const r = el.getBoundingClientRect(); return r.top > b.top + 60 && r.bottom < b.bottom && (on === 'root' || on === 'stop' || el.querySelector(on === 'pinned' ? '[data-cell-id$=":c0"]' : 'button')) })
@@ -2821,7 +2822,7 @@ const SOURCE_ROWS = [
         await page.evaluate((x) => window.__width(x), from); await d.settle()
         for (let k = 0; part && k < 3; k++) { await page.evaluate(() => { document.querySelector('[data-datatable-hscroll]').scrollTop = 1e6 }); await d.settle() }
         await page.evaluate(() => window.__width({ on: false })); await d.settle(); await page.evaluate((x) => window.__width(x), to); await d.settle()
-        // 真正畫出來的第一格:在那一格的 rAF 裡送訊息,畫完才輪到它讀。停下後再讀一次:要在停住的判定(150ms)把兩側的列補滿、也畫出來之後。
+        // 真正畫出來的第一格:在那一格的 rAF 裡送訊息,畫完才輪到它讀。停下後再讀一次:要在停住的判定(150ms)之後兩側的列補滿、也畫出來之後。
         // 等計時器都到了、畫面停住才讀,不固定睡:機器頓一下,睡醒時補的列剛掛上、還照估的高排,那是沒畫過的半成品(打開後 135–180ms 頓 0.3 秒必中)
         const first = await page.evaluate(async (source) => {
           const read = new Function(`return (${source})()`), painted = () => new Promise((done) => requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = () => done(read()); c.port2.postMessage(0) }))
@@ -3136,7 +3137,7 @@ const SOURCE_ROWS = [
       const worst = await rowGap(page)
       return [worst <= 1.5 && Math.abs(got.pushed.grew - got.pushed.by) <= 1.5, `底下的列推開 ${got.pushed.by}px 時總高長 ${got.pushed.grew}px、換掉後相鄰兩列最多差 ${worst}px`]
     } },
-  { id: 'Q-grown-fewer', group: 'jump', show: 'keep-virtual-flat', what: '看得到的一列剛量到變高、還沒重畫,資料就換成 10 筆(整張直接畫)、換成 0 筆 → 相鄰兩列緊接著(≤ 1.5px)、顯示空的樣子,頁面沒有錯誤',
+  { id: 'Q-grown-fewer', group: 'jump', show: 'keep-virtual-flat', what: '看得到的一列剛量到變高、還沒重畫,資料就換成 10 筆(整張直接畫)、換成 0 筆、上面看不到的那一列長高的同一格畫面整張表被拿掉 → 相鄰兩列緊接著(≤ 1.5px)、顯示空的樣子,頁面沒有錯誤',
     run: async ({ page, d }) => {
       const seen = []
       for (const [name, how, rows] of [['10 筆', '剩十列', 10], ['0 筆', '清空', 0]]) {
@@ -3147,6 +3148,19 @@ const SOURCE_ROWS = [
         seen.push([`${name}:剩 ${left} 列、最多差 ${gap}px、錯誤 ${broke.length} 個${broke[0] ? `(${broke[0].slice(0, 80)})` : ''}`, left === rows && gap <= 1.5 && !broke.length])
         if (!seen.at(-1)[1]) break // 整棵畫面可能已經拿掉了,後面的步驟做不出來
       }
+      // 視窗上面預掛的列長高 → 虛擬化器要同時挪位置,叫產品當場重畫;那時已經排著「拿掉整張表」,一起做完,接下來補位置時表已經不在
+      await keepAt(page, d, 'keep-virtual-flat', 0.5)
+      const gone = await page.evaluate(async () => {
+        const broke = [], on = (e) => { if (!/ResizeObserver loop/.test(e.message)) broke.push(e.message); e.preventDefault() }
+        const box = document.querySelector('[data-datatable-hscroll]'), top = box.getBoundingClientRect().top, row = [...box.querySelectorAll('[data-row-index]')].filter((one) => one.getBoundingClientRect().bottom < top - 5).sort((a, b) => a.dataset.rowIndex - b.dataset.rowIndex).at(-1)
+        if (!row) return null
+        window.addEventListener('error', on); await new Promise(requestAnimationFrame)
+        const more = document.createElement('div'); more.style.height = '120px'; (row.querySelector('[role="gridcell"]') ?? row).append(more); window.__show('blank')
+        const queued = box.isConnected; for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame)
+        window.removeEventListener('error', on); return { queued, left: box.isConnected, broke }
+      })
+      if (!gone?.queued || gone.left) throw new InstrumentError(`沒有做出「長高的同一格整張表被拿掉」(${JSON.stringify(gone)})`)
+      seen.push([`拿掉:錯誤 ${gone.broke.length} 個${gone.broke[0] ? `(${gone.broke[0].slice(0, 80)})` : ''}`, !gone.broke.length])
       return [seen.every(([, ok]) => ok), seen.map(([text]) => text).join('、')]
     } },
   { id: 'Q-root-scroll', group: 'jump', show: 'up-pick', motion: 'no-preference', what: '有換行欄的長表,用滑鼠點釘選欄的格,或焦點在表格最外層(可勾選的表、試算表模式)→ 按 End、Ctrl+Home、PageDown、空白鍵捲的是這張表,不是外面的頁面;已經在最底再按 End → 讓給頁面',
@@ -3522,6 +3536,17 @@ const SOURCE_ROWS = [
       }
       return [out.every(([, far]) => far <= 1), out.map(([name, far]) => `${name} ${far === 999 ? '有列不見' : far}`).join('、')]
     } },
+  { id: 'Q-gone-while-growing', group: 'keep', show: 'keep-virtual', what: '一列正在長高的同一張畫面裡,整張表被拿掉(離開那一頁)→ 頁面不丟錯(BL-1599)',
+    run: async ({ page, d }) => {
+      await keepAt(page, d, 'keep-virtual', 0.5)
+      // 同一個畫面更新裡先長高、再拿掉:量尺寸的通知到的時候,「拿掉」還排著沒做,表格自己同步重畫會把它一起做掉
+      const grew = await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => {
+        const row = [...document.querySelectorAll('[data-datatable-panel="center"] [data-row-index]')].at(3), more = document.createElement('div'); more.style.height = '120px'; row?.append(more)
+        window.__show('blank'); requestAnimationFrame(() => requestAnimationFrame(() => done(!!row))) })))
+      if (!grew) throw new InstrumentError('找不到要長高的那一列')
+      await d.settle()
+      return [true, '拿掉之後沒有丟錯'] // 丟了的話由 ds-source-rows.mjs 判這一列紅
+    } },
   { id: 'Q-keep-place-filter', group: 'keep', show: 'keep-virtual', what: '捲在中間,篩掉一半的列 → 還在的第一列停在原處,同一張表虛擬、不虛擬都一樣',
     run: async ({ page, d }) => {
       const look = () => page.evaluate((look) => new Function('return ' + look)()(), KEEP_LOOK), out = []
@@ -3777,7 +3802,7 @@ const SOURCE_MUTANTS = [
   { id: 'bar-page-stretched', group: 'jump', what: '按一下軌道也照比例放大:一次捲超過一頁,跳過沒看到的列', file: DATA_TABLE, red: ['Q-bar-bottom'],
     apply: (src) => replaceOnce(src, /Math\.abs\(y - bar\.from\) <= p\.clientHeight \? 1 : /, '') },
   { id: 'bar-last-move-lost', group: 'jump', what: '放開時不看最後那一下:捲動事件還沒到就放開,拇指跳回前一步', file: DATA_TABLE, red: ['Q-bar-bottom'],
-    apply: (src) => replaceOnce(src, /\n +onVProxyScroll\(\) \/\/ 放開前[^\n]*\n/, '\n') },
+    apply: (src) => replaceOnce(src, /\n( +)if \(x\) onHProxyScroll\(\); else onVProxyScroll\(\) \/\/ 放開前[^\n]*\n/, '\n$1if (x) onHProxyScroll()\n') },
   { id: 'bar-let-go-unread', group: 'jump', what: '放手前沒有再量一次:計時器比「內容長高了」的通知先到,停在離底幾百(修前)', file: DATA_TABLE, red: ['Q-bar-bottom'],
     apply: (src) => replaceOnce(src, /\n +if \(!now && !moving\(\)\) measureScrollbarGutters\(\)\n/, '\n') },
   { id: 'bar-held-while-growing', group: 'jump', what: '放開後沒有等的上限:內容一直在長的表永遠抓著,捲軸的高跟內容對不上', file: DATA_TABLE, red: ['Q-bar-bottom'],
@@ -3798,6 +3823,8 @@ const SOURCE_MUTANTS = [
     apply: PUSH_LATE },
   { id: 'grown-rows-no-total', group: 'jump', what: '當場推開列、總高只算不寫(算的那一下也更新列的位置),留到重畫才寫:中間那一刻內容比列短,正好碰上剛接著看的觀察者時頁面還會多丟「ResizeObserver loop」錯誤', file: DATA_TABLE, red: ['Q-grown-swapped'],
     apply: (src) => replaceOnce(src, / {4}rowsContainerRef\.current\?\.style\.setProperty\('height', `\$\{v\.getTotalSize\(\)\}px`\)\n/, '    v.getTotalSize()\n') },
+  { id: 'grown-table-gone', group: 'jump', what: '當場推開不看表還在不在:上面的列長高的同一格整張表被拿掉,往頁面丟錯誤(修前)', file: DATA_TABLE, red: ['Q-grown-fewer'],
+    apply: (src) => replaceOnce(src, /if \(!table \|\| !shellRef\.current\.resized \|\| !useVirtual\) return/, 'if (!shellRef.current.resized || !useVirtual) return') },
   { id: 'grown-rows-not-virtual', group: 'jump', what: '當場推開不看還是不是只畫看得到的列:資料同一刻換少、改成整張直接畫,列高被寫死,列之間空一截(修前)', file: DATA_TABLE, red: ['Q-grown-fewer'],
     apply: (src) => replaceOnce(src, /(!shellRef\.current\.resized) \|\| !useVirtual\) return/, '$1) return') },
   { id: 'grown-rows-stay', group: 'jump', what: '當場推開之後,重畫完不再對一次:中間那一列被換掉、算出來跟前一次一樣,React 不改寫,底下的列停在被推開的位置', file: DATA_TABLE, red: ['Q-grown-swapped'],
@@ -3896,6 +3923,8 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(!useVirtual\) \{ virtualizer\.options\.enabled = false; virtualizer\._willUpdate\(\) \}/, '') },
   { id: 'cross-heights-lost', group: 'keep', what: '換成虛擬捲動時不把量好的列高交給虛擬化器:每一列從估計高重來', file: DATA_TABLE, red: ['Q-keep-place-cross', 'Q-keep-place-hidden', 'Q-keep-place-own-scroll', 'Q-keep-place-interrupted'],
     apply: (src) => replaceOnce(src, /initialMeasurementsCache: heldRow\?\.sizes/, 'initialMeasurementsCache: undefined') },
+  { id: 'gone-read-anyway', group: 'keep', what: '量到列高後直接讀表格,不看它還在不在:正好被拿掉時丟錯(修前;BL-1599)', file: DATA_TABLE, red: ['Q-gone-while-growing'],
+    apply: (src) => replaceOnce(src, /if \(!table \|\| !shellRef\.current\.resized/, 'if (!shellRef.current.resized') },
   { id: 'keep-moved-unrecorded', group: 'keep', what: '跟著內容挪完沒記下新的位置:緊接著整張表就藏起來時瀏覽器不會通知,打開時當成產品自己捲過,跳一列', file: DATA_TABLE, red: ['Q-keep-place-hidden'],
     apply: (src) => replaceOnce(src, /if \(!isAway\(\)\) awayRef\.current\.seen = to\n/, '\n') },
   { id: 'away-not-kept', group: 'keep', what: '藏著時資料變了,照藏著的捲動盒讀到的 0 算:當成捲在最上面,不留(修前)', file: DATA_TABLE, red: ['Q-keep-place-hidden', 'Q-keep-place-own-scroll'],
@@ -4079,14 +4108,17 @@ const LONG = '請於週五前送達北區倉庫,並附上驗收單與發票影�
 const orders = (n: number, tall?: boolean) => Array.from({ length: n }, (_, i) => ({ id: 'r' + i, po: 'PO-' + (1001 + i), vendor: tall ? LONG.repeat(1 + (i * 7) % 4) : i % 3 ? '供應商 ' + (i + 1) : LONG }))
 const NEXT: any = { 刪五列: (d: any) => d.slice(5), 剩二十: (d: any) => d.slice(Math.floor(d.length / 2) - 10, Math.floor(d.length / 2) + 10), 加五列: (d: any) => [...Array.from({ length: 5 }, (_, i) => ({ id: 'n' + d[0].id + i, po: '新單', vendor: i % 3 ? '新的' : LONG })), ...d], 上面的字變長: (d: any) => d.map((r: any, i: number) => (i < 4 ? { ...r, vendor: r.vendor + LONG + LONG } : r)) }
 const cols = (wrap: boolean) => COLS.map((c: any) => ({ ...c, size: 200, meta: { wrap } }))
-/** 上面的列多了、少了、字變長:藏著時換資料(\`__rows\`),或同一次更新又藏又換(\`__both\`)。藏起、打開時表格自己不重畫(同產品把它當 children 傳進來) */
-function Place({ n, tab, wrap, tall }: any) {
+/** 旁邊的內容還在載入:\`Suspense\` 把整塊先藏起來 */
+const loading = new Promise(() => {}), Hold = ({ on }: any) => { if (!on) throw loading; return null }
+/** 上面的列多了、少了、字變長:藏著時換資料(\`__rows\`),或同一次更新又藏又換(\`__both\`);\`__later\` = 排著藏,不當場。藏起、打開時表格自己不重畫(同產品把它當 children 傳進來) */
+function Place({ n, tab, wrap, tall, wait }: any) {
   const [on, set] = React.useState(true), [rows, change] = React.useState(() => orders(n, tall))
   ;(window as any).__on = (x: boolean) => flushSync(() => set(x))
+  ;(window as any).__later = () => set(false)
   ;(window as any).__rows = (how: string) => flushSync(() => change(NEXT[how]))
   ;(window as any).__both = (x: boolean, how: string) => flushSync(() => { set(x); change(NEXT[how]) })
   const table = React.useMemo(() => <div style={{ width: 600 }}><DataTable columns={cols(wrap)} data={rows} getRowId={(r: any) => r.id} maxHeight={tall ? 420 : 300} aria-label="採購單" /></div>, [rows, wrap, tall])
-  return tab ? <div style={{ display: on ? 'block' : 'none' }}>{table}</div> : <Activity mode={on ? 'visible' : 'hidden'}>{table}</Activity>
+  return tab ? <div style={{ display: on ? 'block' : 'none' }}>{table}</div> : wait ? <React.Suspense fallback={null}>{table}<Hold on={on} /></React.Suspense> : <Activity mode={on ? 'visible' : 'hidden'}>{table}</Activity>
 }
 /** 轉場換資料,表格畫完、後面還沒:\`late.wait\` = 後面的內容還在等;\`late.ms\` = 後面 12 塊各要畫多久 */
 const late: any = ((window as any).__late = {})
@@ -4122,7 +4154,7 @@ function Pins() {
 // 扮成 Safari:虛擬化器只有在 Safari 上才會「滾輪正在滾就先記著,停了才補捲動位置」(H-again-wheel);其他列不用滾輪,不受影響
 Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15' })
 const root = createRoot(document.getElementById('root')!)
-;(window as any).__show = (id: string) => { const [kind, n, ...how] = id.split('-'); late.ms = 0; late.wait = null; root.render(<TooltipProvider><div data-case={id}>{kind === 'pins' ? <Pins key={id} /> : kind === 'late' ? <Late key={id} n={+n} /> : n ? <Place key={id} n={+n} tab={how.includes('tab')} wrap={how.includes('wrap')} tall={how.includes('tall')} /> : <Again />}</div></TooltipProvider>) }
+;(window as any).__show = (id: string) => { const [kind, n, ...how] = id.split('-'); late.ms = 0; late.wait = null; root.render(<TooltipProvider><div data-case={id}>{kind === 'pins' ? <Pins key={id} /> : kind === 'late' ? <Late key={id} n={+n} /> : n ? <Place key={id} n={+n} tab={how.includes('tab')} wrap={how.includes('wrap')} tall={how.includes('tall')} wait={how.includes('wait')} /> : <Again />}</div></TooltipProvider>) }
 root.render(<div data-harness-ready>ready</div>)
 `
 /** 看得到的列:單號 → 上緣;捲動盒的位置 */
@@ -4190,6 +4222,57 @@ const AGAIN_ROWS = [
         got.push(moved, back); if (first || moved || back) bad.push(`${id} ${list.join('、')}:第一格移 ${first}、停下後移 ${moved}、再藏一次移 ${back}`)
       }
       return [!bad.length, bad.join(' | ') || `${got.length} 格都是 0`]
+    } },
+  { id: 'H-again-grown', group: 'again-grown', show: 'place-100-wrap', what: '剛捲到新位置、列正在變高的同一格畫面,整塊排著被藏起來(React 19 `Activity`、旁邊有內容還在載入的 `Suspense`)或整張拿掉 → 頁面沒有錯誤;再打開,表格還在、相鄰兩列緊接著(≤ 1.5px)(BL-1599)',
+    run: async ({ page, d }) => {
+      const seen = []
+      for (const [name, id] of [['Activity', 'place-100-wrap'], ['Suspense', 'place-100-wrap-wait'], ['拿掉', 'place-100-wrap']]) {
+        // 只捲一次:附近還有沒量過高度的列,再打開接回它們時才會再叫一次(都量過的話整頁空白那一種做不出來)
+        await page.evaluate(() => window.__show('blank')); await d.settle(); await page.evaluate((x) => window.__show(x), id); await d.settle(); await placeScroll(page, d, 0.5)
+        const got = await page.evaluate(async (gone) => {
+          const broke = [], on = (e) => { if (!/ResizeObserver loop/.test(e.message)) broke.push(e.message); e.preventDefault() }, frames = async (n) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame) }
+          const box = document.querySelector('[data-datatable-hscroll]'), top = box.getBoundingClientRect().top, rows = (from) => [...from.querySelectorAll('[data-row-index]')].sort((a, b) => a.dataset.rowIndex - b.dataset.rowIndex)
+          // 視窗上面預掛的那一列:它變高時虛擬化器要同時挪位置,會叫產品當場重畫,把排著的「藏起來」「拿掉」一起做完
+          const row = rows(box).filter((one) => one.getBoundingClientRect().bottom < top - 5).at(-1)
+          if (!row) return { row: false }
+          window.addEventListener('error', on); await frames(1)
+          // 排在虛擬化器後面收同一格的尺寸通知:收到時已經不在 = 真的是在那一輪通知裡被一起做掉的。只認這一格(列沒有長高時,要到藏起來才收得到)
+          let inNotice = null, armed = false; const after = new ResizeObserver(() => { if (armed) inNotice ??= !box.getClientRects().length }); after.observe(row); await frames(2)
+          const more = document.createElement('div'); more.style.height = '120px'; (row.querySelector('[role="gridcell"], [role="cell"]') ?? row).append(more); armed = true; requestAnimationFrame(() => { armed = false })
+          if (gone) window.__show('again'); else window.__later()
+          const queued = box.getClientRects().length > 0; await frames(4)
+          const away = gone ? !box.isConnected : !box.getClientRects().length
+          if (!gone) { window.__on(true); await frames(6) }
+          after.disconnect(); window.removeEventListener('error', on)
+          const at = rows(box).map((one) => one.getBoundingClientRect())
+          return { row: true, queued, inNotice, away, broke, back: gone || (box.isConnected && at.length > 1), gap: gone ? 0 : Math.round(Math.max(0, ...at.slice(1).map((r, i) => Math.abs(r.top - at[i].bottom))) * 10) / 10 }
+        }, name === '拿掉')
+        if (!got.row || !got.queued || !got.inNotice || !got.away) throw new InstrumentError(`${name}:沒有做出「列變高的同一格畫面被藏起來或拿掉」(${JSON.stringify(got)})`)
+        seen.push([`${name}:錯誤 ${got.broke.length} 個${got.broke[0] ? `(${got.broke[0].slice(0, 80)})` : ''}、表格${got.back ? '還在' : '不見了'}、最多差 ${got.gap}px`, !got.broke.length && got.back && got.gap <= 1.5])
+        if (!seen.at(-1)[1]) break // 整棵畫面可能已經拿掉了,後面的步驟做不出來
+      }
+      return [seen.every(([, ok]) => ok), seen.map(([text]) => text).join(';')]
+    } },
+  { id: 'H-again-hold-gone', group: 'again-grown', show: 'place-200', what: 'Safari 上剛轉過滾輪、上面多了五列(虛擬化器先記著、等滾輪停 150 毫秒才補位置),補的那一刻整塊排著被藏起來或整張拿掉 → 頁面沒有錯誤(BL-1599)',
+    run: async ({ page, d }) => {
+      const seen = []
+      for (const name of ['拿掉', 'Activity']) {
+        await placeAt(page, d, 'place-200')
+        const got = await page.evaluate(async (gone) => {
+          const broke = [], on = (e) => { if (!/ResizeObserver loop/.test(e.message)) broke.push(e.message); e.preventDefault() }, real = window.setTimeout
+          const box = document.querySelector('[data-datatable-hscroll]'); let queued = null, at = null
+          window.addEventListener('error', on)
+          // 滾輪那 150 毫秒的計時器到的那一刻先排好,再讓它補:固定順序,不靠兩個計時器誰先到
+          window.setTimeout = (fn, ms, ...rest) => ms === 150 && window.event?.type === 'wheel' ? real(() => { if (gone) window.__show('again'); else window.__later(); queued ??= box.getClientRects().length > 0; try { fn(...rest) } finally { at ??= box.getClientRects().length > 0 } }, ms) : real(fn, ms, ...rest)
+          box.dispatchEvent(new WheelEvent('wheel', { deltaY: 1, bubbles: true })); window.setTimeout = real
+          window.__rows('加五列')
+          await new Promise((done) => real(done, 400)) // 固定等待:比 150 毫秒的計時器晚
+          window.removeEventListener('error', on); return { queued, goneAtOnce: at === false, broke }
+        }, name === '拿掉')
+        if (!got.queued || !got.goneAtOnce) throw new InstrumentError(`${name}:沒有做出「補位置的那一刻被藏起來或拿掉」(${JSON.stringify(got)})`)
+        seen.push([`${name}:錯誤 ${got.broke.length} 個${got.broke[0] ? `(${got.broke[0].slice(0, 80)})` : ''}`, !got.broke.length])
+      }
+      return [seen.every(([, ok]) => ok), seen.map(([text]) => text).join(';')]
     } },
   { id: 'H-again-words', group: 'again', show: 'place-28-wrap', what: '整塊藏著時(`Activity`、分頁籤切走)列沒有多、沒有少,只是上面幾列的字變長(會換行的表,虛擬、不虛擬)→ 再打開,第一格畫面起看得到的列就停在原處',
     run: async ({ page, d }) => {
@@ -4344,6 +4427,10 @@ const AGAIN_ROWS = [
     } },
 ]
 const AGAIN_MUTANTS = [
+  { id: 'grown-table-gone', group: 'again-grown', what: '當場推開不看表格還在不在:列變高的同一格畫面被藏起來或拿掉時丟錯誤,再打開整頁空白(修前;BL-1599)', file: DATA_TABLE, red: ['H-again-grown'],
+    apply: (src) => replaceOnce(src, /if \(!table \|\| !shellRef\.current\.resized \|\| !useVirtual\) return/, 'if (!shellRef.current.resized || !useVirtual) return') },
+  { id: 'hold-table-gone', group: 'again-grown', what: '補捲動位置時不看捲動盒還在不在:Safari 上剛轉過滾輪、補的那一刻被藏起來或拿掉,丟錯誤(修前;BL-1599)', file: DATA_TABLE, red: ['H-again-hold-gone'],
+    apply: (src) => replaceOnce(src, /const box = instance\.scrollElement\n +if \(!box\) return .*\n/, 'const box = instance.scrollElement!\n') },
   { id: 'activity-not-away', group: 'again', what: '只認「高是 0」是藏著:`Activity` 藏起來時表格的 ref 被拔掉、讀不到高,當成看得到,藏著時換一次資料就移(修前)', file: DATA_TABLE, red: ['H-again-place', 'H-again-words'],
     apply: (src) => replaceOnce(replaceOnce(replaceOnce(replaceOnce(src, /box!\.scrollTop \+ shown!/, '(box?.scrollTop ?? 0) + shown!'), /!centerBodyRef\.current\?\.clientHeight \/\//, 'centerBodyRef.current?.clientHeight === 0 //'), /hidden \? topNow : box!\.scrollTop/, 'hidden ? topNow : box?.scrollTop ?? 0'), /changed && rowsDrawn\(box!\)/, 'changed && box && rowsDrawn(box)') },
   { id: 'activity-twice-from-there', group: 'again', what: '`Activity` 藏著時換第二次,從第一次換完的接著算,不從藏之前那一份開始', file: DATA_TABLE, red: ['H-again-place', 'H-again-words'],
@@ -4399,7 +4486,7 @@ const SOURCE_SHARD = SHARD && SHARD.n > 1 ? { k: SHARD.k - 1, n: SHARD.n - 1 } :
 // 原本只開一個:H-again-late 要在重畫途中打斷,還是固定隔 12 毫秒打斷的寫法時,處理器被占滿就沒有裁決(2026-12-30:一個瀏覽器兩輪紅一輪,四個四輪紅三輪);改成等重畫開始才打斷之後沒有這回事。
 // 三個:2026-12-31 占住四核量六輪,每輪現行原始碼加 18 個突變,六輪都是現行全綠、每個突變剛好紅該紅的列(一輪 555 到 621 秒;一個瀏覽器、沒人搶要 1,463 秒)。判定那一趟不是最久的,照舊一個
 const AGAIN_LANES = 3
-const AGAIN_SECS = { 'H-again-place': 22, 'H-again-words': 19, 'H-again-tab': 26, 'H-again-late': 15, 'H-again-wheel': 7, 'H-again-jump': 10, 'H-again-smooth': 12, 'H-again-smooth-up': 7, 'H-again-up-steady': 14 }
+const AGAIN_SECS = { 'H-again-place': 22, 'H-again-words': 19, 'H-again-tab': 26, 'H-again-late': 15, 'H-again-wheel': 7, 'H-again-jump': 10, 'H-again-smooth': 12, 'H-again-smooth-up': 7, 'H-again-up-steady': 14, 'H-again-grown': 6, 'H-again-hold-gone': 4 }
 // 對照組每一片在各段之前已經花掉的牆鐘秒數:前幾片跑本體;接著是「再打開」分到這一片的那幾個(基準在第 0 片)
 const bodyAhead = SELFTEST && SOURCE_SHARD ? Array.from({ length: SOURCE_SHARD.n }, (_, k) => (k < bodyShardCount(SHARD.n) ? BODY_SECS : 0)) : undefined
 const againSecs = (rows) => rows.reduce((sum, row) => sum + (AGAIN_SECS[row.id] ?? 1), 0)
@@ -4418,6 +4505,12 @@ if (PLAN_ONLY) {
   const placed = [...againPlaced, ...sourceMutantShards(SOURCE_ROWS, SOURCE_MUTANTS, SOURCE_SHARD.n, ROW_SECS, againAhead)].map(([m, k]) => [m.id, k + 1])
   console.log(JSON.stringify(Object.fromEntries([...MUTANTS.map((m, i) => [m.id, shardOfMutant(i, SHARD.n)]), ...placed])))
   process.exit(0)
+}
+// 原始碼段的跑法自己的對照:頁面丟例外判產品紅、當掉與沒載入判儀器失效(BL-1599)。跑基準的那一片帶著跑
+if (SELFTEST && OWNER) {
+  const { wrong, count } = await sourceRowsControl({ launch: () => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }) })
+  console.log(wrong.length ? `\n✗ 原始碼段跑法的對照不符:\n${wrong.map((one) => `  - ${one}`).join('\n')}` : `\n✓ 原始碼段跑法的對照:${count} 種都判對(頁面例外 = 產品紅;當掉、被關掉、沒載入 = 儀器失效)`)
+  if (wrong.length) process.exitCode = 1
 }
 if (await runSourceRows({ name: 'data-table-hide-again', harness: AGAIN_HARNESS, rows: AGAIN_ROWS, mutants: AGAIN_MUTANTS, launch: () => launchBrowserOrSkip({ args: ['--enable-features=MiddleClickAutoscroll'] }, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }), selftest: SELFTEST, lanes: SELFTEST ? AGAIN_LANES : 1, resolveFrom: REACT19_TEMPLATE, secs: AGAIN_SECS, ...(SELFTEST ? { shard: SOURCE_SHARD, ahead: bodyAhead } : { shard: SHARD, ahead: [JUDGE_BODY] }) })) process.exitCode = 1
 if (await runSourceRows({ name: 'data-table-tab-and-hide', harness: SOURCE_HARNESS, rows: SOURCE_ROWS, mutants: SOURCE_MUTANTS, selftest: SELFTEST, lanes: LANES, secs: ROW_SECS, ...(SELFTEST ? { shard: SOURCE_SHARD, ahead: againAhead } : { shard: SHARD, ahead: [JUDGE_BODY, 44, 44] }) })) process.exitCode = 1

@@ -4607,7 +4607,7 @@ function codeReceiverIsString(receiver, context) {
 }
 
 // BL-1604:`git checkout HEAD -- $(git diff --name-only …)`、`-- $F`、`--pathspec-from-file=清單`、`git restore $(…)`:還原哪些檔由指令、變數或清單決定,
-// 字面上沒有受管路徑,原本算出 0 個目標而放行。這裡只認「整個路徑就是展開出來的」;`$D/a.mjs` 這種帶字面檔名的照原本判。
+// 字面上沒有受管路徑,原本算出 0 個目標而放行。這裡只認「整個路徑就是展開出來的」;`$D/` 後面接著字面檔名的照原本判。
 // 不算提交的位置(`--source=$(…)`、`-b x $(…)`、`--detach`);沒有 `--`、只有一個 `$(…)` 或變數時兩種都可能,會產生檔案清單的(FILE_LISTER)才算檔案。
 // 回傳:null = 沒有這種路徑;{ bulk } = 有一個算不出是哪些檔 → 呼叫端算整批;{ paths } = 算得出來的字面路徑(檔或目錄),只算這些。
 const FILE_LISTER = new RegExp(String.raw`(?:^|[;&|(\n\x60])\s*(?:git\s+(?:-\S+\s+(?:\S+\s+)?)*?(?:diff|ls-files|ls-tree|status(?!\s+(?:-sb?|-b|--short)?\s*(?:-b|-sb|--branch)))\b|(?:ls|find|fd)(?=\s|$)|(?:git\s+grep|[ef]?grep|rg)\s[^;|&\n]*?\s?(?:-[A-Za-z]*[lL]|--files(?:-with(?:out)?-match(?:es)?)?)(?=\s|$))|\s--name-(?:only|status)\b`, 'u')

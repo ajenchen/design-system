@@ -1334,16 +1334,16 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 /** 每一次重畫量到的捲動狀況(shellRef);最後一行可省的 = 還沒發生 */
 interface ShellMoment {
   lastOffset: number | null; renderOffset: number | null; committedRenderOffset: number | null; committedRenderStart: number; lastRows: unknown; renderStart: number
-  newFull: number; costPerRow: number; costPeak: number; fixedCost: number; overscan: number; aheadDir: number; lead: number; trail: number; outrun: boolean; outran: number
+  newFull: number; overscan: number; aheadDir: number; lead: number; trail: number; outrun: boolean; outran: number
   batch: boolean; batchRaf: number; speed: number; speedNext: number; rowMs: number; rowMsNext: number; paintedRows: number; busyMs: number; drivenAt: number; wheelAt: number
   full: Set<string>; fullNow: Set<string>; wide: number
   wasScrolling: boolean; outrunNext: boolean; batchNext: boolean
-  scrollCommit?: boolean; scrolling?: boolean; batchStop?: boolean; shown?: boolean; resized?: boolean
+  scrollCommit?: boolean; scrolling?: boolean; batchStop?: boolean; shown?: boolean; resized?: boolean; command?: unknown
 }
 
 /** 給檢查讀的捲動狀態(`data-shell-state`,只有開了除錯旗標才寫) */
-const shellState = (S: { overscan: number; lead: number; trail: number; outrun: boolean; outrunNext: boolean; outran: number; costPeak: number; costPerRow: number; fixedCost: number }) =>
-  `overscan=${S.overscan} lead=${S.lead} trail=${S.trail} outrun=${S.outrunNext ? 1 : 0} outran=${S.outran + (S.outrunNext && !S.outrun ? 1 : 0)} costPeak=${S.costPeak.toFixed(1)} costPerRow=${S.costPerRow.toFixed(1)} fixed=${S.fixedCost.toFixed(1)}`
+const shellState = (S: { overscan: number; lead: number; trail: number; outrun: boolean; outrunNext: boolean; outran: number }) =>
+  `overscan=${S.overscan} lead=${S.lead} trail=${S.trail} outrun=${S.outrunNext ? 1 : 0} outran=${S.outran + (S.outrunNext && !S.outrun ? 1 : 0)}`
 
 /**
  * 2026-09-15 結案:user 回報:分支 hover 33ms、main 17ms(轉述)**不是程式碼造成的**。
@@ -2562,8 +2562,9 @@ function DndContentSlot({ box }: { box: DndContentBox }) {
   return <DndContentCtx.Provider value={null}>{box.content}</DndContentCtx.Provider>
 }
 
-/** 正在 ref 回呼裡量列高(React 提交到一半):這時不能 flushSync */
+/** 正在 ref 回呼裡量列高、或虛擬化器跟著提交更新(React 提交到一半):這時不能 flushSync */
 let measuringRows = false
+const duringCommit = (run: () => void) => { const was = measuringRows; measuringRows = true; try { run() } finally { measuringRows = was } }
 /**
  * 虛擬化器。同 react-virtual 3.15.4 的 `useVirtualizer`(MIT,packages/react-virtual/src/index.tsx),只差它不自己叫 React 重畫,由 `onChange` 叫:
  * 才能跟 DndContentSlot 放進同一次更新。
@@ -2572,25 +2573,29 @@ function useRowVirtualizer(options: VirtualizerOptions<HTMLDivElement, Element>)
   const [virtualizer] = React.useState(() => {
     const v = new Virtualizer(options), measure = v.measureElement
     v.measureElement = (node) => {
-      measuringRows = true
-      try {
+      duringCommit(() => {
         measure(node)
         // 瀏覽器正在通知列高時才掛上的列,虛擬化器排到下一格才量:這一格照估計的高排,跟旁邊的列疊到(BL-1461)→ 沒量過的當場量。
         // `observer` 是函式庫沒公開的;它改名時照舊下一格才量,data-table-click-outside-invariant.mjs 的 Q-grown-overlap 會紅
         const index = node && v['observer']?.isDelivering?.() ? v.indexFromElement(node) : -1
         if (index >= 0 && !v.itemSizeCache.has(v.options.getItemKey(index))) v.resizeItem(index, v.options.measureElement(node!, undefined, v))
-      } finally { measuringRows = false }
+      })
     }
     return v
   })
   virtualizer.setOptions(options)
   useLayoutEffect(() => virtualizer._didMount(), [virtualizer])
-  useLayoutEffect(() => virtualizer._willUpdate())
+  // 在 React 提交到一半時補寫捲動位置(virtual-core 3.22.5 起會),引出的那一筆重畫跟量列高一樣不當場做:提交完 React 自己會在畫出來之前補上
+  useLayoutEffect(() => duringCommit(() => virtualizer._willUpdate()))
   return virtualizer
 }
 
 /** 位置由主執行緒寫(拖直捲軸、捲動鍵、捲到指定列、在捲軸上滾):那一次重畫一定跟新位置一起上畫面,不分批(規格「快滾時分批補列」) */
 const noteDriven = (shell: React.MutableRefObject<ShellMoment>) => { shell.current.drivenAt = performance.now() }
+
+
+/** 表身捲到哪。整張藏起來時(切走的分頁籤)瀏覽器回 0,不是捲到最上面 → 沿用藏之前的;當成真的 0 會判成「還在捲」,停下補到一半的列就不再補 */
+const scrollTopOf = (box: HTMLElement | null, S: ShellMoment) => box?.clientHeight ? box.scrollTop : S.lastOffset ?? 0
 
 /** 閘用的讀數與開關(2026-12-26;只有 scripts/gates/browser/data-table-scroll-cost.mjs 與 data-table-fast-scroll.mjs 會在頁面上放這個物件;正常執行沒有它) */
 const renderStats = () => typeof window === 'undefined' ? undefined : (window as unknown as { __dtRowRenderStats?: {
@@ -3439,11 +3444,12 @@ function DataTableInner<TData extends RowData>(
    * 下一次重畫完再對一次:還沒重畫就換了資料、列剛好回到上一次畫的位置時,React 看前後兩次一樣就不改寫,會停在這裡寫的位置。
    */
   const placeGrownRows = () => {
-    const v = virtualizerRef.current!
-    // 資料同時換少:空表沒有列容器,30 列以內改成整張直接畫,位置歸瀏覽器排
-    if (!shellRef.current.resized || !useVirtual) return
+    const v = virtualizerRef.current!, table = tableRef.current
+    // 資料同時換少:空表沒有列容器,30 列以內改成整張直接畫,位置歸瀏覽器排。
+    // 整張表剛被拿掉(`table` 是空的):React 19 的 flushSync 會把排著的「拿掉」一起做完,叫這一支時表已經不在
+    if (!table || !shellRef.current.resized || !useVirtual) return
     rowsContainerRef.current?.style.setProperty('height', `${v.getTotalSize()}px`)
-    for (const { dataset, style } of ownAll(tableRef.current!, '[data-row-index],[data-row-shell-cover]')) {
+    for (const { dataset, style } of ownAll(table, '[data-row-index],[data-row-shell-cover]')) {
       const [from, to] = (dataset.rowShellCover ?? dataset.rowIndex!).split(',').map((i) => v.measurementsCache[i as never]!)
       // 找不到那一列、或列沒有「到第幾列」時算出 NaN,瀏覽器不收,樣式照舊。扣掉的那一份:iOS 還在滑時虛擬化器先留著位置補償,畫出來的整批往上移同樣多
       style.top = `${from?.start - v['_holdOffset']}px`
@@ -3678,7 +3684,7 @@ function DataTableInner<TData extends RowData>(
   const SCROLL_END_MS = 150
   const shellRef = React.useRef<ShellMoment>({
     lastOffset: null, renderOffset: null, committedRenderOffset: null, committedRenderStart: 0, lastRows: null, renderStart: 0,
-    newFull: 0, costPerRow: 3, costPeak: 0, fixedCost: 2, overscan: 5, wasScrolling: false, aheadDir: 1, lead: 0, trail: 0, outrun: false, outrunNext: false, outran: 0,
+    newFull: 0, overscan: 5, wasScrolling: false, aheadDir: 1, lead: 0, trail: 0, outrun: false, outrunNext: false, outran: 0,
     batch: false, batchNext: false, batchRaf: 0, speed: 0, speedNext: 0, rowMs: 8, rowMsNext: 8, paintedRows: 0, busyMs: 0, drivenAt: -Infinity, wheelAt: -Infinity,
     full: new Set<string>(), fullNow: new Set<string>(), wide: 0,
   })
@@ -3697,7 +3703,7 @@ function DataTableInner<TData extends RowData>(
     const prevRenderStart = S.committedRenderStart
     S.renderStart = now
     // **`scrollTop` 一定要讀 DOM 現值,不可讀快取**(2026-09-10):長 commit 期間捲動事件根本送不進來,讀快取等於永遠看到舊位置。
-    const offsetNow = centerBodyRef.current?.scrollTop ?? 0
+    const offsetNow = scrollTopOf(centerBodyRef.current, S)
     const viewportHeight = scrollGeomRef.current.height
     const visibleRowCount = Math.max(1, Math.ceil(viewportHeight / Math.max(1, resolvedEstimate)))
     // ── 預掛緩衝:上下固定各 10 列 ──(data-table-scroll-performance.spec.md「預掛緩衝」;照機器快慢自動增減的做法已拿掉,理由在下面)
@@ -3719,7 +3725,8 @@ function DataTableInner<TData extends RowData>(
     // **停住、還沒捲過的內容只掛 consumer 的 overscan(預設 5),捲過才放寬到 10**(2026-12-22):每側 10 列是給捲動用的,
     // 而首次渲染、排序、篩選換掉整批列時,多掛的每一列都是當場要畫、要排版的成本(500 列範例 31 列對 25 列,篩選慢 1.20 倍)。
     // 第一次捲動**停下的那一次重畫**才補(2026-12-28):跟起步擠在同一格,那一格要多畫 10 列,第一下就晚動。
-    // 之後停住也留著(不為了收回幾列再重畫一次);掛著的列換掉一半以上(排序、篩選、換頁)才從頭算。`wide`:0 沒捲過、1 捲著還沒補、2 補滿。
+    // 反向那一側不用補(BL-1477):捲過去的列捲動途中留著(下方 laneRangeExtractor);捲太快、中間沒畫過而缺的,停下那一次一起補。
+    // 之後停住也留著(不為了收回幾列再重畫一次);掛著的列換掉一半以上(排序、篩選、換頁)才從頭算。`wide`:0 沒捲過、1 正在第一次捲、2 停過、兩側補滿。
     // 只看「換掉大半」不看 rows 身分:送出一格編輯、刪一列也會換身分,那時縮回去只會讓下一次捲動重掛同一批列。
     if (scrolling) S.wide ||= 1
     else if (S.wide === 1) S.wide = 2
@@ -3761,7 +3768,7 @@ function DataTableInner<TData extends RowData>(
     S.scrollCommit = rolling && S.lastRows === rows
     S.newFull = 0; S.fullNow = new Set()
   }
-  /** 記下這一次畫了哪些列(三區同一列只記一次),以及其中上一次沒畫過的有幾列(newFull:分批補列與成本模型的輸入)。 */
+  /** 記下這一次畫了哪些列(三區同一列只記一次),以及其中上一次沒畫過的有幾列(newFull:分批補列的輸入)。 */
   const noteRowDrawn = (rowId: string) => {
     const S = shellRef.current
     if (S.fullNow.has(rowId)) return
@@ -3789,7 +3796,7 @@ function DataTableInner<TData extends RowData>(
   // 慢慢捲時結果不變(那些列本來就掛著,一路留到第 10 列);停下來那一次照常補滿。
   const outrunNow = shellRef.current.outrunNext
   const batchNow = shellRef.current.batchNext
-  // 停下來那一次要把反向那一側補滿:停捲也要讓範圍當場重算
+  // 停下來那一次要把反向那一側補滿:停捲也要讓範圍當場重算。
   const scrollingNow = shellRef.current.scrolling
   // 表頭在捲動盒裡黏頂,虛擬化器的可視高含表頭那一段:最下面有幾列其實在可視窗下緣之外(被表頭頂下去),它們本來就是緩衝,從緩衝裡扣掉。
   const rowsBelowFold = Math.floor(agHeaderH / Math.max(1, resolvedEstimate))
@@ -3813,7 +3820,8 @@ function DataTableInner<TData extends RowData>(
     }
     const lead = scrollingNow && outrunNow ? Math.min(range.overscan, SCROLL_OUTRUN_ROW_BUFFER) : range.overscan
     const down = S.aheadDir >= 0
-    const trailMax = scrollingNow && outrunNow ? 0 : range.overscan
+    // 第一次捲動也留到 10 列:捲過去的列本來就掛著,先拆掉、停下再掛回來,會撞上他停下後馬上做的動作(BL-1477)
+    const trailMax = scrollingNow && outrunNow ? 0 : scrollingNow ? Math.max(range.overscan, AG_GRID_ROW_BUFFER) : range.overscan
     const trail = !scrollingNow ? trailMax : trailingRowsToKeep({
       edgeIndex: down ? range.startIndex : range.endIndex, step: down ? -1 : 1, maxRows: trailMax, belowFold: down ? 0 : rowsBelowFold,
       isMounted: (i) => mountedRowIndexesRef.current.has(i),
@@ -3828,23 +3836,11 @@ function DataTableInner<TData extends RowData>(
   }, [editingRowIndexes, rows, outrunNow, scrollingNow, rowsBelowFold, batchNow, resolvedEstimate])
   useLayoutEffect(() => {
     const S = shellRef.current
-    const cost = performance.now() - S.renderStart
-    // 成本模型:commit 時間 = 固定成本 + 新畫列數 × 每列成本。固定成本從「沒新畫任何列」的 commit 學(純快取命中),
-    // 每列成本 =(總時間 − 固定成本)÷ 這次真的新畫的列數。都指數平滑並夾範圍;初次掛載那一次不學(含表頭等一次性成本)。
-    const painted = S.newFull
-    if (S.lastOffset != null) {
-      if (painted === 0) S.fixedCost = Math.min(10, Math.max(0, 0.6 * S.fixedCost + 0.4 * cost))
-      else S.costPerRow = Math.min(50, Math.max(0.25, 0.6 * S.costPerRow + 0.4 * (Math.max(0, cost - S.fixedCost) / painted)))
-      // 峰值高水位:`costPerRow` 是平滑值(0.6 舊 + 0.4 新),手勢結束後讀到的是最後那個微小 commit,
-      // 不是中途最糟的那一刻。閘的「這台機器畫得動嗎」守衛需要的是後者 ——
-      // 每次 commit 一個 Math.max,零成本,只在 debug 旗標開啟時才輸出。
-      S.costPeak = Math.max(S.costPeak, S.costPerRow)
-    }
     const renderedAtNewOffset = S.committedRenderOffset !== S.renderOffset
     S.committedRenderOffset = S.renderOffset
     S.committedRenderStart = S.renderStart
     S.wasScrolling = virtualizer.isScrolling
-    S.lastOffset = centerBodyRef.current?.scrollTop ?? 0
+    S.lastOffset = scrollTopOf(centerBodyRef.current, S)
     // 換了資料:列變少時瀏覽器自己把位置收回到底,那一段不是使用者捲的 → 從收完的位置起算(另一半見 useVirtualizer 的 scrollToFn)
     if (S.lastRows !== rows) S.committedRenderOffset = S.lastOffset
     S.lastRows = rows
@@ -3870,7 +3866,7 @@ function DataTableInner<TData extends RowData>(
       const watch = () => {
         S.batchRaf = 0
         if (!S.batch) return
-        const top = centerBodyRef.current?.scrollTop ?? 0
+        const top = scrollTopOf(centerBodyRef.current, S)
         const at = performance.now()
         if (top !== seen || since === 0) { seen = top; since = at }
         else if (at - since >= SCROLL_BATCH_STILL_MS) { S.batchStop = true; bumpShellTick(); return }
@@ -3899,7 +3895,12 @@ function DataTableInner<TData extends RowData>(
     let confirmFrame = 0
     let handledAt = 0
     // 剛捲完、剛補完位置就整張藏起來(分頁籤切走):那一筆送到時捲動盒讀到 0,不是捲到最上面 → 沿用藏之前的位置
-    const tell = (offset: number, scrolling: boolean) => cb(!offset && instance.scrollElement?.clientHeight === 0 ? instance.scrollOffset ?? 0 : offset, scrolling)
+    const tell = (offset: number, scrolling: boolean) => {
+      const top = instance.scrollElement?.clientHeight ? offset : instance.scrollOffset ?? 0
+      // 最後一小段沒跨過一整列時,虛擬化器不叫重畫,停下那一次重畫才看到新位置 → 會被當成還在捲,兩側一直補不滿(觸控板的尾巴都這樣)。停下就先記住停在哪
+      if (!scrolling) shellRef.current.lastOffset = top
+      cb(top, scrolling)
+    }
     // 時間到了再等一個畫面更新才算停(BL-905):主執行緒被別的工作卡住超過 150ms 時,計時器會搶在下一筆捲動事件之前跑,還在捲卻被當成停住。
     // 捲動事件排在同一個畫面更新的 rAF 之前 —— 還在捲的話那一筆先到,這裡就作廢。分頁在背景時沒有畫面更新,當場算停。
     const settle = (offset: number) => {
@@ -3908,6 +3909,11 @@ function DataTableInner<TData extends RowData>(
     }
     // 最後一次轉滾輪(含觸控板)的時間:scrollToFn 補列高時選省時間的寫法(BL-1461)
     const offWheel = listen(tableRef.current, 'wheel', () => { shellRef.current.wheelAt = performance.now() }, { passive: true })
+    // 捲動換掉滑鼠底下的列之後,瀏覽器補送的「滑進來」寫著從換掉的那一格來。React 收到時常常還記著那一格,以為「離開」會另外處理、整筆不理 —— 頭像的名片就不開
+    // (停下那次重畫越短越常發生)。那一格已經不在頁面上,不會有「離開」了 → 當成沒有來處
+    const offOver = listen(tableRef.current, 'pointerover mouseover', (e: MouseEvent) => {
+      if (!(e.relatedTarget as Node | null)?.isConnected) Object.defineProperties(e, { relatedTarget: { value: null }, fromElement: { value: null } })
+    })
     const stop = observeElementOffset(instance, (offset, isScrolling) => {
       if (quietTimer) { clearTimeout(quietTimer); quietTimer = 0 }
       if (confirmFrame) { cancelAnimationFrame(confirmFrame); confirmFrame = 0 }
@@ -3918,7 +3924,7 @@ function DataTableInner<TData extends RowData>(
     })
     return () => {
       stop?.()
-      offWheel()
+      offWheel(); offOver()
       if (quietTimer) clearTimeout(quietTimer)
       if (confirmFrame) cancelAnimationFrame(confirmFrame)
     }
@@ -4164,17 +4170,24 @@ function DataTableInner<TData extends RowData>(
       // 換資料那一次不寫 `scrollTop`(會把產品同一刻叫的平滑捲取消),挪不動才寫。往上捲時補列高也一樣(BL-1461):產品平滑捲回最上面,路上的列一量到真高就要補,一寫就停在半路。
       // 在最底附近補的時候頁面還沒長高:先挪到當下的最底,長高後虛擬化器再叫一次(不帶 adjustments),那一次也不寫
       // 分不出是不是平滑捲沒關係:停的位置相同,挪的多排一次版 —— 所以剛轉過滾輪(`wheelAt`)、表格自己捲的(`drivenAt`)照舊用寫的;往下不挪(終點在下面,補了也追不上)
-      const box = instance.scrollElement!
+      const box = instance.scrollElement
+      if (!box) return // 上一次重畫可能把表格拿掉了(BL-1599)
       const keep = withContent && options.adjustments === undefined
       const up = !called && instance.scrollDirection === 'backward' && performance.now() - Math.max(shellRef.current.wheelAt, shellRef.current.drivenAt) > SCROLL_END_MS
       if (!(keep || up) || !scrollWithContent(box, Math.min(offset + (options.adjustments ?? 0), box.scrollHeight - box.clientHeight))) elementScroll(offset, options, instance)
       // 列高補償不算 —— 快甩途中每次重畫都會補,算了就等於整段都不分批
       if (called) noteDriven(shellRef)
-      if (ours) synced.boxY = instance.scrollElement!.scrollTop
+      // 同一道指令又寫一次 = 量到真高後在動畫影格裡補位置。這張畫面的捲動事件已經派送完,等下一筆的話這一張就是「位置到了、列還沒換」(自動換行的表按 End 閃一張)
+      // → 當場補一筆,跟拖直捲軸同一種寫法;AG Grid 37 也是寫完位置就在同一圈重畫(`gridBodyScrollFeature.ts#L651-L652`)。
+      // 第一次寫不補:可能在 layout effect 裡(產品叫 focusCell),那時不能同步重畫(BL-1477,2027-01-01)
+      const command = instance['scrollState'], again = called && shellRef.current.command === command
+      shellRef.current.command = command
+      if (again) box.dispatchEvent(new Event('scroll'))
+      if (ours) synced.boxY = box.scrollTop
       // 資料或列高變了、位置跟著內容搬的那一段不是使用者捲的:上一次重畫的位置一起搬,才不會算成捲得很快、只補幾列(BL-905 快滾時分批補列)。
       // 有人叫它捲到某一列的(`called`),照算
       if (withContent) {
-        const S = shellRef.current, to = instance.scrollElement?.scrollTop ?? 0, moved = to - from
+        const S = shellRef.current, to = box.scrollTop, moved = to - from
         // 緊接著整張表就藏起來的話,瀏覽器挪的這一段不會再通知;不記,打開時會當成產品自己捲過
         if (!isAway()) awayRef.current.seen = to
         if (S.renderOffset != null) S.renderOffset += moved
@@ -4453,7 +4466,7 @@ function DataTableInner<TData extends RowData>(
     'data-overlay': '', onPointerDown: onOverlayProxyPointerDown(axis), onPointerEnter: onOverlayProxyHover(axis), onPointerLeave: onOverlayProxyHover(axis),
   }
   const onOverlayProxyPointerDown = (axis: 'x' | 'y') => (down: React.PointerEvent<HTMLElement>) => {
-    const s = overlayProxyStateRef.current, p = down.currentTarget, at = p.scrollTop
+    const s = overlayProxyStateRef.current, p = down.currentTarget, x = axis === 'x', at = x ? p.scrollLeft : p.scrollTop
     s.pressed = axis
     syncOverlayProxy(axis)
     if (axis === 'y') vBarRef.current = { rows: rowsRef.current.length, from: at, at }
@@ -4462,11 +4475,9 @@ function DataTableInner<TData extends RowData>(
       off()
       s.pressed = null
       syncOverlayProxy(axis)
-      if (axis === 'y') {
-        // 頁面忙時最後幾步被瀏覽器丟掉,把手停在半路(BL-1503)。只補左鍵(右鍵不是拖);按著時載入了更多列也不補,補了會跳過剛載入的那一批
-        if (e.type === 'pointerup' && !down.button && vBarRef.current?.rows === rowsRef.current.length) snapBarEnd(p, at, down, e)
-        onVProxyScroll() // 放開前最後那一下的捲動事件可能還沒到
-      }
+      // 頁面忙時最後幾步被瀏覽器丟掉,把手停在半路(直 BL-1503、橫 BL-1598)。只補左鍵(右鍵不是拖);按著時載入了更多列也不補,補了會跳過剛載入的那一批
+      if (e.type === 'pointerup' && !down.button && (x || vBarRef.current?.rows === rowsRef.current.length)) snapBarEnd(p, at, down, e, x)
+      if (x) onHProxyScroll(); else onVProxyScroll() // 放開前最後那一下的捲動事件可能還沒到
       letGoOfBar() // 放開橫的也要:剛放開直的就按住橫的,直的那一次還沒收尾
     }
     const off = listen(window, 'pointerup pointercancel pointermove', release)
@@ -7775,7 +7786,7 @@ function DataTableInner<TData extends RowData>(
           data-datatable-hscroll
           data-scrolls-y={hasVOverflow ? '' : undefined}
           /**
-           * 捲動決策的**可觀測出口**(2026-09-11;預設不掛,`window.__DT_DEBUG_SHELL = true` 才出現):此刻掛幾列、捲得比重畫快了沒、每列成本。
+           * 捲動決策的**可觀測出口**(2026-09-11;預設不掛,`window.__DT_DEBUG_SHELL = true` 才出現):此刻掛幾列、捲得比重畫快了沒。
            * 這些值只活在 ref 裡,外面看不到;閘(overscan-adaptive、fast-scroll)與實機查問題都讀它。
            * 預設關閉:屬性變動會被 `data-table-scroll-cost.mjs` 的 R1 計數,不能無條件掛。
            */
@@ -7901,6 +7912,7 @@ function DataTableInner<TData extends RowData>(
             tabIndex={-1}
             data-datatable-hscroll-proxy=""
             {...overlayProxyProps('x')}
+            onPointerDown={onOverlayProxyPointerDown('x')}
             className={cn('shrink-0 overflow-x-scroll overflow-y-hidden', hScrollThickness === 0 && 'absolute bottom-0 left-0 z-2')} // @native-overflow-ok: DataTable 原生橫向代理捲軸,scroll-area.spec.md「何時用」DataTable 例外
             style={{ width: `calc(100% - ${vScrollbarSpacer}px)`, height: hScrollThickness === 0 ? OVERLAY_HSCROLL_PX : hScrollThickness }}
             onScroll={onHProxyScroll}
