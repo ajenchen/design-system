@@ -474,12 +474,12 @@ export const HeaderWrap: Story = {
   name: '標題換行',
   render: () => {
     const columns = React.useMemo(() => [
-      signedCol.accessor('customer', { header: '客戶', meta: { type: 'string', width: 150 } }),
-      signedCol.accessor('owner', { header: '業務', meta: { type: 'string', width: 110 } }),
+      signedCol.accessor('customer', { header: '客戶', meta: { type: 'string', width: 130 } }),
+      signedCol.accessor('owner', { header: '業務', meta: { type: 'string', width: 100 } }),
       signedCol.accessor('target', { header: '目標', meta: { type: 'number', width: 110 } }),
       signedCol.accessor('actual', { header: '實際', meta: { type: 'number', width: 110 } }),
       signedCol.accessor('signed', { header: '已簽約未入帳', meta: { type: 'number', width: 146 } }),
-      signedCol.accessor('rate', { header: '達成率（含已簽約未入帳）', meta: { type: 'number', suffix: '%', width: 140, headerWrap: true } }),
+      signedCol.accessor('rate', { header: '達成率（含已簽約未入帳）', meta: { type: 'number', suffix: '%', width: 170, headerWrap: true } }),
     ], [])
     const [sorting, setSorting] = React.useState<SortingState>([{ id: 'actual', desc: true }])
     return (

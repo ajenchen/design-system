@@ -217,6 +217,13 @@ const CHECKS = {
       const wide = await read('body')
       if (wide.height !== 40) out.push(`拉寬到放得下之後標頭高 ${wide.height},應該是 40`)
       if (!near(names(wide)[0].text.y, first)) out.push('標頭變矮時字跟著跳')
+      // 範例的欄寬要留到排序後行數不變:按下去標頭一變高,整張表就往下移
+      await open('header-wrap', '.dtHeaderRowGroup [data-column-id="rate"]')
+      const before = (await read('body')).height
+      await page.locator('.dtHeaderRowGroup [data-column-id="rate"] [role="button"]').first().click(); await settle()
+      const after = await read('body')
+      if (!names(after).at(-1).sort) out.push('點「達成率」沒有排序,量不到排序後的高')
+      if (!near(after.height, before)) out.push(`範例按下排序,標頭高 ${before} → ${after.height}`)
       return out
     } }
   },
