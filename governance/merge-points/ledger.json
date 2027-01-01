@@ -42607,6 +42607,19 @@
           "at": "2026-12-31T22:58:07.826Z"
         },
         {
+          "pkg": "checks",
+          "goals": {"G1":"不適用","G2":"滿足","G3":"不適用","G4":"部分","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"不適用","G12":"滿足","G13":"不適用","G14":"滿足","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
+          "items": {"G4":"BL-943","G9":"BL-943"},
+          "basis": {"a":0,"b":2,"c":1,"derived":[{"decision":"日期格「今天」維持原本的顏色,檢查把它列為寫明出處的例外","item":"BL-943","shown":"看不到:沒有改到任何樣式,只在檢查裡寫例外理由"}]},
+          "consumerImpact": {"files":5,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":1,"tokens":1500000,"metric":"fresh","wallMinutes":180,"governanceSharePercent":100,"source":"開工後的估計,不是使用者給的上限"},
+          "usage": {"agents":["06fe50e0-4a46-5ea4-965b-bbf0d84fb197#2027-01-01T00:30:00Z..","a976d25de7ccb13f3#2027-01-01T00:30:00Z.."],"tokens":{"input":363,"output":230157,"cacheRead":77366551,"cacheWrite":1847562,"total":79444633,"fresh":2078082},"wallMinutes":104.63,"roles":{"implement":1,"review":1},"perRole":{"implement":{"fresh":1068293,"total":69794879},"review":{"fresh":1009789,"total":9649754}},"split":{"product":1068293,"tool":1009789,"readOnly":0},"stops":{"M6":{"blocks":2,"amended":2,"acted":0,"rewordOnly":0,"noReply":0,"fresh":142318},"untagged":{"blocks":1,"amended":1,"acted":0,"rewordOnly":0,"noReply":0,"fresh":36164},"M17":{"blocks":1,"amended":0,"acted":1,"rewordOnly":0,"noReply":0,"fresh":211177}},"preToolStops":{"check_substantive_edit_approval_preflight":{"blocks":4,"retried":0,"switched":0,"acted":4,"rewordOnly":0,"noReply":0,"fresh":23787,"warranted":0,"unwarranted":0},"check_audit_sample_escape":{"blocks":1,"retried":0,"switched":0,"acted":1,"rewordOnly":0,"noReply":0,"fresh":13150,"warranted":0,"unwarranted":0}},"preToolNotRun":null},
+          "returns": {"count":2},
+          "review": {"reports":1,"overreach":null,"reason":"checks-review.md:沒寫「做多 N 處」","usage":{"unmeasured":"checks-review.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for)"}},
+          "at": "2027-01-01T04:12:33.048Z"
+        },
+        {
           "pkg": "coord",
           "goals": {"G1":"部分","G2":"不適用","G3":"不適用","G4":"部分","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"滿足","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
           "items": {"G1":"BL-1538","G4":"BL-338"},
@@ -42735,6 +42748,32 @@
           "at": "2027-01-01T03:51:08.837Z"
         },
         {
+          "pkg": "goals",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"部分","G4":"不適用","G5":"部分","G6":"不適用","G7":"部分","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"部分","G13":"不適用","G14":"部分","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
+          "items": {"G3":"BL-314","G5":"BL-1142","G7":"BL-314","G12":"BL-1076","G14":"BL-1076"},
+          "basis": {"a":0,"b":2,"c":1,"derived":[{"decision":"新的組法只當核對工具,不接成合回必過","item":"BL-1076","shown":"看不到:只改核對用的工具,元件與畫面沒動"}]},
+          "consumerImpact": {"files":1,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":1,"tokens":1500000,"metric":"fresh","wallMinutes":150,"governanceSharePercent":100,"source":"派工檔:預算 150 分、新處理 150 萬"},
+          "usage": {"agents":["5aa90e1e-4299-5484-aeaa-a92a49839729#2027-01-01T02:05:00Z..2027-01-01T04:04:57.915Z","a9af65596217b79bd#2027-01-01T02:05:00Z..2027-01-01T04:04:57.915Z","ac2b7e9e7a927f117#2027-01-01T02:05:00Z..2027-01-01T04:04:57.915Z"],"tokens":{"input":337,"output":224240,"cacheRead":71584014,"cacheWrite":1314563,"total":73123154,"fresh":1539140},"wallMinutes":115.19,"roles":{"implement":2,"review":1},"perRole":{"implement":{"fresh":1249570,"total":69862290},"review":{"fresh":289570,"total":3260864}},"split":{"product":0,"tool":1539140,"readOnly":0},"stops":{"M6":{"blocks":3,"amended":0,"acted":3,"rewordOnly":0,"noReply":0,"fresh":207338},"M17":{"blocks":1,"amended":0,"acted":1,"rewordOnly":0,"noReply":0,"fresh":218389}},"preToolStops":{"check_audit_sample_escape":{"blocks":1,"retried":0,"switched":0,"acted":1,"rewordOnly":0,"noReply":0,"fresh":7488,"warranted":0,"unwarranted":0},"check_substantive_edit_approval_preflight":{"blocks":2,"retried":0,"switched":0,"acted":2,"rewordOnly":0,"noReply":0,"fresh":7256,"warranted":0,"unwarranted":0}},"preToolNotRun":0},
+          "returns": {"count":1},
+          "review": {"reports":1,"overreach":null,"reason":"goals-review.md:沒寫「做多 N 處」","usage":{"unmeasured":"goals-review.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for)"}},
+          "at": "2027-01-01T04:12:33.048Z"
+        },
+        {
+          "pkg": "header-sort",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"滿足","G5":"不適用","G6":"不適用","G7":"不適用","G8":"不適用","G9":"滿足","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"滿足","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":0,"c":1,"derived":[{"decision":"標頭變高時,每一欄的排序區都跟著長到底","item":"BL-1580","shown":"還沒:放進「試手感:長表格捲動」同一批給他看的頁,按標題下半部那一張"}]},
+          "derivedShown": [{"decision":"標頭變高時,每一欄的排序區都跟著長到底","shown":"還沒:放進「試手感:長表格捲動」同一批給他看的頁,按標題下半部那一張","ref":"packages/design-system/src/components/DataTable/data-table-header.spec.md 「標頭變高時,每一欄的排序區都跟著長到底」","item":"BL-1580"},{"decision":"標題換行的欄,欄寬要留到排序後行數不變(規格那一句)","shown":"看過:2027-01-01 頁「表格標題換行:排序後的樣子」第二張(欄寬 170,排序後還是兩行)","quote":"確保符合我們ds一致的設計語言且不違背世界級的設計就照你建議","ref":"packages/design-system/src/components/DataTable/data-table-header.spec.md 「**欄寬要留到排序後行數不變**」"},{"decision":"往上平滑捲回最上面,Chrome、Edge 到得了(規格那一句)","shown":"還沒:放進「試手感:長表格捲動」那一頁第 1、2 件","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「往上平滑捲回最上面,Chrome、Edge 到得了」","item":"BL-1461"}],
+          "consumerImpact": {"files":2,"unmeasured":true},
+          "stateCompare": {"required":null,"submitted":true,"receipts":[{"path":"/tmp/claude-0/s/641389036945/scratchpad/g15-receipt.json","diffs":8,"unexplained":0}],"reason":"讀不到這一包改了哪些檔:沒有 changedRange(或 localChecks)的 base / head,量不到這一包改到哪些檔 —— 量不到不是沒碰到;草稿寫 changedRange: { base: <這一包最後合進來的整合分支 commit>, head: <這一包的 HEAD> }(各 40 碼)"},
+          "budget": {"agents":1,"tokens":600000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":30,"source":"協調者開工後的估計,不是使用者給的上限"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:協調者修的一處排序區高度與三件登記;修好後由沒參與的那台重掃 201 項全綠)"},
+          "at": "2027-01-01T04:12:33.048Z"
+        },
+        {
           "pkg": "order",
           "goals": {"G1":"部分","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"不適用","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
           "items": {"G1":"BL-1538"},
@@ -42778,7 +42817,11 @@
       "conflicts": [
         {
           "goal": "G5",
-          "packages": [{"pkg":"BL-1477","item":"BL-1477"},{"pkg":"BL-1503","item":"BL-1598"},{"pkg":"gap-closeout","item":"BL-338"},{"pkg":"release","item":"BL-1595"}]
+          "packages": [{"pkg":"BL-1477","item":"BL-1477"},{"pkg":"BL-1503","item":"BL-1598"},{"pkg":"gap-closeout","item":"BL-338"},{"pkg":"goals","item":"BL-1142"},{"pkg":"release","item":"BL-1595"}]
+        },
+        {
+          "goal": "G12",
+          "packages": [{"pkg":"BL-1503","item":"BL-1598"},{"pkg":"goals","item":"BL-1076"}]
         },
         {
           "goal": "G1",
@@ -42786,7 +42829,7 @@
         },
         {
           "goal": "G4",
-          "packages": [{"pkg":"audit-fixes","item":"BL-1021"},{"pkg":"coord","item":"BL-338"},{"pkg":"first-red","item":"BL-1021"},{"pkg":"gap-closeout","item":"BL-1021"},{"pkg":"release","item":"BL-1021"}]
+          "packages": [{"pkg":"audit-fixes","item":"BL-1021"},{"pkg":"checks","item":"BL-943"},{"pkg":"coord","item":"BL-338"},{"pkg":"first-red","item":"BL-1021"},{"pkg":"gap-closeout","item":"BL-1021"},{"pkg":"release","item":"BL-1021"}]
         }
       ]
     }

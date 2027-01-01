@@ -2949,7 +2949,9 @@
         {"backlog":["BL-1594"],"paths":["packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs","packages/design-system/ds-canonical/hooks/check_substantive_edit_approval_preflight.sh","packages/design-system/ds-canonical/fork/launchers/approval-evidence.mjs"],"reason":"AI 寫檔前的核准檢查收緊:使用者在選項題點「不要」、關掉題目或沒回答,不再當成同意。使用端的同一支跟著更新;元件的畫面與公開型別不變。"},
         {"paths":["packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs","packages/design-system/ds-canonical/fork/launchers/approval-evidence.mjs"],"reason":"AI 寫檔前的核准檢查再收緊:使用者說過「可以」之後又拒絕改這個檔、或說先不要,更早那句不再算數。使用端的同一支跟著更新;元件的畫面與公開型別不變。"},
         {"paths":["packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs","packages/design-system/ds-canonical/fork/launchers/approval-evidence.mjs"],"reason":"AI 寫檔前的核准檢查又收緊一步:使用者說過「可以」之後,又被問到這個檔卻沒有回答、關掉、逾時或選了別的檔,那句「可以」不再算數;按拒絕時叫停,工程上的改動也會停。使用端的同一支跟著更新;元件的畫面與公開型別不變。"},
-        {"backlog":["BL-1573"],"reason":"發版前的知識整理漏做時,設計系統自己的發版檢查會點名。元件的畫面與公開型別不變,產品不用改。"}
+        {"backlog":["BL-1573"],"reason":"發版前的知識整理漏做時,設計系統自己的發版檢查會點名。元件的畫面與公開型別不變,產品不用改。"},
+        {"paths":["packages/design-system/ds-canonical/hooks/registrations.json","packages/design-system/ds-canonical/hooks/check_audit_sample_escape.sh"],"reason":"AI 派出去的代理交回報告、寫了只抽樣看時,提醒的那支檢查現在看得到另一種交報告的方式。只提醒、不擋;元件的畫面與公開型別不變。"},
+        {"backlog":["BL-1446","BL-1481","BL-1493","BL-1510","BL-1551","BL-1568"],"reason":"設計系統自己的檢查:讀不到檔案會紅並寫明少什麼、新元件不用先登記就看得到、弄壞對照真的弄得壞。使用端的元件、畫面與公開型別不變。"}
       ]
     }
   }
