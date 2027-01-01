@@ -825,10 +825,10 @@ struct_start "$TX_STRUCT" '可以,照做'; struct_ask "$TX_STRUCT" "$Q_PLAIN" ''
 expect_pass_silent "8k11. 沒答之後再問一次、答應了 → approved"
 struct_start "$TX_STRUCT" '可以,照做'; struct_ask "$TX_STRUCT" "$Q_PLAIN" ''; jq -nc '{type:"user",message:{role:"user",content:[{type:"text",text:"可以,照做"}]}}' >> "$TX_STRUCT"; struct_edit
 expect_pass_silent "8k11. 沒答之後他又說「可以」 → approved"
-struct_start "$TX_STRUCT" '可以,照做'; struct_ask "$TX_STRUCT" 'button.tsx 的高度用哪個?' ''; struct_edit
-expect_pass_silent "8k11. 沒答的那題只講別的檔 → 仍 approved"
-struct_start "$TX_STRUCT" '可以,照做'; struct_ask "$TX_STRUCT" '順便跑無障礙全掃的範圍?' ''; struct_edit
-expect_pass_silent "8k11. 沒答的那題沒講到檔案 → 仍 approved"
+struct_start "$TX_STRUCT" '可以,照做'; struct_ask "$TX_STRUCT" 'button.tsx 的高度用哪個?' '' '' '{"is_error":true}'; struct_edit
+expect_pass_silent "8k11. 關掉的那題只講別的檔 → 仍 approved"
+struct_start "$TX_STRUCT" '可以,照做'; struct_ask "$TX_STRUCT" '順便跑無障礙全掃的範圍?' '' '' '{"is_error":true}'; struct_edit
+expect_pass_silent "8k11. 關掉的那題沒講到檔案 → 仍 approved"
 struct_start "$TX_STRUCT" '同意改 data-table.tsx 的排序箭頭顏色'; struct_ask "$TX_STRUCT" "$Q_PLAIN" ''; struct_edit
 expect_pass_silent "8k11. 他逐檔講明過同意,之後一題沒答 → 仍 approved"
 struct_start "$TX_STRUCT" '同意改 data-table.tsx 的排序箭頭顏色'; struct_ask "$TX_STRUCT" "$Q_PLAIN" 'data-table.tsx 不動'; struct_edit
