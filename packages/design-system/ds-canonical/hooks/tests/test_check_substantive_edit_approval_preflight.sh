@@ -848,7 +848,7 @@ struct_start "$TX_STRUCT" '可以,照做'; struct_ask "$TX_STRUCT" '這次改哪
 expect_block "8k12. 說「可以」之後,選項寫到這個檔的題沒有回答 → BLOCK" "data-table"
 struct_start "$TX_STRUCT" '研究一下排序箭頭'; struct_ask "$TX_STRUCT" '排序箭頭用哪個顏色?' '藍色' '' '' '[{"label":"文字同色","description":"data-table.tsx 改 text-foreground"},{"label":"藍色"}]'; struct_edit
 expect_pass_silent "8k12. 按的選項沒寫檔名(只是另一個做法)→ approved"
-struct_start "$TX_STRUCT" '研究一下排序箭頭'; struct_ask "$TX_STRUCT" "$Q_PLAIN" '文字同色' '' '' '[{"label":"文字同色","description":"data-table.tsx 改 text-foreground,寬度維持 16"},{"label":"灰色"}]'; struct_edit
+struct_start "$TX_STRUCT" '研究一下排序箭頭'; struct_ask "$TX_STRUCT" "$Q_PLAIN" '文字同色' '' '' '[{"label":"文字同色","description":"data-table.tsx 改 text-foreground 並維持寬度 16"},{"label":"灰色"}]'; struct_edit
 expect_pass_silent "8k12. 選項說明順帶寫某個值維持 → approved"
 # 8k13:純工程的改動不用逐次同意,但他說這個檔先不要改就要停。打字說原本就擋;按拒絕時說、還在排隊、寫在選項題裡原本都放行
 ENG_ASK='修好 data-table.tsx 的型別錯誤'
