@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:f89ed9a53b376ed18a2ecf386531f3e8680203540362aabd6207ea80dab87efb",
+      "hash": "sha256:e321396c46edb67e1d3cca839df765d7ff9f0e4c54c601ffa5724be8120223ab",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:f84c50bed6e3c4e16e18f46247890f63684310f02dcbd1ffa928da1b9b99a396",
+      "hash": "sha256:108bea369488c8f3191b3da2c4e178a59d8d20cd6ebcc29209d58bdb7adbff18",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132579,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:56dd0617ec300846a1e716fde94bda69e93d64901fbe2347ee05b69b9bd7d2bf",
+  "inputDigest": "sha256:1ffe24c3db644d6eb4b4ed5d77efaca6d6d9dbd7725d4e9ce3975a2817f2e08a",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,7 +518,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:9ccc82642e92a6afda694fa62b75dbc0ae5a09bceee022624f182fc4a0aa1a33",
+  "snapshotDigest": "sha256:715cc24894042611fda9f2839f57e053941ef66462918bd1cb969a465447fc3e",
   "sources": [
     {
       "hash": "sha256:faad219ed05afe9ebf489b541e08f8a6305b4f62a82bdc44b2183f0971c945ad",
@@ -645,7 +645,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 227,
-      "hash": "sha256:b5848601b4ae62e0945b181ad6bc63fab7f2e54ffdf6f8e494266d185aa21f51",
+      "hash": "sha256:8d0eb8eb269e95892464546b59eec50b642e3c45d25bce2a37769a174098182b",
       "id": "canonical-hooks",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -667,7 +667,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:39c0be5d1a79279b67ea950047e21147e467d529ad666c954e8eab28b9942d3a",
+      "hash": "sha256:d7ba6225589265bf48242d533bf7d3d67e2920aacfb2e6003780a0f7ff41e454",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -678,7 +678,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 7,
-      "hash": "sha256:22b0d3286364c51a07dab3a8e7119254d2850ded230607df3746eed7775c538d",
+      "hash": "sha256:3a308e1a39da4c98a764e9b5ba4e40a61f216264f70d18d59cebd0d3fb3f5ddc",
       "id": "canonical-rules",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2999,12 +2999,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:c371b92aca966ce3a4bbc70104d9eb4d168205ebb58091d6b200d97333fd9684",
+      "hash": "sha256:17d5805040b10d8e2f9f837a2b655658b67f3930c2170ff9fac3aba1b852818e",
       "id": "provider-hook-runner",
       "mode": "0755",
       "ownerRepo": "design-system",
       "path": "scripts/run-provider-hook.mjs",
-      "size": 173583,
+      "size": 174028,
       "type": "file"
     },
     {
@@ -3071,7 +3071,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 20,
-      "hash": "sha256:f1511e92f7cc54679d05196ec73244bdf04119938ec465840aa463b25df21926",
+      "hash": "sha256:05673cac3a7498ca37d103de5bd5754569b913f8c9b14f9231710c766cbbbbb2",
       "id": "provider-neutral-memory",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3093,7 +3093,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 100,
-      "hash": "sha256:605813fa287abdf7c333ed99cbeadcdd80a5677b2d75c8ed67dc19e047644ba3",
+      "hash": "sha256:818965369a299cc39cdb71dc2a561fa1b6c099736d293e323cf6d9f35424d6ac",
       "id": "provider-neutral-planning-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3378,7 +3378,7 @@
         "scripts/generated/"
       ],
       "files": 933,
-      "hash": "sha256:e35f954a8ada0b0e964444d58e3735a0831e9bdc0cf9501d4dc644e106a64ecc",
+      "hash": "sha256:6d3209328728304dbc56968aa6c35fda4ca2fedce449b536502f8af0af379eb6",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

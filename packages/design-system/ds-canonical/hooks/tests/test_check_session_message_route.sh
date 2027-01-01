@@ -8,6 +8,7 @@
 #   真實入口 scripts/run-provider-hook.mjs:CLAUDE_CODE_ENTRYPOINT=claude-desktop → 擋;再加 CLAUDE_CODE_REMOTE=true → 放
 #   (證明 registry 的 environmentMap 真的把兩個變數交到 hook,不是只在直跑 hook 時成立)
 #   推播(Test 7–9):派出去的工作階段 / 子代理 → 擋、叫它寫信給協調者;使用者直接對話的、紀錄讀不到的 → 放行;真實入口兩面都跑
+#   (使用者那一面含:開場只是提到或引用派工單那一行、紀錄從壓縮摘要開始 —— 2027-01-01 核對重現過誤擋,使用者收不到推播)
 
 set -u
 
@@ -116,6 +117,31 @@ if [ -f "$RUNNER" ] && command -v node >/dev/null 2>&1; then
   expect "runner direct push passes" 0 ""
   run_push "$WORK/missing.jsonl"
   expect "runner unreadable transcript passes" 0 ""
+
+  # 使用者自己開的那一台,開場只是提到那幾個字、或引用那一行 → 照舊要推、不擋(擋了 = 使用者收不到推播)
+  first '為什麼 work-process.md「派工單」沒有寫不要推播?root cause?' > "$WORK/mention.jsonl"
+  run_push "$WORK/mention.jsonl"
+  expect "runner opening only mentions the section passes" 0 ""
+  first '請接手下一版,先讀交接。你是協調者。派工時每張都要寫一行「共用規則:work-process.md「派工單」」。做完推播給我。' > "$WORK/quote.jsonl"
+  run_push "$WORK/quote.jsonl"
+  expect "runner opening quotes the line passes" 0 ""
+  # 真的派工那一行:照寫 / 檔名加反引號 / 檔名後多一格 / 帶完整路徑 → 都擋
+  N=0
+  for LINE in '共用規則:work-process.md「派工單」' '共用規則:`work-process.md`「派工單」' '共用規則:work-process.md 「派工單」' '共用規則:/repo/packages/design-system/ds-canonical/rules/work-process.md「派工單」'; do
+    N=$((N+1))
+    first "你是驗證台,做完用傳訊回報。$LINE。預算 1 小時。" > "$WORK/line-$N.jsonl"
+    run_push "$WORK/line-$N.jsonl"
+    expect "runner dispatch line form $N blocks" 2 "改寫信給協調者"
+  done
+  # 紀錄從壓縮摘要開始:摘要的來源欄位沿用上一回合(可能是別的代理),真正的第一則看不到 → 判不出、放行;
+  # 同樣的來源欄位、不是摘要 → 第一則真的是別的代理送的 → 擋
+  jq -nc '{type:"user",isCompactSummary:true,turnOrigin:"peer",origin:{kind:"peer"},message:{role:"user",content:"前情摘要:使用者要修表格"}}' > "$WORK/summary.jsonl"
+  first '繼續' >> "$WORK/summary.jsonl"
+  run_push "$WORK/summary.jsonl"
+  expect "runner transcript starting at a compact summary passes" 0 ""
+  jq -nc '{type:"user",turnOrigin:"peer",origin:{kind:"peer"},message:{role:"user",content:"開工"}}' > "$WORK/peer.jsonl"
+  run_push "$WORK/peer.jsonl"
+  expect "runner first message from another agent blocks" 2 "改寫信給協調者"
 else
   echo "  FAIL  runner or node missing ($RUNNER)"; FAIL=$((FAIL+1)); FAILED_TESTS="${FAILED_TESTS}\n  - Test 9 runner"
 fi

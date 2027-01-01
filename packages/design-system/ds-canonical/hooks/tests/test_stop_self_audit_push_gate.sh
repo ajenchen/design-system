@@ -80,6 +80,9 @@ def human(text, **extra):
 brief = os.path.join(work, "派工-brief.md")
 with open(brief, "w", encoding="utf-8") as fh:
     fh.write("# 這一批\n\n" + MARK + "。\n")
+ticked = os.path.join(work, "ticked-brief.md")
+with open(ticked, "w", encoding="utf-8") as fh:
+    fh.write("# 這一批\n\n先讀這份。" + MARK.replace("work-process.md", "`rules/work-process.md` ") + "。\n")
 handoff = os.path.join(work, "handoff.md")
 with open(handoff, "w", encoding="utf-8") as fh:
     fh.write("# 協調者交接\n\n- 每張派工單都要寫一行「" + MARK + "」。\n")
@@ -91,7 +94,12 @@ cases.update({"m": [dispatched, final],                                  # 派�
               "p": [human("照 `" + brief + "` 做。"), final],               # 那一行在它指到的派工檔、自成一行
               "q": [human("先讀 " + handoff + ",接手。"), final],            # 協調者自己的交接檔在句子裡提到那一行 → 不是派出去的,照舊擋
               "r": [human("開工", isMeta=True, turnOrigin="peer", origin={"kind": "peer"}), user, final],  # 第一則是別的代理送的
-              "s": [human("系統注入 " + MARK, isMeta=True), user, final]})   # 系統注入提到那一行不算 → 照舊擋
+              "s": [human("系統注入 " + MARK, isMeta=True), user, final],   # 系統注入提到那一行不算 → 照舊擋
+              # t–w(2027-01-01 核對):使用者那一台開場只是提到 / 引用那一行、或紀錄從壓縮摘要開始 → 照舊要推;檔名加反引號的派工檔 → 不要求
+              "t": [human("為什麼 work-process.md「派工單」沒有寫不要推播?root cause?"), final],
+              "u": [human("請接手下一版,先讀交接。你是協調者。派工時每張都要寫一行「" + MARK + "」。做完推播給我。"), final],
+              "v": [human("前情摘要:使用者要修表格", isCompactSummary=True, turnOrigin="peer", origin={"kind": "peer"}), user, final],
+              "w": [human("照 `" + ticked + "` 做。"), final]})
 for name, lines in cases.items():
     with open(os.path.join(work, name + ".jsonl"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines) + "\n")
@@ -196,7 +204,11 @@ else
   check_e2e q 1 "第一則訊息指到的交接檔只在句子裡提到那一行 → 照舊擋"
   check_e2e r 0 "第一則訊息是別的代理送的 → 不擋"
   check_e2e s 1 "系統注入提到那一行 → 照舊擋"
+  check_e2e t 1 "使用者開場只是提到「work-process.md「派工單」」→ 照舊擋(誤認 = 使用者收不到推播)"
+  check_e2e u 1 "使用者開場引用那一行、叫它做完推播 → 照舊擋"
+  check_e2e v 1 "紀錄從壓縮摘要開始、摘要的來源欄位是別的代理 → 判不出,照舊擋"
+  check_e2e w 0 "派工檔的那一行:檔名加反引號、後面多一格 → 不擋(兩邊同一支判斷)"
   got=$(run_e2e_agent i a1b2c3); if [ "$got" = 0 ]; then echo "  ✓ 真實入口轉交 agent_id → 子代理不擋(BLOCKER 0)"; else echo "  ✗ 真實入口帶 agent_id 仍擋:BLOCKER $got"; FAIL=$((FAIL+1)); fi
 fi
 
-[ "$FAIL" -eq 0 ] && echo "✅ test_stop_self_audit_push_gate: 27/27" || { echo "❌ test_stop_self_audit_push_gate: $FAIL 項未過"; exit 1; }
+[ "$FAIL" -eq 0 ] && echo "✅ test_stop_self_audit_push_gate: 31/31" || { echo "❌ test_stop_self_audit_push_gate: $FAIL 項未過"; exit 1; }

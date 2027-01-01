@@ -2554,12 +2554,14 @@ const changedFiles = hookInput.records.map((record) => {
 // 規則正本 rules/work-process.md「派工單」)。hook 拿到的對話紀錄只有尾端一段,長對話看不到第一則,所以在入口判、只把結論轉交。
 // 平台的直接欄位(get_session 的 lineage.depth)不在 hook 輸入與對話紀錄裡(2027-01-01 實查),改認兩種(M37:都是代理):
 //   peer   = 第一則訊息的來源欄位寫明是別的代理送的(turnOrigin / origin.kind = peer);
-//   prompt = 第一則訊息有派工單規定要寫的「work-process.md「派工單」」;brief = 它指到的 .md 裡那一行自成一行(句子裡引到不算:
-//            協調者自己的交接檔會提到這一行,認成派出去的 = 使用者收不到推播)。
-// 會分開的情況:派工沒寫那一行 → 判不出,照使用者直接對話(派工單另有「不推播」一條);使用者自己貼一份派工單開工、
-// 或後來直接在派出去的那一台說話 → 仍算派出去的。讀不到、解析不了 → 空字串(hook 放行)。
-const DISPATCH_RULES_MARK = 'work-process.md「派工單」'
-const DISPATCH_RULES_LINE = /^[\s>*#-]*共用規則[:：].{0,120}work-process\.md「派工單」/mu
+//   prompt = 第一則訊息有派工單規定要寫的那一行;brief = 它指到的 .md 有那一行。兩邊同一支判斷(hasDispatchRulesLine):
+//            「共用規則:<路徑/>work-process.md「派工單」」整句都在才算;只提到檔名與段名、或緊接在引號後面(引用它)都不算 ——
+//            使用者貼給新協調者的交接訊息、協調者的交接檔都會這樣提到它,認成派出去的 = 使用者收不到推播。
+// 會分開的情況:派工沒寫那一行、或換句話講 → 判不出,照使用者直接對話(派工單另有「不推播」一條);使用者自己貼一份派工單開工、
+// 引用時沒加引號、或後來直接在派出去的那一台說話 → 仍算派出去的。讀不到、解析不了 → 空字串(hook 放行)。
+// 紀錄從壓縮摘要開始(真正的第一則不在了)→ 也判不出:摘要的來源欄位沿用上一回合的,不是第一則的(2027-01-01 核對)。
+const DISPATCH_RULES_LINE = /(?<![「『"'`“‘])共用規則\s*[:：]\s*`?(?:[^\s`「」]*\/)?work-process\.md`?\s*「派工單」/u
+const hasDispatchRulesLine = (text) => DISPATCH_RULES_LINE.test(text)
 const DISPATCH_HEAD_BYTES = 4 * 1024 * 1024
 const DISPATCH_BRIEF_BYTES = 1024 * 1024
 function readHead(path, maximumBytes) {
@@ -2582,17 +2584,18 @@ function dispatchedSessionEvidence(transcriptPath) {
     let record
     try { record = JSON.parse(line) } catch { continue }
     if ((record?.type ?? 'user') !== 'user' || record.message?.role !== 'user') continue
+    if (record.isCompactSummary === true) return ''
     const fromPeer = record.turnOrigin === 'peer' || record.origin?.kind === 'peer'
-    if (!fromPeer && (record.isMeta === true || record.isCompactSummary === true)) continue
+    if (!fromPeer && record.isMeta === true) continue
     const content = record.message.content
     const text = typeof content === 'string' ? content
       : Array.isArray(content) ? content.map((item) => (item?.type === 'text' && typeof item.text === 'string' ? item.text : '')).join('\n') : ''
     if (!text.trim()) continue
     if (fromPeer) return 'peer'
-    if (text.includes(DISPATCH_RULES_MARK)) return 'prompt'
+    if (hasDispatchRulesLine(text)) return 'prompt'
     const briefs = [...new Set(text.match(/[^\s`「」『』"'()（）<>,，。;；:：、]+\.md(?![\w-])/gu) ?? [])].slice(0, 8)
     return briefs.some((brief) => {
-      try { return DISPATCH_RULES_LINE.test(readHead(resolve(PROJECT_ROOT, brief), DISPATCH_BRIEF_BYTES)) } catch { return false }
+      try { return hasDispatchRulesLine(readHead(resolve(PROJECT_ROOT, brief), DISPATCH_BRIEF_BYTES)) } catch { return false }
     }) ? 'brief' : ''
   }
   return ''
