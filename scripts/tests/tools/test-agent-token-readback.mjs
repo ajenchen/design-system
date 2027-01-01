@@ -19,7 +19,7 @@ import {
   MERGE_PACKAGE_TRAILER, mergePointCoverage, packageTrailerCommits, packageTrailersOf,
   countCiRounds, fillPendingRounds, formatRounds, readCiRounds, roundRangeOf, roundsReadProblems,
   fillMergeEntry, requiredFixesOf, requiredFixesProblems, backfillRounds, ancestryOf, earlierRounds, readMergeRounds, recordRoundsTarget, packageReturnsOf, returnCountsOf, returnsProblems, promisesProblems, withPromise,
-  citedFilesOf, checkedCitedFiles, commandSimilarity, formatPreToolStops, identifyPreToolHook, mergePreToolStops, preToolHookCatalog, preToolOutcomeFor, preToolStopsProblems, UNIDENTIFIED_HOOK, workChanged, usageForDraft, draftUsageOf, fillDraftBudgets, noteUsageUnmeasured, bashWritesFiles, addNotRun, judgePreToolBlock, preToolNotRunOf } from '../../tools/agent-token-readback.mjs'
+  citedFilesOf, checkedCitedFiles, commandSimilarity, formatPreToolStops, identifyPreToolHook, mergePreToolStops, preToolHookCatalog, preToolOutcomeFor, preToolStopsProblems, UNIDENTIFIED_HOOK, workChanged, usageForDraft, draftUsageOf, fillDraftBudgets, fillDraftUsage, fillSplits, noteUsageUnmeasured, bashWritesFiles, addNotRun, judgePreToolBlock, preToolNotRunOf } from '../../tools/agent-token-readback.mjs'
 import { draftShapeProblems, mergePointRecordCheck } from '../../gates/static/merge-point.mjs'
 import { branchMergeCommits, branchIntegrations, classifyMergePoints, compactCiCost, expandCiCost, formatDefenseHealthLines, versionStops, countLedgerReadings } from '../../lib/defense-health.mjs'
 import { classifyStep, ledgerCiRound, LOCAL, measurementsOf, saveReceiptTiming, stepKey, narrowPart } from '../../lib/check-placement.mjs'
@@ -1349,6 +1349,9 @@ test('G-04 / G-14 / G-31 草稿帶進來的花費與預算:這台沒有紀錄時
 test('G-04 用指令改檔的分類(兩面):認得出有寫 → 量不到,不當成只讀;存 log、看檔不算寫', () => {
   for (const command of ['git commit -qF msg', 'git -C /repo apply x.patch', "sed -i 's/a/b/' src/a.ts", 'echo x > src/a.ts', 'cat a | tee docs/b.md', "python3 -c \"open('a.json','w')\"", 'node -e "fs.writeFileSync(f, x)"']) assert.equal(bashWritesFiles(command), true, command)
   for (const command of ['git log --grep=commit', 'npm test > /tmp/a.log 2>&1', 'npm test > $S/a.log', 'ls 2>/dev/null', "node -e 'xs.map((x)=>x.y)'", 'sed -n 1,5p a.ts', "awk '$1 > 5' a.txt"]) assert.equal(bashWritesFiles(command), false, command)
+  // BL-338:核對者把探針寫在暫存處(先 cd 過去、或 heredoc 內文有 => 與 >)不算改檔;去了 repo、認不出去哪、括號裡的 cd 照舊算有寫
+  for (const command of ["cd /tmp/s && cat > probe.cjs <<'E'\nxs.map((x) => x.y)\nif (a > b.length) go()\nE", 'S=/tmp/s; cd $S/review; node a.mjs > out.txt', 'cd /tmp/s; cd sub && echo 1 > a.txt', "cat > /tmp/s/p.cjs <<'E'\nconst a = b > c.d\nE\nnode /tmp/s/p.cjs", "sed 's/<[^>]*>/ /g' /tmp/s/index.html | head"]) assert.equal(bashWritesFiles(command), false, command)
+  for (const command of ['cd /tmp/s; cd /repo && echo x > src/a.ts', 'cd $UNKNOWN && echo x > src/a.ts', '(cd /tmp/s && ls); echo x > src/a.ts', 'cd /tmp/s && echo x > ../../repo/a.ts', 'cd /tmp/s && git -C /repo commit -m x', "bash <<'E'\necho x > src/a.ts\nE", 'echo "it\'s" > src/a.ts; echo \'b\'', "sh -c 'echo x > src/a.ts'", "cd /tmp/s && cat > p.mjs <<'E'\nfs.writeFileSync(f, x)\nE"]) assert.equal(bashWritesFiles(command), true, command)
   assert.deepEqual([categoryOf([], [], true), categoryOf([], [], false), categoryOf(['scripts/a.mjs'], [], true)], ['unknown', 'read-only', 'tool'])
   const tokens = { input: 1, output: 1, cacheRead: 0, cacheWrite: 1, total: 3, fresh: 3 }
   const split = (category) => groupByPackage([{ id: 'a', package: 'p', role: 'implement', tokens, category }, { id: 'b', package: 'p', role: 'review', tokens, category: 'read-only' }])[0].split
@@ -1380,6 +1383,14 @@ test('G-14 --usage-for 寫出來的花費交件要收(兩面):只交草稿、分
     const { groups, reasons } = draftUsageOf({ alignments: [{ version: 'v', packages: [{ pkg: 'p', usage: draft.usage }] }] }, 'v')
     const { entry } = buildMergeEntry({ id: 'x', at: '2026-12-24T09:00:00Z', version: 'v', groups, usageReasons: reasons, packageNames: ['p'], requiredFixes: {}, ciRunId: null, ciFirst: null })
     assert.deepEqual([entry.packages[0].tokens.fresh, entry.packages[0].split, reasons], [61, null, {}])
+    // 給了開頭沒給結尾 = 算到現在(同一個工作階段接著做下一包,兩段才不會被當成重疊);兩頭都沒給 = 整段、不寫窗;給了結尾照抄
+    const windowOf = (...flags) => {
+      assert.equal(spawnSync(process.execPath, ['--', READBACK_CLI, `--usage-for=${draftFile}`, `--session=${sessionFile}`, ...flags], { cwd: repo, encoding: 'utf8' }).status, 0)
+      return JSON.parse(readFileSync(draftFile, 'utf8')).usage.agents[0]
+    }
+    assert.match(windowOf('--since=2026-12-24T08:00:00Z'), /^S1#2026-12-24T08:00:00Z\.\.\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d/)
+    assert.equal(windowOf(), 'S1')
+    assert.equal(windowOf('--since=2026-12-24T08:00:00Z', '--until=2026-12-24T09:00:00Z'), 'S1#2026-12-24T08:00:00Z..2026-12-24T09:00:00Z')
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
@@ -1522,6 +1533,42 @@ test('G-14 花費補不回的理由(兩面):沒讀到實作的收,量到的、�
   assert.match(bad(good.next, 'm1/none:換一個別的理由'), /不覆寫/)
 })
 
+test('BL-338 先記帳、後套草稿:花費事後從 alignments 補(兩面)—— 量到的、同版同名已有一筆的不動;補分類要 token 與代理逐字相同', () => {
+  const tokens = { input: 1, output: 2, cacheRead: 3, cacheWrite: 4, total: 10, fresh: 7 }
+  const usage = { agents: ['s-other'], tokens, wallMinutes: 5, roles: { implement: 1, review: 0 }, perRole: { implement: { fresh: 7, total: 10 }, review: { fresh: 0, total: 0 } }, split: { product: 0, tool: 7, readOnly: 0 }, stops: {}, preToolStops: {}, preToolNotRun: null }
+  const empty = (name, extra = {}) => ({ name, agents: [], tokens: null, wallMinutes: null, roles: null, perRole: null, split: null, backlog: [], models: [], stops: {}, budget: null, over: [], unmeasured: ['transcript'], requiredFixes: 2, returns: 1, ...extra })
+  const measured = { ...empty('kept'), agents: ['s1'], tokens: { ...tokens, output: 9 }, roles: { implement: 1, review: 0 } }
+  const ledger = {
+    merges: [{ id: 'm0', version: 'v0', packages: [empty('BL-12-x')] }, { id: 'm1', version: 'v1', packages: [empty('BL-12-x'), measured, empty('noted', { usageUnmeasured: '那台的紀錄已回收' }), empty('blind'), empty('gone', { usageUnmeasured: '那台的紀錄已回收' })] }, { id: 'm2', version: 'v1', packages: [empty('BL-12-x'), empty('kept')] }],
+    alignments: [{ version: 'v1', packages: [...['BL-12-x', 'kept', 'noted', 'lost'].map((pkg) => ({ pkg, at: '2026-12-31T00:00:00Z', usage })), { pkg: 'blind', at: '2026-12-31T00:00:00Z' }] }],
+  }
+  const { next, filled, left } = fillDraftUsage(ledger, 'v1')
+  assert.deepEqual([filled, left], [['m1/BL-12-x', 'm1/noted'], ['lost']], '同一份花費只補第一筆;草稿有花費、沒有任何一筆合回點的包點名')
+  const [pkg, kept, noted, blind, gone] = next.merges[1].packages
+  assert.deepEqual([pkg.tokens, pkg.split, pkg.backlog, pkg.unmeasured, pkg.requiredFixes, pkg.returns], [tokens, usage.split, ['BL-12'], ['budget'], 2, 1], '必修數與退回重做不動')
+  assert.deepEqual([kept, next.merges[2], next.merges[0]], [measured, ledger.merges[2], ledger.merges[0]])
+  assert.deepEqual([noted.tokens, 'usageUnmeasured' in noted, gone], [tokens, false, ledger.merges[1].packages[4]], '寫過補不回、草稿後來帶來的以量到的為準;沒帶來的理由留著')
+  assert.match(blind.usageUnmeasured, /沒帶花費/, '草稿沒帶花費的寫理由,不留空')
+  assert.deepEqual(fillDraftUsage(next, 'v1').filled, [], '重跑不再補')
+  const gap = { merges: [{ id: 'm1', version: 'v1', packages: [{ ...measured, split: null }] }] }
+  const group = { name: 'kept', agents: ['s1'], tokens: measured.tokens, split: { product: 0, tool: 0, readOnly: 7 }, errors: [] }
+  const splitOf = (change) => fillSplits(gap, () => [{ ...group, ...change }])
+  assert.deepEqual([splitOf({}).filled, splitOf({}).next.merges[0].packages[0].split], [['m1/kept'], group.split])
+  for (const change of [{ tokens: { ...measured.tokens, output: 8 } }, { agents: ['s1', 's2'] }, { split: null }, { errors: ['讀不到'] }]) assert.deepEqual(splitOf(change).filled, [], JSON.stringify(change))
+})
+
+test('G-21 / G-05 有沒有載入檢查(兩面):紀錄不寫是哪一支檢查時,擋下帶本 repo 的標籤就是載入過;沒標籤的、一次都沒擋的不當成載入', () => {
+  const at = (n) => `2026-12-31T00:0${n}:00.000Z`
+  const summary = JSON.stringify({ type: 'system', subtype: 'stop_hook_summary', timestamp: at(1), hookInfos: [{ command: 'command hook', durationMs: 12 }] })
+  const block = (text, uuid) => JSON.stringify({ type: 'user', isMeta: true, uuid, timestamp: at(2), message: { role: 'user', content: `Stop hook feedback:\n${text}` } })
+  const runs = (...lines) => { const acc = createUsageAccumulator(); for (const line of lines) acc.add(parseTranscriptLine(line)); return acc.result().contextParts.stopRuns }
+  assert.equal(runs(summary), 0, '認不出是哪一支 → 不當成載入')
+  assert.equal(runs(summary, block('[stop:M6] 擋下', 'u1')), 1)
+  assert.equal(runs(summary, block('[stop:M6] 擋下', 'u1'), block('[stop:M6] 擋下', 'u1'), block('[stop:M13] 擋下', 'u2')), 2, '同一則不重算')
+  assert.equal(runs(summary, block('別家的檢查擋下', 'u3')), 0, '沒有標籤分不出是誰擋的')
+  assert.deepEqual(['loaded', 'unknown'].map((state) => preToolNotRunOf(state, { guarded: 9, hookFailed: 0 })), [0, null], '認得出載入,「沒啟動幾次」才有數')
+})
+
 test('G-22 被取消的那一輪單獨列(兩面):不算輪數、不算紅、不算量到;範圍還沒收 = pending', () => {
   const run = (id, conclusion, at) => ({ id, event: 'pull_request', status: 'completed', conclusion, created_at: at, run_attempt: 1, head_sha: 'a' })
   const cut = run(1, 'cancelled', '2026-12-22T00:00:00Z')
@@ -1629,7 +1676,7 @@ test('合回點帳本只有一種排版(兩面):每包每欄一行、更深的�
   "promises": []
 }
 `)
-  for (const [file, target, writers] of [[READBACK_CLI, 'ledgerFile', 8], [resolve(import.meta.dirname, '../../gates/static/merge-point.mjs'), 'join(repo, MERGE_POINT_LEDGER_PATH)', 1]]) {
+  for (const [file, target, writers] of [[READBACK_CLI, 'ledgerFile', 9], [resolve(import.meta.dirname, '../../gates/static/merge-point.mjs'), 'join(repo, MERGE_POINT_LEDGER_PATH)', 1]]) {
     const calls = readFileSync(file, 'utf8').split(`writeFileSync(${target}, `).slice(1)
     assert.equal(calls.length, writers, '寫入處的數目變了:新的那一處也要走 ledgerText,再改這個數')
     assert.deepEqual(calls.filter((call) => !call.startsWith('ledgerText(')).map((call) => call.split('\n')[0]), [], '這幾處自己排版')

@@ -102,7 +102,7 @@ import { isGateMember } from '../../../lib/gate-meta-test-inventory.mjs'
 import { gateMetaCommandTargets } from '../../../lib/script-placement.mjs'
 import { runNodeWherePermissionBitsBind } from '../../../lib/permission-bits.mjs'
 import { baseCandidates } from '../../../gates/static/story-layer-drift-invariant.mjs'
-import { COVERAGE_BASELINE, coreLaneFitsPr, expandedCiCommandText, hitText, INVENTORY, memberClosure, NIGHTLY_ONLY, nightlyHarnessCandidates, nightlyHarnessShards, nightlyOnlyRemainder, nightlyParts, nightlyPartsToRerun, prepareNightlyHarnessEnvironment, recordSeconds, runNightlyHarnessMember, SECONDS, selectNightlyHarness, spawnedScripts, UNRECORDED_SECONDS } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
+import { COVERAGE_BASELINE, coreLaneFitsPr, expandedCiCommandText, hitText, INVENTORY, memberClosure, NIGHTLY_ONLY, nightlyHarnessCandidates, nightlyHarnessShards, nightlyOnlyRemainder, nightlyParts, nightlyPartsToRerun, prepareNightlyHarnessEnvironment, recordSeconds, runNightlyHarnessMember, SECONDS, selectNightlyHarness, spawnedScripts, UNRECORDED_SECONDS, withinSeconds } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
 
@@ -1554,6 +1554,16 @@ for (const [list, bad] of [
       const { load } = nightlyHarnessShards([{ path: 'new-a.mjs' }, { path: 'new-b.mjs' }, { path: 'light.mjs' }], 2, { 'light.mjs': 1 })
       assert.deepEqual(load, [UNRECORDED_SECONDS + 1, UNRECORDED_SECONDS])
     })
+    check('--max-seconds:只收秒數檔記著不超過那個數的,比它久的與沒有紀錄的不收、支數印得出來;沒給 = 全收;寫壞的參數 → 2', () => {
+      const three = [{ path: 'fast.mjs' }, { path: 'slow.mjs' }, { path: 'new.mjs' }]
+      assert.deepEqual(withinSeconds(three, 10, { 'fast.mjs': 10, 'slow.mjs': 11 }), [three[0]])
+      assert.deepEqual(withinSeconds(three, null, {}), three)
+      const fast = realCands.filter((c) => seconds[c.path] <= 10)
+      const r = cli(['--all', '--list', '--max-seconds=10'])
+      assert.deepEqual([r.status, r.stdout.split('\n').flatMap((l) => /^ {2}▸ (\S+?)〔/.exec(l)?.[1] ?? [])], [0, fast.map((c) => c.path)])
+      assert.ok(fast.length > 0 && fast.length < realCands.length && r.stdout.includes(`其餘 ${realCands.length - fast.length} 支交 CI`), r.stdout.split('\n')[0])
+      for (const bad of ['--max-seconds=0', '--max-seconds=x', '--max-seconds=']) assert.equal(cli([bad, '--list']).status, 2, bad)
+    })
     check('秒數檔:只有現在的候選,每支都是正數;--record 的讀法:同一支取最久的、沒過的不算、不是候選的拿掉、一行都沒有就丟錯', () => {
       const known = new Set(realCands.map((c) => c.path))
       assert.deepEqual(Object.entries(seconds).filter(([path, value]) => !known.has(path) || !(value > 0)), [], '過期或不是正數的;重跑 --record')
@@ -2723,13 +2733,13 @@ syncBuiltinESMExports()
   const red = firstRedLines(data)
   const ci = at('.github/workflows/ci.yml').split('\n').map((l) => l.trim().replace(/^(- )?run: /, ''))
   assert.deepEqual([...red.keys()].filter((line) => !ci.includes(line)), [], 'ci.yml 找不到這幾行,推送前就少跑')
-  assert.equal(red.size, 37)
+  assert.equal(red.size, 38)
   assert.deepEqual([...firstRedLines({ reds: [{ line: 'a', localSeconds: 1 }, { line: 'b', localSeconds: 900, notFixed: '太久' }] }).keys()], ['a'], '寫了 notFixed 的不收')
   assert.ok(red.get('npm run test:public-surface').seconds > 60, '固定行不受單支秒數擋')
   const sb = { prep: ['npm run build:lib', 'npm run build-storybook'], prepFixed: [], prepEmbedded: ['npm run build:lib', 'npm run build-storybook'] }
   const reads = { closureOf: (f) => [f], readText: () => "'storybook-static'", firstRed: red }
   const unread = [...red].filter(([, row]) => row.noStorybook).map(([l]) => l)
-  assert.equal(unread.length, 23)
+  assert.equal(unread.length, 24)
   assert.deepEqual(stepPrep(sb, { ...reads, commands: unread }), ['npm run build:lib'])
   assert.deepEqual(stepPrep(sb, { ...reads, commands: [...unread, 'node scripts/other.mjs'] }), sb.prep, '對照:混到沒實測過的行照舊建')
   // 指紋:腳本一改,「不讀 Storybook」就不算數

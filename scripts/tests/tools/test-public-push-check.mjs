@@ -35,7 +35,10 @@ assert.deepEqual(round(), { ok: true, message: '合併會停的事都清了,首�
 const stopped = round({ stops: () => [`${named}:重疊候選`] })
 assert.equal(stopped.ok, false, '有沒人點名的鍵 → 推送紅')
 assert.ok(stopped.message.includes(named), '印得出是哪一個鍵')
-for (const state of ['draft', 'none']) assert.deepEqual(round({ stops: () => [named] }, { state }), { ok: true, message: null, asked: [] }, `${state}:不開整輪 → 不判、不多讀`)
+assert.deepEqual(round({ stops: () => [named] }, { state: 'none' }), { ok: true, message: null, asked: [] }, '沒有 PR → 推上去不開檢查,不判、不多讀')
+// BL-1021:草稿推一次一樣開一輪 → 停點不判,首輪紅過的那幾支照跑;紅、沒量到、不是現在這份內容都不送
+assert.deepEqual(round({ stops: () => [named] }, { state: 'draft' }), { ok: true, message: '首輪紅過的那幾支過了', asked: ['fetch-main', 'first-red'] }, '草稿:停點不判(也不多讀),首輪紅過的照跑')
+for (const over of [{ firstRed: () => ({ status: 1, output: 'DONE fails=1' }) }, { firstRed: () => ({ status: 2, output: 'boom' }) }, { fetchMain: () => ({ ok: false, detail: 'offline' }) }, { head: () => B }, { dirty: () => true }]) assert.equal(round(over, { state: 'draft' }).ok, false, `草稿:${Object.keys(over)[0]} → 不送`)
 assert.equal(round({}, { state: 'unreadable' }).ok, false, '讀不到是不是草稿 → 不放行')
 const still = [{ id: 5, status: 'in_progress' }]
 assert.deepEqual([round({ liveRounds: () => still }).ok, round({ liveRounds: () => still }).asked.find((x) => x.live)?.live], [true, still], '上一輪還在跑 → 不擋,但算進停點的讀數')
@@ -47,7 +50,7 @@ assert.doesNotMatch(stopped.message, /再推一次/, '真的沒清的不叫人�
 assert.equal(round({ head: () => B }).ok, false, '推的不是現在的 HEAD → 停點判的是別份內容')
 assert.equal(round({ dirty: () => true }).ok, false, '有沒提交的改動 → 同上')
 // BL-1021:停點清了才跑首輪紅過的那幾支;紅、沒量到、起不來都不送
-assert.ok(!stopped.asked.includes('first-red'), '停點沒清 → 不花那 4 分')
+assert.ok(!stopped.asked.includes('first-red'), '停點沒清 → 不花跑名單的時間')
 const noMain = round({ fetchMain: () => ({ ok: false, detail: 'offline' }) })
 assert.deepEqual([noMain.ok, noMain.asked.includes('first-red')], [false, false], '抓不到主線 → 沒量到、不送,也不拿舊的主線去跑')
 assert.match(noMain.message, /沒量到.*offline/)

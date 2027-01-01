@@ -1132,7 +1132,7 @@ export function currentSessionFile({ env = process.env, home = homedir() } = {})
   if (!/^[0-9A-Za-z][\w.-]*$/.test(id) || !existsSync(root)) return null
   return readdirSync(root).map((name) => join(root, name, `${id}.jsonl`)).find((file) => existsSync(file)) ?? null
 }
-/** 載入判定(純函式):結束前檢查跑過 = loaded;起點沒掛 = absent;起點有掛但還沒看到它跑、或起點讀不到 = unknown(量不到)。 */
+/** 載入判定(純函式):結束前檢查跑過(認得出本 repo 的那一支,或擋下帶本 repo 的 [stop:<id>] 標籤)= loaded;起點沒掛 = absent;起點有掛但還沒看到它跑、或起點讀不到 = unknown(量不到)。 */
 export const hookLoadState = ({ start = null, stopRuns = 0 } = {}) => (stopRuns > 0 ? 'loaded' : start === false ? 'absent' : 'unknown')
 /**
  * 合回點那一筆的主 session 有沒有載入本 repo 的 hook(純函式;G-05)。多 repo 的雲端工作階段開在各 checkout 的上一層,不讀各 repo 的 hook ——

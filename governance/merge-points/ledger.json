@@ -34320,7 +34320,8 @@
           "requiredFixes": null,
           "requiredFixesUnmeasured": "開版那一包在接手之前就做好,那時的核對報告沒有帶進來,查不到可核實的必修數",
           "returns": null,
-          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns",
+          "usageUnmeasured": "開版那一包在接手之前就做完,對話紀錄不在這台,交件草稿也沒有這個包名的花費"
         },
         {
           "name": "header-groups",
@@ -34329,7 +34330,7 @@
           "wallMinutes": 9.52,
           "roles": {"implement":0,"review":1},
           "perRole": {"implement":{"fresh":0,"total":0,"models":[]},"review":{"fresh":344959,"total":6985970,"models":["claude-opus-5-6"]}},
-          "split": null,
+          "split": {"product":0,"tool":0,"readOnly":344959},
           "backlog": ["BL-1580"],
           "models": ["claude-opus-5-6"],
           "stops": {},
@@ -34455,7 +34456,7 @@
           "wallMinutes": 13.07,
           "roles": {"implement":0,"review":1},
           "perRole": {"implement":{"fresh":0,"total":0,"models":[]},"review":{"fresh":547771,"total":4537068,"models":["claude-opus-5-6"]}},
-          "split": null,
+          "split": {"product":0,"tool":0,"readOnly":547771},
           "backlog": ["BL-1580"],
           "models": ["claude-opus-5-6"],
           "stops": {},
@@ -34484,7 +34485,8 @@
           "unmeasured": ["transcript"],
           "requiredFixes": 15,
           "returns": null,
-          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns",
+          "usageUnmeasured": "在發版流程那一台做,草稿沒有這個包名的花費;那一台同一段時間整段記在草稿 release 那一列,分不出這一包"
         },
         {
           "name": "table-bar-release",
@@ -34502,7 +34504,8 @@
           "unmeasured": ["transcript"],
           "requiredFixes": 7,
           "returns": null,
-          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns",
+          "usageUnmeasured": "在發版流程那一台做,草稿沒有這個包名的花費;那一台同一段時間整段記在草稿 release 那一列,分不出這一包"
         }
       ],
       "coordinator": {
@@ -34623,57 +34626,63 @@
       "packages": [
         {
           "name": "BL-1477",
-          "agents": [],
-          "tokens": null,
-          "wallMinutes": null,
-          "roles": null,
-          "perRole": null,
+          "agents": ["7bb32c30-8f9b-5f0b-96a3-17dbc907c58d#2026-12-31T15:46:32Z..2026-12-31T21:22:44Z","a7f8b63edc18e40a6#2026-12-31T15:46:32Z..2026-12-31T21:22:44Z","ae1caeabc63023154#2026-12-31T15:46:32Z..2026-12-31T21:22:44Z"],
+          "tokens": {"input":757,"output":568756,"cacheRead":170753054,"cacheWrite":2930102,"total":174252669,"fresh":3499615},
+          "wallMinutes": 336.15,
+          "roles": {"implement":3,"review":0},
+          "perRole": {"implement":{"fresh":3499615,"total":174252669},"review":{"fresh":0,"total":0}},
           "split": null,
-          "backlog": [],
+          "backlog": ["BL-1477"],
           "models": [],
           "stops": {},
           "budget": {"agents":1,"tokens":2500000,"metric":"fresh","wallMinutes":240,"governanceSharePercent":25,"from":"draft"},
-          "over": [],
-          "unmeasured": ["transcript"],
+          "over": ["tokens","wall"],
+          "unmeasured": [],
           "requiredFixes": 0,
           "returns": null,
-          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns",
+          "preToolStops": {"check_substantive_edit_approval_preflight":{"blocks":3,"retried":0,"switched":0,"acted":3,"rewordOnly":0,"noReply":0,"fresh":24839,"warranted":0,"unwarranted":0},"check_audit_sample_escape":{"blocks":1,"retried":0,"switched":0,"acted":1,"rewordOnly":0,"noReply":0,"fresh":5805,"warranted":0,"unwarranted":0}},
+          "preToolNotRun": null
         },
         {
           "name": "first-red",
-          "agents": [],
-          "tokens": null,
-          "wallMinutes": null,
-          "roles": null,
-          "perRole": null,
-          "split": null,
+          "agents": ["ffb84a34-7110-511e-8d7f-8f443daf5f03#2026-12-31T19:22:00Z..","a09dab72e5f111631#2026-12-31T19:22:00Z..","a1331d440fe52fb67#2026-12-31T19:22:00Z..","a28d8c9ef181b1d41#2026-12-31T19:22:00Z.."],
+          "tokens": {"input":424,"output":301289,"cacheRead":72138811,"cacheWrite":2330311,"total":74770835,"fresh":2632024},
+          "wallMinutes": 99.76,
+          "roles": {"implement":4,"review":0},
+          "perRole": {"implement":{"fresh":2632024,"total":74770835},"review":{"fresh":0,"total":0}},
+          "split": {"product":0,"tool":2187010,"readOnly":445014},
           "backlog": [],
           "models": [],
           "stops": {},
           "budget": {"agents":3,"tokens":1200000,"metric":"fresh","wallMinutes":150,"governanceSharePercent":100,"from":"draft"},
-          "over": [],
-          "unmeasured": ["transcript"],
+          "over": ["tokens"],
+          "unmeasured": [],
           "requiredFixes": 4,
           "returns": null,
-          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns",
+          "preToolStops": {"check_substantive_edit_approval_preflight":{"blocks":1,"retried":0,"switched":0,"acted":1,"rewordOnly":0,"noReply":0,"fresh":7512,"warranted":0,"unwarranted":0}},
+          "preToolNotRun": null
         },
         {
           "name": "BL-1574-1581",
-          "agents": [],
-          "tokens": null,
-          "wallMinutes": null,
-          "roles": null,
-          "perRole": null,
+          "agents": ["0cb0eab1-b6dc-5179-b976-fece1ba53359#2026-12-31T19:03:00Z..2026-12-31T19:51:38Z","a71c518e765812c02#2026-12-31T19:03:00Z..2026-12-31T19:51:38Z"],
+          "tokens": {"input":162,"output":114767,"cacheRead":33313715,"cacheWrite":499567,"total":33928211,"fresh":614496},
+          "wallMinutes": 48.16,
+          "roles": {"implement":1,"review":1},
+          "perRole": {"implement":{"fresh":284639,"total":30076746},"review":{"fresh":329857,"total":3851465}},
           "split": null,
-          "backlog": [],
+          "backlog": ["BL-1574"],
           "models": [],
           "stops": {},
           "budget": {"agents":1,"tokens":900000,"metric":"fresh","wallMinutes":300,"governanceSharePercent":25,"from":"draft"},
           "over": [],
-          "unmeasured": ["transcript"],
+          "unmeasured": [],
           "requiredFixes": 0,
           "returns": null,
-          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns",
+          "preToolStops": {"check_substantive_edit_approval_preflight":{"blocks":3,"retried":1,"switched":0,"acted":2,"rewordOnly":0,"noReply":0,"fresh":12147,"fixed":1,"reworded":0,"warranted":0,"unwarranted":0}},
+          "preToolNotRun": null
         },
         {
           "name": "coord",
@@ -34691,7 +34700,8 @@
           "unmeasured": ["transcript"],
           "requiredFixes": 4,
           "returns": null,
-          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns",
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)"
         }
       ],
       "coordinator": {
@@ -34819,7 +34829,8 @@
           "requiredFixes": null,
           "requiredFixesUnmeasured": "核對在發版流程那一台做,對話紀錄不在這台",
           "returns": null,
-          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns",
+          "usageUnmeasured": "在發版流程那一台做,草稿還沒帶花費進帳本;那一台跑 --usage-for 之後由 --fill-usage 補"
         },
         {
           "name": "coord",
