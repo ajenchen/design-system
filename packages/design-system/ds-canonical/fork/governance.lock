@@ -1047,7 +1047,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/lib/package-skills.mjs",
-      "sha256": "f638e5e9b857ccca96de994bdcf83dae75e4b35db9d0294d796a518abdc8a97c",
+      "sha256": "98522e7f9b7adb9f7632a3f902b45c157b700ebb26dd65a6b6a89356d24f86ec",
       "source": "scripts/lib/package-skills.mjs",
       "classification": null,
       "destination": null
@@ -1535,7 +1535,7 @@
     {
       "schemaVersion": 1,
       "file": "consumer/managed-files/e60b005f9fa52a398b5a8fd9f5bd9e147d4bce0814befd908688916ee04de001.blob",
-      "sha256": "f638e5e9b857ccca96de994bdcf83dae75e4b35db9d0294d796a518abdc8a97c",
+      "sha256": "98522e7f9b7adb9f7632a3f902b45c157b700ebb26dd65a6b6a89356d24f86ec",
       "source": "scripts/lib/package-skills.mjs",
       "classification": null,
       "destination": "scripts/lib/package-skills.mjs"

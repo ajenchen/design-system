@@ -53,9 +53,7 @@ export function readPackageSkillList(repo) {
   try {
     value = JSON.parse(readFileSync(path, 'utf8'))
   } catch (error) {
-    // Node 的訊息有的不帶行號(例:檔案提早結束)→ 補最後一行
-    const where = /line \d+/.test(error.message) ? '' : ` (line ${readFileSync(path, 'utf8').trimEnd().split('\n').length})`
-    return broken(`is not valid JSON:${error.message}${where}`)
+    return broken(`is not valid JSON:${error.message}`)
   }
   if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).sort().join() !== 'packages,schemaVersion' || value.schemaVersion !== 1 || !Array.isArray(value.packages)) {
     return broken('must be exactly { "schemaVersion": 1, "packages": ["<npm package name>", …] }')
@@ -117,7 +115,7 @@ function pointerName(packageName, skill) {
   const full = [slug(packageName), rest].filter(Boolean).join('-')
   return full.length > MAX_NAME ? hashedName(full, packageName, skill) : full
 }
-/** 太長,或化成英數後剛好跟別的一樣(例:@a/b 與 a-b)→ 尾巴加自己的雜湊。撞到的每一個都加:同一個名字永遠不會改指到別的套件。 */
+/** 太長,或化成英數後剛好跟別的一樣(例:@a/b 與 a-b)→ 尾巴加自己的雜湊。名單裡撞到的每一個都加,誰都不會拿走別人的短名。 */
 const hashedName = (name, packageName, skill) => `${name.slice(0, MAX_NAME - 9).replace(/-+$/, '')}-${createHash('sha256').update(`${packageName}/${skill}`).digest('hex').slice(0, 8)}`
 
 /** 名單 + 裝著的套件 → 應該有哪些指路檔。reserved = 設計系統自己的技能名。 */

@@ -296,7 +296,6 @@ const packageSkillCases = async () => {
     for (const broken of ['{', '{ "schemaVersion": 1, "packages": ["@example/ios-components@1.0.0"] }', '{ "schemaVersion": 1, "packages": ["../outside"] }', '{ "schemaVersion": 1, "packages": [], "extra": 1 }']) {
       writeFileSync(listPath, broken)
       expect(`malformed list ${broken}`, { blocker: 'GOV-SKILL-005:governance/package-skills.json' })
-      if (broken === '{' && !runCheck().report.diagnostics.some((d) => d.ruleId === 'GOV-SKILL-005' && /line 1/.test(d.message))) throw new Error('malformed JSON must name the line')
     }
     ship(home, 'build-screen', 'Build a screen')
     list('@example/ios-components')
