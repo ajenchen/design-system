@@ -44017,6 +44017,18 @@
           "at": "2027-01-01T14:36:36.097Z"
         },
         {
+          "pkg": "checks-4",
+          "goals": {"G1":"部分","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"不適用","G8":"不適用","G9":"滿足","G10":"不適用","G11":"不適用","G12":"部分","G13":"不適用","G14":"滿足","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
+          "items": {"G1":"BL-1538","G12":"BL-1550"},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":1,"tokens":1500000,"metric":"fresh","wallMinutes":180,"governanceSharePercent":100,"source":"開工後的估計,不是使用者給的上限"},
+          "returns": {"count":2},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:頁面丟例外那一批由另一台逐支對過;核對者對表格修法那一包的報告裡找到的一條已修,重現腳本重跑過)"},
+          "at": "2027-01-01T22:17:21.055Z"
+        },
+        {
           "pkg": "coord",
           "goals": {"G1":"部分","G2":"不適用","G3":"不適用","G4":"部分","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"滿足","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
           "items": {"G1":"BL-1538","G4":"BL-338"},
@@ -44028,6 +44040,19 @@
           "returns": {"count":0},
           "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:協調者的登記,沒有程式改動)"},
           "at": "2026-12-31T22:58:07.826Z"
+        },
+        {
+          "pkg": "coord-10",
+          "goals": {"G1":"部分","G2":"不適用","G3":"不適用","G4":"部分","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
+          "items": {"G1":"BL-1538","G4":"BL-338"},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "derivedShown": [{"decision":"派出去的工作階段與子代理不推播;使用者直接對話的那一個,他自己那則訊息開始的回合結尾必推,其他回合只有要他決定、動手或在等的結果好了才推","shown":"還沒:協調者說明過派出去的都停推;「其他回合只有…才推」這半句他沒有回應","item":"BL-1610","ref":"packages/design-system/ds-canonical/adapters/claude-root-instructions.md 「其他回合只有要使用者決定、動手或在等的結果好了才推」"},{"decision":"按著直捲軸拖的時候,捲動盒不帶動捲軸,放開才對一次","shown":"看過:0.1.0-beta.168 成品頁第 76 件,他看完留言","quote":"都沒問題","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「按著直捲軸時捲動盒不帶動它」;成品頁留言 2026-12-28T14:29:14Z(他本人,逐字)"}],
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":1500000,"metric":"fresh","wallMinutes":120,"governanceSharePercent":60,"source":"協調者開工後的估計,不是使用者給的上限"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只有登記,沒有程式;逐條由 merge-point 驗)"},
+          "at": "2027-01-01T22:17:21.055Z"
         },
         {
           "pkg": "coord-9",
@@ -44235,6 +44260,30 @@
           "at": "2027-01-01T14:36:36.097Z"
         },
         {
+          "pkg": "pinned-bleed",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"部分","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"部分","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
+          "items": {"G5":"BL-1631","G14":"BL-1631"},
+          "basis": {"a":0,"b":0,"c":1,"derived":[{"decision":"這一件排 0.1.0-beta.171,先證實原因再改","item":"BL-1631","shown":"看不到:這一包只新增待辦文字,畫面與程式都沒動"}]},
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":3000000,"metric":"total","wallMinutes":30,"governanceSharePercent":100,"source":"派工沒有寫預算;這是本組自己估的,只含寫這一列,不含量測"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只有登記,沒有程式;逐條由 merge-point 驗)"},
+          "at": "2027-01-01T22:17:21.055Z"
+        },
+        {
+          "pkg": "platform-first",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"不適用","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":0,"c":1,"derived":[{"decision":"沒說是哪一種、專案又兩種都裝了,才問一次;其他情況不問","item":"BL-1632","shown":"還沒:AI 只在兩種元件庫都裝了、而且他沒說時才問"}]},
+          "consumerImpact": {"files":28,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":1,"tokens":200000,"metric":"fresh","wallMinutes":20,"governanceSharePercent":0,"source":"開工後的估計,不是使用者給的上限"},
+          "returns": {"count":0},
+          "review": {"reports":1,"overreach":null,"reason":"web-or-ios-review.md:沒寫「做多 N 處」","usage":{"unmeasured":"web-or-ios-review.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for)"}},
+          "at": "2027-01-01T22:17:21.055Z"
+        },
+        {
           "pkg": "prune",
           "goals": {"G1":"滿足","G2":"滿足","G3":"滿足","G4":"滿足","G5":"滿足","G6":"不適用","G7":"滿足","G8":"不適用","G9":"滿足","G10":"滿足","G11":"不適用","G12":"不適用","G13":"滿足","G14":"滿足","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"滿足"},
           "items": {},
@@ -44312,6 +44361,19 @@
           "at": "2027-01-01T14:36:36.097Z"
         },
         {
+          "pkg": "skills-check-3",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"不適用","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"部分","G13":"不適用","G14":"滿足","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
+          "items": {"G12":"BL-1604"},
+          "basis": {"a":0,"b":2,"c":0,"derived":[]},
+          "consumerImpact": {"files":9,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":1,"tokens":3000000,"wallMinutes":40,"governanceSharePercent":100,"source":"協調者:「可以做:請各補一條擋法與兩面對照(40 分)」;沒寫花費,3,000,000 由 AI 填"},
+          "usage": {"agents":["f546f13e-e9b1-5963-a835-4f0bc6335773#2027-01-01T11:56:57Z..2027-01-01T13:41:09Z"],"tokens":{"input":194,"output":123666,"cacheRead":44489194,"cacheWrite":404009,"total":45017063,"fresh":527869},"wallMinutes":102.58,"roles":{"implement":1,"review":0},"perRole":{"implement":{"fresh":527869,"total":45017063},"review":{"fresh":0,"total":0}},"split":{"product":0,"tool":527869,"readOnly":0},"stops":{"M6":{"blocks":6,"amended":3,"acted":3,"rewordOnly":0,"noReply":0,"fresh":473679}},"preToolStops":{"check_substantive_edit_approval_preflight":{"blocks":3,"retried":0,"switched":0,"acted":3,"rewordOnly":0,"noReply":0,"fresh":15400,"warranted":0,"unwarranted":0}},"preToolNotRun":0},
+          "returns": {"count":2},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:沒參與的核對者退回兩次、第三版收,經過寫在 BL-1604 的證據;報告檔在那一台)"},
+          "at": "2027-01-01T22:17:21.055Z"
+        },
+        {
           "pkg": "survey",
           "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"不適用","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
           "items": {},
@@ -44322,6 +44384,19 @@
           "returns": {"count":0},
           "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只有登記,沒有程式;逐條由 merge-point 驗)"},
           "at": "2027-01-01T14:36:36.097Z"
+        },
+        {
+          "pkg": "takes-over",
+          "goals": {"G1":"不適用","G2":"滿足","G3":"不適用","G4":"部分","G5":"滿足","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
+          "items": {"G4":"BL-1630"},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "consumerImpact": {"files":4,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":1,"tokens":1500000,"metric":"fresh","wallMinutes":60,"governanceSharePercent":100},
+          "usage": {"agents":["fd73ba4c-7246-57e4-a997-dcae9ea02c3e#2027-01-01T11:44:20Z..2027-01-01T12:56:32Z"],"tokens":{"input":51,"output":42348,"cacheRead":17771566,"cacheWrite":129645,"total":17943610,"fresh":172044},"wallMinutes":71.3,"roles":{"implement":1,"review":0},"perRole":{"implement":{"fresh":172044,"total":17943610},"review":{"fresh":0,"total":0}},"split":{"product":0,"tool":172044,"readOnly":0},"stops":{"M6":{"blocks":1,"amended":0,"acted":1,"rewordOnly":0,"noReply":0,"fresh":22975}},"preToolStops":{},"preToolNotRun":0},
+          "returns": {"count":2},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:沒參與的核對者跑真的檢查退回一次、改正後收,經過寫在 BL-804 的證據;報告檔在那一台)"},
+          "at": "2027-01-01T22:17:21.055Z"
         },
         {
           "pkg": "timing",
@@ -44352,19 +44427,19 @@
       "conflicts": [
         {
           "goal": "G5",
-          "packages": [{"pkg":"BL-1477","item":"BL-1477"},{"pkg":"BL-1503","item":"BL-1598"},{"pkg":"block-verdicts","item":"BL-894"},{"pkg":"gap-closeout","item":"BL-338"},{"pkg":"goals","item":"BL-1142"},{"pkg":"quiet-tooltip","item":"BL-1562"}]
+          "packages": [{"pkg":"BL-1477","item":"BL-1477"},{"pkg":"BL-1503","item":"BL-1598"},{"pkg":"block-verdicts","item":"BL-894"},{"pkg":"gap-closeout","item":"BL-338"},{"pkg":"goals","item":"BL-1142"},{"pkg":"pinned-bleed","item":"BL-1631"},{"pkg":"quiet-tooltip","item":"BL-1562"}]
         },
         {
           "goal": "G12",
-          "packages": [{"pkg":"BL-1503","item":"BL-1598"},{"pkg":"block-verdicts","item":"BL-1604"},{"pkg":"checks-3","item":"BL-1550"},{"pkg":"goals","item":"BL-1076"},{"pkg":"push-rule","item":"BL-1610"},{"pkg":"timing","item":"BL-1605"}]
+          "packages": [{"pkg":"BL-1503","item":"BL-1598"},{"pkg":"block-verdicts","item":"BL-1604"},{"pkg":"checks-3","item":"BL-1550"},{"pkg":"checks-4","item":"BL-1550"},{"pkg":"goals","item":"BL-1076"},{"pkg":"push-rule","item":"BL-1610"},{"pkg":"skills-check-3","item":"BL-1604"},{"pkg":"timing","item":"BL-1605"}]
         },
         {
           "goal": "G1",
-          "packages": [{"pkg":"approval","item":"BL-804"},{"pkg":"audit-fixes","item":"BL-804"},{"pkg":"checks-3","item":"BL-1538"},{"pkg":"coord","item":"BL-1538"},{"pkg":"coord-9","item":"BL-1538"},{"pkg":"first-red","item":"BL-804"},{"pkg":"gap-closeout","item":"BL-338"},{"pkg":"order","item":"BL-1538"},{"pkg":"push-precheck","item":"BL-1021"},{"pkg":"timing","item":"BL-1605"}]
+          "packages": [{"pkg":"approval","item":"BL-804"},{"pkg":"audit-fixes","item":"BL-804"},{"pkg":"checks-3","item":"BL-1538"},{"pkg":"checks-4","item":"BL-1538"},{"pkg":"coord","item":"BL-1538"},{"pkg":"coord-10","item":"BL-1538"},{"pkg":"coord-9","item":"BL-1538"},{"pkg":"first-red","item":"BL-804"},{"pkg":"gap-closeout","item":"BL-338"},{"pkg":"order","item":"BL-1538"},{"pkg":"push-precheck","item":"BL-1021"},{"pkg":"timing","item":"BL-1605"}]
         },
         {
           "goal": "G4",
-          "packages": [{"pkg":"audit-fixes","item":"BL-1021"},{"pkg":"block-verdicts","item":"BL-894"},{"pkg":"checks","item":"BL-943"},{"pkg":"checks-2","item":"BL-943"},{"pkg":"coord","item":"BL-338"},{"pkg":"coord-9","item":"BL-338"},{"pkg":"first-red","item":"BL-1021"},{"pkg":"gap-closeout","item":"BL-1021"},{"pkg":"push-precheck","item":"BL-1628"},{"pkg":"timing","item":"BL-1605"}]
+          "packages": [{"pkg":"audit-fixes","item":"BL-1021"},{"pkg":"block-verdicts","item":"BL-894"},{"pkg":"checks","item":"BL-943"},{"pkg":"checks-2","item":"BL-943"},{"pkg":"coord","item":"BL-338"},{"pkg":"coord-10","item":"BL-338"},{"pkg":"coord-9","item":"BL-338"},{"pkg":"first-red","item":"BL-1021"},{"pkg":"gap-closeout","item":"BL-1021"},{"pkg":"push-precheck","item":"BL-1628"},{"pkg":"takes-over","item":"BL-1630"},{"pkg":"timing","item":"BL-1605"}]
         },
         {
           "goal": "G7",
@@ -44376,7 +44451,7 @@
         },
         {
           "goal": "G14",
-          "packages": [{"pkg":"goals","item":"BL-1076"},{"pkg":"quiet-tooltip","item":"BL-1562"},{"pkg":"timing","item":"BL-1605"}]
+          "packages": [{"pkg":"goals","item":"BL-1076"},{"pkg":"pinned-bleed","item":"BL-1631"},{"pkg":"quiet-tooltip","item":"BL-1562"},{"pkg":"timing","item":"BL-1605"}]
         }
       ]
     }

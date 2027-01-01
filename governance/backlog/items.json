@@ -38613,7 +38613,8 @@
         "2027-01-01 重疊候選的算法會把綠的那一格當成看不到(scripts/lib/defense-overlap.mjs stepOutcomes):同一步只在其中一格跑,別格前面先紅、後面全跳過時,那一格的「看不到」蓋掉真的綠。實例:run 52985367616 治理紀錄那一步在 (c) 格是綠的,卻印成看不到,少算一次單獨紅。方向是多列候選,不會漏列",
         "2027-01-01 檢查程式 825 支,新的 3 支逐支判定寫在 BL-442。下一條是點名用的鍵",
         "defense-health/check-total/scripts-mjs/825",
-        "2027-01-01 第八輪 PR 檢查(run 53091332323)牆鐘 52 分、機器 875 分:前 24 分只有 6–19 格在跑、80–96 格在排隊,同時間夜間整套(run 53091387634,914 機器分)佔 18–31 台。之後兩套錯開"
+        "2027-01-01 第八輪 PR 檢查(run 53091332323)牆鐘 52 分、機器 875 分:前 24 分只有 6–19 格在跑、80–96 格在排隊,同時間夜間整套(run 53091387634,914 機器分)佔 18–31 台。之後兩套錯開",
+        "2027-01-01 兩支接手機制補上 M7 接手宣告:approval-evidence.mjs 與 product-red-lines.mjs。核准那幾句規則換個說法就會放行,所以只有「題目不寫「要不要 / 是否」」標成機器擋,其餘 13 句列成 AI 仍要做並寫明放行哪種說法;產品紅那句標機器擋。判定式沒有改。第一版把 6 句多標成機器擋,核對者用真的檢查跑出放行,退回後改正"
       ],
       "verifiedAt": "311b7756f"
     },
@@ -59250,7 +59251,8 @@
         "2026-12-30T17:44:32Z 他同意這一件剩下的排下一版(原話登在 BL-1142 source)。剩 BL-1199 那一件,一起排下一版",
         "2026-12-31 檢視頁跟換圖工具改用同一支判定(BL-1199):同一批真圖 23 張,不用給他看的有 8 張不再列出來;其餘照問,所以還是部分做到",
         "2026-12-31 合進整合分支 341ab1d97;雲端要等下一次換標準圖才讀得到",
-        "2027-01-01 查過還不能結案:剩 BL-1199 那 8 張標準圖照規則不該問、工具仍會列"
+        "2027-01-01 查過還不能結案:剩 BL-1199 那 8 張標準圖照規則不該問、工具仍會列",
+        "2027-01-01 「元件單獨留下再比」那兩個提交(28c31ebff、1071b0cd4)照判定不收:在工作分支上先還原(8f1bc07b7、b4092cca3)再合別的東西,跟整合分支比沒有留下任何差異"
       ],
       "source": [
         {
@@ -77632,7 +77634,17 @@
         "2027-01-01 捲動成本那支檢查(scripts/gates/browser/data-table-scroll-cost.mjs)也會因為機器頓住而誤紅:頓 0.3 秒超過 150 毫秒的停捲判定,表格以為停了、又重新開始捲,每一列都走一遍,三格誤紅。改成只算連續捲動、補滿 20 步才判,60 步湊不滿就報儀器失效;上限沒有動。修前 12 輪 8 輪紅,修後 15 輪全綠(06fecdf9e)",
         "2027-01-01 同一支另加兩個對照。整支平常跑 157 格全綠;--selftest 通過,21 項預算都弄壞紅過;跑的時候各頓 240–250 次,連跑 3 次都是 157 格全綠",
         "2027-01-01 每一支瀏覽器檢查各在隨機暫停整個瀏覽器下跑一遍:104 組跑完 103 組,102 組綠,唯一紅的就是上面這一支,已修",
-        "2027-01-01 635aa7a73、879b6f20e:「浮層收起途中按鍵或再打開」的檢查不再靠拉長動畫去撞。原本把收起動畫拉長成 0.6–5 秒,賭兩步之間不會隔那麼久;改成停住動畫、按完再放。三支共六處:data-table-click-outside-invariant 三處、escape-and-focus-contract-invariant 一處、overlay-nested-dismiss-invariant 兩處。判準與時限沒有動;故意晚 0.9–7 秒再按,改前紅、改後綠,有關的對照各自剛好紅該紅的列"
+        "2027-01-01 635aa7a73、879b6f20e:「浮層收起途中按鍵或再打開」的檢查不再靠拉長動畫去撞。原本把收起動畫拉長成 0.6–5 秒,賭兩步之間不會隔那麼久;改成停住動畫、按完再放。三支共六處:data-table-click-outside-invariant 三處、escape-and-focus-contract-invariant 一處、overlay-nested-dismiss-invariant 兩處。判準與時限沒有動;故意晚 0.9–7 秒再按,改前紅、改後綠,有關的對照各自剛好紅該紅的列",
+        "2027-01-01 ad2e2199d、25ed91bb4、ec6f3fd81:瀏覽器檢查量完才看頁面有沒有丟例外,有就寫成「沒量到」,CI 會自動換一台重跑,剛好沒撞上就算過。17 處改走同一份判法 scripts/lib/page-exceptions.mjs:頁面丟例外 = 產品的紅。停住時鐘之後,計時器與影格裡丟的例外原本會被吞掉,也補上(freezeNow)",
+        "2027-01-01 a2059f876、554eb03ba:另外 11 支、三十多處掛了元件卻完全沒看例外,故意丟一個整支照樣綠。由掛元件的共用工具在程式結束時兜底判紅,以後新寫的也漏不掉;故意改壞的對照組不算。對照 6 種",
+        "2027-01-01 d7a00f947:核對者找到元件一畫就丟、程式一載入就丟仍被說成「沒量到」,改成產品的紅;對照從 8 種加到 11 種。核對者的重現腳本重跑,五種全判產品的紅",
+        "2027-01-01 bfac714ad:名片收起後又打開、收起途中按鍵兩格不再看機器快慢:收起的那一刻就記下來,收起動畫先停住、按完鍵才放。故意晚 1 秒:修前報沒量到,修後該紅的剛好紅",
+        "2027-01-01 cfa811cb7、087208479:平滑捲往上那一格的情境原本靠表高剛好,表高 340–460、預掛 5–20 列共 14 種都試過,基準都綠、兩種弄壞都紅;點外面收合那支兩個弄壞同名,分片表少一筆,改名並加一道同名就停的自檢",
+        "2027-01-01 b326a61da:第十五輪 CI 有 18 格紅,都是同一支對照 —— 頁面當掉之後整個瀏覽器不回答,關頁的那一步丟錯,被當成產品的紅。改成判沒量到;15 種合成情境與兩種真的當掉各跑過",
+        "同族併入(checks-4 原佔號 BL-NEW-1):瀏覽器檢查打開範例頁之後,途中頁面丟了例外沒有人看",
+        "同族建議(checks-4):照掛原始碼那一條的做法:由共用的開頁函式 scripts/lib/launch-browser.mjs 的 openStory 記下例外,程式結束時沒有人看過的判產品的紅。先列出哪幾支本來就讓頁面丟錯來量,再接",
+        "found-by/not-user-followup:改掛原始碼那 11 支時找到,同一種漏洞",
+        "2027-01-01 讀程式判的:openStory 只在開頁那一段看例外,交回頁面之後就不看;沒有逐支實跑"
       ],
       "verifiedAt": "311b7756f"
     },
@@ -80050,7 +80062,7 @@
       "goalLink": {
         "none": "我們自己的規則與檢查的保養;產品畫面不受影響"
       },
-      "title": "寫入前核准檢查把跟元件無關的指令當成要改元件,整條擋下",
+      "title": "寫入前核准檢查把跟元件無關的指令當成要改元件,整條擋下(漏擋的兩種已補,只剩收窄誤擋)",
       "rootCause": "approval-preflight-bulk-target-false-block",
       "status": "open",
       "valueGate": "recordOnly",
@@ -80065,7 +80077,17 @@
         "found-by/not-user-followup:BL-894 逐次判 15 次擋下時重現。七次誤擋各用當時的原指令重放:改前擋、改後放",
         "在暫存副本試:核准檢查自己的測試 1081 / 1081 過;該擋的寫法跟改前一樣擋。第一版曾放過「重導到特殊引號寫的受管檔」,由對照表抓到、已補",
         "刻意不放寬的 2 次:迴圈照清單寫檔(cat \"$W/$f\" > \"$f\")、迴圈逐個建連結,單看指令判不出寫到哪",
-        "途中看到兩種漏擋(git checkout HEAD -- $(…);重導到 <受管夾>/$'檔名'),擋法另外寫,還沒合進來"
+        "途中看到兩種漏擋(git checkout HEAD -- $(…);重導到 <受管夾>/$'檔名'),擋法另外寫,還沒合進來",
+        "2027-01-01 補兩種漏擋(只多擋,跟原判定取聯集):git checkout / restore 的路徑由 $(…)、變數或 --pathspec-from-file 決定;重導或 cd 用 $'…'、$\"…\" 拆開檔名",
+        "驗證:核准檢查自己的測試 1171 / 1171;新增該擋 55 條(舊版只擋 9)、該放 29 條(新舊都放)、只算那幾個檔 6 條",
+        "真的執行還原的 2,770 條對照:改到元件卻放行,舊版 944、這版 46。跟舊版比:庫內 708 段多擋 0、少算 0;隨機拼 40,000 條少算 0;這台真的跑過的三百多條少算 0",
+        "2027-01-01 核對退回兩次,第二次整段反過來寫:整則指令每一段都認得、而且給值的那一段一定會跑到,才只算那些檔;認不得的一律算整批",
+        "寫這一包時自己又被誤擋三次:測試檔兩次、交件一次,內容有指令或元件檔名當範例,被當成要寫元件;改用編輯工具寫那個檔",
+        "2027-01-01 又被誤擋一次:在暫存資料夾複製已裝好的 node_modules,因為裡面有一個連到 packages/design-system 的連結,被當成要寫元件原始碼。那台停下回報,沒有換寫法",
+        "同族併入(coord-10 原佔號 BL-NEW-3):還原產品檔的三種少見寫法,寫入前的核准檢查認不得、會放過",
+        "同族建議(coord-10):併進 packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs 算「還原哪些檔」的那一段,認不得的一律當整批;測試補進 22a",
+        "found-by/not-user-followup:BL-1604 第三版核對時找到,三版都漏",
+        "三種寫法:檔名清單用管線交給 xargs git checkout HEAD -- 或 xargs git restore;git restore {docs,apps} 的大括號;還原包在另一個 $(…) 裡"
       ],
       "verifiedAt": "311b7756f"
     },
@@ -80164,6 +80186,14 @@
           "ref": "session 7d4473c7-fa78-5429-9b2c-a1a6e4c94603 2027-01-01T14:33:53Z(對話,他本人,整則)",
           "goal": {
             "notTaken": "表格那一段同上;全速前進的方向已有 G1"
+          }
+        },
+        {
+          "date": "2027-01-01",
+          "quote": "改用？那本來用什麼？",
+          "ref": "session 7d4473c7-fa78-5429-9b2c-a1a6e4c94603 2027-01-01T14:36:18Z(對話,他本人;前面「」內是他貼回來的協調者回覆)",
+          "goal": {
+            "notTaken": "問的是協調者寫「改用 AG Grid 37 的做法」什麼意思;當場回答沒有換,一直只對標 AG Grid 37,那句用字不準"
           }
         }
       ],
@@ -80269,6 +80299,18 @@
           "state": "out-of-scope",
           "to": "BL-804",
           "reason": "「如何最速前進」:同一句的研究與做法登在 BL-804"
+        },
+        {
+          "source": 8,
+          "sentence": "改用？",
+          "state": "open",
+          "reason": "「改用？」:當場回答沒有換掉對標的那一家,那句用字不準;實際是試過第一次捲動時照 AG Grid 37 把捲過去的列也留 10 列,量完滑過變慢、沒有收。接手 BL-1605(本項)"
+        },
+        {
+          "source": 8,
+          "sentence": "那本來用什麼？",
+          "state": "open",
+          "reason": "「那本來用什麼？」:當場回答表格一直是我們自己的元件,只對標 AG Grid 37;數字跟結果一起給他。接手 BL-1605(本項)"
         }
       ],
       "verifiedAt": "311b7756f"
@@ -80568,7 +80610,9 @@
         "scripts/lib/timing-table.mjs 檔頭「看不到的慢法」:一輪取中位,十下裡四下慢到 2.9 秒,實跑仍寫「沒變慢」",
         "scripts/lib/timing-measure.mjs firstStop:停下的記號用 page.evaluate 打,頁面已經卡住時要等它回應才打得上,那一段可能沒算進去。只讀程式推得,沒有重現",
         "scripts/lib/defense-health.mjs timingTableHealth:整張都「看不出來」也回 covered,印「這一版量過」,只附「沒變慢 0 格」",
-        "0.1.0-beta.169 自己比自己,別的工作同時在跑(負載 1.3 到 6.4):46 格裡 32 格看不出來(governance/planning/2027-01-01-work-process-evidence-v39.md)"
+        "0.1.0-beta.169 自己比自己,別的工作同時在跑(負載 1.3 到 6.4):46 格裡 32 格看不出來(governance/planning/2027-01-01-work-process-evidence-v39.md)",
+        "2027-01-01 正式量表格修法時又看到兩種:(5) 量鍵盤前會先送一次 Esc(scripts/lib/timing-measure.mjs 的 focusTable),把「第一次按鍵」的慢先吃掉,量不到第一次;(6) 差別小的格只跑 5 輪就停,判「看不出來」。放慢 4 倍 41 格裡只有 2 格判得出沒變慢,其餘要慢 30 到 1500 毫秒以上才看得到",
+        "2027-01-01 修前修後對調著量時,表只抓「修後」那一欄變慢;對調那張的變慢要自己反著讀,讀收據的人會看錯方向"
       ],
       "verifiedAt": "311b7756f"
     },
@@ -81125,6 +81169,188 @@
         "原因一:packages/design-system/src/components/DataTable/data-table.tsx:3805 把握著焦點的那一列留在虛擬範圍裡(選單開著時,那一列算它)。點下去時那一列還在畫面上,下一刻就捲走,選單照樣開在它身上;看不到是浮層「觸發鈕看不到就藏」。這一行是 0.1.0-beta.168(e4d7266bb)為 BL-1234 加的;0.1.0-beta.168 本身沒有另外量,由程式判",
         "原因二:packages/design-system/src/lib/overlay-focus-return.ts:119 只有滑鼠造成的收起才不捲動,Esc 是鍵盤 → 瀏覽器把鈕捲進畫面。在頁面上記錄 focus 呼叫證實:跳的 3 次都是同一次還焦點、沒帶 preventScroll(例:5600 → 802),沒跳的 5 次沒有這個呼叫。對照:先正常打開、再滾走,按 Esc 從 2400 跳回 2;改成滑鼠點別處收起,位置不變",
         "對照 AG Grid 37.0.0(社群版沒有列尾選單,用點一下就編輯的選項格代替,不是完全相同的操作):同樣甩完立刻點,20 次都進了編輯、那一格多半已捲走,按 Esc 位置 20 次都不變。它還焦點一律不捲(ag-grid-community 37.0.0 安裝包 dist/package/main.esm.mjs:13939,收起編輯器時 focus({ preventScroll: true }))"
+      ],
+      "verifiedAt": "311b7756f"
+    },
+    {
+      "id": "BL-1630",
+      "oldIds": [],
+      "title": "寫入前核准檢查放行了不算同意的話:點名別的檔的「可以」、沒有問號的問句、轉述與條件句、「看過」、答應第一件後同一回合多做第二件",
+      "kind": "engineering",
+      "rootCause": "approval-bare-yes-quote-condition-not-bound",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.171。核對途中新發現,預設只記錄;收緊前要先拿真實對話跑新舊對照,免得誤擋使用者的同意",
+      "suggestion": "只收緊、不放寬:(1) 開頭是「可以」「照你建議」的話,後面點名了別的檔就不算這個檔;上一則提案要點名這個檔而且只有一個;(2) 檔名要整個對上,button-group.tsx 不算 button.tsx;(3) 沒有問號的問句、引號裡轉述的話、「如果 / 等…就…」、「看過」、沒答應過的「繼續」都不算同意;(4) 一次同意只放行答應的那一件;(5) 選擇題的題目那一句自己要有檔名。先拿真實對話跑新舊對照,列出會多擋哪些正常流程,再決定收到多緊。收好一句,就把 failure-class-registry.json 那一句改成機器擋",
+      "evidence": [
+        "2027-01-01 實測(ad83f8205 的判定式;要改的是 data-table.tsx)都放行:①「可以,但只改 button.tsx」「照你建議,只做 button.tsx」「可以,button.tsx 改成藍色」;提案講別的檔或同時兩個、只回「可以」②「這是 data-table.tsx 的排序箭頭改成藍色的情況」「…會怎樣」「…會影響什麼」「…做完沒」③「設計師說「…改成藍色」」「如果測試過了,…就改成藍色」④「data-table.tsx 改成藍色那張我看過了」、沒答應過的「繼續,…那件也做完」⑤ 答應第一件後,同一回合 AI 自己做第二件 ⑥ 提案點過名、題目只寫「用哪一個?」",
+        "2027-01-01 實測:只是敘述或評論,也被當成指示放行 ——「有人把 data-table.tsx 的排序箭頭改成藍色」「上次 data-table.tsx 的排序箭頭改成藍色」「data-table.tsx 的排序箭頭改成藍色很醜」。題目寫「照你建議改 data-table.tsx,用哪一個?」也放行",
+        "只點名 button-group.tsx,改 button.tsx 放行:比對檔名時把連字號當成詞的邊界",
+        "根因:開頭是「可以」就當整包授權(reasonCode USER_BLANKET_DELEGATION),不看是哪個檔、哪一件;其餘靠認句型,換個說法就認不得",
+        "規則早就寫了:AGENTS.md「引用/條件/舊 scope/跨 target 無效」、meta-patterns M36「問句 ≠ 同意」那一段",
+        "核准檢查的啟動檔 check_substantive_edit_approval_preflight.sh 檔頭原本就宣告實作「核准 = user 在對話中對 exact target + choice 說可」,同樣多宣告,收緊時一起改"
+      ],
+      "goalLink": {
+        "block": "takeover",
+        "component": "take-others"
+      },
+      "verifiedAt": "311b7756f"
+    },
+    {
+      "id": "BL-1631",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "valueGate": "recordOnly",
+      "title": "快甩表格時,右邊的固定欄會短暫透出底下中間欄的灰條,分隔線也疊深一段(0.1.0-beta.167 沒有,0.1.0-beta.169 起有)",
+      "rootCause": "pinned-lane-ground-not-rastered-while-skeleton-film-is",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "orderReason": "排 0.1.0-beta.171。延後理由(分診不符):① 看得到,但只在快甩途中出現 1–2 張畫面(中位約 20–35 毫秒),停下就沒有;不是 0.1.0-beta.170 弄壞的,0.1.0-beta.169 就這樣;② CI 沒有因此紅;③ 使用者沒有提過這一件。【AI 判斷】",
+      "suggestion": "先證實原因,再改。候選做法(沒做過):固定欄裡的墊底骨架那一塊(data-row-shell-band=\"under\",高度只有可視範圍、黏在畫面上,一直是畫好的)自己墊一層不透明的底,中間欄的灰條就透不上來。顏色要跟固定欄現在的底相同(含產品自訂底色),左右讓不讓 1px 要先看:整層都不透明時,瀏覽器對沒畫好的磚會直接填底色,不露骨架。收件:同一套量法下三張表的淺色、深色都是 0 張露出;捲動中每張畫面的時間不變慢;data-table-scroll-cost 的 S7 與固定欄對齊的檢查全綠;停住的畫面逐像素不變。檢查擴既有的捲動檢查,不另開一支",
+      "evidence": [
+        "2027-01-01 量(無頭瀏覽器、沒有顯示卡、三版同時跑、每版每張表 8 輪;一次甩 15 下、每下 300px、間隔 16 毫秒;逐張看瀏覽器送出的畫面,露出 3 條以上灰條才算)。全功能表(roadmap-all-in-one)0.1.0-beta.167 / 0.1.0-beta.169 / fb4db19a8:深色 0/8、8/8、8/8 輪,中位 0 / 24 / 19 毫秒、最長 0 / 97 / 40;淺色 0/8、8/8、8/8 輪,中位 0 / 17 / 23 毫秒、最長 0 / 37 / 42",
+        "2027-01-01 固定欄本身有資料欄的表(subtask-move-virtual-pinned,淺色)也有:它自己的灰條跟底下中間欄的疊成較深的一塊。算疊深的:0/8、8/8、8/8 輪,中位 0 / 28 / 35 毫秒、最長 0 / 79 / 43(次序同上一列)",
+        "2027-01-01 沒量到露出的:row-drag-with-virtualization(淺色)8 輪都沒有,它的中間欄灰條本來就到不了固定欄底下;pinned-columns(50 列、淺色)8 輪都沒有,但它途中只拍到 0–1 張畫面,不能說沒有。沒有量:左邊固定欄(要先橫捲才會有東西在它底下)、有顯示卡的電腦、Safari、Firefox",
+        "2027-01-01 推測的原因【AI 推導,沒有做對照】:固定欄的不透明底畫在整塊面板上(packages/design-system/src/components/DataTable/data-table.css 的 [data-datatable-rows] > .dtStickyLane),面板跟全部的列一樣高,快甩到新位置時那一段要重新畫;墊底骨架只有可視範圍那麼高、早就畫好。底還沒畫好而骨架已經畫好的那幾張,固定欄就是透明的,看到底下中間欄的灰條與分隔線。對得上的現象:固定欄自己的分隔線還在、跟底下的疊成較深;而且有時只有下半部露出。程式位置:packages/design-system/src/components/DataTable/data-table.tsx 的 skeletonBands(under 沒有自己的底)與 panelRows;0.1.0-beta.167 沒有墊底骨架,所以沒有這個現象",
+        "2027-01-01 附圖與原始資料在協調者收到的筆記 pinned-bleed 資料夾(深色放大.png、淺色三張表.png)"
+      ],
+      "verifiedAt": "311b7756f"
+    },
+    {
+      "id": "BL-1632",
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.170",
+      "oldIds": [],
+      "valueGate": "③",
+      "goalLink": {
+        "none": "產品端技能的適用範圍;八塊量的是治理與檢查本身,沒有這個組成"
+      },
+      "title": "把產品功能畫成操作流程的技能(ui-flow)沒有先問是網頁還是 iOS app,iOS app 會照網頁的做法走",
+      "rootCause": "web-skills-do-not-ask-platform-first",
+      "orderReason": "排 0.1.0-beta.170。③:使用者在 iOS 元件庫那段對話說它該先確認要做哪一種、用對元件(source[0]);這一版別的套件剛好能帶自己的技能(BL-1608),兩邊的技能會同時在同一個專案裡",
+      "suggestion": "已做:ui-flow 最前面加一段「先認是網頁還是 iOS app」,prototype 與 delivery-handoff 各一句指過去。iOS 元件庫把它的步驟改成正式技能後,不用再改這裡",
+      "source": [
+        {
+          "date": "2027-01-01",
+          "quote": "ui flow 技能是把產品功能變成 ui flow,所以應該支援 app 也支援 web 吧？只是他要確認清楚到底要建立的是哪一種，然後確保用對元件？我說的是否合理？最佳實務是？",
+          "ref": "轉述:iOS 元件庫那段對話,2027-01-01T17:16Z 前後;他問的是那一段,不是對這一段說的",
+          "goal": false
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "ui flow 技能是把產品功能變成 ui flow,所以應該支援 app 也支援 web 吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/ui-flow/SKILL.md:15",
+              "anchor": "先問一次，網頁還是 iOS app？"
+            }
+          ],
+          "reason": "「應該支援 app 也支援 web」:網頁由這支做;iOS app 由 iOS 元件庫附的技能做,入口寫清楚怎麼分",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2027-01-01:web-or-ios-review.md(看 4ea6346a1;它點出的一條已補,看 3a3f9329a)"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "只是他要確認清楚到底要建立的是哪一種，然後確保用對元件？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/ui-flow/SKILL.md:15",
+              "anchor": "先問一次，網頁還是 iOS app？"
+            }
+          ],
+          "reason": "「要確認清楚到底要建立的是哪一種」:分不出來就先問一次;「確保用對元件」:iOS app 改用 iOS 元件庫那一套",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2027-01-01:web-or-ios-review.md(看 4ea6346a1;它點出的一條已補,看 3a3f9329a)"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "我說的是否合理？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/ui-flow/SKILL.md:15",
+              "anchor": "先問一次，網頁還是 iOS app？"
+            }
+          ],
+          "reason": "「我說的是否合理？」:合理,照做了",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2027-01-01:web-or-ios-review.md(看 4ea6346a1;它點出的一條已補,看 3a3f9329a)"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "最佳實務是？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/ui-flow/SKILL.md:15",
+              "anchor": "先問一次，網頁還是 iOS app？"
+            }
+          ],
+          "reason": "「最佳實務是？」:先認平台、分不出來才問一次,再交給那個平台的技能",
+          "review": {
+            "verdict": "做到",
+            "by": "沒參與實作的核對者,2027-01-01:web-or-ios-review.md(看 4ea6346a1;它點出的一條已補,看 3a3f9329a)"
+          }
+        }
+      ],
+      "evidence": [
+        "found-by/user-followup:使用者在 iOS 元件庫那段對話問起,由那一段轉來",
+        "2027-01-01 改之前三支技能都搜過,沒有一句提到 iOS 或 app",
+        "2027-01-01 3a3f9329a(第一版 4ea6346a1 核對後補「要做 iOS app、專案卻沒裝那個套件」那一種):gate-reachability、check-dangling-infra-ref、check-skill-deadref、audit-content-quality、governance:check 都 0"
+      ]
+    },
+    {
+      "id": "BL-1633",
+      "kind": "engineering",
+      "status": "open",
+      "oldIds": [],
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "範例「DataTable 的專案排程全功能整合」停穩後打開欄位顯示,比 0.1.0-beta.167 慢約 0.12–0.16 秒",
+      "rootCause": "story-panel-state-rerenders-whole-example",
+      "orderReason": "排 0.1.0-beta.171。延後理由(分診不符):① 打得開、內容對,慢在範例自己的寫法:面板開著沒記在整個範例的狀態,一按連整張表與工具列都重畫;規格沒有寫要多快打開【AI 推導】;② CI 沒有因此紅,也不是這一版弄壞的;③ 使用者沒有單獨說過這一件",
+      "suggestion": "把面板開關的狀態移到面板自己那一層,不要放在整個範例。改完再量還剩多少,剩下的另找原因",
+      "evidence": [
+        "found-by/user-followup:使用者要求表格全盤檢查(BL-1605),全盤比對時量到",
+        "2027-01-01 停穩後打開欄位顯示,比 0.1.0-beta.167 慢 117–162 毫秒;0.1.0-beta.169 就有",
+        "原因之一:packages/design-system/src/components/DataTable/data-table.stories.tsx:3892、4017、2404、2479 把面板開著沒放在整個範例的狀態。剩下的還沒找到"
+      ],
+      "verifiedAt": "311b7756f"
+    },
+    {
+      "id": "BL-1634",
+      "kind": "engineering",
+      "status": "open",
+      "oldIds": [],
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "慢的電腦上,捲動剛停就拖列或拖欄,常常沒放成",
+      "rootCause": "drag-right-after-scroll-drops-nothing-on-slow-cpu",
+      "orderReason": "排 0.1.0-beta.171。延後理由(分診不符):① 放慢 4 倍、剛停下就拖才遇到,一般電腦 0 次,0.1.0-beta.169 就有【AI 推導】;② CI 沒有因此紅,也不是這一版弄壞的;③ 使用者沒有單獨說過這一件",
+      "suggestion": "先看是拖的每一步都等不到畫面更新,還是放開時還沒算出落點。修好的標準:放慢 4 倍、剛停下就拖,放成的次數跟停穩後一樣",
+      "evidence": [
+        "found-by/user-followup:使用者要求表格全盤檢查(BL-1605),全盤比對時量到",
+        "2027-01-01 放慢 4 倍、剛停下就拖欄,各 16 次裡沒放成:這一版兩份各 10 與 7 次、修法候選 10 次;拖列沒放成 0.1.0-beta.169 7 次、這一版 6 次、修法候選 6 次。一般電腦都是 0 次"
       ],
       "verifiedAt": "311b7756f"
     }
