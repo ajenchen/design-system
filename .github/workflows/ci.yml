@@ -816,6 +816,237 @@ jobs:
         shell: node ../../scripts/gates/static/ci-tail-keep-annotations.mjs --shell {0}
         run: npm run build
 
+  # 下面兩個 job 排在要建置的那一批最前面,只為了早點起跑:它們各有一格是最長的(13–16 分)。同一批建立的格子大致照檔案順序派機器、但不完全照(五輪實測,順序相關 0.45–0.62),
+  # 排前面的幾個平均早 5–10 分開始。其他 job 的先後不影響結果,往後加 job 請接在後面(BL-1538)。
+
+  verify-browser-field-dialog-steps:
+    # 擋:Field / Dialog / 頁首分頁 / 選單訊息列 / Steps 的真瀏覽器契約,加「改到的元件」視覺稽核。2026-10-14 自 verify-browser-interaction 拆出
+    #(待辦總帳 G10:照主題拆平行 job、不調高上限,上限沿用原 job 的 25)。
+    # 側欄鍵盤(2026-11-05)、版面間距 / 密度 / 浮層標題區(2026-11-12)再拆出去,是因為放在一起各撞過一次 25 分上限被取消(= 沒有裁決);現在在 verify-browser-sidebar-keyboard、verify-browser-layout。
+    # 三格(BL-046;job id 不變,verify 的 needs 等每一格都成功):不分格時 21.8 分 = 上限 87%(main a40acfca,run 46263205935)。
+    # 切法照實測耗時、不照支數(2026-11-29 本機同一份建置逐支計時,秒;CI ≈ 本機 2.4 倍):
+    #   a = openStory 對照組 81、view 字級 28、Tag 內距 5、攔截版供檔(合計約 115);view 字級後來長大,2026-12-27 拆成四支(字級、控件的值、有浮層的欄位、水平欄位組;2026-12-28 控件的值再拆出清單反白、沒有變就不通知),仍在這一格
+    #   c = Radio 停留點 61、Dialog 並存 29、並存捲動鎖 8、快捷鍵作用域 4(合計 102)
+    #   a、c 原本是一格(估約 9 分,實測 16 分);2026-12-26 拆開:它排得晚,兩輪裡是最後跑完的幾格之一(run 51867924977、51877931432)
+    #   b = Steps 連接線 55、分頁插槽 37、Steps 內容 36、選單訊息列 35、虛擬捲動壓力 15(合計 178)+ 視覺稽核(CI 估約 7–11 分)
+    #   快捷鍵作用域的對照組加到八十道以後,c 格 CI 21.5 分(run 52039548533);2026-12-27 起對照組分兩片。加到一百三十道後 a、c 又到 21.1、21.4 分,
+    #   那一片自己就 14.6 分、還排在別支後面才開始 → 2026-12-28 分四片,排在最前面先開始。第 2、3 片原本自己一格 d,那一格只有兩支單瀏覽器的程式、
+    #   四核閒著一半,a、c 的第三個名額後段也空著(run 53015019937)→ 2026-12-31 併回來:第 0、3 片在 c,第 1、2 片在 a,每一片照跑。
+    #   不改成同一格多開幾個瀏覽器:這一步已經三支同時跑,再各開四個會搶 CPU,而最慢的那幾組(滾輪、置中)量的正是動畫半路與每一格畫面。
+    # 視覺稽核跟著 diff 走:88 個場景本機 88 秒,只改一個元件時 4 秒。
+    name: Verify browser(field, dialog and steps gates + changed-component visual audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    needs: [ci-scope, build-browser-artifact]
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-field-dialog-steps')
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b', 'c']
+    env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
+      GOVERNANCE_BROWSER_REQUIRED: '1'
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          # visual-audit --scope=changed 比 <PR base / 前一個 head>...HEAD(要 base commit 與分岔點)要完整歷史
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install locked dependencies once
+        run: npm run --silent setup:dependencies
+
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
+
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      - name: Install Chromium + pinned CJK font for the browser gates
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/gates/static/ci-install-cjk-font.mjs
+
+      - name: Field and story-render invariants (browser)
+        if: matrix.part == 'a'
+        run: |
+          # 以下各行互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
+          # ci-parallel: 3
+          # 浮層快捷鍵作用域的對照組第 1、2 片(判定與第 0、3 片在 c 格);這一格最久的兩支,排最前面先開始
+          node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs --selftest --shard=1/4
+          node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs --selftest --shard=2/4
+          # Tag 在 Field control 裡四邊等距、換行時第一行不位移(2026-09-15,user 抓 Combobox sm 的 tag 沒垂直置中)
+          npm run test:tag-field-inset
+          # 「story 真的渲染完成」的共用實作 openStory(scripts/lib/launch-browser.mjs)的兩面對照:驗「等待本身」的對照組只放這裡,不在各閘 selftest 各長一份(M17)。
+          # 合成頁與機器快慢無關;--require-storybook-build 另在本 job 的真實建置上驗三題。
+          npm run test:open-story
+          # 本機開不了連接埠(EPERM)時改由瀏覽器請求攔截供檔(lib/static-route-registry.mjs);CI 自己不走那條路,這裡驗的是攔截版本身
+          npm run test:static-route-fallback
+          # Field 家族 view 字級 = edit 字級 = 規格值(2026-09-15,user 抓 RadioGroup view 裸 span 吃到 16px;field-controls.spec.md (e))
+          npm run test:field-view-font-size
+          # 控件的值怎麼顯示、怎麼改:勾選與開關的符號、選中那一項的字、文字上的游標、滑桿 Home / End(2026-12-27 從上一支拆出來,單支 180 秒放不下)
+          npm run test:control-value
+          # 沒有變就不通知、重選目前這一項不通知(2026-12-28 從上一支拆出來,單支 180 秒放不下)
+          npm run test:no-change-no-notify
+          # 清單裡反白的那一項被拿掉之後,反白與清單停在哪(2026-12-28 從上一支拆出來,單支 180 秒放不下)
+          npm run test:command-highlight-gone
+          # 按著 Alt、Ctrl、⌘ 的方向鍵不是給元件的(Alt+← 回得了上一頁)
+          npm run test:modifier-keys
+          # 整塊內容藏起再打開(React 19 Activity):指令清單與下拉選單捲到哪、反白是哪一項都還在
+          npm run test:hidden-return
+          # 同上,其他元件捲到哪、選到哪一格、停在哪一張(2026-12-28 從上一支拆出來,單支 180 秒放不下)
+          npm run test:hidden-return-views
+          # 有浮層的欄位打開之後:已選的那一項晚到、開關通知、換行時的插入點(同一天從上一支再拆出來,同一個原因)
+          npm run test:picker-open
+          # 水平欄位組的標籤欄與長字標籤(同上拆出來);欄位多時會不會變慢那一列數的是次數,同時跑也不變
+          npm run test:field-group-columns
+
+      - name: Radio group and dialog coexistence invariants (browser)
+        if: matrix.part == 'c'
+        run: |
+          # 以下各行互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
+          # ci-parallel: 3
+          # 浮層快捷鍵的作用域;對照組驗焦點在裡面時仍然切得動,否則就是把功能弄壞換綠燈。
+          # 對照組分四片(第 1、2 片在 a 格):第 0 片 = 現行原始碼一整趟 + storybook 那一段的對照 + 分到的對照。這一格最久的兩支,排最前面先開始
+          node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs --selftest --shard=0/4
+          node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs --selftest --shard=3/4
+          node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs
+          # RadioGroup 整組一個 Tab 停留點,真按 Tab / Shift+Tab 數(radio-group.spec.md「Focus」、WAI-ARIA APG Radio Group);同一支量排列方向(checkbox.spec.md「Orientation」,Radio 共用)
+          npm run test:radio-group-tab-stop
+          # Dialog 並存:預設路徑照舊隔離、並存路徑指定區域仍可用,兩條都驗 —— 只驗後者的話「把預設路徑一起弄壞」不會被發現
+          npm run test:dialog-coexistence
+          # 產品的單元測試環境(jsdom)沒有的瀏覽器功能拿掉之後,每個公開元件照樣掛得上、改得了、拿得掉
+          npm run test:unit-test-dom
+          # 並存時的捲動鎖(2026-09-29 待辦總帳 OE13,user「第二題照你建議」):舞台鎖捲動、常駐區照常可捲、一般 modal 照舊鎖
+          npm run test:dialog-coexist-scroll-lock
+
+      - name: Header, menu message row and Steps invariants + changed-component visual audit (browser)
+        if: matrix.part == 'b'
+        run: |
+          # 虛擬捲動壓力(總帳 E1,複現不出的回報留成「再發生會被抓到」的閘):排序、捲動、視窗高度交錯,驗無例外**且畫面不空**
+          npm run test:virtual-scroll-stress
+          # 標記以上依序跑(準備,或量每一格畫面 / 每一段時間、同機並行會改變它量的東西);以下互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
+          # ci-parallel: 3
+          # 登記測試裡需要 Chromium 的,不能放 verify-static:那裡沒有瀏覽器,2026-09-08 拆 job 後因此紅過
+          npm run test:devmode-geometry
+          npm run test:header-tabs-slot-invariants
+          # 對照組:造回壞的樣子必須變紅(清單見檔頭)
+          node scripts/gates/browser/header-tabs-slot-invariants.mjs --selftest
+          # 選單訊息列(2026-09-08 user 拍板):「沒有選項 / 載入中」都是一列 MenuItem 的列幾何(md 48 = 8 + 32 + 8);第二條是對照組
+          npm run test:menu-message-row
+          node scripts/gates/browser/menu-message-row-invariant.mjs --selftest
+          # Steps 連接線幾何(2026-09-29 待辦總帳 N52;steps.spec.md「Connector 幾何」):線長不能是列高的餘數 —— 修前 md 只有 2.2px、lg 是 0
+          npm run test:steps-connector-geometry
+          # Steps 內容只出現在目前那一步、header 不是開合鈕(2026-09-30 退役「可同時打開多步」模式;steps.spec.md「內容跟著目前那一步」)
+          npm run test:steps-content-follows-current
+          # 視覺稽核只掃這次改到的元件(2026-09-29 待辦總帳 OE8),只跑 render error 與幾何 / 顏色斷言:--no-diff(基準圖是視覺回歸 workflow
+          # 釘死容器裡的 Ubuntu 渲染,別的 runner 會整排假破預算)、--no-a11y(a11y 另有 verify-browser-a11y 的基線閘)。
+          # base 一定要明確傳入(PR 用 base 分支的 sha、push 用前一個 head):沒有本地 main 的乾淨 checkout 會靜默算出 0 個元件(M37);base 不存在是 INSTRUMENT-FAIL 紅,不是綠。
+          node scripts/gates/browser/visual-audit.mjs --static --scope=changed --no-diff --no-a11y --base="${VISUAL_AUDIT_BASE}"
+        env:
+          VISUAL_AUDIT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+
+  verify-browser-searchable-fields:
+    # 可搜尋欄位的按鍵 + 單行 Tag 列逐格。自己一個 job:按鍵閘疊在 verify-browser-interaction 上時,0464ba54 跑到 25.4 分被取消。
+    # 可搜尋選單焦點閘另在 verify-browser-searchable-menu-focus:跟按鍵閘合在一起時 p90 24.1 分 / 上限 25(待辦總帳 G10)。
+    # 七格;上限 25(SLOW_BROWSER_JOBS)不調高、不夠就再拆(BL-046)。a = 按鍵閘;c、d、e、f、g = PeoplePicker 單人那支的對照組五片(--shard;第 0 片含整趟判定,
+    # 怎麼平分見 scripts/lib/ds-source-rows.mjs sourceMutantShards):一格時跑滿 25 分被取消(2026-12-26 job 160699017404,1,508 秒只跑到第 35 條),
+    # 先分四片;同一天 94 個對照時實測 16.4–17.6 分(run 52000244043),長到 105 個、每個也要量更多列,四片時本機最長 1,179 秒、估 20.3 分 → 五片,估最長約 16.5 分;
+    # b = Tag 列逐格閘的整趟 + --selftest。這支閘跟著 story 數長,2026-12-22 分過三片(四格加起來 57.08 機器分鐘);找範例時每個檔改成只讀一次後,四格加起來 22.5,所以合回一格。
+    name: Verify browser(searchable field keys + tag overflow room)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    needs: [ci-scope, build-browser-artifact]
+    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-searchable-fields')
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['a', 'b', 'c', 'd', 'e', 'f', 'g']
+    env:
+      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
+      GOVERNANCE_BROWSER_REQUIRED: '1'
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install locked dependencies once
+        run: npm run --silent setup:dependencies
+
+      - name: Download the shared browser build artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: browser-build
+          path: ${{ runner.temp }}/browser-build
+
+      - name: Restore the shared browser build
+        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
+
+      - name: Install Chromium + pinned CJK font
+        run: |
+          npx --no-install playwright install chromium
+          node scripts/gates/static/ci-install-cjk-font.mjs
+
+      - name: Searchable field keys (browser)
+        if: matrix.part == 'a'
+        run: |
+          # 可搜尋欄位上的按鍵與值的讓位(待辦總帳 K1–K4;各列見 searchable-field-keys-invariant.mjs 檔頭)。
+          # 只跑 --selftest:它先對沒動過的頁面跑完整判定(紅就停),再逐組拆掉修法、各自必紅 —— 判定那一輪不必再跑第二次。
+          npm run test:searchable-field-keys
+
+      - name: PeoplePicker sole person = single field, no remove x on hover (browser)
+        if: matrix.part == 'c'
+        run: |
+          # PeoplePicker 多人只選 1 位降階成單人樣子、互動也跟單人一樣:編輯態滑過頭像只出名片、沒有移除 ×(people-picker.spec.md §C / §E「互動」列;
+          # BL-098,user 2026-11-30 截圖「明明只有顯示一個人，但是 hover 上去頭像會出現x」)。量法與兩面對照見 people-picker-sole-person-parity-invariant.mjs 檔頭。
+          # 第 0 片 = 整趟判定(原始碼段、storybook 那一段)+ 分到的對照;其他片只跑分到的對照。
+          node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=0/5
+
+      - name: PeoplePicker sole person control groups 2/5 (browser)
+        if: matrix.part == 'd'
+        run: |
+          node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=1/5
+
+      - name: PeoplePicker sole person control groups 3/5 (browser)
+        if: matrix.part == 'e'
+        run: |
+          node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=2/5
+
+      - name: PeoplePicker sole person control groups 4/5 (browser)
+        if: matrix.part == 'f'
+        run: |
+          node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=3/5
+
+      - name: PeoplePicker sole person control groups 5/5 (browser)
+        if: matrix.part == 'g'
+        run: |
+          node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=4/5
+
+      - name: Tag rows show no +N while there is room, in every painted frame (browser)
+        if: matrix.part == 'b'
+        run: |
+          # 單行 Tag 列每一格畫出來的畫面,都不能「還有空位卻顯示 +N」或數字對不上(2026-10-13 待辦 Q1:「專案排程全功能整合」標籤格一點就變「+2」,
+          # 只在某些機器;K6 依內容寬縮成只剩 +N)。兩種時序都要量:一般,與強制「點擊 / 掛載與 React 補畫之間沒有畫格」——
+          # 本機 headless 每次點擊都有畫格插進來,不強制就量不到那條路。看哪些 story、改寬掃描與對照組見腳本檔頭。
+          npm run test:tag-overflow-room
+
   verify-browser-datatable:
     name: Verify browser(DataTable pixel gates)
     runs-on: ubuntu-24.04
@@ -1534,97 +1765,6 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  verify-browser-searchable-fields:
-    # 可搜尋欄位的按鍵 + 單行 Tag 列逐格。自己一個 job:按鍵閘疊在 verify-browser-interaction 上時,0464ba54 跑到 25.4 分被取消。
-    # 可搜尋選單焦點閘另在 verify-browser-searchable-menu-focus:跟按鍵閘合在一起時 p90 24.1 分 / 上限 25(待辦總帳 G10)。
-    # 七格;上限 25(SLOW_BROWSER_JOBS)不調高、不夠就再拆(BL-046)。a = 按鍵閘;c、d、e、f、g = PeoplePicker 單人那支的對照組五片(--shard;第 0 片含整趟判定,
-    # 怎麼平分見 scripts/lib/ds-source-rows.mjs sourceMutantShards):一格時跑滿 25 分被取消(2026-12-26 job 160699017404,1,508 秒只跑到第 35 條),
-    # 先分四片;同一天 94 個對照時實測 16.4–17.6 分(run 52000244043),長到 105 個、每個也要量更多列,四片時本機最長 1,179 秒、估 20.3 分 → 五片,估最長約 16.5 分;
-    # b = Tag 列逐格閘的整趟 + --selftest。這支閘跟著 story 數長,2026-12-22 分過三片(四格加起來 57.08 機器分鐘);找範例時每個檔改成只讀一次後,四格加起來 22.5,所以合回一格。
-    name: Verify browser(searchable field keys + tag overflow room)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    needs: [ci-scope, build-browser-artifact]
-    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-searchable-fields')
-    strategy:
-      fail-fast: false
-      matrix:
-        part: ['a', 'b', 'c', 'd', 'e', 'f', 'g']
-    env:
-      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
-      GOVERNANCE_BROWSER_REQUIRED: '1'
-    steps:
-      - name: Checkout reviewed source
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-        with:
-          persist-credentials: false
-
-      - name: Setup Node
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version-file: .node-version
-          cache: npm
-
-      - name: Install locked dependencies once
-        run: npm run --silent setup:dependencies
-
-      - name: Download the shared browser build artifact
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: browser-build
-          path: ${{ runner.temp }}/browser-build
-
-      - name: Restore the shared browser build
-        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
-
-      - name: Install Chromium + pinned CJK font
-        run: |
-          npx --no-install playwright install chromium
-          node scripts/gates/static/ci-install-cjk-font.mjs
-
-      - name: Searchable field keys (browser)
-        if: matrix.part == 'a'
-        run: |
-          # 可搜尋欄位上的按鍵與值的讓位(待辦總帳 K1–K4;各列見 searchable-field-keys-invariant.mjs 檔頭)。
-          # 只跑 --selftest:它先對沒動過的頁面跑完整判定(紅就停),再逐組拆掉修法、各自必紅 —— 判定那一輪不必再跑第二次。
-          npm run test:searchable-field-keys
-
-      - name: PeoplePicker sole person = single field, no remove x on hover (browser)
-        if: matrix.part == 'c'
-        run: |
-          # PeoplePicker 多人只選 1 位降階成單人樣子、互動也跟單人一樣:編輯態滑過頭像只出名片、沒有移除 ×(people-picker.spec.md §C / §E「互動」列;
-          # BL-098,user 2026-11-30 截圖「明明只有顯示一個人，但是 hover 上去頭像會出現x」)。量法與兩面對照見 people-picker-sole-person-parity-invariant.mjs 檔頭。
-          # 第 0 片 = 整趟判定(原始碼段、storybook 那一段)+ 分到的對照;其他片只跑分到的對照。
-          node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=0/5
-
-      - name: PeoplePicker sole person control groups 2/5 (browser)
-        if: matrix.part == 'd'
-        run: |
-          node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=1/5
-
-      - name: PeoplePicker sole person control groups 3/5 (browser)
-        if: matrix.part == 'e'
-        run: |
-          node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=2/5
-
-      - name: PeoplePicker sole person control groups 4/5 (browser)
-        if: matrix.part == 'f'
-        run: |
-          node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=3/5
-
-      - name: PeoplePicker sole person control groups 5/5 (browser)
-        if: matrix.part == 'g'
-        run: |
-          node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=4/5
-
-      - name: Tag rows show no +N while there is room, in every painted frame (browser)
-        if: matrix.part == 'b'
-        run: |
-          # 單行 Tag 列每一格畫出來的畫面,都不能「還有空位卻顯示 +N」或數字對不上(2026-10-13 待辦 Q1:「專案排程全功能整合」標籤格一點就變「+2」,
-          # 只在某些機器;K6 依內容寬縮成只剩 +N)。兩種時序都要量:一般,與強制「點擊 / 掛載與 React 補畫之間沒有畫格」——
-          # 本機 headless 每次點擊都有畫格插進來,不強制就量不到那條路。看哪些 story、改寬掃描與對照組見腳本檔頭。
-          npm run test:tag-overflow-room
-
   verify-browser-searchable-menu-focus:
     # 可搜尋選單開著時焦點留在搜尋框。自己一個 job:跟 verify-browser-searchable-fields 的按鍵閘合在一起時 p90 24.1 分 / 上限 25(待辦總帳 G10);上限沿用那個 job。
     # 兩格:a 判定、b 對照組;合在一格時 run 51036597044 跑 15.1 分(判定約 4.5 分、對照組約 9.8 分)。
@@ -2242,143 +2382,6 @@ jobs:
           npm run test:app-shell-aside-footer
           # 獨立文字連結在任何容器裡都是字的盒、字跟內文對齊(BL-432;button.spec.md「連結的三種樣子」② ③ 共同的部分);靜態那半在 verify-static 的 test:button-variants
           node scripts/gates/browser/button-variant-invariant.mjs --browser
-
-  verify-browser-field-dialog-steps:
-    # 擋:Field / Dialog / 頁首分頁 / 選單訊息列 / Steps 的真瀏覽器契約,加「改到的元件」視覺稽核。2026-10-14 自 verify-browser-interaction 拆出
-    #(待辦總帳 G10:照主題拆平行 job、不調高上限,上限沿用原 job 的 25)。
-    # 側欄鍵盤(2026-11-05)、版面間距 / 密度 / 浮層標題區(2026-11-12)再拆出去,是因為放在一起各撞過一次 25 分上限被取消(= 沒有裁決);現在在 verify-browser-sidebar-keyboard、verify-browser-layout。
-    # 三格(BL-046;job id 不變,verify 的 needs 等每一格都成功):不分格時 21.8 分 = 上限 87%(main a40acfca,run 46263205935)。
-    # 切法照實測耗時、不照支數(2026-11-29 本機同一份建置逐支計時,秒;CI ≈ 本機 2.4 倍):
-    #   a = openStory 對照組 81、view 字級 28、Tag 內距 5、攔截版供檔(合計約 115);view 字級後來長大,2026-12-27 拆成四支(字級、控件的值、有浮層的欄位、水平欄位組;2026-12-28 控件的值再拆出清單反白、沒有變就不通知),仍在這一格
-    #   c = Radio 停留點 61、Dialog 並存 29、並存捲動鎖 8、快捷鍵作用域 4(合計 102)
-    #   a、c 原本是一格(估約 9 分,實測 16 分);2026-12-26 拆開:它排得晚,兩輪裡是最後跑完的幾格之一(run 51867924977、51877931432)
-    #   b = Steps 連接線 55、分頁插槽 37、Steps 內容 36、選單訊息列 35、虛擬捲動壓力 15(合計 178)+ 視覺稽核(CI 估約 7–11 分)
-    #   快捷鍵作用域的對照組加到八十道以後,c 格 CI 21.5 分(run 52039548533);2026-12-27 起對照組分兩片。加到一百三十道後 a、c 又到 21.1、21.4 分,
-    #   那一片自己就 14.6 分、還排在別支後面才開始 → 2026-12-28 分四片,排在最前面先開始。第 2、3 片原本自己一格 d,那一格只有兩支單瀏覽器的程式、
-    #   四核閒著一半,a、c 的第三個名額後段也空著(run 53015019937)→ 2026-12-31 併回來:第 0、3 片在 c,第 1、2 片在 a,每一片照跑。
-    #   不改成同一格多開幾個瀏覽器:這一步已經三支同時跑,再各開四個會搶 CPU,而最慢的那幾組(滾輪、置中)量的正是動畫半路與每一格畫面。
-    # 視覺稽核跟著 diff 走:88 個場景本機 88 秒,只改一個元件時 4 秒。
-    name: Verify browser(field, dialog and steps gates + changed-component visual audit)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    needs: [ci-scope, build-browser-artifact]
-    if: contains(fromJSON(needs.ci-scope.outputs.run), 'verify-browser-field-dialog-steps')
-    strategy:
-      fail-fast: false
-      matrix:
-        part: ['a', 'b', 'c']
-    env:
-      CI_CONTROL_SCOPE: ${{ needs.ci-scope.outputs.controls }}
-      GOVERNANCE_BROWSER_REQUIRED: '1'
-    steps:
-      - name: Checkout reviewed source
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-        with:
-          persist-credentials: false
-          # visual-audit --scope=changed 比 <PR base / 前一個 head>...HEAD(要 base commit 與分岔點)要完整歷史
-          fetch-depth: 0
-
-      - name: Setup Node
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version-file: .node-version
-          cache: npm
-
-      - name: Install locked dependencies once
-        run: npm run --silent setup:dependencies
-
-      - name: Download the shared browser build artifact
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: browser-build
-          path: ${{ runner.temp }}/browser-build
-
-      - name: Restore the shared browser build
-        run: node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/browser-build"
-
-      - name: Install Chromium + pinned CJK font for the browser gates
-        run: |
-          npx --no-install playwright install chromium
-          node scripts/gates/static/ci-install-cjk-font.mjs
-
-      - name: Field and story-render invariants (browser)
-        if: matrix.part == 'a'
-        run: |
-          # 以下各行互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
-          # ci-parallel: 3
-          # 浮層快捷鍵作用域的對照組第 1、2 片(判定與第 0、3 片在 c 格);這一格最久的兩支,排最前面先開始
-          node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs --selftest --shard=1/4
-          node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs --selftest --shard=2/4
-          # Tag 在 Field control 裡四邊等距、換行時第一行不位移(2026-09-15,user 抓 Combobox sm 的 tag 沒垂直置中)
-          npm run test:tag-field-inset
-          # 「story 真的渲染完成」的共用實作 openStory(scripts/lib/launch-browser.mjs)的兩面對照:驗「等待本身」的對照組只放這裡,不在各閘 selftest 各長一份(M17)。
-          # 合成頁與機器快慢無關;--require-storybook-build 另在本 job 的真實建置上驗三題。
-          npm run test:open-story
-          # 本機開不了連接埠(EPERM)時改由瀏覽器請求攔截供檔(lib/static-route-registry.mjs);CI 自己不走那條路,這裡驗的是攔截版本身
-          npm run test:static-route-fallback
-          # Field 家族 view 字級 = edit 字級 = 規格值(2026-09-15,user 抓 RadioGroup view 裸 span 吃到 16px;field-controls.spec.md (e))
-          npm run test:field-view-font-size
-          # 控件的值怎麼顯示、怎麼改:勾選與開關的符號、選中那一項的字、文字上的游標、滑桿 Home / End(2026-12-27 從上一支拆出來,單支 180 秒放不下)
-          npm run test:control-value
-          # 沒有變就不通知、重選目前這一項不通知(2026-12-28 從上一支拆出來,單支 180 秒放不下)
-          npm run test:no-change-no-notify
-          # 清單裡反白的那一項被拿掉之後,反白與清單停在哪(2026-12-28 從上一支拆出來,單支 180 秒放不下)
-          npm run test:command-highlight-gone
-          # 按著 Alt、Ctrl、⌘ 的方向鍵不是給元件的(Alt+← 回得了上一頁)
-          npm run test:modifier-keys
-          # 整塊內容藏起再打開(React 19 Activity):指令清單與下拉選單捲到哪、反白是哪一項都還在
-          npm run test:hidden-return
-          # 同上,其他元件捲到哪、選到哪一格、停在哪一張(2026-12-28 從上一支拆出來,單支 180 秒放不下)
-          npm run test:hidden-return-views
-          # 有浮層的欄位打開之後:已選的那一項晚到、開關通知、換行時的插入點(同一天從上一支再拆出來,同一個原因)
-          npm run test:picker-open
-          # 水平欄位組的標籤欄與長字標籤(同上拆出來);欄位多時會不會變慢那一列數的是次數,同時跑也不變
-          npm run test:field-group-columns
-
-      - name: Radio group and dialog coexistence invariants (browser)
-        if: matrix.part == 'c'
-        run: |
-          # 以下各行互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
-          # ci-parallel: 3
-          # 浮層快捷鍵的作用域;對照組驗焦點在裡面時仍然切得動,否則就是把功能弄壞換綠燈。
-          # 對照組分四片(第 1、2 片在 a 格):第 0 片 = 現行原始碼一整趟 + storybook 那一段的對照 + 分到的對照。這一格最久的兩支,排最前面先開始
-          node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs --selftest --shard=0/4
-          node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs --selftest --shard=3/4
-          node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs
-          # RadioGroup 整組一個 Tab 停留點,真按 Tab / Shift+Tab 數(radio-group.spec.md「Focus」、WAI-ARIA APG Radio Group);同一支量排列方向(checkbox.spec.md「Orientation」,Radio 共用)
-          npm run test:radio-group-tab-stop
-          # Dialog 並存:預設路徑照舊隔離、並存路徑指定區域仍可用,兩條都驗 —— 只驗後者的話「把預設路徑一起弄壞」不會被發現
-          npm run test:dialog-coexistence
-          # 產品的單元測試環境(jsdom)沒有的瀏覽器功能拿掉之後,每個公開元件照樣掛得上、改得了、拿得掉
-          npm run test:unit-test-dom
-          # 並存時的捲動鎖(2026-09-29 待辦總帳 OE13,user「第二題照你建議」):舞台鎖捲動、常駐區照常可捲、一般 modal 照舊鎖
-          npm run test:dialog-coexist-scroll-lock
-
-      - name: Header, menu message row and Steps invariants + changed-component visual audit (browser)
-        if: matrix.part == 'b'
-        run: |
-          # 虛擬捲動壓力(總帳 E1,複現不出的回報留成「再發生會被抓到」的閘):排序、捲動、視窗高度交錯,驗無例外**且畫面不空**
-          npm run test:virtual-scroll-stress
-          # 標記以上依序跑(準備,或量每一格畫面 / 每一段時間、同機並行會改變它量的東西);以下互不相關,同時跑(規則:scripts/lib/ci-parallel-lines.mjs)
-          # ci-parallel: 3
-          # 登記測試裡需要 Chromium 的,不能放 verify-static:那裡沒有瀏覽器,2026-09-08 拆 job 後因此紅過
-          npm run test:devmode-geometry
-          npm run test:header-tabs-slot-invariants
-          # 對照組:造回壞的樣子必須變紅(清單見檔頭)
-          node scripts/gates/browser/header-tabs-slot-invariants.mjs --selftest
-          # 選單訊息列(2026-09-08 user 拍板):「沒有選項 / 載入中」都是一列 MenuItem 的列幾何(md 48 = 8 + 32 + 8);第二條是對照組
-          npm run test:menu-message-row
-          node scripts/gates/browser/menu-message-row-invariant.mjs --selftest
-          # Steps 連接線幾何(2026-09-29 待辦總帳 N52;steps.spec.md「Connector 幾何」):線長不能是列高的餘數 —— 修前 md 只有 2.2px、lg 是 0
-          npm run test:steps-connector-geometry
-          # Steps 內容只出現在目前那一步、header 不是開合鈕(2026-09-30 退役「可同時打開多步」模式;steps.spec.md「內容跟著目前那一步」)
-          npm run test:steps-content-follows-current
-          # 視覺稽核只掃這次改到的元件(2026-09-29 待辦總帳 OE8),只跑 render error 與幾何 / 顏色斷言:--no-diff(基準圖是視覺回歸 workflow
-          # 釘死容器裡的 Ubuntu 渲染,別的 runner 會整排假破預算)、--no-a11y(a11y 另有 verify-browser-a11y 的基線閘)。
-          # base 一定要明確傳入(PR 用 base 分支的 sha、push 用前一個 head):沒有本地 main 的乾淨 checkout 會靜默算出 0 個元件(M37);base 不存在是 INSTRUMENT-FAIL 紅,不是綠。
-          node scripts/gates/browser/visual-audit.mjs --static --scope=changed --no-diff --no-a11y --base="${VISUAL_AUDIT_BASE}"
-        env:
-          VISUAL_AUDIT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
 
   verify-browser-layout:
     # 擋:版面間距、密度、浮層標題區、側欄與主區對得上這一族的真瀏覽器閘。2026-11-12 自 verify-browser-field-dialog-steps 拆出(原 job 撞 25 分上限被取消)。

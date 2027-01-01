@@ -2501,8 +2501,20 @@ test('排程監看在分支上合併前就跑、合併後立刻讀回:push 只�
     // (4) 其他每個 job:needs 閘,push 只在閘判「跑」才跑;其他事件照舊(pull_request 那一面維持原本的行為)
     for (const [id, job] of Object.entries(document.jobs)) {
       if (id === REQUEST_GATE_JOB) continue
-      assert.deepEqual([job.needs].flat(), [REQUEST_GATE_JOB], `${file} ${id}:必須 needs ${REQUEST_GATE_JOB}`)
-      const runs = (event_name, run = '') => Boolean(evaluateExpression(job.if, { github: { event_name }, needs: { [REQUEST_GATE_JOB]: { outputs: { run } } }, cancelled: false }))
+      // 夜間整套另等 PR 的 CI(wait-for-ci):那一格照閘判、只有排程不等;整套照那一格的結果判
+      const waits = file === 'governance-harnesses.yml' ? document.jobs['wait-for-ci'] : null, isWait = job === waits
+      assert.deepEqual([job.needs].flat(), waits && !isWait ? [REQUEST_GATE_JOB, 'wait-for-ci'] : [REQUEST_GATE_JOB], `${file} ${id}:必須 needs ${REQUEST_GATE_JOB}`)
+      const evaluate = (job, event_name, run, waited) => Boolean(evaluateExpression(job.if, { github: { event_name }, needs: { [REQUEST_GATE_JOB]: { outputs: { run } }, 'wait-for-ci': { result: waited } }, cancelled: false }))
+      const runs = (event_name, run = '') => evaluate(job, event_name, run, waits && evaluate(waits, event_name, run) ? 'success' : 'skipped')
+      if (isWait) {
+        assert.equal(runs('schedule'), false, '排程不等 PR 的 CI')
+        for (const event_name of ['workflow_dispatch', 'repository_dispatch']) assert.equal(runs(event_name), true, `${event_name} 先等`)
+        assert.equal(job.steps.at(-1).run, 'node scripts/gates/static/scheduled-run-request.mjs --wait-for-ci')
+        assert.equal(job.permissions, undefined, '等的那一格不得加權限')
+        assert.equal(runs('push', 'true'), true); assert.equal(runs('push', 'false'), false)
+        continue
+      }
+      if (waits) for (const event_name of ['push', 'workflow_dispatch', 'repository_dispatch']) assert.equal(evaluate(job, event_name, 'true', 'failure'), false, `${id}:等太久被拒絕 → ${event_name} 不跑`)
       assert.equal(runs('push', 'true'), true, `${file} ${id}:閘判跑 → 跑`)
       assert.equal(runs('push', 'false'), false, `${file} ${id}:閘判略過 → 不跑`)
       assert.equal(runs('push', ''), false, `${file} ${id}:閘紅了(沒有輸出)→ 不跑`)
@@ -3148,7 +3160,7 @@ const ANNOTATED_WORKFLOWS = ['ci.yml', 'ci-red-cell-watch.yml', 'escape-focus-ne
 // 退回 bash 的 job(理由寫在各 job 的註解;下面的判定也驗「理由仍成立」—— 簽到完整 repo 根了就得拿掉)
 // BL-340(2026-12-09):verify 改成簽出 repo 跑 --fan-in,不再退回 bash(走預設的註解 shell)
 // 2026-12-19(0.1.0-beta.168 sched 包):四支排程 workflow 的 request-gate 同 rebake-gate,只稀疏簽出請求檔與判定腳本
-const PLAIN_SHELL_JOBS = { 'verify-published-consumer.yml': ['report-scheduled-failure'], 'ci.yml': ['verify-authority-candidate'], 'visual-regression.yml': ['rebake-gate'], ...Object.fromEntries(SCHEDULED_RUN_WORKFLOWS.map((file) => [file, [REQUEST_GATE_JOB]])) }
+const PLAIN_SHELL_JOBS = { 'verify-published-consumer.yml': ['report-scheduled-failure'], 'ci.yml': ['verify-authority-candidate'], 'visual-regression.yml': ['rebake-gate'], ...Object.fromEntries(SCHEDULED_RUN_WORKFLOWS.map((file) => [file, file === 'governance-harnesses.yml' ? [REQUEST_GATE_JOB, 'wait-for-ci'] : [REQUEST_GATE_JOB]])) }
 
 function annotateShellProblems(file, doc, plainJobs = []) {
   const problems = []

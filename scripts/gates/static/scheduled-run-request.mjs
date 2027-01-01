@@ -9,7 +9,8 @@
  *       requestedAt 沒時區 / 不是 JSON / 最外層是陣列 / schemaVersion 不是 1)任一面被放行就 throw;閘的兩面(分支不符 / 已刪除 → 略過;
  *       形狀不合格(含「形狀不合格又分支不符」不得被當成略過吞掉)/ 在 main / ref 對不上 / tag 推送 → 紅)任一面判錯就 throw;
  *       不在名單裡的 workflow(打錯名字)→ 用法錯 exit 2,不猜
- *   綠: 合格請求 + 分支相符 → run=true;純函式,不讀時間、不碰網路(--write 除外:它讀 git 目前分支與現在時間,只寫請求檔)
+ *       等 PR 的 CI:還在跑、讀不到都不得判成可以跑,等滿上限要拒絕
+ *   綠: 合格請求 + 分支相符 → run=true;判定都是純函式,不讀時間、不碰網路(--write 讀 git 目前分支與現在時間、只寫請求檔;--wait-for-ci 讀 GitHub)
  *
  * 排程監看在分支上、合併前就跑的請求檔(2026-12-19,0.1.0-beta.168 sched 包;BL-055 / BL-212,goal-coverage.json 缺口 G-17)。
  *
@@ -27,6 +28,10 @@
  * 才跑;檔案已刪 / 分支不符 = 略過、不紅;形狀不合格 = 紅。交接在合併前最後一個 commit 刪掉請求檔(閘略過),main 上不殘留。
  * 一支 workflow 一個請求檔(路徑 = requestPathOf(檔名) = .github/scheduled-run-request-<檔名去掉 .yml>.json,住 workflow 那一區):只想重跑其中一支時只改那一個檔,其他 workflow 根本不會被觸發。
  *
+ * 夜間整套不跟 PR 那一輪 CI 搶機器(--wait-for-ci;governance-harnesses.yml 的 `wait-for-ci` job):GitHub 同時約 40 台,2026-12-31 第八輪兩邊各要
+ * 近 900 機器分、夜間最多佔 31 台,PR 那一輪從約 38 分變 52 分。手動、分支請求、合併後觸發都先等 ci.yml 的 PR 那幾輪跑完;等滿上限 → 紅,寫明在等哪一輪,
+ * 不偷跑。排程那條不等(cron 時間本來就避開)。讀不到 GitHub = 不知道有沒有在跑 → 繼續等,不當成沒有。
+ *
  * release:status 的排程監看(scripts/tools/release-orchestrator.mjs readScheduledMonitors)讀 event=schedule 的 run,加上本檔名單裡
  * 合併後在 main 上 repository_dispatch 的 run(BL-746:同一份 workflow、同一個 HEAD,綠了就不必等下一次 cron 才歸零);
  * 分支上 push 觸發的 run 不混進「連續幾次排程沒綠」的計數。
@@ -42,6 +47,7 @@
  *   node scripts/gates/static/scheduled-run-request.mjs --gate --workflow <檔名> --github-output "$GITHUB_OUTPUT"  (request-gate job,push 事件)
  *   node scripts/gates/static/scheduled-run-request.mjs --check --workflow <檔名> [--expect-branch <分支名>]      (只驗,不寫)
  *   node scripts/gates/static/scheduled-run-request.mjs --write --workflow <檔名> [--workflow <檔名> …] --reason <一行人話>
+ *   node scripts/gates/static/scheduled-run-request.mjs --wait-for-ci                                              (wait-for-ci job;要 GITHUB_TOKEN、GITHUB_REPOSITORY)
  *   node scripts/gates/static/scheduled-run-request.mjs --selftest
  */
 import { execFileSync } from 'node:child_process'
@@ -94,7 +100,38 @@ export function decideScheduledRunGate({ result, ref, refName }) {
   return decidePushRequest({ result, ref, refName })
 }
 
+// @value-source: 第八輪 CI 52 分是最近最久的一輪(run 53091332323);90 分 = 等得完一輪再加一輪平常的(約 38 分)。倍數是 AI 推導
+const CI_WAIT_CAP_MS = 90 * 60_000
+const CI_POLL_MS = 60_000
+/** runs = 還沒跑完的 PR CI(null = 這次讀不到)→ 'go' / 'wait' / 'refuse' */
+export function decideCiWait({ runs, waitedMs, capMs = CI_WAIT_CAP_MS }) {
+  if (runs && !runs.length && waitedMs > 0) return 'go' // 同一次推送的 CI 可能晚幾秒才建立:第一次看到沒有,再等一輪確認
+  return waitedMs >= capMs ? 'refuse' : 'wait'
+}
+const activeCiRuns = async (repository, token) => {
+  const response = await fetch(`https://api.github.com/repos/${repository}/actions/workflows/ci.yml/runs?event=pull_request&per_page=50`, { headers: { accept: 'application/vnd.github+json', ...(token && { authorization: `Bearer ${token}` }) }, signal: AbortSignal.timeout(30_000) })
+  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  return (await response.json()).workflow_runs.filter((run) => run.status !== 'completed').map((run) => `${run.html_url}(${run.head_branch})`)
+}
+async function waitForCi() {
+  const repository = process.env.GITHUB_REPOSITORY, from = Date.now()
+  if (!repository) { console.error('✗ --wait-for-ci 要 GITHUB_REPOSITORY'); return 2 }
+  for (;;) {
+    const runs = await activeCiRuns(repository, process.env.GITHUB_TOKEN).catch((error) => { console.log(`這次讀不到 GitHub(${error.message}),不知道有沒有在跑,再等`); return null })
+    const waitedMs = Date.now() - from, verdict = decideCiWait({ runs, waitedMs })
+    if (verdict === 'go') { console.log(`→ PR 的 CI 沒有在跑,開始夜間整套(等了 ${Math.round(waitedMs / 60_000)} 分)`); return 0 }
+    if (verdict === 'refuse') { console.error(`✗ 等了 ${Math.round(waitedMs / 60_000)} 分,${runs?.length ? `PR 的 CI 還在跑:${runs.join('、')}` : '一直讀不到 GitHub'} —— 夜間整套不跟它搶機器,這次不跑;等它跑完再觸發一次`); return 1 }
+    if (runs) console.log(runs.length ? `等 PR 的 CI 跑完:${runs.join('、')}` : '沒有在跑;再確認一次')
+    await new Promise((done) => setTimeout(done, CI_POLL_MS))
+  }
+}
+
 function selftest() {
+  for (const [why, input, want] of [
+    ['第一眼沒有在跑 → 再確認一次', { runs: [], waitedMs: 0 }, 'wait'], ['確認過沒有 → 跑', { runs: [], waitedMs: 60_000 }, 'go'],
+    ['還在跑 → 等', { runs: ['x'], waitedMs: 60_000 }, 'wait'], ['讀不到 → 等,不當成沒有', { runs: null, waitedMs: 60_000 }, 'wait'],
+    ['等滿還在跑 → 拒絕', { runs: ['x'], waitedMs: CI_WAIT_CAP_MS }, 'refuse'], ['一直讀不到 → 拒絕', { runs: null, waitedMs: CI_WAIT_CAP_MS }, 'refuse'],
+  ]) if (decideCiWait(input) !== want) throw new Error(`selftest:等 CI:${why},得到 ${decideCiWait(input)}`)
   const good = { schemaVersion: 1, branch: 'pkg/b168-sched', reason: '在整合鏈 head 上跑一輪夜間 harness', requestedAt: '2026-12-19T11:30:00+08:00' }
   const text = (patch) => JSON.stringify({ ...good, ...patch })
   const accepted = [['基本形狀', text({})], ['UTC 時間', text({ requestedAt: '2026-12-19T03:30:00Z' })], ['帶秒以下', text({ requestedAt: '2026-12-19T03:30:00.123Z' })]]
@@ -163,6 +200,7 @@ function currentBranch(root) {
 
 function main(argv) {
   if (argv.includes('--selftest')) { selftest(); return 0 }
+  if (argv.includes('--wait-for-ci')) return waitForCi()
   const valuesOf = (flag) => argv.flatMap((token, index) => (token === flag && index + 1 < argv.length ? [argv[index + 1]] : []))
   const workflows = valuesOf('--workflow')
   const githubOutput = valuesOf('--github-output')[0] ?? null
@@ -223,5 +261,5 @@ function main(argv) {
 // 比 realpath 不比字面路徑:經 symlink 呼叫時字面不等,CLI 會靜默不跑、結束碼 0(假綠)
 const invokedDirectly = (() => { try { return Boolean(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)) } catch { return false } })()
 if (invokedDirectly) {
-  try { process.exitCode = main(process.argv.slice(2)) } catch (error) { console.error(error.message); process.exitCode = 1 }
+  try { process.exitCode = await main(process.argv.slice(2)) } catch (error) { console.error(error.message); process.exitCode = 1 }
 }
