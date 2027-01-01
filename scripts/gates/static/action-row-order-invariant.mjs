@@ -392,7 +392,7 @@ export function checkActionRows(file, text) {
 
 
 export function scanTree(root) {
-  const files = sourceFiles(SCAN_DIRS, /\.tsx$/, { root, inside: ['components', 'patterns'] })
+  const files = sourceFiles(SCAN_DIRS, /\.tsx$/, { root, inside: ['components', 'patterns'], skip: ['dist'] })
   const hits = []; const rows = []
   for (const rel of files) {
     const r = checkActionRows(rel, readFileSync(join(root, rel), 'utf8'))

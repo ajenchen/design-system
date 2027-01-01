@@ -162,7 +162,7 @@ function filesAt(ref, dirs, accept) {
   if (out.size !== list.length) throw new InstrumentError(`cat-file 只讀回 ${out.size}/${list.length} 個檔(${ref})`)
   return out
 }
-const readWorking = (dirs, accept) => new Map(sourceFiles(dirs, accept, { inside: ['components', 'patterns'], skip: ['__selftest__'] }).map((p) => [p, readFileSync(join(ROOT, p), 'utf8')]))
+const readWorking = (dirs, accept) => new Map(sourceFiles(dirs, accept, { inside: ['components', 'patterns'], skip: ['dist', '.*', '__selftest__'] }).map((p) => [p, readFileSync(join(ROOT, p), 'utf8')]))
 export function check() {
   const policy = readCompatPolicy(ROOT)
   const srcFiles = readWorking([SRC], (p) => /\.(ts|tsx|md)$/.test(p))

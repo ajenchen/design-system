@@ -16,6 +16,10 @@
  *   紅: 把 data-table.tsx 裡任一支檢查要改的那一段改掉 → 指名哪一支檢查的哪一行、哪一個檔找不到。
  *   綠: 每一段都剛好一處;讀不懂的寫法只列數字(照舊由那支檢查自己量),故意對不上的要寫「刻意對不上:<理由>」。判法住 scripts/lib/mutant-anchors.mjs。
  *
+ * 另保證一件(BL-1551,在 --selftest):要看的夾不見了,檢查不得說沒有問題。抄一份沒有元件與樣式夾的樹,逐支跑本夾裡列 DS 原始碼的檢查。
+ *   哪些要跑從原始碼自動列,新加的不用登記。元件都在的對照樹上本來就紅的(沒有 git 歷史、沒有建置),列成沒量到、不算通過。
+ *   紅: 有一支照樣綠、紅了卻沒寫明少哪個夾、或 GREEN_IS_RIGHT 的例外過期 → 指名。
+ *
  * ── 為什麼有這支 ──
  *
  * 2026-09-20 盤點:進 required CI 的閘裡,**只有個位數有雙向對照組**,其餘不是只有「壞了會紅」
@@ -42,13 +46,15 @@
  *
  * 用法: node scripts/gates/static/gate-control-group-invariant.mjs [--selftest] [--update-baseline]
  */
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
+import { availableParallelism, tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { gateMetaCommandTargets, scriptPathsByName } from '../../lib/script-placement.mjs'
 import { staleAnchors } from '../../lib/mutant-anchors.mjs'
+import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
 import { readWorkspaceScripts, resolveWorkflowInvocationSurface, workflowRunText } from '../../lib/workflow-invocation-surface.mjs'
 
@@ -217,6 +223,71 @@ function selftestAnchors() {
   return ok
 }
 
+// ── 要看的夾不見了,檢查不得說沒有問題(BL-1551)──
+const GATES = 'scripts/gates/static'
+const DS_SRC = 'packages/design-system/src'
+/** 整個原始碼夾,或元件 / 樣式夾;只讀 tokens 某一檔的不算 */
+const LISTS_UNITS = new RegExp(`${DS_SRC}(?:['"\`]|/(?:\\*|\\{|components|patterns))`)
+
+/** 元件與樣式夾不見時,綠是對的:它要看的不在那兩個夾。例外要寫它看的是什麼。 */
+const GREEN_IS_RIGHT = new Map([
+  ['token-allowlist-invariant.mjs', '只看 tokens 底下的 css 與登記檔'],
+  ['ds-range-latest-root.mjs', '--check 只比 package.json 與兩份鎖檔;原始碼是給瀏覽器那一趟整包複製用的'],
+])
+
+/** 列 DS 原始碼的檢查:程式(不算註解)裡寫到那個夾,而且自己列檔。 */
+function gatesListingDsSource() {
+  return readdirSync(join(ROOT, GATES)).filter((name) => name.endsWith('.mjs')).filter((name) => {
+    const code = maskComments(readFileSync(join(ROOT, GATES, name), 'utf8'))
+    return LISTS_UNITS.test(code) && /\b(?:readdirSync|globSync|sourceFiles|shippedFiles)\(|'ls-files'/.test(code)
+  })
+}
+
+async function selftestMissingSubjects() {
+  const scratch = mkdtempSync(join(tmpdir(), 'missing-subjects-'))
+  try {
+    // ── 每一支檢查:在少了元件的樹上跑;元件都在的對照樹本來就紅的(缺 git 歷史、缺建置…),它的紅不算證明 ──
+    const gone = new RegExp(`^${DS_SRC}/(?:components|patterns)/`)
+    const tracked = splitNulPaths(execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }))
+      .filter((path) => statSync(join(ROOT, path), { throwIfNoEntry: false })?.isFile() && !/\.(?:png|jpe?g|gif|mp4|woff2?)$/.test(path))
+    const makeTree = (name, keep) => {
+      for (const path of tracked) if (keep(path)) cpSync(join(ROOT, path), join(scratch, name, path))
+      symlinkSync(join(ROOT, 'node_modules'), join(scratch, name, 'node_modules'))
+      return join(scratch, name)
+    }
+    const gates = gatesListingDsSource()
+    const run = (cwd, name) => new Promise((done) => {
+      const child = spawn(process.execPath, ['--', join(GATES, name), '--check'], { cwd })
+      let out = ''
+      child.stdout.on('data', (chunk) => { out += chunk })
+      child.stderr.on('data', (chunk) => { out += chunk })
+      child.on('close', (code) => done({ code, out, last: out.trim().split('\n').at(-1).slice(0, 120) }))
+    })
+    const full = makeTree('full', () => true)
+    const empty = makeTree('empty', (path) => !gone.test(path))
+    const problems = [...GREEN_IS_RIGHT.keys()].filter((name) => !gates.includes(name)).map((name) => `${name}:例外過期(已經不列 DS 原始碼)`)
+    const unproven = []
+    const queue = [...gates]
+    const worker = async () => {
+      for (let name = queue.shift(); name; name = queue.shift()) {
+        const { code, out, last } = await run(empty, name)
+        const named = /沒有東西可檢查|ENOENT: .*packages\/design-system\/src/.test(out)
+        const shared = /\b(?:sourceFiles|requireSubjects|shippedFiles)\(/.test(readFileSync(join(ROOT, GATES, name), 'utf8'))
+        if (GREEN_IS_RIGHT.has(name)) { if (code !== 0) problems.push(`${name}:例外過期(已經會紅)`) }
+        else if (code === 0) problems.push(`${name}:元件與樣式夾整個不見,照樣綠 —— ${last}`)
+        else if (!named && (await run(full, name)).code !== 0) unproven.push(name.replace('.mjs', ''))
+        else if (shared && !named) problems.push(`${name}:紅了,但沒寫明少了哪一個夾 —— ${last}`)
+      }
+    }
+    await Promise.all(Array.from({ length: availableParallelism() }, worker))
+    const proven = gates.length - GREEN_IS_RIGHT.size - unproven.length
+    if (gates.length < 30 || proven < 30) problems.push(`只認出 ${gates.length} 支、真的量到 ${proven} 支 —— 認法或對照樹壞了`)
+    console.log(`${problems.length ? '✗' : '✓'} 對照組(要看的夾不見):${proven} 支列 DS 原始碼的檢查,元件夾拿掉後都會紅(例外 ${GREEN_IS_RIGHT.size} 支)${problems.sort().map((p) => `\n  - ${p}`).join('')}`)
+    if (unproven.length) console.log(`· 沒量到 ${unproven.length} 支(在抄出來的樹上,元件都在也紅):${unproven.sort().join('、')}`)
+    return problems.length === 0
+  } finally { rmSync(scratch, { recursive: true, force: true }) }
+}
+
 function selftest() {
   const compliant = `/**\n * @gate-contract\n *   保證: 這裡寫一句夠長的人話說明它保證什麼東西\n *   紅: 把被保證的東西弄壞一次,它必須指名該處並紅\n *   綠: 沒弄壞時必須綠,而且重複跑不會抽籤\n */`
   const cases = [
@@ -254,7 +325,7 @@ function selftest() {
   return ok && nested
 }
 
-function main() {
+async function main() {
   const gates = gatesInRequiredCi()
   const missing = []
   for (const [path, npmScript] of gates) {
@@ -273,7 +344,7 @@ function main() {
     return
   }
 
-  if (process.argv.includes('--selftest')) { const contracts = selftest(); const waits = selftestWaits(); const anchors = selftestAnchors(); process.exitCode = contracts && waits && anchors ? 0 : 1; return }
+  if (process.argv.includes('--selftest')) { const contracts = selftest(); const waits = selftestWaits(); const anchors = selftestAnchors(); const subjects = await selftestMissingSubjects(); process.exitCode = contracts && waits && anchors && subjects ? 0 : 1; return }
 
   const baseline = existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, 'utf8')).gates || [] : []
   const known = new Set(baseline)
@@ -322,4 +393,4 @@ function main() {
 }
 
 // 被 import 當模組時不得有副作用 —— 判定表要 import readGateContract
-if (isDirectRun(import.meta.url)) main()
+if (isDirectRun(import.meta.url)) await main()

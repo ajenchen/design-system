@@ -97,6 +97,10 @@ async function selftest() {
   const expect = (cond, label) => { console.log(`${cond ? '✓' : '✗'} ${label}`); if (!cond) fails.push(label) }
   // 合成編號寫成 BL~9xx、進正本前換成 BL-9xx(寫成 BL-9xx 會被 governance:check 當成「指向不存在的待辦」)
   const fx = (x) => String(x).replaceAll('BL~', 'BL-')
+  // BL-1551:git 列不出檔 → 丟錯,不當成沒有出處
+  let listing = ''
+  try { texts('/no-such-root') } catch (error) { listing = error.message }
+  expect(listing.includes('git 列不出 governance/memory'), 'git 列不出記憶檔 → 紅並寫明')
   // scope id 從正本讀(HUMAN_ONLY_SCOPES = approval-evidence.mjs humanOnlyAuthorityScopes()),對照組不寫死
   const [SCOPE_A, SCOPE_B] = HUMAN_ONLY_SCOPES
   const mk = (id, order, extra = {}) => ({ id: fx(id), title: `項 ${fx(id)}`, status: 'open', orderReason: fx(order), source: [], ...extra })

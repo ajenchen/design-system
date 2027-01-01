@@ -386,7 +386,7 @@ if (SELFTEST) {
   process.exit(0)
 }
 
-const files = sourceFiles(SCAN_ROOTS, SCAN_EXT, { skip: ['test-fixtures'] })
+const files = sourceFiles(SCAN_ROOTS, SCAN_EXT, { inside: ['components', 'patterns'], skip: ['dist', 'test-fixtures'] })
 const cache = new Map()
 const read = (f) => { if (!cache.has(f)) cache.set(f, readFileSync(join(ROOT, f), 'utf8')); return cache.get(f) }
 const { hits, instrument, scanned, threshold } = analyze(files, read)

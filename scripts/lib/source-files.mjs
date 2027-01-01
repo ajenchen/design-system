@@ -6,14 +6,14 @@
  * 焦點框、滑過回饋、焦點抑制、手刻選項組這幾支照樣印 ✓。
  *
  * 資料夾要在呼叫端逐字寫 repo 相對路徑:ci-steps-for-changes.mjs 從那些字面判斷改到哪裡要跑哪一支。本檔不寫任何路徑。
- * 測試:scripts/tests/lib/test-source-files.mjs(真的把夾拿掉,逐支跑)。
+ * 測試:scripts/tests/lib/test-source-files.mjs(真的把夾拿掉、逐支跑的那一段在 gate-control-group-invariant.mjs --selftest)。
  */
-import { globSync, readdirSync } from 'node:fs'
+import { globSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url))
-const SKIP = new Set(['node_modules', 'dist'])
+const SKIP = new Set(['node_modules', '.git'])
 
 export class NothingToCheckError extends Error { name = 'NothingToCheckError' }
 
@@ -28,7 +28,7 @@ export function requireSubjects(entries) {
  * @param {string|string[]} dirs  每一個都至少要有一個符合的檔;也可以寫 glob(`夾/**\/*.spec.md`),只有某種檔才算它的輸入時用,改別種檔就不會選到它
  * @param {RegExp|((path: string) => boolean)} match  比整條相對路徑
  * @param {{ root?: string, inside?: string[], skip?: Iterable<string> }} [options]
- *   inside = 第一個夾底下、各自也至少要有一個的子夾(只剩別的子夾有檔,不算看過);skip = 另外不進去的夾名(點開頭的夾一律不進)
+ *   inside = 第一個夾底下、各自也至少要有一個的子夾(只剩別的子夾有檔,不算看過);skip = 另外不進去的夾名('.*' = 點開頭的全部)。沒寫的都看,包含點開頭的夾與連結
  */
 export function sourceFiles(dirs, match = () => true, { root = REPO, inside = [], skip = [] } = {}) {
   const globs = [dirs].flat().filter((dir) => /[*{]/.test(dir))
@@ -37,13 +37,16 @@ export function sourceFiles(dirs, match = () => true, { root = REPO, inside = []
   const skipped = new Set([...SKIP, ...skip])
   const wanted = typeof match === 'function' ? match : (path) => match.test(path)
   const files = new Set()
+  const passes = (name) => !skipped.has(name) && !(skipped.has('.*') && name.startsWith('.'))
   const walk = (dir) => {
     for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
+      if (!passes(entry.name)) continue
       const path = `${dir}/${entry.name}`
-      if (entry.isDirectory()) { if (!skipped.has(entry.name) && !entry.name.startsWith('.')) walk(path) } else if (wanted(path)) files.add(path)
+      if (entry.isSymbolicLink() ? statSync(join(root, path)).isDirectory() : entry.isDirectory()) walk(path)
+      else if (wanted(path)) files.add(path)
     }
   }
-  for (const path of globs.flatMap((glob) => globSync(glob, { cwd: root }))) if (!path.split('/').some((part) => skipped.has(part)) && wanted(path)) files.add(path)
+  for (const path of globs.flatMap((glob) => globSync(glob, { cwd: root }))) if (path.split('/').every(passes) && wanted(path)) files.add(path)
   for (const dir of [dirs].flat()) if (!globs.includes(dir)) try { walk(dir) } catch (error) { if (error.code !== 'ENOENT') throw error }
   const list = [...files].sort()
   requireSubjects([...roots, ...inside.map((name) => `${roots[0]}/${name}`)].map((dir) => [dir, list.filter((path) => path.startsWith(`${dir}/`)).length]))

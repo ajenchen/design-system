@@ -19,7 +19,7 @@
 // @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#狀態圖示 「DS 的元件都從這一份拿」
 // @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#狀態圖示 「**實心告訴你結果,線框可以按或看說明**」
 // @gate-contract
-//   保證: ① 每一個呈現狀態的元件檔(用到 info 色、進度列、目前步驟、今天;從原始碼找,不登記)的每一行(註解行也算)都沒有 --primary 家族的狀態填色寫法
+//   保證: ① 每一個呈現狀態的元件檔(已知的九個固定守,其餘由畫進度、目前步驟、今天、info 色自動認)的每一行(註解行也算)都沒有 --primary 家族的狀態填色寫法
 //         (bg- / text- / border- / ring-primary、var(--primary…)、--primary-hover / --primary-active);寫了 status-color-allow: 的行除外。
 //         ② DS 原始碼與範本裡,從 lucide 拿的線框狀態圖示(圈起來的勾 / 叉 / 驚嘆號、三角驚嘆號、i,含 lucide 的別名)只當按得到的東西的
 //         `startIcon` / `endIcon`;其餘只有 OUTLINE_OK 登記的地方(處數 + 理由)。緊接在「完成 / 成功 / 失敗」前面的圖示是實心那一顆
@@ -39,10 +39,12 @@ import { sourceFiles } from '../../lib/source-files.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 
-// 呈現狀態的檔 = 程式裡用到 info 色、畫進度列、或標「目前步驟 / 今天」的元件檔;新元件一寫就守,不用登記。
-const SHOWS_STATUS = /\b(?:bg|text|border|ring|fill|stroke)-info\b|var\(--info\b|['"]progressbar['"]|aria-current'?[=:][^\n]*['"](?:step|date)['"]|\bisToday\b/
-/** 程式裡認不出、仍要守的:檔 → 它畫什麼 */
-const ALSO_STATUS = new Map([['packages/design-system/src/components/Calendar/calendar-event-piece.tsx', '行事曆的事件方塊:顏色由別檔傳進來']])
+// 呈現狀態的檔 = 已知的這幾個,加上從元件檔自動認出的:畫進度、標「目前步驟 / 今天」、或用到 info 色;新元件一寫就守,不用登記。
+// 已知的要固定守:只看有沒有 info 色的話,整檔把 info 換成 primary 就不再被守,錯會把自己藏起來(2026-01-01 核對抓到)。
+const KNOWN_STATUS = ['ProgressBar/progress-bar.tsx', 'CircularProgress/circular-progress.tsx', 'CircularProgress/progress-ring.tsx', 'Steps/steps.tsx',
+  'Calendar/calendar.tsx', 'Calendar/calendar-month-grid.tsx', 'Calendar/calendar-time-grid.tsx', 'Calendar/calendar-agenda.tsx', 'Calendar/calendar-event-piece.tsx',
+].map((file) => `packages/design-system/src/components/${file}`)
+const SHOWS_STATUS = /\b(?:bg|text|border|ring|fill|stroke)-info\b|var\(--info\b|['"]progressbar['"]|ProgressPrimitive\b|react-progress['"]|<progress\b|aria-current'?[=:][^\n]*['"](?:step|date)['"]|\bisToday\b/
 /** 認得出、但同一檔也畫可以按的日子:檔 → 出處 */
 const MIXED = new Map([['packages/design-system/src/components/DateGrid/date-grid.css', 'date-grid.spec.md「視覺狀態」表:today 用 primary,滑過圈用 primary-hover;年檢視的今天用 info']])
 
@@ -152,7 +154,7 @@ function statusIconProblems(files, allowed) {
   return problems
 }
 
-const iconFiles = () => sourceFiles(ICON_ROOTS, /\.(?:tsx?|md)$/, { inside: ['components', 'patterns'] }).map((rel) => [rel, readFileSync(join(ROOT, rel), 'utf8')])
+const iconFiles = () => sourceFiles(ICON_ROOTS, /\.(?:tsx?|md)$/, { inside: ['components', 'patterns'], skip: ['dist'] }).map((rel) => [rel, readFileSync(join(ROOT, rel), 'utf8')])
 
 /** 對照組:每一種該紅的寫法各一筆,加上不該紅的寫法 */
 function selftest() {
@@ -195,9 +197,9 @@ let scanned = 0
 const componentFiles = sourceFiles(['packages/design-system/src/components', 'packages/design-system/src/patterns'], (path) => /\.(?:tsx?|css)$/.test(path) && !path.includes('.stories.'))
 const showsStatus = componentFiles.filter((rel) => SHOWS_STATUS.test(maskComments(readFileSync(join(ROOT, rel), 'utf8'), { path: rel })))
 if (showsStatus.length < 10) failures.push(`✗ 只認出 ${showsStatus.length} 個呈現狀態的檔 —— 認法壞了`)
-for (const [rel, why] of ALSO_STATUS) if (showsStatus.includes(rel) || !componentFiles.includes(rel)) failures.push(`✗ ALSO_STATUS 過期:${rel}(${why})已經自動認得,或檔不在了`)
+for (const rel of KNOWN_STATUS) if (!componentFiles.includes(rel)) failures.push(`✗ 找不到 ${rel}(搬家或改名要同步 KNOWN_STATUS)`)
 for (const rel of MIXED.keys()) if (!showsStatus.includes(rel)) failures.push(`✗ MIXED 過期:${rel} 已經不呈現狀態`)
-const guarded = [...new Set([...showsStatus, ...ALSO_STATUS.keys()])].filter((rel) => !MIXED.has(rel))
+const guarded = [...new Set([...showsStatus, ...KNOWN_STATUS.filter((rel) => componentFiles.includes(rel))])].filter((rel) => !MIXED.has(rel))
 for (const rel of guarded) {
   const src = readFileSync(join(ROOT, rel), 'utf8')
   scanned++

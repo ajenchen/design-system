@@ -864,7 +864,7 @@ if (SELFTEST) {
   process.exit(ok ? 0 : 1)
 }
 
-const files = sourceFiles(SCAN_ROOTS, /\.tsx$/, { inside: ['components', 'patterns'] })
+const files = sourceFiles(SCAN_ROOTS, /\.tsx$/, { inside: ['components', 'patterns'], skip: ['dist', '.*'] })
 
 const violations = []
 const unbound = []

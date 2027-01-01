@@ -130,7 +130,7 @@ const JSX_DIRS = [
   'apps',
   'scripts/test-fixtures',
 ]
-const filesIn = (dirs, accept) => sourceFiles(dirs, (path) => accept(path.split('/').at(-1)), { skip: ['__selftest__'] })
+const filesIn = (dirs, accept) => sourceFiles(dirs, (path) => accept(path.split('/').at(-1)), { skip: ['dist', '.*', '__selftest__'] })
 
 /** repo 現在的相容政策(scripts/lib/compat-policy.mjs;讀不到就丟例外 → 呼叫端判儀器失效,不放行)。一次讀、之後重用。 */
 let policyCache = null

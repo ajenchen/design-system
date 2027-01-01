@@ -10,7 +10,7 @@
  *       合成正反例與基準比對的四種情形證明會在指定行紅。
  *   綠: 現況等於基準(scripts/data/story-helper-duplication-baseline.json);只在一個檔、內容有差、export 的 story 本身、少於 6 行、
  *       兩檔都 import 同一份共用 helper → 0 筆。純靜態(TypeScript AST)、不讀時間、不開瀏覽器,重複跑結果相同;
- *       掃到 0 個 story 檔 = 儀器失效(exit 2),不讀成通過。
+ *       任一個掃描夾沒有 story 檔 = 紅並寫明少哪一個(exit 1),不讀成通過。
  *
  * 為什麼有這支(2026-10-20,教學頁修正的獨立複核 R1b-T7):N3 把 DataTable 虛擬捲動範例的亂數資料改成決定性產生器時,
  *   把同一段 CATALOG_BASE / catalogRows 逐字抄進設計原則頁與設計規格頁兩個檔,而展示頁早就有一支真實品名池的產生器 ——
@@ -109,7 +109,7 @@ export function compareToBaseline({ occurrences, groups }, baseline) {
 
 
 export function readTree(root = ROOT) {
-  return sourceFiles(SCAN, /\.stories\.tsx$/, { root, inside: ['components', 'patterns'] }).map((file) => ({ file, text: readFileSync(join(root, file), 'utf8') }))
+  return sourceFiles(SCAN, /\.stories\.tsx$/, { root, inside: ['components', 'patterns'], skip: ['dist'] }).map((file) => ({ file, text: readFileSync(join(root, file), 'utf8') }))
 }
 
 export function baselineOf({ groups }) {

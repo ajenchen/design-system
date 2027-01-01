@@ -51,6 +51,7 @@ try {
     'packages/design-system/src/story-governance/category-matrix.json',
     // check-three-layer-stories.mjs 2026-10-14(SM2b)起 import 這支;漏抄 → 夾具裡 ERR_MODULE_NOT_FOUND。
     'scripts/lib/unit-own-spec.mjs',
+    'scripts/lib/source-files.mjs',
     'scripts/tools/dispatch-audit-dims.mjs',
   ]) install(fixture, file)
   copyFileSync(

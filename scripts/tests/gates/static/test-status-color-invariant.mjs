@@ -48,6 +48,7 @@ const NEW = 'packages/design-system/src/components/Badge/selftest-new-progress.t
 try {
   for (const [name, source, red] of [
     ['新的進度元件', `export const P = () => <div role="progressbar"><i className="bg-primary" /></div>\n`, true],
+    ['新的進度元件(Radix 寫法)', `import * as ProgressPrimitive from '@radix-ui/react-progress'\nexport const R = () => <ProgressPrimitive.Root className="bg-primary" />\n`, true],
     ['新的按鈕', `export const B = () => <button className="bg-primary" />\n`, false],
   ]) {
     writeFileSync(NEW, source)
@@ -57,6 +58,17 @@ try {
     else { console.error(`✗ ${name}:預期${red ? '紅並指名' : '綠'},實得 exit ${r.status}\n${r.stdout}`); ok = false }
   }
 } finally { rmSync(NEW, { force: true }) }
+
+// 2c) 整檔把 info 換成 primary:認法不能跟著失效,要指名那個檔
+for (const file of ['ProgressBar/progress-bar.tsx', 'CircularProgress/progress-ring.tsx', 'Calendar/calendar.tsx'].map((name) => `packages/design-system/src/components/${name}`)) {
+  const before = readFileSync(file, 'utf8')
+  try {
+    writeFileSync(file, before.replace(/\b(bg|text|border|stroke|fill)-info\b/g, '$1-primary').replaceAll('var(--info', 'var(--primary'))
+    const r = spawnSync(process.execPath, ['--', GATE], { encoding: 'utf8' })
+    if (r.status === 1 && r.stdout.includes(file)) console.log(`✓ 整檔換成 primary 被抓並指名 ${file}`)
+    else { console.error(`✗ ${file} 整檔換成 primary,應紅並指名,實得 exit ${r.status}`); ok = false }
+  } finally { writeFileSync(file, before) }
+}
 
 // 3) 還原後必 PASS
 if (run() !== 0) { console.error('✗ 還原後應 PASS(restore 失效)'); process.exit(1) }
