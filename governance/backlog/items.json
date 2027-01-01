@@ -52687,7 +52687,7 @@
       "kind": "engineering",
       "status": "open",
       "valueGate": "recordOnly",
-      "title": "有些檢查以後被改壞,當下沒有東西會紅:對照組只看「有沒有紅」、幾個關鍵參數沒人核對、有的只在夜間跑",
+      "title": "檢查被改壞時當下要有東西會紅:對照組指名、關鍵參數有人核對已做完,剩三件(Release 沒建成每天列、test-visual-audit 在 PR 跑、改檢查前先用撐得爆的資料量過)",
       "rootCause": "check-breakage-not-noticed",
       "goalLink": {
         "block": "quality",
@@ -52714,7 +52714,11 @@
         "調寬把手換過之後有 38 個字判不出,原因還沒查(從已結案的 BL-1200 併過來)",
         "2026-12-27 有一次把紅得對的檢查當成量錯、改了檢查本身,發版前自己查出來退回;現在沒有東西要求改檢查前先用撐得爆的資料、在真的使用位置、跟上一版並排量過",
         "2027-01-01 逐項看:(3) 不認得 --selftest 會紅、(6) 錨點快掃,都已經在;狀態色、焦點框層疊、動效延遲、欄位標籤、面板固定零件五支的手抄名單改成從原始碼自動列,新元件不用登記(a647d2f8b)。剩瀏覽器那幾支",
-        "檢查本體少 75 行;弄壞證明與共用檔多了,整個 scripts 合計多 130 行"
+        "檢查本體少 75 行;弄壞證明與共用檔多了,整個 scripts 合計多 130 行",
+        "2027-01-01 daee1129f:原本寫「沒做」的兩支做完。可搜尋欄位每組弄壞寫明該紅的每一列,少紅、多紅都指名;捲動成本 21 項預算逐項都要紅過,當場抓到三項(單步碰到的舊列元件、表頭重畫、1px 量測)實測本來就是 0、預算設 0 從來不會紅,改成 -1",
+        "最新依賴那一格:不拆片的檢查什麼都沒量就結束也要紅(ds-range-latest-root.mjs)",
+        "還剩:npm 發了、Release 沒建成要每天列出來;test-visual-audit 改到相關檔就在 PR 跑;改檢查前先用撐得爆的資料量過的那一條",
+        "2027-01-01 afceaed4b:可搜尋欄位有三列(換行、長標籤、停用的那一位)從來沒有對照讓它紅過,各補一組;以後有這種列會指名"
       ],
       "verifiedAt": "311b7756f"
     },
@@ -77561,7 +77565,8 @@
         "found-by/not-user-followup:0.1.0-beta.169 合併前掃同類問題找到",
         "2027-01-01 22e65d295、28415ad14、1bd32f709、52561db46:列檔改用同一份 scripts/lib/source-files.mjs,每個夾至少要有一個檔。修前把元件與樣式夾拿掉,焦點框、滑過回饋等十幾支照綠;修後 46 支真的量到、都會紅,12 支在複本上沒量到(列名單,不算過)",
         "壞 JSON、git 失敗也紅:豁免到期、凍結名單、排程、使用端無障礙檢查各補一格弄壞",
-        "沒參與的人核對兩輪後再驗:補到「斷掉的連結也會紅」"
+        "沒參與的人核對兩輪後再驗:補到「斷掉的連結也會紅」",
+        "2027-01-01 daee1129f:最新依賴那一格,不拆片的檢查什麼都沒量就結束也紅(ds-range-latest-root.mjs 的 ranEmpty)"
       ],
       "verifiedAt": "e4d7266bb",
       "doneRef": "0.1.0-beta.170"
@@ -77574,17 +77579,19 @@
         "block": "quality",
         "component": "quality-nightly"
       },
-      "title": "焦點深度檢查決定要不要跑時,檔案搬出元件資料夾會被看成沒改到",
+      "title": "焦點深度檢查決定要不要跑時,檔案搬出元件資料夾也算改到",
       "rootCause": "focus-deep-gates-misses-renames",
-      "status": "open",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.170 或以後。延後理由(分診不符):① 使用者看不到,只影響那一輪跑不跑;每日排程照樣全跑;② CI 沒有因此紅;③ 他沒有單獨說過這一件",
-      "suggestion": "比對時不把搬檔合成一筆(git diff 加 --no-renames)。弄壞:把一個元件檔搬出去,要判成改到",
+      "status": "done",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.170。②:元件檔搬走時焦點深度檢查看不到改動,原本保證的範圍破了",
+      "suggestion": "做完:.github/workflows/focus-deep-gates.yml",
       "evidence": [
         "現況:.github/workflows/focus-deep-gates.yml 的 git diff 沒有帶",
-        "found-by/not-user-followup:0.1.0-beta.169 合併前掃同類問題找到"
+        "found-by/not-user-followup:0.1.0-beta.169 合併前掃同類問題找到",
+        "2027-01-01 daee1129f:git diff 加 --no-renames。ci-workflow-scope.test.mjs 真的跑那一步:拿掉就看不到搬出去的檔"
       ],
-      "verifiedAt": "e4d7266bb"
+      "verifiedAt": "e4d7266bb",
+      "doneRef": "0.1.0-beta.170"
     },
     {
       "id": "BL-1553",
@@ -77614,17 +77621,19 @@
         "block": "self-improve",
         "component": "self-defense"
       },
-      "title": "同一支檢查前面已經量到產品不對,後面的情境打不開時,只說「沒量到」",
+      "title": "同一支檢查前面已經量到產品不對、後面打不開時,先印已量到的再說沒量到",
       "rootCause": "instrument-fail-hides-product-red",
-      "status": "open",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.170 或以後。延後理由(分診不符):① 使用者看不到;後果是多自動重跑一次,第二次剛好綠就放過產品的錯;② CI 沒有因此紅;③ 他沒有單獨說過這一件",
-      "suggestion": "結束前先把已經量到的不對印出來,並照產品紅結束。每一支補一格弄壞",
+      "status": "done",
+      "valueGate": "②",
+      "orderReason": "排 0.1.0-beta.170。②:產品的錯被當成沒量到去重跑,第二次剛好綠就放過,檢查原本保證的事破了",
+      "suggestion": "做完:scripts/lib/product-red-lines.mjs 的 reportNotMeasured、redsSoFar",
       "evidence": [
         "五支七處:scroll-area-tab-stop-invariant 三處、context-menu-invariant、hover-reveal-open-menu-invariant、agent-message-overflow-invariant、overlay-story-contract-invariant(只在自我測試那一趟)。這一輪掃到的同類裡最該先做",
-        "found-by/not-user-followup:0.1.0-beta.169 合併前掃同類問題找到"
+        "found-by/not-user-followup:0.1.0-beta.169 合併前掃同類問題找到",
+        "2027-01-01 daee1129f、afceaed4b:五支都改。同一份量測判兩次(沒量到的補好樣本、留空),兩次都說的才算量到的,不猜量完沒。故意中途打不開、同時弄壞產品:五支都印得出來,產品正常時不亂紅;好樣本逐格拿掉、逐種壞法都進自測"
       ],
-      "verifiedAt": "e4d7266bb"
+      "verifiedAt": "e4d7266bb",
+      "doneRef": "0.1.0-beta.170"
     },
     {
       "id": "BL-1555",
