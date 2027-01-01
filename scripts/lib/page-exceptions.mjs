@@ -7,18 +7,21 @@
  * 用法:`mountHarness` 之後 `const watch = watchPage(page, pageErrors)`,要量的整段包進 `watch.judge(() => …)`,收尾 `watch.dispose()`;
  * 閘最外層的 catch 先認 `PageException`、印 `productLine(error)`。一列一列自己判的用 `take()` / `gone()`。
  * 每支用 `pageExceptionControl` 走自己的流程驗一次(對照)。
+ * 沒有用 `watchPage` 的掛載由 `mountHarness` 兜底(ds-source-harness.mjs 的 unheard):丟了沒有人看,程式結束時判產品紅;對照 = `unheardControl`。
  */
+import { execFile } from 'node:child_process'
 import { INSTRUMENT_FAIL_MARKER } from './browser-gate-markers.mjs'
-import { InstrumentError } from './ds-source-harness.mjs'
+import { InstrumentError, heardPage, pageThrewLine } from './ds-source-harness.mjs'
 
 /** 繼承 InstrumentError:各條 lane 加上「哪一趟」、不再領新的,都照原本的走;最外層忘了分的那一支照舊印成儀器失效,不會變成通過 */
 export class PageException extends InstrumentError {}
-export const productLine = (error) => `\n✗ 頁面丟出沒接住的例外:${error.message} —— 產品裁決`
+export const productLine = (error) => pageThrewLine(error.message)
 
 /** 頁面或瀏覽器不在了(Playwright 的說法):這時丟的錯是量不到,前面就算有例外也不算裁決 */
 const PAGE_GONE = /Target (page|closed|crashed)|has been closed|[Pp]age crashed|because of a navigation/
 
 export function watchPage(page, pageErrors) {
+  heardPage(page)
   const from = new Map(), left = new Set()
   const onError = (e) => from.set(String(e?.message || e), String(e?.stack ?? '').split('\n').filter((line) => /^\s+at /.test(line)).slice(0, 4).map((line) => line.trim().replace(/^at /, '').split(' (')[0]).join(' ← '))
   const onNavigated = () => left.add('換過頁'), onGone = () => left.add('當掉或被關掉')
@@ -81,5 +84,36 @@ export async function pageExceptionControl({ open = async () => ({ page: null, c
     if (!error || (error instanceof PageException) !== product || said.includes(INSTRUMENT_FAIL_MARKER) || (product && !said.includes('對照用的例外'))) wrong.push(`對照「${what}」:判成${!error ? '通過' : error instanceof PageException ? '產品紅' : '沒量到'},應為${product ? '產品紅' : '沒量到'}(${String(error?.message).split('\n')[0]})`)
   }
   if (!wrong.length) console.log(`\n· 頁面例外的對照:${CASES.length} 種都判對(丟例外 = 產品紅;等不到、當掉 = 沒量到)`)
+  return wrong
+}
+
+/**
+ * `mountHarness` 那道網的對照:掛了、丟了、沒有人看,程式自己以 0 結束 → 結束碼要變 1 而且印產品裁決;沒丟、已經有人看、或那一份是故意改壞的 → 照舊 0。
+ * 判定在程式結束時才做,所以各開一個子行程真的結束一次。回傳不符的幾條
+ */
+export async function unheardControl() {
+  const wrong = []
+  for (const [what, after, code, change = null] of [
+    ['丟了例外、沒有人看', 'await throwLate(page)', 1],
+    ['丟了例外、沒有人看,同一頁又掛一次', 'await throwLate(page); await mount()', 1],
+    ['沒有例外', '', 0],
+    ['故意改壞的原始碼丟了例外', 'await throwLate(page)', 0, "(src) => src + '\\n;'"],
+    ['帶著 mutate 但原樣交回(= 現行原始碼)丟了例外', 'await throwLate(page)', 1, '(src) => src'],
+    ['丟了例外、自己看過', 'const watch = watchPage(page, mounted.pageErrors); await throwLate(page); watch.take()', 0],
+  ]) {
+    const script = `
+      import { launchBrowser } from ${JSON.stringify(new URL('./launch-browser.mjs', import.meta.url).href)}
+      import { REPO_ROOT, bundleDsHarness, mountHarness } from ${JSON.stringify(new URL('./ds-source-harness.mjs', import.meta.url).href)}
+      import { watchPage } from ${JSON.stringify(import.meta.url)}
+      const throwLate = ${throwLate}
+      const page = await (await launchBrowser()).newPage()
+      const pageCode = ${change ? `await bundleDsHarness({ root: REPO_ROOT, harnessName: 'unheard-control.tsx', harness: "import { cn } from '@/design-system/lib/utils'; document.body.innerHTML = '<p id=ready class=\\"' + cn('a') + '\\">好</p>'", mutate: (file, src) => (${change})(src) })` : `'document.body.innerHTML = "<p id=ready>好</p>"'`}
+      const mount = () => mountHarness(page, pageCode, '#ready'), mounted = await mount()
+      ${after}
+      process.exit(0)`
+    const ran = await new Promise((done) => execFile(process.execPath, ['--input-type=module', '-e', script], { timeout: 60_000 }, (error, out, err) => done({ code: error?.code ?? 0, said: out + err })))
+    if (ran.code !== code || ran.said.includes('對照用的例外') !== (code === 1) || ran.said.includes(INSTRUMENT_FAIL_MARKER)) wrong.push(`對照「${what}」:結束碼 ${ran.code},應為 ${code}(${ran.said.trim().split('\n').at(-1)})`)
+  }
+  if (!wrong.length) console.log('· 掛了沒有人看例外的對照:6 種都對(丟了 = 結束碼 1、產品紅;沒丟、自己看過、故意改壞的 = 0)')
   return wrong
 }

@@ -156,7 +156,7 @@ import { DEFAULT_BROWSER_LANES, lanesFromArgs, pageLanes, runLanes } from '../..
 import { holdExit, holdTimers, mustHaveHeld } from '../../lib/key-in-gap.mjs'
 import { PageException, pageExceptionControl, productLine, watchPage } from '../../lib/page-exceptions.mjs'
 import { INSTRUMENT_FAIL_MARKER, closeBrowserBetweenRounds, installPendingTimerLedger, launchBrowserOrSkip, untilSettled } from '../../lib/launch-browser.mjs'
-import { InstrumentError, POPPER_NO_REASSERT_ENV, REACT19_TEMPLATE, REACT_DEV_ENV, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, radixOverlayVersions, replaceOnce, resolveSourceRoot, shardFromArgs } from '../../lib/ds-source-harness.mjs'
+import { InstrumentError, POPPER_NO_REASSERT_ENV, REACT19_TEMPLATE, REACT_DEV_ENV, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, heardPage, mountHarness, mutantFor, radixOverlayVersions, replaceOnce, resolveSourceRoot, shardFromArgs } from '../../lib/ds-source-harness.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 /**
@@ -1355,7 +1355,7 @@ document.body.appendChild(ready)
 async function runAnchorChecks(page, code) {
   const checks = []
   const check = (id, kind, title, pass, detail) => checks.push({ id, kind, title, pass: !!pass, detail })
-  const { pageErrors, dispose } = await mountHarness(page, code, '#anchor-ready')
+  const { dispose } = await mountHarness(page, code, '#anchor-ready')
   try {
     await page.addStyleTag({ content: STYLE })
     const frames = (n) => page.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f) }), n)
@@ -1454,7 +1454,7 @@ async function runAnchorChecks(page, code) {
     const attach = { normal: normal.refAttach, strict: strict.refAttach, activity: activity.refAttach }
     check('C-anchor-react19-replay', 'control', 'harness 是 React 19 開發版、真的會重掛 ref:一般模式 ref 掛 1 次、StrictMode 2 次、Activity 藏了再顯 2 次(React 18 只重跑 effect,A 列量不到)',
       Number.parseInt(react, 10) >= 19 && attach.normal === 1 && attach.strict === 2 && attach.activity === 2, { react, attach })
-    void pageErrors
+    heardPage(page)
     return checks
   } finally {
     dispose()
@@ -1613,7 +1613,7 @@ document.body.appendChild(ready)
 async function runTriggerChecks(page, code, { react19 = false } = {}) {
   const checks = []
   const check = (id, kind, title, pass, detail) => checks.push({ id: react19 ? `${id}-react19` : id, kind, title: react19 ? `[React 19] ${title}` : title, pass: !!pass, detail })
-  const { pageErrors, dispose } = await mountHarness(page, code, '#trigger-ready')
+  const { dispose } = await mountHarness(page, code, '#trigger-ready')
   try {
     const frames = (n) => page.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f) }), n)
     const runCase = async (which, strict) => {
@@ -1783,7 +1783,7 @@ async function runTriggerChecks(page, code, { react19 = false } = {}) {
     check('C-trigger-strict-dev', 'control', 'harness 是 React 開發版、StrictMode 真的重跑:StrictMode 那幾掛的掛載 layout effect 跑 2 次、一般模式 1 次',
       Object.entries(effects).every(([id, n]) => n === (id.endsWith('-strict') ? 2 : 1)), { react, ...effects })
     // pageerror 與頁內 error 事件是同一批(轉接停不下來時 React 丟的錯),已記在 T 列的實得;這裡不另判儀器失效
-    void pageErrors
+    heardPage(page)
     return checks
   } finally {
     dispose()
