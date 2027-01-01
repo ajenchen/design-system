@@ -180,6 +180,7 @@ import {
 } from '../../lib/ds-source-harness.mjs'
 import { DEFAULT_BROWSER_LANES, lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { rowsOfMutant, runSourceRows, sourceMutantShards } from '../../lib/ds-source-rows.mjs'
+import { holdExit } from '../../lib/key-in-gap.mjs'
 import { PNG } from 'pngjs'
 
 const SELFTEST = process.argv.includes('--selftest')
@@ -2679,8 +2680,10 @@ const SOURCE_ROWS = [
       await showEach(page, d, 'no-preference')
       for (const kind of ['並存的對話框', '並存的側板']) for (const key of ['Shift+Tab', 'Tab']) {
         await openEach(page, d, kind)
+        const exit = await holdExit(page, '[data-state="closed"]') // 收起動畫停在第一格,按完才放:機器頓多久都還在收起途中
         await page.keyboard.press('Escape'); await page.keyboard.press(key)
         if (!(await page.evaluate((sel) => document.querySelector(sel)?.dataset.state === 'closed', LAYER))) throw new InstrumentError(`${kind}:按 ${key} 時不在收起途中`)
+        await exit.go()
         await page.waitForFunction((sel) => !document.querySelector(sel), LAYER); await d.settle()
         const at = await page.evaluate(() => document.activeElement?.dataset?.free ?? document.activeElement?.tagName)
         if (at !== kind) wrong.push(`${kind} ${key}:停在 ${at}`)
