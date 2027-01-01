@@ -36652,6 +36652,128 @@
           "steps": [{"job":"full-suite","jobName":"Full suite(合併前 exact head 全套)","step":"Every job of the full suite must have succeeded"},{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(2/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(3/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-browser-calendar-month","jobName":"Verify browser(calendar month skeleton gate) (2/4)","step":"Calendar event detail stays in viewport —— control group (browser)"},{"job":"verify-browser-calendar-month","jobName":"Verify browser(calendar month skeleton gate) (3/4)","step":"Calendar month skeleton invariant (browser)"},{"job":"verify-browser-datepicker-range-underline","jobName":"Verify browser(DatePicker range active-end underline gate)","step":"DatePicker range active-end underline (browser)"},{"job":"verify-browser-sweeps","jobName":"Verify browser(DS-wide story sweeps) (b)","step":"Avatar presence dot position (browser, DS source harness)"},{"job":"verify-browser-sweeps","jobName":"Verify browser(DS-wide story sweeps) (c)","step":"BulkActionBar overflow collapse, slice 1 of 4 (browser, DS source harness)"},{"job":"verify-browser-escape-focus-control","jobName":"Verify browser(escape and focus contract control group) (0/10)","step":"Escape and focus contract — control group (browser)"},{"job":"verify-browser-field-dialog-steps","jobName":"Verify browser(field, dialog and steps gates + changed-component visual audit) (a)","step":"Field and story-render invariants (browser)"},{"job":"verify-browser-focus-inputs","jobName":"Verify browser(focus, drag, date picker and link input gates) (a)","step":"Drag runtime and DatePicker typeable-open invariants, two slices (browser)"},{"job":"verify-browser-focus-inputs","jobName":"Verify browser(focus, drag, date picker and link input gates) (b)","step":"Focus indicator, text inputs, menu, hover reveal and shell invariants (browser)"},{"job":"verify-browser-nested-dismiss-parts","jobName":"Verify browser(overlay inner parts and spreadsheet) (0/7)","step":"Calendar, inner parts, spreadsheet and panel click-outside (browser)"},{"job":"verify-browser-nested-dismiss-parts","jobName":"Verify browser(overlay inner parts and spreadsheet) (1/7)","step":"Calendar, inner parts, spreadsheet and panel click-outside (browser)"},{"job":"verify-browser-nested-dismiss-parts","jobName":"Verify browser(overlay inner parts and spreadsheet) (2/7)","step":"Calendar, inner parts, spreadsheet and panel click-outside (browser)"},{"job":"verify-browser-nested-dismiss-parts","jobName":"Verify browser(overlay inner parts and spreadsheet) (4/7)","step":"Calendar, inner parts, spreadsheet and panel click-outside (browser)"},{"job":"verify-browser-nested-dismiss","jobName":"Verify browser(overlay nested dismiss) (0/5)","step":"Nested overlay dismiss (browser)"},{"job":"verify-browser-nested-dismiss","jobName":"Verify browser(overlay nested dismiss) (3/5)","step":"Nested overlay dismiss (browser)"},{"job":"verify-browser-nested-dismiss","jobName":"Verify browser(overlay nested dismiss) (4/5)","step":"Nested overlay dismiss (browser)"},{"job":"verify-browser-overlay-placement","jobName":"Verify browser(overlay placement control group) (0/3)","step":"Overlay placement SSOT (browser)"},{"job":"verify-browser-control-groups","jobName":"Verify browser(virtual cursor + form validation control groups) (a)","step":"Form validation contract control group, slice 1 of 4 with the baseline (browser)"},{"job":"verify-browser-control-groups","jobName":"Verify browser(virtual cursor + form validation control groups) (b)","step":"Labels override channel + overlay story contract — judgment + control groups (browser)"},{"job":"verify","jobName":"Verify(tsc + tests + compile + build)","step":"Every verify job must have succeeded"}]
         }
       }
+    },
+    {
+      "id": "170-mp13",
+      "at": "2027-01-01T20:47:28.250Z",
+      "version": "0.1.0-beta.170",
+      "head": "3b925be2ffd02a56dfa1ecefdcd8a43c1d8aa2a8",
+      "covers": [
+        "a58aff8ae08344b5bd31ff1390a97a0bec9283c0"
+      ],
+      "packages": [
+        {
+          "name": "hiccup-c-6",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "核對報告在做的那一台,這台讀不到逐條必修數",
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 173,
+          "output": 141357,
+          "cacheRead": 32611778,
+          "cacheWrite": 1153231,
+          "total": 33906539,
+          "fresh": 1294761
+        },
+        "since": "2027-01-01T18:53:14Z",
+        "until": "2027-01-01T20:47:05Z",
+        "session": "7d4473c7-fa78-5429-9b2c-a1a6e4c94603",
+        "models": [
+          "claude-opus-5-6"
+        ],
+        "stops": {},
+        "preToolStops": {},
+        "preToolNotRun": 141
+      },
+      "coordinatorAgents": [],
+      "skills": [],
+      "contextCost": {
+        "calls": 93,
+        "toolCalls": 166,
+        "contextTokens": 33765182,
+        "over300kTokens": 6075912,
+        "subagentContextTokens": 0,
+        "fixedLoad": {
+          "at": "2027-01-01T20:30:12.503Z",
+          "files": ["~/design-system/CLAUDE.md","~/design-system/AGENTS.md","~/design-system/.claude/rules/meta-patterns.md","~/design-system/.claude/rules/work-process.md","~/workspace/CLAUDE.md","~/workspace/AGENTS.md"],
+          "instructionsChars": 57619,
+          "instructionsCjk": 13041,
+          "skillListingChars": 26473,
+          "skillListingCjk": 2629,
+          "estTokens": 54436
+        },
+        "hookContext": {
+          "count": 0,
+          "chars": 0
+        },
+        "hookLatency": {
+          "calls": 3,
+          "p50Ms": 10,
+          "p90Ms": 14,
+          "byEvent": {"SessionStart":{"calls":3,"p50Ms":10,"p90Ms":14}}
+        },
+        "hookLoad": {
+          "start": false,
+          "stopRuns": 0
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": ["53189260464"],
+          "wallMinutes": 28.05,
+          "machineMinutes": 703.28,
+          "jobs": {"build-browser-artifact":2.25,"build-reference-artifact":3.03,"container-closed-git":1.95,"governance-control-plane":6.55,"hooks-ci-replay":16.72,"hooks-linux":16.92,"pack-release-candidate":2.48,"verify-authority-candidate":1.23,"verify-browser-a11y":20.8,"verify-browser-agent":11.93,"verify-browser-calendar-month":39.78,"verify-browser-control-groups":32.42,"verify-browser-datatable":19.82,"verify-browser-datatable-baseline":36.52,"verify-browser-datatable-pinned":16.28,"verify-browser-datepicker-range-underline":5.42,"verify-browser-escape-focus-control":52.65,"verify-browser-field-dialog-steps":29.85,"verify-browser-focus-inputs":16.82,"verify-browser-footer-gutter":5.1,"verify-browser-horizontal-overflow":9.33,"verify-browser-interaction":18.82,"verify-browser-nested-dismiss":25.32,"verify-browser-nested-dismiss-parts":65.85,"verify-browser-overlay-placement":17.62,"verify-browser-range-latest":59.22,"verify-browser-searchable-fields":24.68,"verify-browser-sweeps":34.37,"verify-browser-tree-navigation":5.92,"verify-fresh-consumer":16.05,"verify-nightly-harness-for-changes":54.75,"verify-static":30.97},
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "170-mp12"
+        },
+        "local": {
+          "receipts": 1,
+          "heads": ["3b925be2ffd02a56dfa1ecefdcd8a43c1d8aa2a8"],
+          "seconds": {"verify-static › Verify the shipped Storybook manifest(全庫行 npm run test:a11y-corpus(窄版))":[10.4],"verify-static › Verify the shipped Storybook manifest(全庫行 npm run check:react-hooks(窄版))":[28.1],"verify-static › Focus and drag invariants (static)(全庫行 node scripts/gates/static/gen-design-system-barrel.mjs(窄版))":[1.8],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/tests/gates/static/test-audit-spec-deadlinks.mjs(窄版))":[5.3],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/tests/gates/static/test-repository-hygiene-invariant.mjs(窄版))":[5.9],"verify-browser-control-groups › Labels override channel + overlay story contract — judgment + control groups (browser)(全庫行 npm run test:overlay-story-contract(窄版))":[6.4],"hooks-ci-replay › Replay blocking hooks over the DS tree(BL-279)(全庫行 node scripts/gates/static/hook-ci-replay-invariant.mjs --shard=\"$REPLAY_SHARD\" --added-since=\"$REPLAY_ADDED_SINCE\"(窄版))":[178.1],"verify-nightly-harness-for-changes › Nightly-only harness tests whose import closure this change touches(全庫行 node scripts/gates/static/run-nightly-harness-for-changes.mjs --shard=\"$SHARD\"(窄版))":[272.5],"verify-static › Root production app build(全庫行 npm run --silent build)":[7.4],"verify-static › Focus and drag invariants (static)(全庫行 node scripts/gates/static/named-constant-drift-invariant.mjs)":[0.5],"verify-static › Focus and drag invariants (static)(全庫行 npm run test:reciprocal-pointers)":[0.6],"verify-static › Focus and drag invariants (static)(全庫行 node scripts/tests/test-hover-revealed-affordances.mjs)":[1.3],"verify-static › Focus and drag invariants (static)(全庫行 npm run test:date-range-format)":[109.5],"verify-static › Focus and drag invariants (static)(全庫行 node scripts/gates/static/data-table-row-cache-deps-invariant.mjs)":[1.3],"verify-static › Focus and drag invariants (static)(全庫行 node scripts/tests/test-data-table-scroll-outrun.mjs --selftest)":[0.1],"verify-static › Governance records, public surface and release notes invariants (static)(全庫行 node scripts/gates/static/validate-knowledge-prune-run.mjs --commits-only auto)":[7.7],"verify-static › Governance records, public surface and release notes invariants (static)(全庫行 node scripts/gates/static/backlog-reconcile.mjs auto)":[2.4],"verify-static › Governance records, public surface and release notes invariants (static)(全庫行 node scripts/gates/static/schedule-deferral-gate.mjs --base=origin/main)":[0.3],"verify-static › Governance records, public surface and release notes invariants (static)(全庫行 npm run test:owner-claims)":[7.2],"verify-static › Governance records, public surface and release notes invariants (static)(全庫行 npm run test:public-surface)":[109.3],"verify-static › Governance records, public surface and release notes invariants (static)(全庫行 npm run test:release-notes-coverage)":[20.9],"verify-static › Registered test scripts nothing was running(全庫行 npm run test:gate-reachability)":[65.9],"verify-static › Registered test scripts nothing was running(全庫行 npm run test:gate-control-group)":[64.7],"verify-static › Registered test scripts nothing was running(全庫行 npm run --silent build:size)":[1.5],"verify-static › Registered test scripts nothing was running(全庫行 npx --no-install size-limit)":[3.7],"verify-static › Registered test scripts nothing was running(全庫行 npm run test:benchmark-citation)":[6.7],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/tests/gates/static/test-audit-data-table-row-mode-ssot.mjs)":[3.3],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/gates/static/consumer-uiux-coverage-invariant.mjs --selftest)":[5.5],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/gates/static/defense-inventory-invariant.mjs --selftest)":[0.5],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/gates/static/audit-linkto-integrity.mjs --check)":[6.2],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/gates/static/script-placement-invariant.mjs)":[0.3],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/gates/static/calendar-geometry-invariant.mjs)":[0.6],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/tests/gates/static/test-exemption-expiry-invariant.mjs)":[3.3],"verify-static › Focused governance and release SSOT checks(全庫行 node --test infra/governance/test/harness-registry.test.mjs)":[38.8],"verify-static › Focused governance and release SSOT checks(全庫行 node scripts/tests/gates/static/test-check-dangling-infra-ref.mjs)":[5.8],"verify-static › Focused governance and release SSOT checks(全庫行 node scripts/gates/static/ds-range-latest-root.mjs --check)":[0.6],"governance-control-plane › Governance control-plane suites(全庫行 node --test infra/governance/test/ci-workflow-scope.test.mjs)":[15.6],"governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 bash packages/design-system/ds-canonical/hooks/check_file_size_budget.sh --check-tree < /dev/null)":[8.4],"governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 node scripts/gates/static/code-quality-audit.mjs --scope=all --check)":[7.6],"governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 npm run --silent test:setup-governance)":[26.8],"governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 node --test scripts/tests/lib/test-deep-audit-ci-attestation.mjs)":[8.2],"前置 › npm run build:lib":[57.3]},
+          "vsCi": {"runHead":"3b925be2ffd02a56dfa1ecefdcd8a43c1d8aa2a8","matched":8,"localSeconds":542.5,"ciSeconds":1646,"ratio":0.33,"onlyLocal":0,"onlyCi":394,"localTotalSeconds":542.5,"steps":[{"job":"verify-static","step":"Registered test scripts nothing was running","local":142.5,"ci":368,"cells":1},{"job":"verify-static","step":"Focused governance and release SSOT checks","local":45.2,"ci":363,"cells":1},{"job":"verify-static","step":"Focus and drag invariants (static)","local":113.3,"ci":270,"cells":1},{"job":"governance-control-plane","step":"Governance control-plane suites","local":15.6,"ci":179,"cells":1},{"job":"verify-static","step":"Governance records, public surface and release notes invariants (static)","local":147.8,"ci":172,"cells":1},{"job":"governance-control-plane","step":"Deterministic checks that used to run only in skills / weekly / hooks(BL-279)","local":51,"ci":148,"cells":1},{"job":"verify-static","step":"Static gates that used to run only nightly","local":19.7,"ci":142,"cells":1},{"job":"verify-static","step":"Root production app build","local":7.4,"ci":4,"cells":1}]}
+        },
+        "unmeasured": []
+      },
+      "ci": {
+        "runId": "53189260464",
+        "firstReadback": "failure",
+        "rounds": null,
+        "roundsRead": {
+          "state": "pending",
+          "rounds": null,
+          "green": false,
+          "runs": [{"id":"53189260464","sha":"3b925be2ffd02a56dfa1ecefdcd8a43c1d8aa2a8","attempts":1,"conclusion":"failure"}],
+          "reason": "還沒綠,這個合回點之後還可能再推",
+          "shas": ["3b925be2ffd02a56dfa1ecefdcd8a43c1d8aa2a8","b326a61da0568bb8273aa20f9ef33105034da3ff"],
+          "closed": false,
+          "earlier": []
+        },
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(2/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(3/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-browser-calendar-month","jobName":"Verify browser(calendar month skeleton gate) (2/4)","step":"Calendar event detail stays in viewport —— control group (browser)"},{"job":"verify-browser-datepicker-range-underline","jobName":"Verify browser(DatePicker range active-end underline gate)","step":"DatePicker range active-end underline (browser)"},{"job":"verify-browser-sweeps","jobName":"Verify browser(DS-wide story sweeps) (b)","step":"Avatar presence dot position (browser, DS source harness)"},{"job":"verify-browser-sweeps","jobName":"Verify browser(DS-wide story sweeps) (c)","step":"BulkActionBar overflow collapse, slice 1 of 4 (browser, DS source harness)"},{"job":"verify-browser-escape-focus-control","jobName":"Verify browser(escape and focus contract control group) (0/10)","step":"Escape and focus contract — control group (browser)"},{"job":"verify-browser-field-dialog-steps","jobName":"Verify browser(field, dialog and steps gates + changed-component visual audit) (a)","step":"Field and story-render invariants (browser)"},{"job":"verify-browser-focus-inputs","jobName":"Verify browser(focus, drag, date picker and link input gates) (a)","step":"Drag runtime and DatePicker typeable-open invariants, two slices (browser)"},{"job":"verify-browser-focus-inputs","jobName":"Verify browser(focus, drag, date picker and link input gates) (b)","step":"Focus indicator, text inputs, menu, hover reveal and shell invariants (browser)"},{"job":"verify-browser-nested-dismiss-parts","jobName":"Verify browser(overlay inner parts and spreadsheet) (0/7)","step":"Calendar, inner parts, spreadsheet and panel click-outside (browser)"},{"job":"verify-browser-nested-dismiss-parts","jobName":"Verify browser(overlay inner parts and spreadsheet) (1/7)","step":"Calendar, inner parts, spreadsheet and panel click-outside (browser)"},{"job":"verify-browser-nested-dismiss-parts","jobName":"Verify browser(overlay inner parts and spreadsheet) (3/7)","step":"Calendar, inner parts, spreadsheet and panel click-outside (browser)"},{"job":"verify-browser-nested-dismiss","jobName":"Verify browser(overlay nested dismiss) (0/5)","step":"Nested overlay dismiss (browser)"},{"job":"verify-browser-nested-dismiss","jobName":"Verify browser(overlay nested dismiss) (3/5)","step":"Nested overlay dismiss (browser)"},{"job":"verify-browser-nested-dismiss","jobName":"Verify browser(overlay nested dismiss) (4/5)","step":"Nested overlay dismiss (browser)"},{"job":"verify-browser-overlay-placement","jobName":"Verify browser(overlay placement control group) (0/3)","step":"Overlay placement SSOT (browser)"},{"job":"verify-browser-control-groups","jobName":"Verify browser(virtual cursor + form validation control groups) (a)","step":"Form validation contract control group, slice 1 of 4 with the baseline (browser)"},{"job":"verify-browser-control-groups","jobName":"Verify browser(virtual cursor + form validation control groups) (b)","step":"Labels override channel + overlay story contract — judgment + control groups (browser)"},{"job":"verify","jobName":"Verify(tsc + tests + compile + build)","step":"Every verify job must have succeeded"}]
+        }
+      }
     }
   ],
   "alignments": [
