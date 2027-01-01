@@ -2,11 +2,9 @@
 > **現行規則**(括號是本檔的段):
 > - **掛幾列**:還沒捲過時上下各預掛 `overscan` 列(預設 5),開始捲就補到至少 10 列(「預掛緩衝」現況段);捲得比重畫快時只在捲動方向掛 2 列(「捲得比重畫快時不多掛」);兩次重畫之間移動一個視窗高以上時(拖直捲軸、從停住的第一下不算),改成一次只補 4 列(「快滾時分批補列」),兩條都符合時照這一條。
 > - **什麼時候畫**:收到捲動位置的那個畫面更新就畫完(「收到位置的那個畫面更新就畫完」);捲動中舊列與表頭不重畫,一次換進三列以上時新列先畫輕量版,捲動開始就收起人員名片(「捲動的結構不變條件」起)。
-> - **看得到什麼**:捲動零空白,來不及畫的地方是骨架底(「零空白不變條件」);同時只有一列有滑過底色(「指標底下那一列永遠有 hover 反應」);釘選欄與中央區畫同一列。
+> - **看得到什麼**:捲動零空白,來不及畫的地方是骨架底(「零空白不變條件」;為什麼不先畫灰列再補內容 →「不先畫灰列」);同時只有一列有滑過底色(「指標底下那一列永遠有 hover 反應」);釘選欄與中央區畫同一列。
 > - **捲動開始不等主執行緒**:表格上面浮出任何接指標的東西,都要自己一個合成層(「捲動開始不回主執行緒」);永遠不接指標的不用【AI 推導 2026-12-23:出事的是同一層裡有的地方接、有的地方不接】。
 > - **怎麼量、怎麼判**:「比值閘的 A/A 修正子與雜訊底」到「dpr1 擷取缺口判定表」;追到哪裡算夠在「標竿與目標」。
->
-> 為什麼不「先畫灰列再補內容」見下方「不先畫灰列」。
 
 > **本 spec 是 DataTable 捲動效能的獨立 SSOT**:捲動機制的判準與量法住這裡。三區域架構 / 六之二 Column 寬度 API + 不變條件 / 捲軸 canonical 與其他 API、行為住 `./data-table.spec.md`,缺陷現況住 `./data-table-known-defects.spec.md`。程式碼對應 `data-table.tsx`(虛擬化、`syncHoverUnderPointer`、`setHoveredRow`、`rowDragScrollLatch`)與 `lib/`(`scroll-outrun.ts`、`row-cache-key.ts`、`render-input-deps.ts`、`use-measured-state.ts`);機械閘 `scripts/gates/browser/data-table-fast-scroll.mjs` / `data-table-scroll-cost.mjs` / `data-table-scroll-perception.mjs` / `data-table-pinned-alignment.mjs` / `data-table-overscan-adaptive-invariant.mjs` / `data-table-row-cache-deps-invariant.mjs` / `data-table-hover-exclusivity-invariant.mjs` / `data-table-row-under-pointer-invariant.mjs`,量測工具 `runtime-perf-datatable.mjs`。
 >
@@ -51,7 +49,8 @@ A1 緩衝不低於 consumer 的 overscan / A2 不超過 AG Grid 的 10(`rowBuffe
 
 **捲動的結構不變條件(2026-09-08)**:虛擬捲動每一步**只准新掛載的列與它自己的副作用執行**,步前就存在的列與表頭不得有任何元件 render。(改前 `RoadmapAllInOne` 每步有舊列 2754 + 表頭 593 個元件重繪、平均每幀 57.3ms;改後舊列 ≈2、表頭 0、17.7ms。)守法:
 - **dnd-kit sensor options 必須身分穩定**:`useSensor(Sensor, options)` 是 `useMemo(…, [sensor, options])`,options 寫成 render 內的字面值就每次換新 → `useSensors` → DndContext activators → 每列 `useDraggable().listeners` → 每列 ctxValue → render-prop `children(ctxValue)` 重產整列。守法 = `dndSensorOptions` useMemo + Provider 內 `useMemo(() => children(ctxValue), [children, ctxValue])`。(useDraggable / useDroppable 整個消費 InternalContext、無 selector;列掛卸造成的 droppable 集合換身分是 PublicContext 那條鏈,列層不得訂閱它。)
-- **沒有人在拖的時候,捲動不得讓拖曳容器(dnd-kit 的 DndContext)重跑**(2026-12-23):它重跑一次,React 就把底下整張表的每一個節點走一遍(兩三萬個),捲動每一步都付這筆錢。兩件事一起守:列只在有一趟列拖曳時才登記成落點(`RowDropTarget`);DndContext 的 props 與 children 身分固定,會變的內容另外交進去(`DndContentSlot`)。修前 20 步重跑 40 次,修後 0 次。閘:`scripts/gates/browser/data-table-scroll-cost.mjs` R7(同一頁真的拖起一列當對照組)。**捲動也不得讓蓋住整張表的 context 換值**(2026-12-31,BL-1477):context 一換值,React 19 就把畫面上每一列從頭走到尾找讀它的人,元件一個都沒重跑,重畫次數看不出來(18 遇到同一種 Provider 就停)。所以捲動叫的重畫,由交內容的那一層跟表格在同一次更新裡自己重畫,context 維持原值;其他重畫照舊換值。AG Grid 37 捲動也只更新列的容器(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-react/src/reactUi/rows/rowContainerComp.tsx)。每張表各捲 20 步,React 走過的節點:欄多又開滿功能的那張 576,950 → 24,714,一般能拖列的表 199,250 → 7,170,沒開拖曳的表不變(4,530)。閘:同一支的 R7。
+- **沒有人在拖的時候,捲動不得讓拖曳容器(dnd-kit 的 DndContext)重跑**(2026-12-23):它重跑一次,React 就把底下整張表的每一個節點走一遍(兩三萬個),捲動每一步都付這筆錢。兩件事一起守:列只在有一趟列拖曳時才登記成落點(`RowDropTarget`);DndContext 的 props 與 children 身分固定,會變的內容另外交進去(`DndContentSlot`)。修前 20 步重跑 40 次,修後 0 次。閘:`scripts/gates/browser/data-table-scroll-cost.mjs` R7(同一頁真的拖起一列當對照組)。
+- **捲動也不得讓蓋住整張表的 context 換值**(2026-12-31,BL-1477):context 一換值,React 19 就把畫面上每一列從頭走到尾找讀它的人,元件一個都沒重跑,重畫次數看不出來(React 18 遇到同一種 Provider 就停)。所以捲動叫的重畫,由交內容的那一層跟表格在同一次更新裡自己重畫,context 維持原值;其他重畫照舊換值。AG Grid 37 捲動也只更新列的容器(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-react/src/reactUi/rows/rowContainerComp.tsx)。每張表各捲 20 步,React 走過的節點:欄多又開滿功能的那張 576,950 → 24,714,一般能拖列的表 199,250 → 7,170,沒開拖曳的表不變(4,530)。閘:同上一條的 R7。
 - **用指標拖欄寬時,別的列不重畫**(2026-12-22):欄寬是列元素快取的全表依賴,每動一步重畫整張表掛著的列。所以拖曳期間列照開始拖那一刻的欄寬快取,被拖那一欄的格寬由 layout effect 直接寫到掛著的格(量列高之前;拖曳中捲動新掛上的列也寫到),放開才整張重畫一次;表頭只重畫被拖那一格(把手的 `aria-valuenow` 要跟上)。AG Grid 37 也只對那一欄的格寫 `width`(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/rendering/cell/cellPositionFeature.ts)。鍵盤調整與自動調整寬度一次一步,照舊重畫。用 CSS 變數寫欄寬試過不採用:變數一改,整個表身的樣式都要重算。
 - **從畫面量回來的值沒變就不呼叫 setState**(2026-12-22,`lib/use-measured-state.ts`):`set((prev) => 同值就回 prev)` 仍會讓整個元件函式空跑一次才發現沒變(https://react.dev/reference/react/useState#setstate)。
 - **送出一格編輯時,表頭不重畫**(2026-12-22):可選列的 id 清單是表頭快取的依賴,資料陣列一換它就換身分,內容多半沒變;內容沒變就沿用上一個陣列。

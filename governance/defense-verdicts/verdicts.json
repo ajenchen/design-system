@@ -159,19 +159,6 @@
     },
     {
       "kind": "ci-cost",
-      "key": "verify-browser-focus-inputs",
-      "verdict": "keep",
-      "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
-      "window": {
-        "prs": 3,
-        "runs": 48
-      },
-      "commit": "19b188663de8405107470cad976b9cadf602e214",
-      "fingerprint": "799bae07a4a70f3f",
-      "at": "2026-12-16T00:45:16.256Z"
-    },
-    {
-      "kind": "ci-cost",
       "key": "verify-browser-overlay",
       "verdict": "keep",
       "reason": "必要:窗 908917564..375164f8(3 個 PR、48 次失敗或被取代的 PR CI)改過它守的元件或閘腳本 / 共用量測庫(24 支,含 launch-browser.mjs)仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);拿掉或合併要先用突變組證明同一類問題另有檢查會紅,本機沙箱起不了 Playwright、證明不了 → 不拿掉、只准加速(BL-526 source[3];knowledge-prune D6)",
@@ -650,19 +637,6 @@
       "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
       "fingerprint": "08f4f456baaf24b9",
       "at": "2026-12-22T02:20:40.266Z"
-    },
-    {
-      "kind": "zero-catch",
-      "key": "verify-browser-tree-navigation › Composition fidelity —— 樣板複製品 vs DS canonical(像素 + DOM)",
-      "verdict": "keep",
-      "reason": "窗 d944c7adb..f58ac1644(3 個 PR、163 次 PR CI)閘腳本改過(composition-fidelity-visual-diff.mjs),仍零捕獲 = 沒有回歸漏進 CI,不是沒用(M37 第八種形狀);沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
-      "window": {
-        "prs": 3,
-        "runs": 163
-      },
-      "commit": "c20a69f66c806c4d7395179451f1966c167bf51d",
-      "fingerprint": "b78404d9c3998948",
-      "at": "2026-12-22T02:20:40.439Z"
     },
     {
       "kind": "zero-catch",
@@ -1485,19 +1459,6 @@
     },
     {
       "kind": "overlap",
-      "key": "Verify browser(overlay inner parts and spreadsheet) › Calendar, inner parts, spreadsheet and panel click-outside (browser)",
-      "verdict": "keep",
-      "reason": "對四支各一起紅 2 次,同樣兩輪,日誌都讀了:run 52836433134 這邊是兩個弄壞項沒有變紅(closed-late-leaves-early、filter-first-row-late),對面是漏登年檢視範例(無障礙全掃、出貨清單)、常數不一致(焦點靜態)、三個月份導覽與並存浮層的弄壞項沒變紅(Escape);52985367616 都由同一次表格改寫引起,但各自壞的是自己的對照組錨點、相依陣列、對比度。Escape 那支也會點外面,但量的是焦點與有沒有送出;浮層關掉時零件動作剛好一次、試算表游標與選取清掉、面板恢復預設,只有這一步量;突變確認量不到 → 留",
-      "window": {
-        "prs": 3,
-        "runs": 98
-      },
-      "commit": "2ee95b237cea3ef05b699d1f068c0aa5ab63d681",
-      "fingerprint": "4853c37f5f31d70b",
-      "at": "2026-12-31T19:05:35.646Z"
-    },
-    {
-      "kind": "overlap",
       "key": "Verify browser(overlay placement control group) › Overlay placement SSOT (browser)",
       "verdict": "keep",
       "reason": "一起紅 2 次,兩次日誌都讀了,各紅各的:run 52755236611、52836433134 這邊都是弄壞項該紅的名單漏寫一列(新加的 L-side-diagonal;L-wide-by-side);對面一次是停用檢查的註解格式(product-red-lines.mjs:21),一次是防線盤點自己的對照組 2 格沒過。看不到的那一次(52997650185)對面是規格失效連結。對面全是讀原始碼的檢查,沒有一支量浮層擺在哪;突變確認量不到 → 留",
@@ -1911,6 +1872,71 @@
       "commit": "0c715d6187618426b81809ad19397da9ab4f7f3f",
       "fingerprint": "c7146e79506468bc",
       "at": "2027-01-01T01:48:04.270Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-tree-navigation › Composition fidelity —— 樣板複製品 vs DS canonical(像素 + DOM)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、107 次 PR CI),步驟只拿掉分格條件(兩格收成一格),兩行指令沒變;腳本改過 2 次、兩邊的來源(apps/template 與 packages/design-system/src/components/Button)改過 3 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:產品樣板裡抄的那份跟 DS 正式範例長得不一樣(903ef551 改了範例、樣板沒跟上,就是這一類)。沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 107
+      },
+      "commit": "3c0c3bc0531306f86f0381877e0659e60e3e859d",
+      "fingerprint": "e36d3372f7e90c7f",
+      "at": "2027-01-01T06:13:09.652Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(overlay inner parts and spreadsheet) › Calendar, inner parts, spreadsheet and panel click-outside (browser)",
+      "verdict": "keep",
+      "reason": "定義變的是四支的先後與同時跑幾支,檢查本身沒少。一起紅的還是上次讀過日誌的同樣兩輪(run 52836433134、52985367616),沒有新的一起紅:前一輪這邊是兩個弄壞項沒有變紅,夜間測試那邊壞的是別的登記;後一輪由同一次表格改寫引起,靜態那邊壞的是紀錄與說明。浮層關掉時零件動作剛好一次、試算表游標與選取清掉、面板恢復預設,只有這一步量;突變確認量不到 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 107
+      },
+      "commit": "3c0c3bc0531306f86f0381877e0659e60e3e859d",
+      "fingerprint": "eb9ca465a3186d93",
+      "at": "2027-01-01T06:13:09.807Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-focus-inputs",
+      "verdict": "keep",
+      "reason": "必要:窗 v0.1.0-beta.167 起(3 個 PR、107 次 PR CI),它的閘腳本改過 5 次、守的元件(日期欄、連結欄、欄位、樹、分頁、就地編輯)改過 3 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用;沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉、只准加速:25.2 分是舊的四格,2027-01-01 已收成兩格、同一格的同時跑,等 main 讀回新數字(BL-526)",
+      "window": {
+        "prs": 3,
+        "runs": 107
+      },
+      "commit": "3c0c3bc0531306f86f0381877e0659e60e3e859d",
+      "fingerprint": "5f3c97db1baadb77",
+      "at": "2027-01-01T06:13:20.371Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-agent",
+      "verdict": "keep",
+      "reason": "必要:窗 v0.1.0-beta.167 起(3 個 PR、107 次 PR CI),它的閘腳本改過 3 次、守的元件(資料工具列、代理面板、對話框、提示)改過 3 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用;沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉、只准加速:29.4 分是舊的六格,2027-01-01 已收成兩格,等 main 讀回新數字(BL-526)",
+      "window": {
+        "prs": 3,
+        "runs": 107
+      },
+      "commit": "3c0c3bc0531306f86f0381877e0659e60e3e859d",
+      "fingerprint": "255cb3e4b964184d",
+      "at": "2027-01-01T06:13:20.530Z"
+    },
+    {
+      "kind": "ci-cost",
+      "key": "verify-browser-horizontal-overflow",
+      "verdict": "keep",
+      "reason": "必要:窗 v0.1.0-beta.167 起(3 個 PR、107 次 PR CI),它的閘腳本改過 3 次、守的元件(水平溢出、分頁、標籤、分段、步驟、檔案檢視)改過 3 次,仍零捕獲 = 沒有回歸漏進 CI,不是沒用;沒有突變組證明另一支檢查會為同一類問題紅,照 D6 不拿掉、只准加速:19.4 分是舊的三格,2027-01-01 已收成一格、四支同時跑,等 main 讀回新數字(BL-526)",
+      "window": {
+        "prs": 3,
+        "runs": 107
+      },
+      "commit": "3c0c3bc0531306f86f0381877e0659e60e3e859d",
+      "fingerprint": "838b01a3a8f656af",
+      "at": "2027-01-01T06:13:20.703Z"
     }
   ]
 }
