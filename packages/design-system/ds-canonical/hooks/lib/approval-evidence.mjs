@@ -188,33 +188,36 @@ const toolResults = (record) => contentItems(record, 'user', 'tool_result').filt
 /** 問的那一題自己寫的字(題目、標題);AI 寫的,只用來看問的是哪個檔 */
 const askedText = (question) => [question?.question, question?.header].filter((text) => typeof text === 'string' && text.trim()).join('\n')
 const optionsOf = (questions) => questions.flatMap((question) => (Array.isArray(question?.options) ? question.options : []))
-/** 選項本身就是在答應的那一種(「可以,data-table.tsx 照上面改」) */
-const CONSENT_LABEL = /^\s*(?:可以|同意|核准|批准|沒問題|照做|照辦|照上面|照(?:你|您)?的?建議|(?:好的?|行|對)(?=[\s,，。、!！(（]|$)|(?:yes|ok(?:ay)?|sure|approved?|go\s+ahead)\b)/iu
+/**
+ * 一開頭就是在答應(「可以,照上面改」)。「可以拖曳」「對 label 連動」不是:可以 / 好 / 對後面要斷句,或接著講要做。
+ */
+const CONSENT_WORDS = /^\s*(?:可以(?=[\s,，。、!！(（:：~～]|$|照|這樣|改|做|就|先|等|的|啊|喔|啦|但|套用|開工|直接)|(?:同意|核准|批准|沒問題|照做|照辦|照上面|照(?:你|您)?的?建議(?=[\s,，。、!！(（:：~～做改]|$))|好的?(?=[\s,，。、!！(（~～]|$)|[行對](?=[,，。、!！(（~～]|$)|(?:yes|ok(?:ay)?|sure|approved?|go\s+ahead)\b)/iu
 const optionText = (option) => [option?.label, option?.description].filter((text) => typeof text === 'string' && text.trim()).join('\n')
 /** 這一題的每個選項寫了什麼、他有沒有按(可複選的那種,平台把幾個選項用「, 」接成一串) */
 const optionList = (questions, picked) => optionsOf(questions).map((option) => ({
   text: optionText(option),
-  consents: typeof option?.label === 'string' && CONSENT_LABEL.test(option.label),
+  label: typeof option?.label === 'string' ? option.label : '',
   chosen: typeof option?.label === 'string' && option.label.trim() !== '' && picked.some((text) => `, ${text}, `.includes(`, ${option.label}, `)),
 }))
 /**
- * 紀錄只有一句「"題目"="回答", …. You can now continue…」、沒有結構欄位時,照題目原文把每一題的回答切出來。
- * 以前切不開就整句當回答,「先不要」混在裡面認不出是拒絕,當成了同意(2027-01-01)。切不出來 = 沒有回答,不算同意。
+ * 紀錄只有一句「"題目"="回答", …. You can now continue…」、沒有結構欄位時,照題目原文把每一題的回答(與他寫的備註)切出來。
+ * 原本切不開就整句當回答,「先不要」混在裡面認不出是拒絕,當成了同意(2027-01-01)。切不出來 = 沒有回答。
  */
 function answersFromSentence(text, questions) {
-  const names = questions.map((question) => question?.question).filter((name) => typeof name === 'string' && name)
-  const starts = names.map((name) => ({ name, at: text.indexOf(`"${name}"="`) })).filter(({ at }) => at >= 0).sort((left, right) => left.at - right.at)
+  const starts = questions.map((question) => question?.question).filter((name) => typeof name === 'string' && name)
+    .map((name) => ({ name, at: text.indexOf(`"${name}"="`) })).filter(({ at }) => at >= 0).sort((left, right) => left.at - right.at)
   return Object.fromEntries(starts.map(({ name, at }, order) => {
-    const from = at + name.length + 4
-    const rest = text.slice(from, starts[order + 1]?.at ?? text.length)
-    return [name, rest.replace(/"(?:\s*(?:selected preview|user notes?|notes?)\s*:[^]*|[\s,.]*(?:You can now continue[^]*)?)$/u, '').replace(/"\s*(?:selected preview|user notes?|notes?)\s*:[^]*$/u, '')]
+    const rest = text.slice(at + name.length + 4, starts[order + 1]?.at ?? text.length)
+    const note = /"\s*(?:user\s+)?notes?\s*:\s*([^]*)$/u.exec(rest)?.[1].replace(/[\s,.]*You can now continue[^]*$/u, '')
+    const picked = rest.replace(/"\s*(?:selected preview|(?:user\s+)?notes?)\s*:[^]*$/u, '').replace(/"[\s,.]*(?:You can now continue[^]*)?$/u, '')
+    return [name, { picked, note }]
   }))
 }
 const UNANSWERED = ['skipped', 'replied_in_chat', 'dismissed']
 
 /**
  * 選項題的一次問答:逐題拆開他選的、寫的備註、有沒有回答(欄位照 Claude Code 的 AskUserQuestion 輸出:answers / annotations / response /
- * afkTimeoutMs)。沒有結構欄位的舊紀錄 = 一題,回答照句型切(selectionAnswerOnly)。只給 selectionStands 用來收回同意,不拿來給同意。
+ * afkTimeoutMs)。沒有結構欄位的紀錄 = 一題(整句),另附逐題拆開的 split。只給 selectionStands 用來收回同意,不拿來給同意。
  */
 function selectionEvent({ index, record, item, questions }) {
   const result = record.toolUseResult && typeof record.toolUseResult === 'object' ? record.toolUseResult : {}
@@ -227,12 +230,15 @@ function selectionEvent({ index, record, item, questions }) {
     const sentence = toolResultText(item.content)
     const words = text(selectionAnswerOnly(sentence))
     const whole = { index, closed, byMachine, said: [], parts: [{ asked: questions.map(askedText).join('\n'), words, picked: words.length, answered: words.length > 0, options: optionList(questions, words) }] }
-    if (/^\s*The user answered:/u.test(sentence)) return whole
+    // 舊句型、或紀錄裡只有回答沒有題目 → 沒有東西可拆
+    if (/^\s*The user answered:/u.test(sentence) || !questions.length || !sentence.includes('"="')) return whole
+    // 整句當一題的判法照舊(各處都還用它);逐題拆開的那一份放 split,只拿來多擋,不拿來放行
     const found = answersFromSentence(sentence, questions)
-    return { ...whole, whole: { ...whole, parts: whole.parts.map((part) => ({ ...part, options: [] })) }, parts: (questions.length ? questions : [{}]).map((question) => {
-      const picked = text(found[question?.question])
-      return { asked: askedText(question), words: picked, picked: picked.length, answered: picked.length > 0, options: optionList([question], picked) }
-    }) }
+    return { ...whole, split: { index, closed, byMachine, said: [], parts: questions.map((question) => {
+      const { picked, note } = found[question?.question] ?? {}
+      const answer = text(picked)
+      return { asked: askedText(question), words: [...answer, ...text(note)], picked: answer.length, answered: answer.length > 0, options: optionList([question], answer) }
+    }) } }
   }
   const notes = result.annotations && typeof result.annotations === 'object' ? result.annotations : {}
   const names = [...new Set([...questions.map((question) => question?.question), ...Object.keys(result.answers), ...Object.keys(notes)])]
@@ -938,7 +944,7 @@ const NON_AUTHORITATIVE_UI_STATEMENT_PATTERNS = [
 ]
 
 // AskUserQuestion 的 tool_result:舊格式是 `The user answered: "<題目>"="<回答>"`(多題以換行串接),這裡只拆得開舊格式。
-// 現行格式(`Your questions have been answered: …`)這裡拆不開,整段(連題目)一起判;他到底有沒有答應另由 selectionStands 判(answersFromSentence 會逐題拆開)。
+// 現行格式(`Your questions have been answered: …`)這裡拆不開,整段(連題目)一起判;他到底有沒有答應另外逐題看(answersFromSentence / declines)。
 // 判「猶豫 / 拒絕 / 討論」只能看 user 回答的那段,題目是 assistant 寫的;沒有分隔符就整段當回答(舊格式)。
 function selectionAnswerOnly(text) {
   const raw = String(text || '')
@@ -964,7 +970,7 @@ const NOT_APPROVAL_CLAUSE = new RegExp(`^(?:${[
   '(?:先|就|還是|都|請|\\s)*(?:維持|维持|保持|照|用|留著|沿用)(?:現狀|现状|現況|不動|原樣|原样|原狀|不變|不变|舊|旧|原本|原來|現在|目前)(?:的.{0,6}|這樣)?(?:就好|就可以|吧|樣子|\\s)*',
   '(?:現在|目前|原本)(?:這樣|的)(?:就好|就可以|比較好|\\s)*',
   '(?:先|這題|這個|都|\\s)*(?:跳過|略過|否|拒絕|拒绝|都沒有|以上皆非|皆非|(?:以上)?都不是|算了|取消|免了|停|停止|暫停|待定|未定|暫緩|延後|退回|還原|改回來|先放一邊|沒選|不變|保留意見)(?:這題|這個|它|了|吧|\\s)*',
-  'no|nope|nah|no\\s+(?:thanks|thank\\s+you|changes?|preference|action)|none(?:\\s+of\\s+(?:these|the\\s+above))?|neither(?:\\s+of\\s+(?:these|them))?|not\\s+this\\s+one|cancel|stop|reject(?:ed)?|skip(?:\\s+(?:this|it))?|do\\s+nothing|status\\s+quo|revert(?:\\s+it)?|defer|postpone|tbd|user\\s+(?:dismissed|skipped)|don[\'’]?t(?:\\s+change(?:\\s+(?:it|anything))?)?|(?:keep|leave)\\s+(?:it|current|existing|as[-\\s]is|(?:it|the)\\s+(?:current|as[-\\s]is)).{0,16}',
+  'no|nope|nah|no\\s+(?:thanks|thank\\s+you|changes?|preference|action)|none(?:\\s+of\\s+(?:these|the\\s+above))?|neither(?:\\s+of\\s+(?:these|them))?|not\\s+this\\s+one|cancel|stop|reject(?:ed)?|skip(?:\\s+(?:this|it))?|do\\s+nothing|status\\s+quo|revert(?:\\s+it)?|defer|postpone|tbd|user\\s+(?:dismissed|skipped|declined)|don[\'’]?t(?:\\s+change(?:\\s+(?:it|anything))?)?|(?:keep|leave)\\s+(?:it|current|existing|as[-\\s]is|(?:it|the)\\s+(?:current|as[-\\s]is)).{0,16}',
   // 猶豫、延後
   '(?:我|先|還|还|再|讓我|給我|\\s)*(?:再|先|讓我|給我|我)\\s*(?:想|看|討論|研究|確認|比較|觀察|問)(?:想|看|一下|一想|清楚|過|完|圖|情況|再說|\\s)*',
   '(?:先|我|再|\\s)*(?:等(?:我|一下|會|到|之後|下一?版).{0,16}|等等(?:再.{0,4})?|晚點.{0,8}|改天.{0,8}|明天.{0,8}|(?:之後|以後|下次|下一?版)(?:再.{0,8})?|再說|再決定|再議)',
@@ -2387,24 +2393,72 @@ const TAKES_IT_BACK = /先\s*(?:不要|別|停|跳過)|(?:改變|改)\s*主意|�
 
 const partsAbout = (event, target) => event.parts.filter((part) => exactTargetBinding(part.asked, target))
 const startsWithDenial = (words) => matchesAny(TARGET_DENIAL_PATTERNS, withoutNoWaitClauses(withoutAcceptancePhrases(messageClauses(words)[0] ?? '')))
-/** 他自己打的短句答應(「嗯」「要」「都可以」),整句就這幾個字 */
-const SHORT_YES = /^\s*(?:嗯+|要|可|好|行|對|是|當然|都(?:可以|好|行)|隨你|沒意見|就這樣)(?:啊|喔|呀|的|吧|啦|了|好|做|\s)*[。.!！]*\s*$/u
-const SAYS_WHAT_TO_DO = /改|換|用|跟|照|做|只|加|拿掉|刪|就(?!這樣|好|先|是)/u
+/** 下面這幾條只看前 2,000 字、空白併成一個:一般人的回答沒這麼長,太長的字會讓比對慢到超過入口的時限。整段照舊由原本的判法看 */
+const brief = (word) => word.slice(0, 20000).replaceAll(/\s+/gu, ' ').slice(0, 2000)
+/** 句尾的語氣詞、客套話、表情符號不影響是不是拒絕:「不用啦」「先不要,謝謝」 */
+const withoutPoliteness = (word) => word.replaceAll(/[\s,，]*(?:謝謝|感謝|感恩|麻煩了|拜託)[你您了啦喔]?|[\p{Extended_Pictographic}\uFE0F]/gu, '').trim().replace(/[啦喔哦囉耶呢吧嘛][。.!！~～]*$/u, '')
+const saysNo = (word) => [word, withoutPoliteness(word)].some((text) => startsWithDenial(text) || isNotApproval(text) || (onlySaysStop(text) && !/^我?要$/u.test(text)))
+/** 開頭是答應、後面其實是不要:「可以先不改」「可以等下一版」「OK 先不要」 */
+const yesButNo = (word) => {
+  const rest = CONSENT_WORDS.test(word) ? word.replace(CONSENT_WORDS, '').replace(/^(?:[\s,，。、!！:：~～]|但是?|不過|啊|喔|啦|的)+/u, '') : ''
+  return /[\p{L}\p{N}]/u.test(rest) && saysNo(rest)
+}
+const consents = (word) => CONSENT_WORDS.test(word) && !yesButNo(word)
+const SAYS_YES = /可以|同意|授權|開工|開始|繼續|進行|執行|你決定|[依按].{0,4}建議|第[一1]個|當然|就這樣|^(?:嗯+|恩+|讚+|可|好|行|對|是|隨你|都(?:好|行)|(?:我|全部|都|全部都|需)*要|(?:選\s*)?[1１aａ])[啊喔呀的吧啦了]?$|\b(?:go|proceed|do\s+it|lgtm|yes|sure)\b/iu
+/** 他自己打的字在答應(「嗯」「開工」「你決定就好」)。有帶否定或先等的不算 */
+const typedYes = (word) => SAYS_YES.test(word.trim().replace(/[。.!！~～]+$/u, '')) && !/不|沒|別|未|先\s*等|\b(?:not|later|don)/iu.test(word) && !saysNo(word)
+const NOT_DOING = /(?:不|沒有?|別|免|無須)(?:再|要|用|必|需要?|想|打算|需|急著?|是現在)*\s*(?:改|換|用|動|做|加|刪|調|弄|跟|照)?|用不到|先?\s*(?:做|改)別的|(?:下次|之後|以後|改天|晚點|明年|下一?版)[^,，。;；]*|跟(?:現在|之前|原來|原本).*|只(?:是|想).*/gu
+/** 有講出要怎麼做(「就藍色」「跟 label 連動」「只改箭頭」)。「不用啦」「沒有要改」「先做別的」裡的用 / 改 / 做不算 */
+const saysHow = (word) => !saysNo(word) && !/先\s*(?:不要|別|等)/u.test(word) && /改|換|用|跟|照|做|只|加|拿掉|刪|套|對齊|就(?!這樣|好|先|是)/u.test(word.replaceAll(NOT_DOING, ''))
 /**
- * 題目裡有「可以…」這種答應的選項時,要選到它(或自己打字答應、講出要怎麼做)才算同意。不看他選的那個怎麼寫:「免」「暫時先這樣」這類說法列不完,
- * 選到的不是答應的那一個就不是同意。題目是在問用哪一個(沒有答應的選項)→ 不用這條。
+ * 題目裡有「可以…」這種答應的選項、而他選到的(或自己打的)不是答應,也看不出是在選別的做法 → 不算同意。不靠拒絕字清單:「免」「暫時先這樣」這類說法列不完。
+ * 算選別的做法:講得出怎麼做,或題目另有別的選項(他略過的「先不要」、其他方案)—— 剩下唯一一個不是答應的選項,就是這題的「不要」。
+ * 只問用哪一個(沒有答應的選項)、問按鈕文案的題不用這條。
  */
 function missesConsent(part) {
-  if (!part.answered || !part.options.some((option) => option.consents)) return false
-  const chosen = part.options.filter((option) => option.chosen)
-  return chosen.length ? !chosen.some((option) => option.consents) : !part.words.some((word) => CONSENT_LABEL.test(word) || SHORT_YES.test(word) || SAYS_WHAT_TO_DO.test(word))
+  const options = part.options.map((option) => ({ ...option, label: brief(option.label) }))
+  if (!part.answered || ASKS_FOR_WORDING.test(part.asked) || !options.some((option) => consents(option.label))) return false
+  const chosen = options.filter((option) => option.chosen)
+  if (!chosen.length) return !part.words.map(brief).some((word) => consents(word) || typedYes(word) || saysHow(word))
+  return !chosen.some((option) => consents(option.label) || saysHow(option.label)) && options.every((option) => option.chosen || consents(option.label))
 }
+const TOPIC_NOISE = /可以|要不要|好不好|這樣|這版|這個|嗎|呢|哪一?個|怎麼|[^\p{L}\p{N}]/gu
+/** 在講畫面要怎麼改(「那改成藍色呢?」「小一點的版本?」);「要先跑測試嗎?」「要開 PR 嗎?」不是 */
+const ABOUT_LOOKS = /改|換|色|寬|高|大|小|粗|細|圓|間距|版本|樣式|做法|對齊|位置/u
+const proposalCache = new WeakMap()
+/** 寫到這個檔的提案(去掉「可以嗎」這類字);一份紀錄只算一次 */
+function proposalsNaming(state, target) {
+  const known = proposalCache.get(state)
+  if (known?.target === target) return known.list
+  const list = state.proposals.filter(({ text }) => exactTargetBinding(text, target)).map(({ index, text }) => ({ index, text: text.slice(0, 4000).replaceAll(TOPIC_NOISE, '') }))
+  proposalCache.set(state, { target, list })
+  return list
+}
+/** 這一題問的是寫到這個檔的那個提案(只看最近 20 則):去掉「可以嗎」這類字後跟提案有連續三個字一樣、在講畫面要怎麼改,或幾乎沒剩字(「這樣可以嗎?」) */
+function asksAboutProposal(asked, index, state, target) {
+  const before = proposalsNaming(state, target).filter((proposal) => proposal.index < index).slice(-20).map(({ text }) => text).join(' ')
+  const topic = asked.slice(0, 2000).replaceAll(TOPIC_NOISE, '').slice(0, 400)
+  return Boolean(before) && (topic.length < 3 || ABOUT_LOOKS.test(topic) || Array.from({ length: topic.length - 2 }, (_, at) => topic.slice(at, at + 3)).some((piece) => before.includes(piece)))
+}
+/** 這次問答裡問到這個檔的那幾題:題目點名的;沒有就選項寫到它的、或問那個提案的 */
+function partsConcerning(event, state, target) {
+  const view = event.split ?? event
+  const about = partsAbout(view, target)
+  return about.length ? about : view.parts.filter((part) => part.options.some((option) => exactTargetBinding(option.text, target)) || (!NAMES_A_FILE.test(part.asked) && asksAboutProposal(part.asked, view.index, state, target)))
+}
+/** 問這個檔的這次問答,他沒有答應:拒絕、選到的不是答應的那一個。沒有結構欄位的紀錄看逐題拆開的那一份 */
+function declines(event, state, target) {
+  const view = event.split ?? event
+  const concerning = partsConcerning(event, state, target)
+  return selectionOutcome(view, target) === 'refused' || (concerning.length ? concerning : view.parts).some((part) => missesConsent(part) || part.words.map(brief).some((word) => (saysNo(word) && !(ASKS_FOR_WORDING.test(part.asked) && BUTTON_WORDING.test(word))) || yesButNo(word)))
+}
+
 /** 對這個對象,這次問答的結果。有點名這個檔的題就只看那幾題;沒有就每一題都算 */
 function selectionOutcome(event, target) {
   const about = partsAbout(event, target)
   const parts = about.length ? about : event.parts
   const refuses = (word, asked = '') => startsWithDenial(word) || (isNotApproval(word) && !(ASKS_FOR_WORDING.test(asked) && BUTTON_WORDING.test(word)))
-  if (parts.some((part) => missesConsent(part) || part.words.some((word) => refuses(word, part.asked))) || event.said.some((word) => refuses(word))) return 'refused'
+  if (parts.some((part) => part.words.some((word) => refuses(word, part.asked))) || event.said.some((word) => refuses(word))) return 'refused'
   return !event.closed && parts.every((part) => part.answered) ? 'answered' : 'unanswered'
 }
 
@@ -2485,22 +2539,6 @@ function blanketLeftUndecided(asked, target) {
     || staysPut(wordsAbout(last, target), target) || picksOnlyAnotherFile(namedElsewhere(last, target))
 }
 
-const TOPIC_NOISE = /可以|要不要|好不好|這樣|嗎|呢|哪一?個|怎麼|[^\p{L}\p{N}]/gu
-/** 兩題講的是同一件事:去掉「可以嗎」這類字後,有連續三個字一樣;去掉後幾乎沒剩字的(「這樣可以嗎?」)問的就是那個提案 */
-function sameTopic(one, other) {
-  const [left, right] = [one, other].map((event) => event.parts.map((part) => part.asked).join(' ').replaceAll(TOPIC_NOISE, '').slice(0, 400))
-  return Math.min(left.length, right.length) < 3 || Array.from({ length: left.length - 2 }, (_, at) => left.slice(at, at + 3)).some((piece) => right.includes(piece))
-}
-/**
- * 靠「提案寫到這個檔」才算數的點選(題目與選項都沒寫檔名):那個提案在更早的一題已經被他回絕(題目有答應的選項、他沒選),
- * 之後又沒有新的提案寫到這個檔、這一題也不是同一件事 → 這次答應的是別件事(「要先跑測試嗎?」「可以」)。
- */
-function proposalTurnedDown(state, target, asked, deciding) {
-  const no = asked.filter((one) => one.index < deciding.index && one.parts.some(missesConsentOrRefuses) && !namesAnotherFile(one)).at(-1)
-  return Boolean(no) && !sameTopic(no, deciding) && !state.proposals.some(({ index, text }) => index > no.index && index <= deciding.index && exactTargetBinding(text, target))
-}
-const missesConsentOrRefuses = (part) => part.options.some((option) => option.consents) && (missesConsent(part) || part.words.some((word) => startsWithDenial(word) || isNotApproval(word)))
-
 /**
  * 原本會放行的那次點選還算不算數(2026-12-31;只會把放行改成擋)。原本只要有答案就算同意,於是「不要」「我再想想」、關掉題目、逾時沒答都放行。
  * 看他前一則話之後的每一次問答:點名這個檔的最新一題說了算(沒有就看最新那一題),它要有回答、不是拒絕、選的不是別的檔;
@@ -2511,14 +2549,10 @@ function selectionStands(state, target) {
   const asked = state.decisions.selections.filter((one) => one.index > floor)
   const named = asked.filter((one) => partsAbout(one, target).length).at(-1)
   const deciding = named ?? asked.at(-1)
-  // 沒有結構欄位的紀錄:逐題拆開判之外,整句一起判也要過(原本只有這一種判法,不能因為拆得開就變寬)
-  const agrees = (one) => [one, one.whole ?? one].every((event) => selectionOutcome(event, target) === 'answered' && !choosesAnotherFile(event, target))
-  if (!deciding || !agrees(deciding)) return false
-  if (!named) {
-    const offered = asked.filter((one) => one.parts.some((part) => part.options.some((option) => exactTargetBinding(option.text, target)))).at(-1)
-    if (offered && !agrees(offered)) return false
-    if (!offered && proposalTurnedDown(state, target, asked, deciding)) return false
-  }
+  if (!deciding || selectionOutcome(deciding, target) !== 'answered' || choosesAnotherFile(deciding, target)) return false
+  // 以下只會多擋:最後一次問這個檔(或那個提案)的那一題,選到的要是答應的那一個。別件事的題(「要先跑測試嗎?」)夾在中間不算數
+  const asking = named ?? asked.filter((one) => partsConcerning(one, state, target).length).at(-1) ?? deciding
+  if (declines(asking, state, target) || selectionOutcome(asking.split ?? asking, target) === 'unanswered' || choosesAnotherFile(asking.split ?? asking, target)) return false
   if (asked.some((one) => one.index > deciding.index && selectionOutcome(one, target) === 'refused' && !namesAnotherFile(one))) return false
   if (restated.some((text) => TAKES_IT_BACK.test(text) || isNotApproval(text))) return false
   return !state.decisions.setbacks.some((setback) => setback.index > deciding.index && withdraws(setback, target))
@@ -2540,18 +2574,22 @@ function withdraws({ refusedTool, concerns, words }, target) {
  * 靠的是整包授權時,另外看 blanketLeftUndecided;逐檔講明的同意不看那個:他已經說了改哪個檔,後面一題沒答不等於收回。
  */
 function refusedSincePlainMessage(state, target, { reasonCode, decisionMessageSha256 }) {
-  // 給同意的那則話不一定是最後一則(先逐檔同意,後來只說「繼續」):從給同意的那則起看有沒有收回
+  // 給同意的那則話不一定是最後一則(先逐檔同意,後來只說「繼續」):那之後問這個檔的最後一題被回絕,就不算。只看點名這個檔的題,別題說不要不算
   const granted = reasonCode === 'ASK_USER_QUESTION_SELECTION' ? -1 : state.userMessages.findLastIndex((message) => [message, normalizeText(message)].some((text) => createHash('sha256').update(text).digest('hex') === decisionMessageSha256))
-  const since = granted < 0 ? state.lastPlainIndex : state.plainIndexes[granted]
-  const asked = state.decisions.selections.filter((one) => one.index > since)
+  const answer = state.decisions.selections.filter((one) => !one.byMachine && one.index > (granted < 0 ? state.lastPlainIndex : state.plainIndexes[granted]) && partsAbout(one, target).length).at(-1)
+  if (answer && declines(answer, state, target)) return true
+  const asked = state.decisions.selections.filter((one) => one.index > state.lastPlainIndex)
   const about = asked.filter((one) => partsAbout(one, target).length).at(-1)
   const outcome = about ? selectionOutcome(about, target) : null
   if (outcome === 'refused') return true
   if (reasonCode === 'ASK_USER_QUESTION_SELECTION') return false
   if (about && (staysPut(wordsAbout(about, target), target) || partsAbout(about, target).some((part) => optionLeavesOut(part, target)))) return true
-  if (reasonCode === 'USER_BLANKET_DELEGATION' && blanketLeftUndecided(asked, target)) return true
-  const from = outcome === 'answered' ? about.index : since
-  return asked.some((one) => one.index > from && !partsAbout(one, target).length && selectionOutcome(one, target) === 'refused' && !namesAnotherFile(one))
+  // 整包授權之後:最後一次問這個檔(檔名寫在選項裡、或問那個提案)的那一題,他沒答應
+  const asking = asked.filter((one) => !one.byMachine && partsConcerning(one, state, target).length).at(-1)
+  if (reasonCode === 'USER_BLANKET_DELEGATION' && asking && declines(asking, state, target)) return true
+  if (reasonCode === 'USER_BLANKET_DELEGATION' && (blanketLeftUndecided(asked, target) || blanketLeftUndecided(asked.map((one) => one.split ?? one), target))) return true
+  const from = outcome === 'answered' ? about.index : state.lastPlainIndex
+  return asked.some((one) => one.index > from && !partsAbout(one, target).length && [one, one.split ?? one].some((event) => selectionOutcome(event, target) === 'refused') && !namesAnotherFile(one))
     || state.decisions.setbacks.some((setback) => setback.index > from && withdraws(setback, target))
 }
 
@@ -2577,7 +2615,7 @@ const isAboutAnotherFile = (event, target) => {
 function stopsThisFile(state, target) {
   const asked = state.decisions.selections.filter((one) => one.index > state.lastPlainIndex && !one.byMachine)
   const spoken = (event) => [...event.parts.flatMap((part) => part.words), ...event.said].join('\n')
-  const agreed = asked.filter((one) => selectionOutcome(one, target) === 'answered' && !staysPut(spoken(one), target) && !isAboutAnotherFile(one, target)).at(-1)?.index ?? state.lastPlainIndex
+  const agreed = asked.filter((one) => selectionOutcome(one, target) === 'answered' && !declines(one, state, target) && !staysPut(spoken(one), target) && !isAboutAnotherFile(one, target)).at(-1)?.index ?? state.lastPlainIndex
   return asked.some((one) => one.index > agreed && staysPut(spoken(one), target))
     || state.decisions.setbacks.some(({ index, refusedTool, file, words }) => index > agreed
       && (staysPut(words, target) || (WRITING_TOOLS.has(refusedTool) && file && sameFile(file, target) && (!words || onlySaysStop(words)))))
