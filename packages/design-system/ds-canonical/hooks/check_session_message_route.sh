@@ -36,6 +36,7 @@ if [ "${TOOL:-}" = "PushNotification" ]; then
   WHO=$(jq -r 'if (.agent_id // "") != "" then "子代理"
     elif .dispatched_session == "peer" then "別的工作階段派出去的(第一則訊息是別的代理送的)"
     elif .dispatched_session == "prompt" then "別的工作階段派出去的(第一則訊息有派工單那一行)"
+    elif .dispatched_session == "seed" then "別的工作階段派出去的(開工作階段的工具開的)"
     elif .dispatched_session == "brief" then "別的工作階段派出去的(第一則訊息指到的派工檔有派工單那一行)"
     else "" end' <<<"$INPUT" 2>/dev/null)
   [ -n "$WHO" ] || exit 0

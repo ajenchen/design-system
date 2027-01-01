@@ -1332,7 +1332,7 @@ NOTIFICATION_AVAILABLE=0
 # 我同時忘了呼叫,連續多個 substantive turn 沒有推播也沒有任何警告。
 # 環境變數是宣告,不是證據;**這個 session 裡真的成功呼叫過一次** 才是不可辯駁的證據。
 # 掃整份 transcript(不只本 turn)找 `"name":"PushNotification"` 的 tool_use:
-#   有 → 能力確定存在 → 從此每個 substantive turn 都要檢查(這正是本 session 的情況)
+#   有 → 能力確定存在 → 從此要檢查(這正是本 session 的情況;哪些回合要求推播見下面 PUSH_USER_TURN 那段)
 #   沒有 → 維持 nonblocking(不對沒有這個 tool 的 runtime 誤報)
 # **能力要看「這一個 agent」的工具清單,不是 provider 宣告(2026-12-14,BL-338 evidence[14];M37:provider 有 ≠ 這個 runtime 有)**。
 # providers.json 的 capabilities.pushNotification 是整個 provider 的宣告,Claude 的每個 runtime(協調者、子代理、headless、雲端子 session)

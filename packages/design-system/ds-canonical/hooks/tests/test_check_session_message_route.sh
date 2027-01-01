@@ -120,6 +120,15 @@ if [ -f "$RUNNER" ] && command -v node >/dev/null 2>&1; then
   run_push "$WORK/missing.jsonl"
   expect "runner unreadable transcript passes" 0 ""
 
+  # 開工作階段的工具開的那一台,第一則漏寫派工單那一行 → 照樣認得出、擋;使用者之後自己在那一台打字 → 照使用者直接對話,放行
+  seeded() { jq -nc --arg t "$1" '{type:"user",turnOrigin:"task_notification",origin:{kind:"task-notification"},clientPlatform:"claude_code_mcp_seed",message:{role:"user",content:$t}}'; }
+  seeded '你是驗證台,量完把數字寄回來。' > "$WORK/seed.jsonl"
+  run_push "$WORK/seed.jsonl"
+  expect "runner seeded session without the line blocks" 2 "開工作階段的工具開的"
+  { seeded '你是驗證台,量完把數字寄回來。'; jq -nc '{type:"user",turnOrigin:"human",message:{role:"user",content:"直接告訴我結果"}}'; } > "$WORK/seed-human.jsonl"
+  run_push "$WORK/seed-human.jsonl"
+  expect "runner seeded session the user talks in passes" 0 ""
+
   # 使用者自己開的那一台,開場只是提到那幾個字、或引用那一行 → 照舊要推、不擋(擋了 = 使用者收不到推播)
   first '為什麼 work-process.md「派工單」沒有寫不要推播?root cause?' > "$WORK/mention.jsonl"
   run_push "$WORK/mention.jsonl"

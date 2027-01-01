@@ -2552,12 +2552,14 @@ const changedFiles = hookInput.records.map((record) => {
 
 // 這個工作階段是不是別的工作階段派出去的(2027-01-01;user:「你可以請你的子session若沒有要我決定的事情不要一直傳手機推播通知給我嗎？」;
 // 規則正本 rules/work-process.md「派工單」)。hook 拿到的對話紀錄只有尾端一段,長對話看不到第一則,所以在入口判、只把結論轉交。
-// 平台的直接欄位(get_session 的 lineage.depth)不在 hook 輸入與對話紀錄裡(2027-01-01 實查),改認兩種(M37:都是代理):
+// 平台的直接欄位(get_session 的 lineage.depth)不在 hook 輸入與對話紀錄裡(2027-01-01 實查),改認下面幾種(M37:都是代理):
 //   peer   = 第一則訊息的來源欄位寫明是別的代理送的(turnOrigin / origin.kind = peer);
 //   prompt = 第一則訊息有派工單規定要寫的那一行;brief = 它指到的 .md 有那一行。兩邊同一支判斷(hasDispatchRulesLine):
 //            「共用規則:<路徑/>work-process.md「派工單」」整句都在才算;只提到檔名與段名、或緊接在引號後面(引用它)都不算 ——
 //            使用者貼給新協調者的交接訊息、協調者的交接檔都會這樣提到它,認成派出去的 = 使用者收不到推播。
-// 會分開的情況:派工沒寫那一行、或換句話講 → 判不出,照使用者直接對話(派工單另有「不推播」一條);使用者自己貼一份派工單開工、
+//   seed   = 第一則訊息是開工作階段的工具(create_session)帶進來的:紀錄寫 clientPlatform = claude_code_mcp_seed(2027-01-01 在派出去的一台讀到;
+//            欄位沒有公開文件,換版可能變 → 變了就退回上面幾種)。派工漏寫那一行也認得出來;使用者之後自己在那一台打過字(turnOrigin / origin.kind = human)→ 不算。
+// 會分開的情況:不是那個工具開的、派工又沒寫那一行或換句話講 → 判不出,照使用者直接對話(派工單另有「不推播」一條);使用者自己貼一份派工單開工、
 // 引用時沒加引號、或後來直接在派出去的那一台說話 → 仍算派出去的。讀不到、解析不了 → 空字串(hook 放行)。
 // 紀錄從壓縮摘要開始(真正的第一則不在了)→ 也判不出:摘要的來源欄位沿用上一回合的,不是第一則的(2027-01-01 核對)。
 const DISPATCH_RULES_LINE = /(?<![「『"'`“‘])共用規則\s*[:：]\s*`?(?:[^\s`「」]*\/)?work-process\.md`?\s*「派工單」/u
@@ -2579,11 +2581,16 @@ function dispatchedSessionEvidence(transcriptPath) {
   if (typeof transcriptPath !== 'string' || !isAbsolute(transcriptPath.trim())) return ''
   let head
   try { head = readHead(transcriptPath.trim(), DISPATCH_HEAD_BYTES) } catch { return '' }
+  let seeded = false
   for (const line of head.split('\n')) {
     if (!line.includes('"role":"user"')) continue
     let record
     try { record = JSON.parse(line) } catch { continue }
     if ((record?.type ?? 'user') !== 'user' || record.message?.role !== 'user') continue
+    if (seeded) {
+      if (record.turnOrigin === 'human' || record.origin?.kind === 'human') return ''
+      continue
+    }
     if (record.isCompactSummary === true) return ''
     const fromPeer = record.turnOrigin === 'peer' || record.origin?.kind === 'peer'
     if (!fromPeer && record.isMeta === true) continue
@@ -2594,11 +2601,13 @@ function dispatchedSessionEvidence(transcriptPath) {
     if (fromPeer) return 'peer'
     if (hasDispatchRulesLine(text)) return 'prompt'
     const briefs = [...new Set(text.match(/[^\s`「」『』"'()（）<>,，。;；:：、]+\.md(?![\w-])/gu) ?? [])].slice(0, 8)
-    return briefs.some((brief) => {
+    if (briefs.some((brief) => {
       try { return hasDispatchRulesLine(readHead(resolve(PROJECT_ROOT, brief), DISPATCH_BRIEF_BYTES)) } catch { return false }
-    }) ? 'brief' : ''
+    })) return 'brief'
+    if (record.clientPlatform !== 'claude_code_mcp_seed') return ''
+    seeded = true
   }
-  return ''
+  return seeded ? 'seed' : ''
 }
 
 function copyOptionalString(target, key, value) {
