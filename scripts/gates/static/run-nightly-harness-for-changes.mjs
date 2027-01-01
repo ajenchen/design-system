@@ -61,10 +61,11 @@
  *   隔離 HOME 用補權限的刪法,清不掉記那一支 FAIL(runNightlyHarnessMember)。
  *   紅:印 ::error 註解(哪一支 + 輸出最後 40 行)並 exit 1;量具出錯 exit 2。
  *
- * 用法:node scripts/gates/static/run-nightly-harness-for-changes.mjs [--base=<ref> | --files=a,b] [--shard=k/n] [--list] [--all]
+ * 用法:node scripts/gates/static/run-nightly-harness-for-changes.mjs [--base=<ref> | --files=a,b] [--shard=k/n] [--max-seconds=n] [--list] [--all]
  *       node scripts/gates/static/run-nightly-harness-for-changes.mjs --record=<CI 記錄檔>,<另一份>
  *   --shard=k/n 只跑分到第 k 格的(CI matrix 分格;每格各自挑同一份、照同一份秒數平分,聯集 = 全部挑到的)。秒數 = scripts/data/nightly-harness-seconds.json
  *     (CI 記錄讀回,重的先放、放進目前最輕的那一格;沒有紀錄的當 UNRECORDED_SECONDS)。以前照檔名輪流發,重的全落在同一格,那一格撞到 job 上限被取消(2026-12-28)。
+ *   --max-seconds=n 只跑秒數檔記著不超過 n 秒的(推送前先跑用,BL-1021);比它久的、沒有紀錄的不跑並點名支數 —— 那幾支交 CI,不是過了
  *   --record 把 CI 記錄裡「OK [i/n] 路徑(幾秒…)」那幾行寫進秒數檔:同一支有好幾份記錄時取最久的,已經不是候選的拿掉;不跑測試
  *   --list 只列挑到哪幾支與理由,不跑;另列夜間整套哪幾段要重跑、哪幾段可以引用上一輪(nightlyPartsToRerun);--all 不看改動、候選全跑(量時間用,不給 CI 用)
  */
@@ -299,6 +300,9 @@ export function nightlyHarnessShards(picked, n, seconds) {
   return { shardOf: spreadBySeconds(picked, (c) => seconds[c.path] ?? UNRECORDED_SECONDS, load), load }
 }
 
+/** 推送前先跑的那一份(純函式):秒數檔記著不超過 max 秒的才收;沒有紀錄的不收(不知道要多久)。max = null → 全收 */
+export const withinSeconds = (picked, max, seconds) => (max === null ? picked : picked.filter((c) => seconds[c.path] <= max))
+
 /** CI 記錄裡這支自己印的「OK   [3/20] 路徑(12.3s,exit 0)」→ 秒數檔的內容;沒過的、逾時的不算數 */
 export function recordSeconds(logs, seconds, candidates) {
   const seen = {}
@@ -365,9 +369,9 @@ export async function runNightlyHarnessMember(candidate, { harnessEnv, removeHom
 
 if (isDirectRun(import.meta.url)) {
   const args = process.argv.slice(2)
-  const known = /^--(?:base|files|shard|record)=.+$|^--(?:list|all)$/
+  const known = /^--(?:base|files|shard|record)=.+$|^--max-seconds=[1-9]\d*$|^--(?:list|all)$/
   const bad = args.find((a) => !known.test(a))
-  if (bad) { console.error(`✗ run-nightly-harness-for-changes:不認得的參數「${bad}」(只收 --base=<ref> / --files=<a,b> / --shard=k/n / --record=<記錄檔> / --list / --all)`); process.exit(2) }
+  if (bad) { console.error(`✗ run-nightly-harness-for-changes:不認得的參數「${bad}」(只收 --base=<ref> / --files=<a,b> / --shard=k/n / --max-seconds=<秒> / --record=<記錄檔> / --list / --all)`); process.exit(2) }
   const value = (name) => args.find((a) => a.startsWith(`${name}=`))?.slice(name.length + 1) ?? null
   const shard = value('--shard') === null ? { k: 0, n: 1 } : parseShard(value('--shard'))
   if (!shard) { console.error(`✗ run-nightly-harness-for-changes:--shard=${value('--shard')} 寫錯(要 k/n,0 ≤ k < n)`); process.exit(2) }
@@ -400,10 +404,12 @@ if (isDirectRun(import.meta.url)) {
     console.error(`✗ run-nightly-harness-for-changes 量具失效:${error.message.split('\n')[0]}(沒挑到不是沒事)`)
     process.exit(2)
   }
-  const all = range ? selectNightlyHarness(range.files, candidates) : candidates.map((c) => ({ ...c, hits: ['--all'] }))
+  const hit = range ? selectNightlyHarness(range.files, candidates) : candidates.map((c) => ({ ...c, hits: ['--all'] }))
+  const max = value('--max-seconds') === null ? null : Number(value('--max-seconds'))
+  const all = withinSeconds(hit, max, seconds)
   const { shardOf, load } = nightlyHarnessShards(all, shard.n, seconds)
   const picked = all.filter((c) => shardOf.get(c) === shard.k)
-  console.log(`夜間才跑的 harness 測試候選 ${candidates.length} 支;${range ? `改到的檔 ${range.files.length} 個(${range.range})` : '--all'} → 挑到 ${all.length} 支${shard.n > 1 ? `,第 ${shard.k}/${shard.n} 格跑其中 ${picked.length} 支` : ''},大約 ${Math.round(load[shard.k])} 秒`)
+  console.log(`夜間才跑的 harness 測試候選 ${candidates.length} 支;${range ? `改到的檔 ${range.files.length} 個(${range.range})` : '--all'} → 挑到 ${hit.length} 支${max === null ? '' : `,記錄上 ${max} 秒內的 ${all.length} 支先跑、其餘 ${hit.length - all.length} 支交 CI`}${shard.n > 1 ? `,第 ${shard.k}/${shard.n} 格跑其中 ${picked.length} 支` : ''},大約 ${Math.round(load[shard.k])} 秒`)
   for (const p of picked) console.log(`  ▸ ${p.path}〔${p.part}〕${range ? hitText(p) : ''}`)
   // 留夜間的被這次改動碰到(BL-743):PR 不跑它,紅了只在夜間看得到 —— 在 PR 上點名(::warning,不改結束碼);分格時只在第 0 格印,不重複
   const untouched = range ? selectNightlyHarness(range.files, remainder) : []

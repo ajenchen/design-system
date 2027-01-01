@@ -28,6 +28,7 @@ import { join, dirname, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import yaml from 'js-yaml'
 import { compareUtf8Bytes } from '../../lib/provider-lifecycle.mjs'
+import { requireSubjects } from '../../lib/source-files.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = join(__dirname, '../../..')
@@ -121,6 +122,7 @@ function oneLiner(s) {
 // ── 5. 組 llms.txt(index)──
 const components = specs.filter((s) => s.kind === 'component')
 const patterns = specs.filter((s) => s.kind === 'pattern')
+requireSubjects([['packages/design-system/src/components 的規格', components.length], ['packages/design-system/src/patterns 的規格', patterns.length]])
 const llms = [
   `# @qijenchen/design-system`,
   ``,

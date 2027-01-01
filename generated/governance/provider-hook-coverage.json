@@ -6,7 +6,7 @@
     "canonicalHookRegistry": "packages/design-system/ds-canonical/hooks/registrations.json",
     "providerRegistry": "packages/governance/canonical/providers.json",
     "inputSha256": {
-      "hookRegistrations": "sha256:32fa86aa08a37ccb410d1e35ed2fda3c85c480192975ec84a099a2ba050ddbd5",
+      "hookRegistrations": "sha256:0aa65cb4b2da7912004480cfcc355a8c0bd30eef091be27d4a42ebe211cd8dc4",
       "providerRegistry": "sha256:8e6bc0014ae514ba92d1ef82689c8940fffdccadd9a5517978b5ce28e4688197",
       "coverageSchema": "sha256:79d4e199003bbd39714ac2ec182e949d2b3586a29fbb5d0dfbe6890128c2c08f"
     }
@@ -422,7 +422,7 @@
         },
         {
           "event": "PostToolUse",
-          "canonicalMatcher": "Agent|Task|Workflow",
+          "canonicalMatcher": "Agent|Task|Workflow|SubagentHandback",
           "hook": "check_audit_sample_escape.sh",
           "kind": "hook",
           "runtime": "bash",
@@ -430,7 +430,7 @@
           "inputContract": "event-v1",
           "transcriptRequirement": "none",
           "nativeEvent": "PostToolUse",
-          "projectedMatcher": "Agent|Task|Workflow",
+          "projectedMatcher": "Agent|Task|Workflow|SubagentHandback",
           "nativeCoverage": "projected",
           "certificationImpact": "runtime-certification-required"
         },
@@ -1163,7 +1163,7 @@
         },
         {
           "event": "PostToolUse",
-          "canonicalMatcher": "Agent|Task|Workflow",
+          "canonicalMatcher": "Agent|Task|Workflow|SubagentHandback",
           "hook": "check_audit_sample_escape.sh",
           "kind": "hook",
           "runtime": "bash",
@@ -1171,7 +1171,7 @@
           "inputContract": "event-v1",
           "transcriptRequirement": "none",
           "nativeEvent": "PostToolUse",
-          "projectedMatcher": "Agent|Task|Workflow",
+          "projectedMatcher": "Agent|Task|Workflow|SubagentHandback",
           "nativeCoverage": "projected",
           "certificationImpact": "runtime-certification-required"
         },
@@ -2079,7 +2079,7 @@
         },
         {
           "event": "PostToolUse",
-          "canonicalMatcher": "Agent|Task|Workflow",
+          "canonicalMatcher": "Agent|Task|Workflow|SubagentHandback",
           "hook": "check_audit_sample_escape.sh",
           "kind": "hook",
           "runtime": "bash",

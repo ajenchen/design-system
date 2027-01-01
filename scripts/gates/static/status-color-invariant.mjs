@@ -19,37 +19,34 @@
 // @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#狀態圖示 「DS 的元件都從這一份拿」
 // @implements packages/design-system/src/patterns/element-anatomy/item-anatomy.spec.md#狀態圖示 「**實心告訴你結果,線框可以按或看說明**」
 // @gate-contract
-//   保證: ① ProgressBar / CircularProgress / Steps / Calendar 九個檔的每一行(註解行也算)都沒有 --primary 家族的狀態填色寫法
+//   保證: ① 每一個呈現狀態的元件檔(已知的九個固定守,其餘由畫進度、目前步驟、今天、info 色自動認)的每一行(註解行也算)都沒有 --primary 家族的狀態填色寫法
 //         (bg- / text- / border- / ring-primary、var(--primary…)、--primary-hover / --primary-active);寫了 status-color-allow: 的行除外。
 //         ② DS 原始碼與範本裡,從 lucide 拿的線框狀態圖示(圈起來的勾 / 叉 / 驚嘆號、三角驚嘆號、i,含 lucide 的別名)只當按得到的東西的
 //         `startIcon` / `endIcon`;其餘只有 OUTLINE_OK 登記的地方(處數 + 理由)。緊接在「完成 / 成功 / 失敗」前面的圖示是實心那一顆
 //         (單獨的 Check / X 也不行);規格與規則檔的範例碼同一條。
-//   紅: ① 有任一處、或九個檔有一個讀不到;② 線框圖示當狀態、結果字前面不是實心圖示、OUTLINE_OK 登記的處數對不上(多一處或過期)、
+//   紅: ① 有任一處、或認出的檔少於 10 個;② 線框圖示當狀態、結果字前面不是實心圖示、OUTLINE_OK 登記的處數對不上(多一處或過期)、
 //         status-icon.tsx 找不到四顆圖示 → 印出檔名:行號並 exit 1;配對測試在 progress-bar.tsx 末尾加一行含 bg-primary 的註解、
 //         再把它的圖示換回線框,本閘兩次都必須紅
 //   綠: 都乾淨時 exit 0;不讀時間,重複跑結果相同。看不到的:自己用 SVG 畫的線框狀態圖示、產品 repo 的程式
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join, dirname, relative } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { realMarkers } from '../../lib/real-marker.mjs'
+import { maskComments } from '../../lib/source-comments.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 
-// 純 status-display 元件 + 檔:狀態填色/進度色必走 --info,禁 --primary 家族 token 形式。
-const GUARDED = [
-  'packages/design-system/src/components/ProgressBar/progress-bar.tsx',
-  'packages/design-system/src/components/CircularProgress/circular-progress.tsx',
-  'packages/design-system/src/components/CircularProgress/progress-ring.tsx', // 2026-12-26 那一圈(進度色)搬到這裡
-  'packages/design-system/src/components/Steps/steps.tsx',
-  'packages/design-system/src/components/Calendar/calendar.tsx',
-  // 2026-12-03 BL-018:Calendar 本體拆檔,「今天」的填色(--info)與事件方塊逐字搬到下列檔 —— 一起守
-  'packages/design-system/src/components/Calendar/calendar-month-grid.tsx',
-  'packages/design-system/src/components/Calendar/calendar-time-grid.tsx',
-  'packages/design-system/src/components/Calendar/calendar-agenda.tsx',
-  'packages/design-system/src/components/Calendar/calendar-event-piece.tsx',
-]
+// 呈現狀態的檔 = 已知的這幾個,加上從元件檔自動認出的:畫進度、標「目前步驟 / 今天」、或用到 info 色;新元件一寫就守,不用登記。
+// 已知的要固定守:只看有沒有 info 色的話,整檔把 info 換成 primary 就不再被守,錯會把自己藏起來(2027-01-01 核對抓到)。
+const KNOWN_STATUS = ['ProgressBar/progress-bar.tsx', 'CircularProgress/circular-progress.tsx', 'CircularProgress/progress-ring.tsx', 'Steps/steps.tsx',
+  'Calendar/calendar.tsx', 'Calendar/calendar-month-grid.tsx', 'Calendar/calendar-time-grid.tsx', 'Calendar/calendar-agenda.tsx', 'Calendar/calendar-event-piece.tsx',
+].map((file) => `packages/design-system/src/components/${file}`)
+const SHOWS_STATUS = /\b(?:bg|text|border|ring|fill|stroke)-info\b|var\(--info\b|['"]progressbar['"]|ProgressPrimitive\b|react-progress['"]|<progress\b|aria-current'?[=:][^\n]*['"](?:step|date)['"]|\bisToday\b/
+/** 認得出、但同一檔也畫可以按的日子:檔 → 出處 */
+const MIXED = new Map([['packages/design-system/src/components/DateGrid/date-grid.css', 'date-grid.spec.md「視覺狀態」表:today 用 primary,滑過圈用 primary-hover;年檢視的今天用 info。today 該不該跟用色規則改成 info:兩句都查不到使用者原話,commit 96f75ac1(2026-06-05)判過維持 primary(AI 判;同一個 commit 記的使用者選項「改用 --info」說的是狀態色);兩色現在同值,先不動']])
 
 // token 使用形式(非 JSX `variant="primary"` prop — 那是 Button 互動入口,合法)。
 const PRIMARY_TOKEN = /\b(bg-primary|text-primary|border-primary|ring-primary|var\(--primary(?:-hover|-active|-subtle)?\)|--primary(?:-hover|-active)\b)/
@@ -157,19 +154,7 @@ function statusIconProblems(files, allowed) {
   return problems
 }
 
-function iconFiles() {
-  const out = []
-  const walk = (dir) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      if (['node_modules', 'dist'].includes(entry.name)) continue
-      const file = join(dir, entry.name)
-      if (entry.isDirectory()) walk(file)
-      else if (/\.(?:tsx?|md)$/.test(entry.name)) out.push([relative(ROOT, file), readFileSync(file, 'utf8')])
-    }
-  }
-  for (const root of ICON_ROOTS) walk(join(ROOT, root))
-  return out
-}
+const iconFiles = () => sourceFiles(ICON_ROOTS, /\.(?:tsx?|md)$/, { inside: ['components', 'patterns'], skip: ['dist'] }).map((rel) => [rel, readFileSync(join(ROOT, rel), 'utf8')])
 
 /** 對照組:每一種該紅的寫法各一筆,加上不該紅的寫法 */
 function selftest() {
@@ -209,9 +194,14 @@ if (process.argv.includes('--selftest')) process.exit(selftest() ? 0 : 1)
 const failures = []
 let scanned = 0
 
-for (const rel of GUARDED) {
-  let src
-  try { src = readFileSync(join(ROOT, rel), 'utf8') } catch { failures.push(`✗ 找不到 ${rel}`); continue }
+const componentFiles = sourceFiles(['packages/design-system/src/components', 'packages/design-system/src/patterns'], (path) => /\.(?:tsx?|css)$/.test(path) && !path.includes('.stories.'))
+const showsStatus = componentFiles.filter((rel) => SHOWS_STATUS.test(maskComments(readFileSync(join(ROOT, rel), 'utf8'), { path: rel })))
+if (showsStatus.length < 10) failures.push(`✗ 只認出 ${showsStatus.length} 個呈現狀態的檔 —— 認法壞了`)
+for (const rel of KNOWN_STATUS) if (!componentFiles.includes(rel)) failures.push(`✗ 找不到 ${rel}(搬家或改名要同步 KNOWN_STATUS)`)
+for (const rel of MIXED.keys()) if (!showsStatus.includes(rel)) failures.push(`✗ MIXED 過期:${rel} 已經不呈現狀態`)
+const guarded = [...new Set([...showsStatus, ...KNOWN_STATUS.filter((rel) => componentFiles.includes(rel))])].filter((rel) => !MIXED.has(rel))
+for (const rel of guarded) {
+  const src = readFileSync(join(ROOT, rel), 'utf8')
   scanned++
   src.split('\n').forEach((line, i) => {
     // 跳過註解行裡單純提到 "primary" 作命名說明(非 token 使用)+ 有逃生註解的行
@@ -233,7 +223,7 @@ const iconFailures = [
 ]
 
 console.log('\n=== Status-Color Invariant(progress/step/in-progress 必 --info,禁 --primary;狀態圖示只有一份實心的)===')
-console.log(`Scanned: ${scanned}/${GUARDED.length} files   FAIL: ${failures.length}`)
+console.log(`Scanned: ${scanned}/${guarded.length} files   FAIL: ${failures.length}`)
 console.log(`狀態圖示:掃 ${sources.length} 個檔   FAIL: ${iconFailures.length}\n`)
 if (failures.length) {
   console.log(failures.join('\n'))

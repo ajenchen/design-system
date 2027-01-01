@@ -28,9 +28,10 @@
  * 在該段之前即可放行 —— 逐字原話是必要的(M36(a):禁把自己的推論寫成 user 的決定)。
  * 已撤回/歷史段落(含「撤回」「已撤回」「歷史」「superseded」)同樣不算。
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const ROOT = join(fileURLToPath(new URL('../..', import.meta.url)), '..')
 const REGISTRY = join(ROOT, 'packages/governance/canonical/decided-clauses.json')
@@ -48,14 +49,6 @@ const REOPEN = /<!--\s*reopened:\s*([a-z0-9.-]+)\s*—\s*[^>]*「[^」]+」[^>]*
 
 const WINDOW = 6 // 前後各看幾行
 
-function walk(dir, out = []) {
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name)
-    if (statSync(p).isDirectory()) walk(p, out)
-    else if (name.endsWith('.md')) out.push(p)
-  }
-  return out
-}
 
 export function scan({ clauses, files }) {
   const problems = []
@@ -130,13 +123,10 @@ if (process.argv.includes('--selftest')) process.exit(selftest(clauses) ? 1 : 0)
 
 // 已被取代(registry reason 含 Superseded)的文件是歷史,不是現行請求,整份跳過 ——
 // 例:2026-08-11 舊規格通篇是當年的「待拍板」語,它已被 v14 取代並在 registry 標明。
-let superseded = new Set()
-try {
-  const reg = JSON.parse(readFileSync(join(ROOT, 'governance/planning/registry.json'), 'utf8'))
-  superseded = new Set((reg.documents ?? []).filter((d) => /superseded/i.test(d.reason ?? '')).map((d) => d.path))
-} catch { /* 沒有 registry 就不跳過任何檔 */ }
-const files = SCAN_DIRS.flatMap((d) => walk(join(ROOT, d)))
-  .map((p) => ({ path: relative(ROOT, p), text: readFileSync(p, 'utf8') }))
+const reg = JSON.parse(readFileSync(join(ROOT, 'governance/planning/registry.json'), 'utf8'))
+const superseded = new Set((reg.documents ?? []).filter((d) => /superseded/i.test(d.reason ?? '')).map((d) => d.path))
+const files = sourceFiles(SCAN_DIRS, /\.md$/)
+  .map((path) => ({ path, text: readFileSync(join(ROOT, path), 'utf8') }))
   .filter((f) => !superseded.has(f.path))
 const problems = scan({ clauses, files })
 

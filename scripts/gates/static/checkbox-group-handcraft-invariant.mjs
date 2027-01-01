@@ -41,10 +41,11 @@
 //   已知盲點:選項包在自訂元件裡(例:`const Toggle = (…) => <Checkbox label … />`,再 <Toggle> ×N)
 //   語法上看不到 <Checkbox,本閘抓不到,靠 review。
 
-import { readFileSync, existsSync, globSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
 import { realMarkers } from '../../lib/real-marker.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '../../..')
 export const MARKER = '@checkbox-group-handcraft-ok'
@@ -192,7 +193,7 @@ if (process.argv.includes('--selftest')) {
   process.exit(selftest() ? 0 : 1)
 }
 
-const files = globSync('packages/design-system/src/**/*.tsx', { cwd: ROOT }).sort()
+const files = sourceFiles('packages/design-system/src/**/*.tsx', undefined, { inside: ['components', 'patterns'] })
 const v = []
 const ex = []
 for (const rel of files) {

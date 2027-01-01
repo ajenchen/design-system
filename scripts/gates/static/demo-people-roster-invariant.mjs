@@ -27,10 +27,11 @@
  *
  * 用法: node scripts/gates/static/demo-people-roster-invariant.mjs [--selftest]
  */
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
-import { join, relative, dirname } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
 const SRC = 'packages/design-system/src'
@@ -164,29 +165,15 @@ export function check({ rosterSource, cardSource, files, template = [] }) {
   return violations
 }
 
-function walk(dir, out = []) {
-  for (const name of readdirSync(dir)) {
-    const full = join(dir, name)
-    if (statSync(full).isDirectory()) walk(full, out)
-    else out.push(full)
-  }
-  return out
-}
-
 function isScanned(rel) {
   if (!/\.(tsx?|mts)$/.test(rel)) return false
   return rel.includes('.stories.') || rel.includes('/stories-helpers/') || /\/_demo-[^/]+$/.test(rel)
 }
 
 function readTree() {
-  const files = walk(join(ROOT, SRC)).map((full) => relative(ROOT, full).split('\\').join('/')).filter(isScanned)
-    .map((path) => ({ path, source: readFileSync(join(ROOT, path), 'utf8') }))
-  const template = TEMPLATES.flatMap((dir) => {
-    // 範本資料夾不存在 = 量具失效(不是「沒有違規」):讀不到就丟,不默默回空陣列
-    if (!existsSync(join(ROOT, dir))) throw new Error(`demo-people-roster:範本資料夾 ${dir} 不存在(量具失效,不是放行)`)
-    return walk(join(ROOT, dir)).filter((f) => /\.(tsx?|css|html)$/.test(f))
-      .map((full) => ({ path: relative(ROOT, full).split('\\').join('/'), source: readFileSync(full, 'utf8') }))
-  })
+  const read = (path) => ({ path, source: readFileSync(join(ROOT, path), 'utf8') })
+  const files = sourceFiles(SRC, isScanned, { inside: ['components', 'patterns'] }).map(read)
+  const template = sourceFiles(TEMPLATES, /\.(tsx?|css|html)$/).map(read)
   return { rosterSource: readFileSync(join(ROOT, ROSTER), 'utf8'), cardSource: readFileSync(join(ROOT, CARD), 'utf8'), files, template }
 }
 

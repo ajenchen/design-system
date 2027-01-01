@@ -143,7 +143,6 @@ digest 佐證等細則 → `governance/memory/feedback_ship_then_revert_anti_pat
 | DS css 不在 tokens.css aggregator 也沒被 tsx import = orphan | consumer 靜默拿不到 |
 | 驗證環境陷阱:storybook-smoke 驗舊 build = 假綠 / `file://` 開 storybook 不渲染不報錯 / hook 測試直跑留 fixture `.git/` 進 corpus | smoke 有 stale-build guard;瀏覽器閘起本機靜態站(含 `var()` 的簡寫用 `r.cssText`);hook 測試:run-all.sh 每支 suite 後的汙染偵測 + CI 的 `scripts/gates/static/hook-test-fixture-guard-invariant.mjs`。詳 historical-bugs.md |
 | 量具類:量 focus 顏色不等 transition / 寫了閘卻沒有任何執行面呼叫它 | 量到過渡中間值、假保護;判法 → meta-patterns M32 / M37 |
-| SMIL `begin="indefinite"` 掛上後沒人 `beginElement()` = 永不起跑 | 觸發 key 必含每個會新掛動畫的狀態段;驗 `getStartTime()`。詳 historical-bugs.md |
 | 拖曳 vs 點擊只靠 pointermove 數或吞 click = 輸入代理下失效 | 判準是放開點離按下點的距離;吞 click 旗標由下一次 pointerdown 清。詳 historical-bugs.md |
 
 新 bug → 歸 Meta-Pattern OR 本表 1 行;> 10 條 = 漏寫,評估 meta-merge 既有 M-rule。

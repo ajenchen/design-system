@@ -32,7 +32,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { startA11yStaticServer } from '../lib/a11y-static-server.mjs'
 import { closeBrowserBetweenRounds, INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild } from '../lib/launch-browser.mjs'
-import { InstrumentError, REPO_ROOT, bundleDsHarness, compileDsCss, dsSourceDir, dsSourceTexts, mountHarness } from '../lib/ds-source-harness.mjs'
+import { InstrumentError, REPO_ROOT, bundleDsHarness, compileDsCss, dsSourceDir, dsSourceTexts, mountHarness, replaceOnce } from '../lib/ds-source-harness.mjs'
+import { runSourceRows } from '../lib/ds-source-rows.mjs'
 import { maskComments } from '../lib/source-comments.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
@@ -171,6 +172,22 @@ async function browserLayer(cssList) {
   }
 }
 
+/** BL-1568:檢查故意弄壞時換上整棵樹都沒有的 class,量測頁也要編出它的樣式 —— 沒有就等於沒弄壞,那一列照樣綠 */
+const newClassMutant = () => runSourceRows({
+  name: '弄壞時換上新 class', selftest: true,
+  harness: `
+import { createRoot } from 'react-dom/client'
+import { Badge } from '@/design-system/components/Badge/badge'
+window.__show = () => {}
+createRoot(document.getElementById('root')).render(<div data-harness-ready="" data-case="badge"><Badge count={12} /></div>)
+`,
+  rows: [{ id: 'badge-padding', group: 'badge', show: 'badge', what: '徽章左內距不是 37px', run: async ({ page }) => {
+    const got = await page.evaluate(() => getComputedStyle(document.querySelector('[data-case="badge"] > *')).paddingLeft)
+    return [got !== '37px', got]
+  } }],
+  mutants: [{ id: 'new-class', group: 'badge', what: '換上 !pl-[37px]', file: 'components/Badge/badge.tsx', red: ['badge-padding'], apply: (src) => replaceOnce(src, /className=\{cn\(badgeVariants/u, `className={cn('!pl-${'[37px]'}', badgeVariants`) }],
+})
+
 async function main() {
   const lines = []
   let red = 0
@@ -201,6 +218,7 @@ async function main() {
     const c3 = QUOTED_WANT.every((w, i) => q[i] === w && q0[i] !== w)
     lines.push(`${c3 ? '✓' : '✗'} 帶引號的 class 對照:現行 ${q.join(' / ')}(應 ${QUOTED_WANT.join(' / ')})、修前 ${q0.join(' / ')}(兩條都應不等)`)
     if (!c3) red++
+    if (await newClassMutant()) { lines.push('✗ 弄壞時換上新 class:該紅的那一列沒紅(見上)'); red++ }
   }
   for (const l of lines) console.log(l)
   console.log(red ? `❌ ${red} 項紅` : (SELFTEST ? '✅ 對照組兩面都成立' : '✅ 量測頁與真實建置同一份主題變數'))
