@@ -1,6 +1,13 @@
 #!/usr/bin/env node
 // Converts the latest genuine user message in a provider transcript into bounded,
 // machine-readable design-edit authorization evidence. Denial and uncertainty always win.
+//
+// 規則出處(meta-patterns M7「接手不取代」):「使用者同意了沒有」原本由 AI 讀對話判,這支接手,但只擋得到一部分。放行 ≠ 他同意了:
+// 哪些說法擋得到、哪些照樣放行,逐句寫在 failure-class-registry.json textOnlyRules(AI 仍要做);機器擋的只有下面 @implements 引到的「要不要 / 是否」,題目寫「建議」不算。
+// @takes-over AGENTS.md#canonical-decision-authority 「**Decision／Engineering Authority**:user 只拍板產品／UI／UX SSOT 真取捨及可感知／產品語意變更(behavior/interaction/IA/visual/token/layout/content/a11y/canonical rules);核准 = user 在對話中對 **exact target + choice** 說可(**「我說可以就是可以,就是授權」— user 2026-08-04 verbatim**;最新一則 user 訊息的明確 blanket 授權即核准當下 pending 的 exact 提案)。引用/條件/舊 scope/跨 target 無效。」
+// @takes-over packages/design-system/ds-canonical/rules/meta-patterns.md#M36 「**問句 ≠ 同意**——user 問「這是 X 的情況?」是要澄清,不是核准。**AI 自己寫在決策頁「直接做」清單上、user 沒回應的句子 ≠ 同意;user「看過」≠ 同意**。單獨一句「可以 / OK」只算核准上一則訊息裡唯一那個講明對象與做法的提案;同時開著好幾個、沒指名哪一個 ≠ 同意;「做完 / 繼續」只算把已經同意的做完【AI 推導 2026-12-22】。」
+// @takes-over packages/design-system/ds-canonical/skills/propose-options/SKILL.md#要 user 在選項間拍板,用結構化選擇題工具 「**規則**:凡要 user 在產品選項間拍板,一律結構化選擇題(題目裡寫 target 名;要改元件檔的題目點名要改的檔、直接問「用哪一個」,題目那一句不寫「要不要 / 是否 / 建議」—— 寫了,核准就對不到要改的檔;建議與理由寫在選項裡),不用散文列選項再等 user 打字。」
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#要 user 在選項間拍板,用結構化選擇題工具 「題目那一句不寫「要不要 / 是否」
 
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
