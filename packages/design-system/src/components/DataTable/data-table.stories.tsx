@@ -404,7 +404,8 @@ export const ColumnGroups: Story = {
   name: '標頭分組',
   render: () => {
     const columns = React.useMemo(() => [
-      quarterCol.accessor('customer', { header: '客戶', meta: { type: 'string', width: 140, locked: true } }),
+      // 不能搬 = meta.locked;⌄ 選單不列「隱藏欄位」= enableHiding: false;「欄位顯示」面板的眼睛停用 = lockedIds
+      quarterCol.accessor('customer', { header: '客戶', enableHiding: false, meta: { type: 'string', width: 120, locked: true } }),
       quarterCol.accessor('owner', { header: '業務', meta: { type: 'string', width: 110 } }),
       dataTableColumnGroup<AccountQuarter>({
         id: 'thisQuarter', header: '本季', columns: [
@@ -426,10 +427,10 @@ export const ColumnGroups: Story = {
     return (
       <ExampleGroup className="max-w-5xl">
         <DocText>
-          兩季都有「目標、實際、達成率」，靠上面的「本季」「上季」分辨。點欄名排序；拖欄名只在自己那一組裡換位置，拖「本季」整組一起搬；拖「本季」右側的分隔線，底下三欄照比例一起變寬。
+          兩季都有「目標、實際、達成率」，靠上面的「本季」「上季」分辨，金額單位是萬元。點欄名排序；拖欄名只在自己那一組裡換位置，拖「本季」整組一起搬，沒有分組的「業務」只能排在整組的前面或後面。拖「本季」右側上面那一段分隔線，底下三欄照比例一起變寬；下面那一段只調「達成率」。
         </DocText>
         <DocText>
-          「欄位顯示」裡的欄位也分成同樣的兩組：按「本季」的眼睛，整組一起隱藏。「客戶」是鎖定的，固定在第一欄，不能搬也不能隱藏。
+          「欄位顯示」裡的欄位也分成同樣的兩組：按「本季」的眼睛，整組一起隱藏；組裡已經有欄藏著時，先全部顯示，再按才隱藏。「客戶」鎖在第一欄，不能搬也不能隱藏；往右捲時要一直看得到，另外用 <code>pinnedLeftColumns</code> 釘住。
         </DocText>
         <Popover>
           <PopoverTrigger asChild>
@@ -464,23 +465,29 @@ export const ColumnGroups: Story = {
 }
 
 /* ── 標頭標題換行(BL-1580;data-table-header.spec.md「標頭標題換行」):哪一欄可以換行由產品逐欄指定 ── */
+/** 已簽約、還沒入帳的金額:達成率把它算進去,欄名後半句才有意義 */
+const SIGNED_NOT_BOOKED = [76, 79, 43, 93, 28]
+const ACCOUNT_QUARTERS_WITH_SIGNED = ACCOUNT_QUARTERS.map((row, i) => ({ ...row, signed: SIGNED_NOT_BOOKED[i], rate: Math.round(((row.actual + SIGNED_NOT_BOOKED[i]) / row.target) * 100) }))
+const signedCol = createDataTableColumnHelper<(typeof ACCOUNT_QUARTERS_WITH_SIGNED)[number]>()
+
 export const HeaderWrap: Story = {
   name: '標題換行',
   render: () => {
     const columns = React.useMemo(() => [
-      quarterCol.accessor('customer', { header: '客戶', meta: { type: 'string', width: 160 } }),
-      quarterCol.accessor('owner', { header: '業務', meta: { type: 'string', width: 120 } }),
-      quarterCol.accessor('target', { header: '目標', meta: { type: 'number', width: 110 } }),
-      quarterCol.accessor('actual', { header: '實際', meta: { type: 'number', width: 120 } }),
-      quarterCol.accessor('rate', { header: '達成率（含已簽約未入帳）', meta: { type: 'number', suffix: '%', width: 170, headerWrap: true } }),
+      signedCol.accessor('customer', { header: '客戶', meta: { type: 'string', width: 150 } }),
+      signedCol.accessor('owner', { header: '業務', meta: { type: 'string', width: 110 } }),
+      signedCol.accessor('target', { header: '目標', meta: { type: 'number', width: 110 } }),
+      signedCol.accessor('actual', { header: '實際', meta: { type: 'number', width: 110 } }),
+      signedCol.accessor('signed', { header: '已簽約未入帳', meta: { type: 'number', width: 146 } }),
+      signedCol.accessor('rate', { header: '達成率（含已簽約未入帳）', meta: { type: 'number', suffix: '%', width: 140, headerWrap: true } }),
     ], [])
     const [sorting, setSorting] = React.useState<SortingState>([{ id: 'actual', desc: true }])
     return (
-      <ExampleGroup className="max-w-5xl">
+      <ExampleGroup className="max-w-3xl">
         <DocText>
-          「達成率」要看到完整條件才不會誤讀，所以這一欄指定換行，標頭跟著長高；其他欄名留在第一行。把這一欄拉寬到放得下，標頭會自己變矮。
+          「達成率」把已簽約、還沒入帳的金額也算進去，少了後半句會被讀成只算實際。這一欄用 <code>meta.headerWrap</code> 指定換行，表頭跟著長高；其他欄名留在第一行。把這一欄拉寬到放得下，表頭會自己變矮。金額單位是萬元。
         </DocText>
-        <DataTable columns={columns} data={ACCOUNT_QUARTERS} maxHeight="none"
+        <DataTable columns={columns} data={ACCOUNT_QUARTERS_WITH_SIGNED} maxHeight="none"
           enableColumnResize
           tableOptions={{
             state: { sorting },
@@ -2568,6 +2575,9 @@ const clearOnEscape = (active: boolean, clear: () => void) => (e: React.Keyboard
   clear()
 }
 
+/** SKU 在「欄位顯示」面板鎖著(lockedIds),⌄ 選單也不列「隱藏欄位」:兩處都收不起來 */
+const TOOLBAR_COLUMNS = baseColumns.map((column) => ((column as { accessorKey?: string }).accessorKey === 'sku' ? { ...column, enableHiding: false } : column))
+
 export const WithBulkActions: Story = {
   name: '選取 + 批次操作',
   parameters: {
@@ -2694,7 +2704,7 @@ export const WithBulkActions: Story = {
         <div className="flex flex-1 min-h-0 flex-col" onKeyDown={clearOnEscape(selectedCount > 0, clearSelection)}>
         <div className="flex-1 min-h-0 mx-[var(--layout-space-loose)] mb-[var(--layout-space-loose)]">
           <DataTable
-            columns={baseColumns}
+            columns={TOOLBAR_COLUMNS}
             data={pageRows}
             maxHeight="100%"
             selectable

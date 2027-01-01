@@ -22,6 +22,7 @@ import { laneFailureSummary, laneLine, redLines } from '../../../scripts/gates/s
 import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, GITHUB_JOB_NAME_MAX_BYTES, JOBS_PER_PAGE, expectedCiJobNames, fullSuiteNameExpression } from '../../../scripts/lib/ci-full-suite.mjs'
 import { MODE_IDS as REGISTRY_INSTALL_MODES, ROUNDS as REGISTRY_INSTALL_ROUNDS } from '../../../scripts/lib/registry-install-verification.mjs'
 import { maskComments } from '../../../scripts/lib/source-comments.mjs'
+import { anchorShard } from '../../../scripts/lib/overlay-anchor-rows.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 // 裝 Chromium 的那一步:Chromium + 固定版本中文字型(BL-276;scripts/gates/static/ci-install-cjk-font.mjs 檔頭)。拆格 job 兩格共用這一步。
@@ -603,10 +604,11 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     // BL-340:瀏覽器 job 依改動選 —— needs ci-scope、if 逐字是 scopeCondition(自己);其餘(治理類)每次都跑、不接 ci-scope
     // (verify-fresh-consumer 等打包那一個 job:它的每一格都下載同一份候選)
     assert.equal(workflow.jobs[upstream].if, browserScoped.has(upstream) ? scopeCondition(upstream) : null, `${upstream} 的 if`)
-    // BL-499:要 Storybook / build:lib 的瀏覽器 job 另外等 build-browser-artifact(下載它建的那一份);不用建置的四個照舊只等 ci-scope
-    // BL-1538:這三個原始碼 harness 長格群不下載建置,卻刻意等參考建置 —— 只為排隊順序(讓要建置的長格先拿到機器),不是吃它的產出。
-    // 原本 needs 擋的(依改動選 job:ci-scope + if)不變。參考建置沒選到時照樣 success,不會連帶略過;它自己紅的那一輪這三個略過,fan-in 與全套把「點名要跑卻 skipped」判紅,不會假綠。
-    const QUEUED_AFTER_REFERENCE = new Set(['verify-browser-nested-dismiss', 'verify-browser-nested-dismiss-parts', 'verify-browser-escape-focus-control'])
+    // BL-499:要 Storybook / build:lib 的瀏覽器 job 另外等 build-browser-artifact(下載它建的那一份);不用建置的(BROWSER_JOBS_WITHOUT_BUILD)照舊只等 ci-scope
+    // BL-1538:焦點與 Esc 的對照組不下載建置,卻刻意等參考建置 —— 只為排隊順序(三個都提早,模擬比只提早兩個慢),不是吃它的產出。
+    // 巢狀關閉與浮層內部零件原本也等;2026-12-31 兩輪實測它們都是最晚做完的,改成範圍算完就排(理由與數字在 ci.yml 那兩個 job 的註解)。
+    // 原本 needs 擋的(依改動選 job:ci-scope + if)不變。參考建置沒選到時照樣 success,不會連帶略過;它自己紅的那一輪這一個略過,fan-in 與全套把「點名要跑卻 skipped」判紅,不會假綠。
+    const QUEUED_AFTER_REFERENCE = new Set(['verify-browser-escape-focus-control'])
     const expectedNeeds = !browserScoped.has(upstream) ? (upstream === 'verify-fresh-consumer' ? 'pack-release-candidate' : null)
       : QUEUED_AFTER_REFERENCE.has(upstream) ? [SCOPE_JOB, REFERENCE_BUILD_JOB].sort()
       : BROWSER_JOBS_WITHOUT_BUILD.has(upstream) ? SCOPE_JOB : [SCOPE_JOB, BROWSER_BUILD_JOB, ...(REFERENCE_CONSUMERS.includes(upstream) ? [REFERENCE_BUILD_JOB] : [])].sort()
@@ -1005,8 +1007,14 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       assert.deepEqual(steps.map((s) => [s.if, s.env?.SHARD, gatesOf(s)]), [[undefined, '${{ matrix.shard }}', gates]], `${id}:哪幾支在這裡跑`)
     }
     for (const alias of ['test:overlay-cover-anchor', 'test:overlay-follow-anchor']) {
-      assert.match(run, new RegExp(`npm run ${alias} -- --shard="\\$SHARD"`), `${alias} 在分片 matrix 裡必須帶 --shard(閘自己只在第 0 格跑;不帶 = 每格都跑同一趟)`)
+      assert.match(run, new RegExp(`npm run ${alias} -- --shard="\\$SHARD"`), `${alias} 在分片 matrix 裡必須帶 --shard(閘自己只在一格跑;不帶 = 每格都跑同一趟)`)
     }
+    // 兩支各自剛好有一格會跑,不跟第 0 格的基準排在一起;格數改了也一樣(片數不夠就往前靠,不會沒人跑)
+    const cells = loadYaml(source).jobs['verify-browser-nested-dismiss'].strategy.matrix.shard.length
+    assert.deepEqual([anchorShard('cover', cells), anchorShard('follow', cells)], [cells - 1, cells - 2])
+    // 閘真的照它判:改成寫死的片號、或每一片都略過,26 格會全綠卻沒有人跑
+    assert.match(readFileSync(resolve(ROOT, 'scripts/lib/overlay-anchor-rows.mjs'), 'utf8'), /\n  if \(shard && shard\.k !== anchorShard\(part, shard\.n\)\) \{[^\n]*return \}\n/)
+    for (const n of [1, 2, 3]) for (const part of ['cover', 'follow']) assert.ok(anchorShard(part, n) >= 0 && anchorShard(part, n) < n, `${part} 切 ${n} 片時沒有一片會跑`)
   }
   // 2026-11-26(閘普查 A#5–#7 / B-C4、C8、C9):印「現行原始碼(selftest 基準」的閘,--selftest 開頭就是一趟完整判定
   // (同一個 runVariant、同一組瀏覽器設定;基準紅會印判定那一行並 exit 1)。同一次 CI 再跑判定模式 = 同一趟判定跑兩次。

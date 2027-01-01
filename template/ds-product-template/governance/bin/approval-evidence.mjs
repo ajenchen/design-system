@@ -903,7 +903,8 @@ const NON_AUTHORITATIVE_UI_STATEMENT_PATTERNS = [
   /\b(?:not\s+my\s+(?:decision|approval|authorization)|not\s+an?\s+(?:decision|approval|authorization)|someone\s+else'?s\s+(?:suggestion|proposal))\b/iu,
 ]
 
-// AskUserQuestion 的 tool_result 是 harness 寫的 `The user answered: "<題目>"="<回答>"`(多題以換行串接)。
+// AskUserQuestion 的 tool_result:舊格式是 `The user answered: "<題目>"="<回答>"`(多題以換行串接),這裡只拆得開舊格式。
+// 現行格式(`Your questions have been answered: …`)拆不開,整段(連題目)一起判:只會多擋,不會多放。
 // 判「猶豫 / 拒絕 / 討論」只能看 user 回答的那段,題目是 assistant 寫的;沒有分隔符就整段當回答(舊格式)。
 function selectionAnswerOnly(text) {
   const raw = String(text || '')
@@ -2441,7 +2442,7 @@ function evidenceFromState(state, { target, hookInput }) {
     // falls through to the ordinary fail-closed flow). Target binding may come from the
     // answer or from the assistant proposal the question was attached to — binding alone
     // grants nothing without the genuine selection event.
-    // 只判 user 自己回答的那段:harness 把 assistant 的題目原文也寫進 tool_result(`The user answered: "題目"="回答"`),
+    // 舊格式只判 user 自己回答的那段(現行格式連題目一起判,見 selectionAnswerOnly):harness 把 assistant 的題目原文也寫進 tool_result,
     // 題目裡的「要怎麼處理?」「(Recommended)」不是 user 的猶豫。「照你建議做」是接受建議,不是「還在建議」
     //(2026-09-15:user 選了『對齊規格(Recommended)』(選項由 AI 提供)並寫「照你建議做…確保不要改壞既有」,卻被判成 tentative + denial 擋下)。
     const answerNormalized = normalizeText(selectionAnswerOnly(selection.answerText))

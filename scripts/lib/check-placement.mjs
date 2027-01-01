@@ -75,6 +75,10 @@ const PART_SUFFIX = Object.freeze({ cross: '(跨包)', full: '(全套)' })
  * 跨包那幾行與 hook 測試全套另成一鍵 —— 全套與只跑幾支的秒數差一個量級,不混進同一個中位數;跨包那幾行 --package 交 CI,不看秒數。
  */
 export const mergePointPart = (line) => `全庫行 ${line}`
+/** 首紅紀錄的 localCommand 那一筆的標記:本機只跑窄版,跟整條那一行的鍵分開;拿它的秒數跟雲端整步比會偏低,所以對照不算它 */
+export const NARROW_LABEL = '窄版'
+export const narrowPart = (line) => `${mergePointPart(line)}(${NARROW_LABEL})`
+export const isNarrowStep = (row) => String(row?.part ?? '').endsWith(`(${NARROW_LABEL})`)
 /** 前置建置(ci-steps-for-changes AUTO_PREP:build:lib、build-storybook)在本機秒數裡的鍵;不是檢查,不參加本機 / GitHub 分工,只當花費 */
 const PREP_KEY_PREFIX = '前置 › '
 export const prepKey = (command) => `${PREP_KEY_PREFIX}${command}`

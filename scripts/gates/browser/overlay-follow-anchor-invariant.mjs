@@ -21,7 +21,7 @@
  * 用法:
  *   node scripts/gates/browser/overlay-follow-anchor-invariant.mjs              判定(現行原始碼)
  *   node scripts/gates/browser/overlay-follow-anchor-invariant.mjs --selftest   對照組(全部單一根因突變;先走一趟「現行原始碼(selftest 基準 = 一趟完整判定)」)
- *   node scripts/gates/browser/overlay-follow-anchor-invariant.mjs --selftest --shard=<k>/<n>   CI matrix 用:只在第 0 片跑,其他片印略過、exit 0
+ *   node scripts/gates/browser/overlay-follow-anchor-invariant.mjs --selftest --shard=<k>/<n>   CI matrix 用:只在倒數第二片跑(anchorShard),其他片印略過、exit 0
  *   node scripts/gates/browser/overlay-follow-anchor-invariant.mjs --root=<dir> 改量另一棵原始碼(例:範圍內最新依賴的樹 —— scripts/gates/static/ds-range-latest-root.mjs)
  */
 import { resolveSourceRoot } from '../../lib/ds-source-harness.mjs'

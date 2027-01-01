@@ -162,8 +162,8 @@ const VIS_GRIP = /<ItemInlineActionButton\s+icon=\{GripVertical\}[\s\S]*?\/>/
 const VIS_LOCK_BRANCH = /\{locked \? \(/
 const VIS_FULL_ORDER_RETURN = /const fullOrder = React\.useMemo\(\(\) => mergeOrder\(columnOrder, columnIds\), /
 const VIS_DRAG_INDEX = /const from = fullOrder\.filter\(\(id\) => ids\.includes\(id\)\)\s+const next = fullOrder\.filter\(/
-const VIS_LOCK_FIRST = /defaultColumnOrder \?\? columnIds\.filter\(\(id\) => lockedSet\.has\(id\)\)\)/
-const VIS_EXPLICIT_ORDER = /mergeOrder\(\(defaultColumnOrder \?\? columnIds/
+const VIS_LOCK_FIRST = /defaultColumnOrder \?\? lockedFirst\(columns, lockedSet\)\)/
+const VIS_EXPLICIT_ORDER = /mergeOrder\(\(defaultColumnOrder \?\? lockedFirst\(columns, lockedSet\)/
 /**
  * 欄位顯示面板的順序場景(2026-11-15 B12):面板列出的那幾欄 / 產品存的預設順序 / 面板沒列的系統欄(選取欄,只在 consumer 的 columnOrder 裡)。
  * 同一份值內插進 harness,node 端判定與 harness 場景不會各寫一份。
@@ -364,7 +364,7 @@ const MUTANTS = [
     file: VIS,
     // labels 場景(5b):搜尋框該在卻不在 → 它的 placeholder / 讀屏名稱與不傳 labels 那一格都量不到
     // (7):搜尋框不在 → 打開時落到清單第一列的拖曳把手
-    expectRed: ['vis-search-shown', 'vis-labels-search-placeholder', 'vis-labels-search-aria', 'vis-labels-defaults', 'vis-open-landing'],
+    expectRed: ['vis-search-shown', 'vis-search-empty', 'vis-labels-search-placeholder', 'vis-labels-search-aria', 'vis-labels-defaults', 'vis-open-landing'],
     apply: (src) => replaceOnce(src, VIS_SEARCH_BLOCK, '{false && ($&)}'),
   },
   {
@@ -432,7 +432,7 @@ const MUTANTS = [
     what: '欄位顯示面板傳了 defaultColumnOrder 也照 columns 排',
     file: VIS,
     expectRed: ['vis-order-click-order', 'vis-order-default-only-click'],
-    apply: (src) => replaceOnce(src, VIS_EXPLICIT_ORDER, 'mergeOrder((columnIds'),
+    apply: (src) => replaceOnce(src, VIS_EXPLICIT_ORDER, 'mergeOrder((lockedFirst(columns, lockedSet)'),
   },
   {
     id: 'vis-has-default-visibility-only',
@@ -1443,6 +1443,8 @@ window.__probeLanding = () => {
     active: name(a), firstBody: name(firstBody),
   }
 }
+/** 面板現在列出幾欄(含鎖定的;直接數列,不拿把手或鎖頭代替) */
+window.__visColumns = () => visRows().length
 /** 第一個沒鎖的欄位列的拖曳把手中心與列高(拖曳用);那一列沒有把手 = null(由呼叫端判紅) */
 window.__visHandleBox = () => {
   const first = visRows().find((r) => !r.locked)
@@ -1691,13 +1693,16 @@ async function runChecks(page) {
   check('vis-search-shown', 'contract', '欄位顯示面板:搜尋框恆在(沒有開關參數)', visModified.search && orderOnly.search, { modified: visModified.search, orderOnly: orderOnly.search })
   // 搜尋不到欄位(4c):修前整塊空白、一個字都沒有
   const searchFor = async (text) => {
-    await page.getByRole('textbox', { name: '搜尋欄位' }).fill(text)
+    // 沒有搜尋框 = 這一列也紅(元件的錯,不是量不到)
+    const box = page.getByRole('textbox', { name: '搜尋欄位' })
+    if (await box.count() === 0) return { said: '沒有搜尋框' }
+    await box.fill(text)
     await d.settle()
     return page.evaluate(() => {
       const status = document.querySelector('[data-panel-empty-status]')
       const root = status.parentElement
       const row = [...root.querySelectorAll('[role="presentation"]')].find((el) => el.textContent === status.textContent && el.getBoundingClientRect().height > 0)
-      return { said: status.textContent, shown: row ? Math.round(row.getBoundingClientRect().height) : 0, columns: root.querySelectorAll('[data-sortable-list-handle]').length, buttons: root.querySelectorAll('button').length }
+      return { said: status.textContent, shown: row ? Math.round(row.getBoundingClientRect().height) : 0, columns: window.__visColumns(), buttons: root.querySelectorAll('button').length }
     })
   }
   const hit = await searchFor('狀態')
@@ -1705,7 +1710,7 @@ async function runChecks(page) {
   const miss = await searchFor('沒有這一欄')
   const back = await searchFor('')
   check('vis-search-empty', 'contract', '欄位顯示面板:搜尋不到欄位 → 清單位置一列「沒有符合的欄位」(32 高)、讀屏念同一句、標題列與底部按鈕還在;有符合的(頭尾多打空白也算)、清掉搜尋字就沒有這一列',
-    miss.said === '沒有符合的欄位' && miss.shown === 32 && miss.columns === 0 && miss.buttons >= 2 && hit.said === '' && hit.columns === 1 && spaced.said === '' && spaced.columns === 1 && back.said === '' && back.columns === unlocked.length,
+    miss.said === '沒有符合的欄位' && miss.shown === 32 && miss.columns === 0 && miss.buttons >= 2 && hit.said === '' && hit.columns === 1 && spaced.said === '' && spaced.columns === 1 && back.said === '' && back.columns === VIS_IDS.length,
     { hit, spaced, miss, back })
   const orderPartial = await scene('vis-order-partial')
   check('vis-order-partial-listed', 'contract', `欄位顯示面板:consumer 的 columnOrder 只寫到 2 欄 → 面板照樣列出全部 ${VIS_IDS.length} 欄(沒寫到的照 columns 接在後面)`,

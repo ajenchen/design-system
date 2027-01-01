@@ -6,6 +6,7 @@
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」
 // @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」
 import assert from 'node:assert/strict'
+import { mergePointPart, narrowPart } from '../../lib/check-placement.mjs'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -2597,6 +2598,10 @@ test('S5 合回點的 CI 成本:readRunJobCost 與 ciJobCost 同一支算;合回
   assert.deepEqual(local.steps, [{ job: 'slow', step: 'Gate', local: 3000, ci: 3540, cells: 2 }, { job: 'cheap', step: 'Lint', local: 60, ci: 120, cells: 1 }])
   assert.deepEqual([local.matched, local.localSeconds, local.ciSeconds, local.ratio, local.onlyLocal, local.onlyCi, local.localTotalSeconds], [2, 3060, 3660, 0.84, 2, 1, 3069])
   assert.equal(localVsCiSteps({ jobs: read.jobs, doc: read.doc, stepSeconds: undefined }), null, '收據沒有 stepSeconds = 量不到')
+  // 本機只跑窄版的不拿去比整條(雲端 3540 秒那一步,本機窄版 60 秒 → 會讀成「本機快 59 倍」);整條自己有量到的照比
+  const narrow = { job: 'slow', step: 'Gate', part: narrowPart('node gate.mjs'), seconds: 60, status: 'OK' }
+  assert.equal(localVsCiSteps({ jobs: read.jobs, doc: read.doc, stepSeconds: [narrow] }).matched, 0)
+  assert.equal(localVsCiSteps({ jobs: read.jobs, doc: read.doc, stepSeconds: [narrow, { job: 'slow', step: 'Gate', part: mergePointPart('node gate.mjs'), seconds: 3000, status: 'OK' }] }).steps[0].local, 3000)
   // 讀不到的幾種:還沒跑完 / 不是數字 / run 讀不到 / ci.yml 讀不到
   assert.match(readRunJobCost({ repository: 'o/r', runId: '7', githubBatch: batchFor({ id: 7, status: 'in_progress', head_sha: sha }), git: () => ({ ok: false }), readCiDocsAt: docs }).reason, /還沒跑完/)
   assert.match(readRunJobCost({ repository: 'o/r', runId: 'abc', githubBatch: () => { throw new Error('不該讀') } }).reason, /不是數字/)

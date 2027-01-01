@@ -8,6 +8,8 @@
 // @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「缺收據、有一格沒過、或驗過的不是要發的內容 → `release:auto` 停在 `AWAITING_PRODUCT_CANDIDATE_VERIFICATION`,不合併不發布」
 // @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「這一節登記了產品回報的待辦卻沒寫 `productAwaiting` → 停下要人寫明有在等或 `none` 加理由」
 // @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「發布後 session 專案資料夾以兩樹更新同步到發布的 commit(`session-project-folder-synced`);同步不了 `release:status` 紅,也不算完成」
+// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「講的是發版 → 那份同意不算,請他再說一次;判不出講哪件 → 先停並列出原文」
+// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「合併前最後一次讀不到對話紀錄也停」
 // @implements infra/governance/release-workflow.json#productCandidateVerification 「ledger-product-awaiting」
 // @implements infra/governance/release-workflow.json#steps.id=merge 「product-verification-missing」
 // @implements infra/governance/release-workflow.json#steps.id=merge 「public-text-unscanned」
@@ -830,7 +832,7 @@ export function writeHoldRuling({ quote, reason, by, holdsFor = consentHoldsToRu
 
 /**
  * 記下的同意到合併前都要再看一次:那一則說完到現在,同一個 session 裡 user 又說了收回的話(含送出了還沒進到對話的)→ 那份同意不算、
- * 說出是哪一則、請 user 再說一次。hook 只認得帶「發版」的撤回,「先不要」「算了」靠這裡。讀不到紀錄 → 照舊(這裡只多擋,不改讀不到時的判定)。
+ * 說出是哪一則、請 user 再說一次。hook 只認得帶「發版」的撤回,「先不要」「算了」靠這裡。讀不到紀錄 → 平常照舊(這裡只多擋);合併前最後那一次(stopOnUnmeasured)讀不到就停(BL-1577)。
  * 收據標成 withdrawn、不刪:「一份同意一次發布」的帳(consentReleaseLedger)靠收據裡的授權編號,合併後才說「等一下」時刪掉就對不到帳。
  */
 function markRetractedConsent({ withdrawalFor, holdsFor = consentHoldsToRule, now, outcome, dryRun, stopOnUnmeasured = false }) {

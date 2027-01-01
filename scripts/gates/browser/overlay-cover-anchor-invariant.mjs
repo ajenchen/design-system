@@ -54,7 +54,7 @@
  * 用法:
  *   node scripts/gates/browser/overlay-cover-anchor-invariant.mjs              判定(現行原始碼)
  *   node scripts/gates/browser/overlay-cover-anchor-invariant.mjs --selftest   對照組(全部單一根因突變;先走一趟「現行原始碼(selftest 基準 = 一趟完整判定)」)
- *   node scripts/gates/browser/overlay-cover-anchor-invariant.mjs --selftest --shard=<k>/<n>   CI matrix 用:只在第 0 片跑,其他片印略過、exit 0
+ *   node scripts/gates/browser/overlay-cover-anchor-invariant.mjs --selftest --shard=<k>/<n>   CI matrix 用:只在最後一片跑(anchorShard),其他片印略過、exit 0
  *   node scripts/gates/browser/overlay-cover-anchor-invariant.mjs --root=<dir> 改量另一棵原始碼(例:修改前的基準樹 —— 那裡沒有 coverAnchor,C / H 列全紅;
  *        範圍內最新依賴的樹 —— scripts/gates/static/ds-range-latest-root.mjs,CI verify-browser-range-latest)
  */

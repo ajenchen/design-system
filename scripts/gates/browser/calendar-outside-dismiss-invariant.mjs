@@ -68,7 +68,7 @@ import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-br
 import { InstrumentError, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, radixOverlayVersions, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
-/** `--shard=<k>/<n>`:同 overlay-cover-anchor-invariant.mjs(一趟數十秒,只在第 0 片跑) */
+/** `--shard=<k>/<n>`:一趟數十秒,不值得分片,整支只在第 0 片跑 */
 const SHARD = (() => {
   const raw = process.argv.find((a) => a.startsWith('--shard='))?.slice('--shard='.length)
   if (raw == null) return null

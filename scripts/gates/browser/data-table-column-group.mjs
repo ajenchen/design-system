@@ -16,7 +16,7 @@
  *         G5 藏欄後標題變窄、整組藏掉回到一行高、G6 換行:第一行對齊、排序箭頭在第一行、拉寬後標頭變矮、G7 讀屏名稱與列序號、G8 橫捲時標題留在左緣、
  *         G9 沿著標題那一列水平拖也落得到沒分組的欄旁邊、G10 滑過換行的欄名時標頭不變高、⌄ 按得到而且不蓋住排序箭頭、
  *         G11 鍵盤搬整組與拉群組寬(連按之後比例不跑掉)、G12 只畫看得到的列時,捲到中間標頭還在、跟底下的欄對齊、列序號接得上、
- *         G13 「欄位顯示」面板照組列:眼睛先補齊再整組收、組內換位拖不出去、整組搬時組裡的先後不變、搜尋帶著組名、讀屏念「組名 欄名」、拖曳中列高不變、G14 組裡有鎖定欄:整組不能拖、組名維持正文色、組名的眼睛不動鎖定欄、沒鎖的欄照樣換位
+ *         G13 「欄位顯示」面板照組列:眼睛先補齊再整組收、組內換位拖不出去、整組搬時組裡的先後不變、搜尋帶著組名、讀屏念「組名 欄名」、拖曳中列高不變、G14 組裡有鎖定欄:整組不能拖、組名維持正文色、組名的眼睛不動鎖定欄、沒鎖的欄照樣換位、「恢復預設」不把鎖定欄搬出自己那一組
  *   紅: --selftest 每一條各注入一種破法(RIGS),指名的那一條必須紅
  *   綠: 現行兩則範例與「標頭分組各種情況」全部符合
  * 用法: node scripts/gates/browser/data-table-column-group.mjs [--static=<Storybook 建置>] [--selftest]
@@ -366,7 +366,11 @@ const CHECKS = {
       const thisQuarter = row('本季').locator('button').last()
       await thisQuarter.click(); await settle(); is(await eyes(), '○○○○××○○○×', '整組都顯示時按組名的眼睛(鎖定欄留著)')
       await thisQuarter.click(); await settle(); is(await eyes(), '○○○○○○○○○×', '再按一次補齊')
+      const reset = P.getByRole('button', { name: '恢復預設' })
+      await row('上季').locator('button').last().click(); await settle(); is(await reset.count(), 0, '全部顯示、順序沒動過,「恢復預設」的顆數')
       is(await sort(row('達成率'), row('實際')), 'customer,owner,target,rate,actual,lastTarget,lastActual,lastRate', '沒鎖的欄在組裡換位')
+      if (await reset.count() === 0) return [...out, '在組裡換過位,卻沒有「恢復預設」']
+      await reset.click(); await settle(); is(await P.locator('[data-panel-order]').textContent(), 'customer,owner,target,actual,rate,lastTarget,lastActual,lastRate', '按「恢復預設」')
       return out
     } }
   },

@@ -118,7 +118,7 @@ import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition } from '../../lib
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { parseStatusPathsZ, splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-output-cap.mjs'
-import { firstRedLines, classifyStep, GITHUB, LOCAL, measurementsOf, mergePointBudget, mergePointPart, mergePointSelection, NO_CI_REASON, PLACEMENT_BLIND, PLACEMENT_LEDGER, localFirstSelection, saveReceiptTiming, stepKey } from '../../lib/check-placement.mjs'
+import { firstRedLines, classifyStep, GITHUB, LOCAL, measurementsOf, mergePointBudget, mergePointPart, mergePointSelection, narrowPart, NO_CI_REASON, PLACEMENT_BLIND, PLACEMENT_LEDGER, localFirstSelection, saveReceiptTiming, stepKey } from '../../lib/check-placement.mjs'
 import { formatSummary, isFailureLine, plainLine, TRUST_SETTINGS_NOISE } from '../../lib/output-summary.mjs'
 import { productRedLines } from '../../lib/product-red-lines.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
@@ -1825,8 +1825,6 @@ function mergePointWholeLines(s, commands, { closureOf, readText, firstRed }) {
   if ((s.checkoutDirs ?? []).length) return []
   return commands.filter((line) => !CI_ONLY.test(line) && !ciOnlyEnvRefs(line, s).length && !SHELL_LINE(line) && (firstRed.has(line.trim()) || (!alone && MERGE_POINT_KINDS.includes(lineCrossKind(line, s, { closureOf, readText })?.kind))))
 }
-/** 首紅紀錄的 localCommand 那一筆的標記:跟整條那一行的鍵分開 */
-export const NARROW_LABEL = '窄版'
 /** 合回點收的每一行的步驟鍵(check-placement mergePointSelection / 帳本 ciCost.local.seconds 的鍵) */
 export const mergePointLineKey = (s, line) => stepKey(s.job, s.step, mergePointPart(line))
 /** 合回點收行的那幾步(check-placement mergePointBudget 比對首輪紅的步驟用;Set of stepKey(job, step)) */
@@ -2199,7 +2197,7 @@ export function runnerUnits(picked, { envFacts = null, closureOf = null, readTex
     const verdict = mergePointPlacement?.get(mergePointLineKey(s, line)) ?? { place: GITHUB, why: '合回點:這一行不在逐行判定裡(沒有算到)—— 交 CI' }
     const whole = { job: s.job, jobName: s.jobName, step: `${s.step}(${mergePointPart(line)})`, ciStep: s.step, part: mergePointPart(line), cwd: s.workingDirectory ?? null, env: { CI: 'true', GITHUB_BASE_REF: 'main' }, prep: [], script: `${localCommand(line)}\n` }
     if (verdict.place !== LOCAL) return [{ ...whole, skip: `${MERGE_POINT_TO_CI}${verdict.why}` }]
-    const part = `${mergePointPart(line)}(${NARROW_LABEL})`
+    const part = narrowPart(line)
     return [
       { ...whole, step: `${s.step}(${part}:${narrowOf(s, line)})`, part, mustMeasure: true, script: `${narrowOf(s, line)}\n`, skip: null },
       { ...whole, skip: `${MERGE_POINT_TO_CI}本機只跑了窄版(${narrowOf(s, line)}),整條由 CI 判` },
