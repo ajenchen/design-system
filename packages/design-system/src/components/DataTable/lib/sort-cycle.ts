@@ -179,7 +179,7 @@ export interface DataTableSortManagerLabels {
   /** 方向下拉的兩個選項 */
   ascending: string
   descending: string
-  /** 每一列:刪除鈕的 aria-label */
+  /** 每一列:刪除鈕的 aria-label 與提示,元件在後面接欄名(「刪除 單價」);拖曳把手一樣 */
   deleteCondition: string
   /** 每一列:拖曳把手的 aria-label */
   dragToReorder: string

@@ -43,6 +43,7 @@ export interface DataTableFilterPanelLabels {
   peopleSearchAriaLabel: string
   peopleEmptyText: string
   filterValueAriaLabel: (columnLabel?: string) => string
+  /** 每一列刪除鈕的 aria-label 與提示;選了欄位之後,元件在後面接欄名(「刪除 狀態」) */
   deleteCondition: string
   addFilter: string
   addGroup: string

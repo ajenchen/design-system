@@ -198,6 +198,9 @@ const SORT_LABELS_EN = {
   close: 'Close', addSort: 'Add sort', fieldAriaLabel: 'Sort field', directionAriaLabel: 'Sort direction', ascending: 'Ascending', descending: 'Descending',
   deleteCondition: 'Delete', dragToReorder: 'Drag to reorder',
 }
+/** 每一列的鈕、把手:鍵的字後面接欄名,一排裡分得出是哪一欄(欄名照 harness 的欄定義) */
+const named = (label, name) => `${label} ${name}`
+const SORT_ROW_NAMES = ['到期日', '更新時間'], VIS_ROW_NAMES = ['鍵值', '摘要', '狀態', '到期日', '更新時間']
 /** labels 場景每一條契約列(突變 sort-labels-ignored 必須剛好紅這些) */
 const SORT_LABEL_ROWS = ['sort-labels-title', 'sort-labels-reset', 'sort-labels-close', 'sort-labels-add', 'sort-labels-clear', 'sort-labels-drag', 'sort-labels-field', 'sort-labels-direction', 'sort-labels-direction-text', 'sort-labels-delete', 'sort-labels-reset-announce', 'sort-labels-clear-announce']
 /**
@@ -1408,7 +1411,7 @@ window.__removal = () => {
  * 欄位顯示面板的每一列:從每一顆「隱藏此欄 / 顯示此欄」往上找,找到「只含這一顆」的最外層 = 那一列(按結構找,不靠 class)。
  * 鎖定欄 = 那顆鈕停用(元件:disabled={locked})。
  */
-const VIS_TOGGLE = 'button[aria-label="隱藏此欄"], button[aria-label="顯示此欄"]'
+const VIS_TOGGLE = 'button[aria-label^="隱藏此欄 "], button[aria-label^="顯示此欄 "]'
 function visRows() {
   const host = document.getElementById('scene-host')
   if (!host) return []
@@ -1419,7 +1422,7 @@ function visRows() {
       row,
       label: (row.textContent || '').trim(),
       locked: b.disabled,
-      handle: row.querySelector('[aria-label="拖曳重排"]'),
+      handle: row.querySelector('[aria-label^="拖曳重排 "]'),
       lock: [...row.querySelectorAll('svg')].some((s) => String(s.getAttribute('class') || '').includes('lucide-lock')),
     }
   })
@@ -1463,7 +1466,7 @@ window.__mark = (kind) => {
       ? [...host.querySelectorAll('[data-panel-add-row] button')].find((b) => (b.textContent || '').trim() === '清除全部')
       : kind === 'toggle'
         // 欄位顯示面板:第一顆可按的「隱藏此欄」(再改一處用)
-        ? [...host.querySelectorAll('button[aria-label="隱藏此欄"]')].find((b) => !b.disabled)
+        ? [...host.querySelectorAll('button[aria-label^="隱藏此欄 "]')].find((b) => !b.disabled)
         : host.querySelector('[data-panel-add-row] button')
   if (!el) return false
   el.setAttribute('data-press-target', '')
@@ -1788,12 +1791,12 @@ async function runChecks(page) {
   check('sort-labels-close', 'contract', `排序面板 labels:標題列 × 的讀屏名稱 = close「${L.close}」`, pl.close === L.close, { close: pl.close })
   check('sort-labels-add', 'contract', `排序面板 labels:加條件那一排 Plus 鈕的字 = addSort「${L.addSort}」`, pl.add === L.addSort, { add: pl.add })
   check('sort-labels-clear', 'contract', `排序面板 labels:加條件那一排另一顆的字 = clearAll「${L.clearAll}」`, pl.clear === L.clearAll, { clear: pl.clear })
-  check('sort-labels-drag', 'contract', `排序面板 labels:每一列拖曳把手的讀屏名稱 = dragToReorder「${L.dragToReorder}」`, every('drag', L.dragToReorder), { rows: pl.rows.map((r) => r.drag) })
+  check('sort-labels-drag', 'contract', `排序面板 labels:每一列拖曳把手的讀屏名稱 = dragToReorder「${L.dragToReorder}」+ 欄名`, pl.rows.every((r, i) => r.drag === named(L.dragToReorder, SORT_ROW_NAMES[i])), { rows: pl.rows.map((r) => r.drag) })
   check('sort-labels-field', 'contract', `排序面板 labels:每一列第一個下拉(欄位)的讀屏名稱 = fieldAriaLabel「${L.fieldAriaLabel}」`, every('field', L.fieldAriaLabel), { rows: pl.rows.map((r) => r.field) })
   check('sort-labels-direction', 'contract', `排序面板 labels:每一列第二個下拉(方向)的讀屏名稱 = directionAriaLabel「${L.directionAriaLabel}」`, every('direction', L.directionAriaLabel), { rows: pl.rows.map((r) => r.direction) })
   check('sort-labels-direction-text', 'contract', `排序面板 labels:方向下拉顯示的字 = ascending「${L.ascending}」(升冪那一列)/ descending「${L.descending}」(降冪那一列)`,
     pl.rows[0].directionText === L.ascending && pl.rows[1].directionText === L.descending, { rows: pl.rows.map((r) => r.directionText) })
-  check('sort-labels-delete', 'contract', `排序面板 labels:每一列 Trash 鈕的讀屏名稱 = deleteCondition「${L.deleteCondition}」`, every('del', L.deleteCondition), { rows: pl.rows.map((r) => r.del) })
+  check('sort-labels-delete', 'contract', `排序面板 labels:每一列 Trash 鈕的讀屏名稱 = deleteCondition「${L.deleteCondition}」+ 欄名`, pl.rows.every((r, i) => r.del === named(L.deleteCondition, SORT_ROW_NAMES[i])), { rows: pl.rows.map((r) => r.del) })
   const pressLabel = async (kind) => {
     const ok = await page.evaluate((k) => window.__markLabels(k), kind)
     if (!ok) return false
@@ -1813,11 +1816,11 @@ async function runChecks(page) {
   const pd = await probeLabels('sort-labels-default')
   const D = await page.evaluate(() => window.__sortManagerDefaults)
   const wantDefault = { title: D.title, reset: D.resetToDefault, close: D.close, add: D.addSort, clear: D.clearAll, rows: [
-    { drag: D.dragToReorder, field: D.fieldAriaLabel, direction: D.directionAriaLabel, directionText: D.ascending, del: D.deleteCondition },
-    { drag: D.dragToReorder, field: D.fieldAriaLabel, direction: D.directionAriaLabel, directionText: D.descending, del: D.deleteCondition },
+    { drag: named(D.dragToReorder, SORT_ROW_NAMES[0]), field: D.fieldAriaLabel, direction: D.directionAriaLabel, directionText: D.ascending, del: named(D.deleteCondition, SORT_ROW_NAMES[0]) },
+    { drag: named(D.dragToReorder, SORT_ROW_NAMES[1]), field: D.fieldAriaLabel, direction: D.directionAriaLabel, directionText: D.descending, del: named(D.deleteCondition, SORT_ROW_NAMES[1]) },
   ] }
   const gotDefault = { title: pd.title, reset: pd.reset, close: pd.close, add: pd.add, clear: pd.clear, rows: pd.rows }
-  check('sort-labels-defaults', 'contract', '排序面板不傳 labels:每個位置 = DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS 的同一個鍵', JSON.stringify(gotDefault) === JSON.stringify(wantDefault), { got: gotDefault, want: wantDefault })
+  check('sort-labels-defaults', 'contract', '排序面板不傳 labels:每個位置 = DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS 的同一個鍵(刪除鈕、拖曳把手後面接欄名)', JSON.stringify(gotDefault) === JSON.stringify(wantDefault), { got: gotDefault, want: wantDefault })
 
   // ── 欄位顯示面板 labels(5b,2026-11-26 E9):12 個鍵各一格,每個字在對的元素 / 屬性上(位置按結構找,見 harness visLabelParts)──
   const VL = VIS_LABELS_EN
@@ -1829,18 +1832,19 @@ async function runChecks(page) {
   }
   await scene('vis-labels')
   const vl = await probeVisLabels('vis-labels')
-  const vlUnlocked = vl.rows.filter((r) => !r.locked)
+  const withNames = (rows) => rows.map((r, i) => ({ ...r, name: VIS_ROW_NAMES[i] }))
+  const vlRows = withNames(vl.rows), vlUnlocked = vlRows.filter((r) => !r.locked)
   check('vis-labels-title', 'contract', `欄位顯示面板 labels:標題列的標題 = title「${VL.title}」`, vl.title === VL.title, { title: vl.title })
   check('vis-labels-search-placeholder', 'contract', `欄位顯示面板 labels:搜尋框的 placeholder = searchPlaceholder「${VL.searchPlaceholder}」`, vl.searchPlaceholder === VL.searchPlaceholder, { placeholder: vl.searchPlaceholder })
   check('vis-labels-search-aria', 'contract', `欄位顯示面板 labels:搜尋框的讀屏名稱 = searchAriaLabel「${VL.searchAriaLabel}」`, vl.searchAria === VL.searchAriaLabel, { aria: vl.searchAria })
   check('vis-labels-reset', 'contract', `欄位顯示面板 labels:標題列 RotateCcw 鈕的讀屏名稱 = resetToDefault「${VL.resetToDefault}」`, vl.reset === VL.resetToDefault, { reset: vl.reset })
   check('vis-labels-show-all', 'contract', `欄位顯示面板 labels:有一欄收起 → 底部按鈕的字 = showAll「${VL.showAll}」`, vl.bulk === VL.showAll, { bulk: vl.bulk })
-  check('vis-labels-drag', 'contract', `欄位顯示面板 labels:每一個沒鎖的欄位列,拖曳把手的讀屏名稱 = dragToReorder「${VL.dragToReorder}」(${VIS_IDS.length - 1} 列)`,
-    vlUnlocked.length === VIS_IDS.length - 1 && vlUnlocked.every((r) => r.drag === VL.dragToReorder), { rows: vlUnlocked.map((r) => r.drag) })
-  check('vis-labels-hide-column', 'contract', `欄位顯示面板 labels:顯示中的欄(Eye)的眼睛鈕讀屏名稱 = hideColumn「${VL.hideColumn}」`,
-    vl.rows.filter((r) => !r.hidden).length === VIS_IDS.length - 1 && vl.rows.filter((r) => !r.hidden).every((r) => r.toggle === VL.hideColumn), { rows: vl.rows })
-  check('vis-labels-show-column', 'contract', `欄位顯示面板 labels:收起的欄(EyeOff)的眼睛鈕讀屏名稱 = showColumn「${VL.showColumn}」`,
-    vl.rows.filter((r) => r.hidden).length === 1 && vl.rows.filter((r) => r.hidden).every((r) => r.toggle === VL.showColumn), { rows: vl.rows })
+  check('vis-labels-drag', 'contract', `欄位顯示面板 labels:每一個沒鎖的欄位列,拖曳把手的讀屏名稱 = dragToReorder「${VL.dragToReorder}」+ 欄名(${VIS_IDS.length - 1} 列)`,
+    vlUnlocked.length === VIS_IDS.length - 1 && vlUnlocked.every((r) => r.drag === named(VL.dragToReorder, r.name)), { rows: vlUnlocked.map((r) => r.drag) })
+  check('vis-labels-hide-column', 'contract', `欄位顯示面板 labels:顯示中的欄(Eye)的眼睛鈕讀屏名稱 = hideColumn「${VL.hideColumn}」+ 欄名`,
+    vl.rows.filter((r) => !r.hidden).length === VIS_IDS.length - 1 && vlRows.filter((r) => !r.hidden).every((r) => r.toggle === named(VL.hideColumn, r.name)), { rows: vl.rows })
+  check('vis-labels-show-column', 'contract', `欄位顯示面板 labels:收起的欄(EyeOff)的眼睛鈕讀屏名稱 = showColumn「${VL.showColumn}」+ 欄名`,
+    vl.rows.filter((r) => r.hidden).length === 1 && vlRows.filter((r) => r.hidden).every((r) => r.toggle === named(VL.showColumn, r.name)), { rows: vl.rows })
   const pressVisLabel = async (kind) => {
     const ok = await page.evaluate((k) => window.__markVisLabels(k), kind)
     if (!ok) return false
@@ -1868,8 +1872,8 @@ async function runChecks(page) {
   const visView = (p) => ({ title: p.title, reset: p.reset, searchPlaceholder: p.searchPlaceholder, searchAria: p.searchAria, bulk: p.bulk,
     rows: p.rows.map((r) => ({ toggle: r.toggle, drag: r.locked ? null : r.drag })) })
   const wantVisDefault = { title: VD.title, reset: VD.resetToDefault, searchPlaceholder: VD.searchPlaceholder, searchAria: VD.searchAriaLabel, bulk: VD.showAll,
-    rows: vd.rows.map((r) => ({ toggle: r.hidden ? VD.showColumn : VD.hideColumn, drag: r.locked ? null : VD.dragToReorder })) }
-  check('vis-labels-defaults', 'contract', '欄位顯示面板不傳 labels:每個位置 = DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS 的同一個鍵', JSON.stringify(visView(vd)) === JSON.stringify(wantVisDefault), { got: visView(vd), want: wantVisDefault })
+    rows: withNames(vd.rows).map((r) => ({ toggle: named(r.hidden ? VD.showColumn : VD.hideColumn, r.name), drag: r.locked ? null : named(VD.dragToReorder, r.name) })) }
+  check('vis-labels-defaults', 'contract', '欄位顯示面板不傳 labels:每個位置 = DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS 的同一個鍵(每一列的鈕、把手後面接欄名)', JSON.stringify(visView(vd)) === JSON.stringify(wantVisDefault), { got: visView(vd), want: wantVisDefault })
 
   // ── 寬度(6,2026-11-15 A19):width / minWidth / maxWidth + 下限 + 視窗夾限;預設寬不變;PopoverContent width ──
   const widthScene = async (name) => {
@@ -2021,6 +2025,11 @@ async function runChecks(page) {
     ]) {
       const rows = await filterRows(sc)
       if (rows.length !== everyOp.length || !rows.some((r) => r.value != null)) throw new InstrumentError(`寬度場景 ${sc}:要 ${everyOp.length} 條條件,量到 ${rows.length}`)
+      if (sc === 'filter-w-every-op') {
+        const names = await page.evaluate(() => [...document.querySelectorAll('#scene-host [data-panel-row-remove]')].map((el) => el.getAttribute('aria-label')))
+        const want = everyOp.map((op) => named('刪除', op.split(':')[0]))
+        check('filter-row-delete-name', 'contract', '篩選面板:每一條的刪除鈕念「刪除」+ 那一條的欄名(一排裡分得出是哪一條)', JSON.stringify(names) === JSON.stringify(want), { names: names.slice(0, 6), want: want.slice(0, 6) })
+      }
       const bad = rows.map((r, i) => ({ op: everyOp[i], ...r })).filter((r) => !r.removeHit || r.outsideGroup || (r.value != null && (r.value < 7.5 * rootPx - 1 || !r.valueHit)))
       check(id, 'contract', `390px 寬,${title},每一種欄型 × 每一個運算子:值欄 ≥ 7.5rem(同下限的算式),捲到底時值欄與刪除鈕都點得到`, bad.length === 0, { rows: rows.length, bad: bad.length, sample: bad.slice(0, 4) })
     }
@@ -2264,8 +2273,8 @@ async function runChecks(page) {
     [['key', 'summary', 'status', 'dueDate', 'updatedAt'], 'vis-gone-all', '清單', '清單本身'],
   ]) {
     await scene('vis-nodefault')
-    const row = () => page.evaluate((sel) => { const el = document.activeElement, li = el.closest('[role="presentation"]'); return el === document.body ? 'body' : el.querySelector(':scope > [aria-live]') || !li ? '清單' : `${li.textContent.trim()}${el.matches(sel) ? ':眼睛' : ''}` }, 'button[aria-label="隱藏此欄"], button[aria-label="顯示此欄"]')
-    await page.evaluate(() => { [...document.querySelectorAll('#scene-host button[aria-label="隱藏此欄"]')][1].setAttribute('data-press-target', '') })
+    const row = () => page.evaluate((sel) => { const el = document.activeElement, li = el.closest('[role="presentation"]'); return el === document.body ? 'body' : el.querySelector(':scope > [aria-live]') || !li ? '清單' : `${li.textContent.trim()}${el.matches(sel) ? ':眼睛' : ''}` }, 'button[aria-label^="隱藏此欄 "], button[aria-label^="顯示此欄 "]')
+    await page.evaluate(() => { [...document.querySelectorAll('#scene-host button[aria-label^="隱藏此欄 "]')][1].setAttribute('data-press-target', '') })
     await d.focus('[data-press-target]')
     if (await row() !== '摘要:眼睛') throw new InstrumentError(`(8) 欄位顯示面板:焦點沒停在「摘要」的眼睛鈕(${await row()})`)
     await page.evaluate((ids) => window.__dropCols(ids), gone)

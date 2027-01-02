@@ -802,9 +802,9 @@ try {
     const opened = await pg.waitForSelector('[role="dialog"] [data-slot="surface-body"]', { timeout: 10000 }).then(() => true, () => false)
     if(!opened){ ck(`C4 ${label}:點觸發鈕後面板有打開`, false, '10 秒內沒出現 [role=dialog] 的 surface-body'); continue }
     await untilSettled(pg)
-    const handle = await pg.$('[role="dialog"] [aria-label="拖曳重排"]')
+    const handle = await pg.$('[role="dialog"] [aria-label^="拖曳重排 "]')
     if(!handle){
-      if (expectHandles) ck(`C4 ${label}:面板裡有拖曳把手`, false, '面板已開啟但 0 個 [aria-label="拖曳重排"]')
+      if (expectHandles) ck(`C4 ${label}:面板裡有拖曳把手`, false, '面板已開啟但 0 個 [aria-label^="拖曳重排 "]')
       else out.push(`… ${label}:0 個拖曳把手 —— 這則 story 沒有排序條件,沒有可拖的列(確定性,不是沒量到)`)
       continue
     }
@@ -814,7 +814,7 @@ try {
     // (1) 零位移:按下、不動、放開 → 不得啟動拖曳、不得播報
     // 以下各段滑鼠 / 鍵盤之間的短暫等待都是「元素早已在畫面上」之後的互動節拍:讓 dnd-kit 感測器處理事件、播報寫進 live region
     await pg.mouse.move(cx, cy); await pg.mouse.down(); await untilSettled(pg) // 按住不動:感測器若(錯誤地)排了啟動計時器,會等它跑完
-    const zeroPressed = await pg.evaluate(()=>document.querySelector('[aria-label="拖曳重排"]')?.getAttribute('aria-pressed'))
+    const zeroPressed = await pg.evaluate(()=>document.querySelector('[aria-label^="拖曳重排 "]')?.getAttribute('aria-pressed'))
     const zeroLive = await live()
     await pg.mouse.up(); await untilSettled(pg) // 等放開後的狀態清掉
     ck(`C4 ${label}:零位移不得啟動拖曳`, zeroPressed !== 'true', `aria-pressed=${zeroPressed}`)
