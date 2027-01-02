@@ -121,22 +121,28 @@ jobs:
           # 一支沒量到、另一支是產品紅時,整步的輸出裡有標記,以前會被當成可重跑,第二次綠就放行(BL-1506)
           # 有標記還不夠:失敗步驟裡只要有任何一行紅(✗ / ❌ / ✖ / not ok / FAIL / AssertionError 開頭)沒說自己是沒量到,就是有裁決,不重跑 ——
           # 一支閘自己開好幾支(ds-range-latest-root 的十幾趟)、或同一支裡先印產品紅再印 INSTRUMENT-FAIL,逐支看也分不出來(2026-12-30)。
-          # 不算紅的只有:過了的那一支(⏱ 結束碼 0)印的對照組、「▶▶ 前面的指令都過了」之前的、「✗ 結束碼 N:」代印行與步驟結尾代印的最後幾行。
+          # 不算紅的只有:過了的那一支(⏱ 結束碼 0)印的對照組、「▶▶ 前面的指令都過了」之前的、同時跑的步驟最後「✗ 結束碼 N:」那一行與它底下代印的最後幾行(逐支已經判過)、步驟結尾代印的最後幾行。
+          # 故意弄壞的那一趟(「── 突變 …」之後縮排的 ✗)印的也不算,條件是工具逐列對過、不多不少:那一趟印了「→ 剛好紅了該紅的 N 列」,
+          # 或整段印了「✓ …各自剛好紅了該紅的列」(BL-1628)。現行原始碼那一趟、多紅或少紅的突變、沒有縮排的 ✗ 照算
           # 「▶▶」那一行只放掉前面印過的 ✗ 與標記;SELFTEST-STALE 與「⏱ 結束碼非 0、沒宣告」是有一支真的沒過,走得到這一行也不放掉
           # 分不清是不是對照組在示範的一律算紅(寧可不重跑)。同一套規則的 JS 版:scripts/lib/product-red-lines.mjs(測試拿同一張表驗兩邊)
           cat > "$work/failing-steps.awk" <<'AWK'
           BEGIN { esc = sprintf("%c", 27) }
           { gsub(esc "\\[[0-9;?]*[ -/]*[@-~]", ""); gsub(esc, "") }
-          /##\[group\]/ { grouped = 1; if ($0 ~ /##\[group\]Run /) { hit = 0; stale = 0; part = 0; unmarked = 0; red = 0; open = 0; parts = 0; tail = 0 }; next }
+          /##\[group\]/ { grouped = 1; if ($0 ~ /##\[group\]Run /) { hit = 0; stale = 0; part = 0; unmarked = 0; red = 0; open = 0; mut = 0; muts = 0; trip = 0; parts = 0; inside = 0; again = 0; tail = 0 }; next }
           /##\[endgroup\]/ { grouped = 0; next }
           grouped { next }
-          /##\[error\]Process completed with exit code [0-9]+\./ { failing++; if (!hit || stale || unmarked || red + open) bare++; hit = 0; stale = 0; part = 0; unmarked = 0; red = 0; open = 0; parts = 0; tail = 0; next }
+          /##\[error\]Process completed with exit code [0-9]+\./ { failing++; if (!hit || stale || unmarked || red + open + mut + muts) bare++; hit = 0; stale = 0; part = 0; unmarked = 0; red = 0; open = 0; mut = 0; muts = 0; trip = 0; parts = 0; inside = 0; again = 0; tail = 0; next }
           /##\[error\]結束碼 [0-9]+;以下是/ { tail = 1 }
           { body = $0; sub(/^[0-9T:.Z-]+ /, "", body) }
-          body == "▶▶ 前面的指令都過了" { hit = 0; part = 0; red = 0; open = 0; next }
-          body ~ /^▶ [a-z]+ / { part = 0; if (parts) red += open; parts = 1; open = 0 }
-          body ~ /^⏱ [0-9]+ 秒,結束碼 [0-9]+:/ { if (body !~ /^⏱ [0-9]+ 秒,結束碼 0:/ && !part) unmarked = 1; part = 0; if (body !~ /^⏱ [0-9]+ 秒,結束碼 0:/) red += open; open = 0 }
-          !tail { line = body; sub(/^##\[error\]/, "", line); gsub(/^[ \t]+|[ \t\r]+$/, "", line); if (line ~ /^(✗|❌|✖|✘|not ok |FAIL([: ]|$)|AssertionError)/ && line !~ /^✗ 結束碼 [0-9]+:/ && line !~ /INSTRUMENT-FAIL|儀器失效/) open++ }
+          body == "▶▶ 前面的指令都過了" { hit = 0; part = 0; red = 0; open = 0; mut = 0; muts = 0; trip = 0; next }
+          body ~ /^▶ [a-z]+ / { part = 0; if (parts) red += open + mut + muts; parts = 1; inside = 1; again = 0; open = 0; mut = 0; muts = 0; trip = 0 }
+          body ~ /^⏱ [0-9]+ 秒,結束碼 [0-9]+:/ { if (body !~ /^⏱ [0-9]+ 秒,結束碼 0:/ && !part) unmarked = 1; part = 0; if (body !~ /^⏱ [0-9]+ 秒,結束碼 0:/) red += open + mut + muts; open = 0; mut = 0; muts = 0; trip = 0; inside = 0 }
+          parts && !inside && body ~ /^✗ 結束碼 [0-9]+:/ { again = 1 }
+          body ~ /^── / { muts += mut; mut = 0; trip = (body ~ /^── 突變 /) }
+          trip && body ~ /^ *→ 剛好紅了該紅的 [0-9]+ 列[ \r]*$/ { mut = 0; trip = 0 }
+          body ~ /^✓ .*各自剛好紅了該紅的(列|格)/ { mut = 0; muts = 0; trip = 0 }
+          !tail && !again { line = body; sub(/^##\[error\]/, "", line); gsub(/^[ \t]+|[ \t\r]+$/, "", line); if (line ~ /^(✗|❌|✖|✘|not ok |FAIL([: ]|$)|AssertionError)/ && line !~ /^✗ 結束碼 [0-9]+:/ && line !~ /INSTRUMENT-FAIL|儀器失效/) { if (trip && body ~ /^[ \t]/) mut++; else open++ } }
           /SELFTEST-STALE/ { body = $0; sub(/^[0-9T:.Z-]+ /, "", body); sub(/^[ \t]+/, "", body); if (body !~ /^(✓|✅|✔|ok )/) stale = 1 }
           /INSTRUMENT-FAIL/ { body = $0; sub(/^[0-9T:.Z-]+ /, "", body); sub(/^[ \t]+/, "", body); if (body !~ /^(✓|✅|✔|ok )/) hit = part = 1 }
           END { exit !(failing > 0 && bare == 0) }

@@ -12,8 +12,10 @@
  * 規則(與 .github/workflows/ci-instrument-rerun.yml「判」那一步的 awk 同一套;那支不簽出程式,不能 import 這裡,
  * infra/governance/test/ci-workflow-scope.test.mjs 拿同一張表同時驗兩邊):
  *   - 紅行 = 去掉縮排後以 ✗ / ❌ / ✖ / ✘ / 「not ok 」/ 「FAIL」/ 「AssertionError」開頭;
- *   - 帶沒量到字樣(INSTRUMENT-FAIL 或「儀器失效」)的不算,ci-parallel-lines 結尾代印的「✗ 結束碼 N:指令」不算(每一支已經逐支判過);
+ *   - 帶沒量到字樣(INSTRUMENT-FAIL 或「儀器失效」)的不算,ci-parallel-lines 結尾「✗ 結束碼 N:指令」那一行與它底下代印的最後幾行不算(每一支已經逐支判過);
  *   - 「⏱ N 秒,結束碼 0:」= 那一支過了:它印的 ✗ 是對照組在示範,不算;
+ *   - 「── 突變 …」之後縮排的 ✗ = 故意弄壞的那一趟印的:工具逐列對過、不多不少(那一趟印了「→ 剛好紅了該紅的 N 列」,
+ *     或整段印了「✓ …各自剛好紅了該紅的列」)就不算(BL-1628:有對照組的那幾格以前永遠不會自動重跑);現行原始碼那一趟、多紅或少紅的突變、沒有縮排的 ✗ 照算;
  *   - PASSED_SO_FAR_LINE = 前面的指令都過了(`bash -e` 走得到這一行就是),在它之前的 ✗ 不算。
  * 分不清是不是對照組在示範的 ✗ 一律算紅(寧可不重跑)。
  */
@@ -25,20 +27,31 @@ const RED_LINE = /^(?:✗|❌|✖|✘|not ok |FAIL([: ]|$)|AssertionError)/
 const PART_START = /^▶ [a-z]+ /
 const PART_PASSED = /^⏱ [0-9]+ 秒,結束碼 0:/
 const PART_FAILED = /^⏱ [0-9]+ 秒,結束碼 [0-9]+:/
+const TRIP_START = /^── /
+const MUTANT_TRIP = /^── 突變 /
+const MUTANT_EXACT = /^→ 剛好紅了該紅的 [0-9]+ 列$/
+const ALL_MUTANTS_EXACT = /^✓ .*各自剛好紅了該紅的(?:列|格)/
 const REPRINT = /^✗ 結束碼 [0-9]+:/
 
 /** @param {string} text @param {{ notMeasured?: RegExp }} [options] notMeasured = 呼叫端認的沒量到字樣(預設只有標記與「儀器失效」) */
 export function productRedLines(text, { notMeasured = NOT_MEASURED } = {}) {
-  let settled = [], open = [], parts = false
+  let settled = [], open = [], mutants = [], mutant = [], parts = false, inPart = false, reprint = false, mutantTrip = false
+  const clear = () => { open = []; mutants = []; mutant = []; mutantTrip = false }
+  const settle = () => { settled.push(...open, ...mutants, ...mutant); clear() }
   for (const raw of stripVTControlCharacters(String(text)).split('\n')) {
     const line = raw.trim()
-    if (line === PASSED_SO_FAR_LINE) { settled = []; open = []; continue }
-    if (PART_START.test(line)) { if (parts) settled.push(...open); parts = true; open = []; continue }
-    if (PART_PASSED.test(line)) { open = []; continue }
-    if (PART_FAILED.test(line)) { settled.push(...open); open = []; continue }
-    if (RED_LINE.test(line) && !REPRINT.test(line) && !NOT_MEASURED.test(line) && !notMeasured.test(line)) open.push(line)
+    if (line === PASSED_SO_FAR_LINE) { settled = []; clear(); continue }
+    if (PART_START.test(line)) { if (parts) settle(); parts = true; inPart = true; reprint = false; clear(); continue }
+    if (PART_PASSED.test(line)) { clear(); inPart = false; continue }
+    if (PART_FAILED.test(line)) { settle(); inPart = false; continue }
+    if (parts && !inPart && REPRINT.test(line)) reprint = true
+    if (reprint) continue
+    if (TRIP_START.test(line)) { mutants.push(...mutant); mutant = []; mutantTrip = MUTANT_TRIP.test(line); continue }
+    if (mutantTrip && MUTANT_EXACT.test(line)) { mutant = []; mutantTrip = false; continue }
+    if (ALL_MUTANTS_EXACT.test(line)) { mutants = []; mutant = []; mutantTrip = false; continue }
+    if (RED_LINE.test(line) && !REPRINT.test(line) && !NOT_MEASURED.test(line) && !notMeasured.test(line)) (mutantTrip && /^\s/.test(raw) ? mutant : open).push(line)
   }
-  return [...settled, ...open]
+  return [...settled, ...open, ...mutants, ...mutant]
 }
 
 /** 讀的人看得到的尾巴:代印失敗輸出時印最後這麼多行(ds-range-latest-root) */

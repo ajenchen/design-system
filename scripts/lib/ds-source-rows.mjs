@@ -157,7 +157,7 @@ export async function runSourceRows({ name, harness, rows, mutants, selftest, re
           broken ??= error
           await watch?.gone(error) // 沒等到只說沒收到,不說沒發生
           if (error instanceof PageException) console.log(`✗ ${label} 停在 ${at}`)
-          else console.log(`✗ ${label} 停在 ${at},沒有裁決(${watch?.left.size ? `頁面${[...watch.left].join('、')}` : '沒收到頁面換過或關掉的通知'}):${String(error?.message ?? error).split('\n')[0]}`)
+          else console.log(`✗ ${label} 停在 ${at},${error instanceof InstrumentError ? '儀器失效、' : ''}沒有裁決(${watch?.left.size ? `頁面${[...watch.left].join('、')}` : '沒收到頁面換過或關掉的通知'}):${String(error?.message ?? error).split('\n')[0]}`)
         } finally { watch?.dispose(); dispose?.() }
       }))
       if (broken) throw broken

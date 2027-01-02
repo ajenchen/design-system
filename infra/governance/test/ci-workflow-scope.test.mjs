@@ -2142,6 +2142,7 @@ test('CI instrument-fail rerun:只在 PR 或 main push 的第 1 次嘗試、每�
     const controls = ['✗ 表頭 一般點擊 / 降冪 → 升冪(兩態:點不回沒排序):期望 title↑ 實得 (無)', '✗ 播報 一欄 / 翻方向:期望 已依 標題 降冪排序 實得 ', '✓ 多重排序:狀態轉移、數字與 9+、長相']
     const gapFail = '✗ INSTRUMENT-FAIL:5 次都碰到擷取送幀缺口:這台機器目前擷取不完整(不是表格);各次最長漏看 157 / 128 / 128 / 126 / 105ms'
     const tail = (code, lines) => [`##[error]結束碼 ${code};以下是這一步輸出的最後 ${lines.length} 行(ci-tail-keep-annotations --shell 代印,全文在該步驟日誌)`, ...lines]
+    const mutantTrip = (id, reds, exact) => ['', `── 突變 ${id}:還原成修前 ──`, '  ✓ M-close-at-load 焦點回觸發鈕', ...reds.map((row) => `  ✗ ${row} 弄壞之後不對`), ...(exact ? [`  → 剛好紅了該紅的 ${reds.length} 列`] : [])]
     const mixedTable = [
       ['範圍內最新依賴:一趟沒量到、別趟是產品紅', laneOut(lanePass, laneUnmeasured, laneProduct), false],
       ['範圍內最新依賴:次序對調', laneOut(laneProduct, laneUnmeasured), false],
@@ -2163,6 +2164,20 @@ test('CI instrument-fail rerun:只在 PR 或 main push 的第 1 次嘗試、每�
       ['那一行之前宣告過沒量到、後面是產品紅', [gapFail, PASSED_SO_FAR_LINE, '✗ 殼 12 幀'], false],
       ['同時跑:過了的那支印 ✗、紅的那支只有沒量到、結尾代印', ['▶ npm run test:data-table-link-cell', '✗ A1 緩衝不低於 consumer 的 overscan(5) | 得 0 / 99', '⏱ 423 秒,結束碼 0:npm run test:data-table-link-cell', '▶ node scripts/gates/browser/x.mjs', '✗ INSTRUMENT-FAIL 3 趟取樣都不夠', '⏱ 93 秒,結束碼 1:node scripts/gates/browser/x.mjs', '✗ 結束碼 1:node scripts/gates/browser/x.mjs', '✗ INSTRUMENT-FAIL 3 趟取樣都不夠', ...tail(1, ['✗ A1 緩衝不低於 consumer 的 overscan(5) | 得 0 / 99', '✗ 結束碼 1:node scripts/gates/browser/x.mjs'])], true],
       ['同時跑:紅的那一支自己兩種都有', ['▶ node a.mjs', '✗ 底 48,應 16', '✗ INSTRUMENT-FAIL story 開不起來', '⏱ 9 秒,結束碼 1:node a.mjs'], false],
+      // BL-1628:故意弄壞的那一趟印的 ✗,工具逐列對過、不多不少(印得出「→ 剛好紅了該紅的」)才放掉;形狀照執行 53132918929 的日誌與 ds-source-rows.mjs 的函式
+      ['對照組剛好紅、後面沒量到', [...mutantTrip('closed-viewer-asks-twice', ['M-close-asks-once'], true), ...mutantTrip('drag-scroll-column-vertical', ['D-column-sideways-only', 'D-pinned-order'], true), '✗ 突變 x 停在 M-y,儀器失效、沒有裁決(沒收到頁面換過或關掉的通知):不在收起途中', '✗ INSTRUMENT-FAIL:按 Shift+Tab 時不在收起途中'], true],
+      ['對照組剛好紅,但現行原始碼那一趟有產品紅', ['── 原始碼段:現行原始碼 ──', '  ✗ M-close-asks-once 關一次問了 2 次', ...mutantTrip('a', ['A-row'], true), '✗ INSTRUMENT-FAIL:打不開'], false],
+      ['整段對照組都剛好紅(只在最後印一行)、後面沒量到', [...mutantTrip('a', ['A-row'], false), ...mutantTrip('b', ['B-row', 'C-row'], false), '', '✓ selftest 第 5/14 片:2 個根因突變各自剛好紅了該紅的列(契約覆蓋由第 0 片驗)', '✗ INSTRUMENT-FAIL:打不開'], true],
+      ['現行原始碼那一趟有產品紅、整段對照組都剛好紅', ['── 現行 storybook ──', '  ✗ A-row 壞了', ...mutantTrip('a', ['A-row'], false), '✓ selftest:1 個根因突變各自剛好紅了該紅的列', '✗ INSTRUMENT-FAIL:打不開'], false],
+      ['前一段對照組對不上、後一段都剛好紅', [...mutantTrip('a', ['A-row', 'B-row'], false), '✗ 表格 原始碼段 selftest:', '  - a:多紅 B-row', ...mutantTrip('c', ['C-row'], false), '✓ selftest:1 個根因突變各自剛好紅了該紅的列', '✗ INSTRUMENT-FAIL:打不開'], false],
+      ['有一個突變多紅了(沒有那一行)', [...mutantTrip('a', ['A-row', 'B-row'], false), ...mutantTrip('b', ['C-row'], true), '✗ INSTRUMENT-FAIL:打不開'], false],
+      ['那一行不是跟在突變後面的', ['── 原始碼段:現行原始碼 ──', '  ✗ A-row 壞了', '  → 剛好紅了該紅的 1 列', '✗ INSTRUMENT-FAIL:打不開'], false],
+      ['對照組剛好紅之後才印的產品紅', [...mutantTrip('a', ['A-row'], true), '✗ dialog @md 底 48,應 16', '✗ INSTRUMENT-FAIL:打不開'], false],
+      ['停在半路的不是沒量到(程式錯)', [...mutantTrip('a', ['A-row'], true), '✗ 突變 x 停在 M-y,沒有裁決(沒收到頁面換過或關掉的通知):x is not a function', '✗ INSTRUMENT-FAIL:打不開'], false],
+      ['同時跑:過了的那支有對照組、紅的那支只有沒量到', ['▶ node a.mjs', ...mutantTrip('a', ['A-row'], false), ...mutantTrip('b', ['B-row'], true), '⏱ 9 秒,結束碼 0:node a.mjs', '▶ node b.mjs', ...mutantTrip('c', ['C-row'], true), '✗ INSTRUMENT-FAIL:打不開', '⏱ 9 秒,結束碼 1:node b.mjs'], true],
+      ['同時跑:結尾代印從對照組中間截斷', ['▶ node b.mjs', ...mutantTrip('c', ['C-row'], true), '✗ INSTRUMENT-FAIL:打不開', '⏱ 9 秒,結束碼 1:node b.mjs', '', '✗ 結束碼 1:node b.mjs', '  ✗ C-row 弄壞之後不對', '  → 剛好紅了該紅的 1 列', '✗ INSTRUMENT-FAIL:打不開'], true],
+      ['同時跑:某一支自己印了「結束碼」那種行,之後是產品紅', ['▶ node b.mjs', '✗ 結束碼 1:node c.mjs', '✗ dialog @md 底 48,應 16', '✗ INSTRUMENT-FAIL:打不開', '⏱ 9 秒,結束碼 1:node b.mjs'], false],
+      ['同時跑:沒量到的那支對照組多紅', ['▶ node b.mjs', ...mutantTrip('c', ['C-row'], false), ...mutantTrip('d', ['D-row'], true), '✗ INSTRUMENT-FAIL:打不開', '⏱ 9 秒,結束碼 1:node b.mjs'], false],
       ['同時跑:標記之前依序跑的指令印的對照組 ✗(走到這裡 = 過了)', ['✗ 弄壞的那一版', '▶ node a.mjs', '✗ INSTRUMENT-FAIL story 開不起來', '⏱ 9 秒,結束碼 1:node a.mjs'], true],
     ]
     const mixedLog = (lines) => ({ 2: logOf(step(gate, lines, 1)) })
@@ -2173,17 +2188,27 @@ test('CI instrument-fail rerun:只在 PR 或 main push 的第 1 次嘗試、每�
       assert.equal(onlyNotMeasured(body.join('\n')), want, `product-red-lines.mjs 要跟 awk 同一個結論:${label}`)
     }
     // 對照組:拿掉「還有別的紅」那一段,上面每一列不該重跑的混合紅都會被判成重跑(= 修前)
-    const redClause = 'if (!hit || stale || unmarked || red + open) bare++'
+    const redClause = 'if (!hit || stale || unmarked || red + open + mut + muts) bare++'
     assert.ok(judgeRun.includes(redClause), '對照組失效:「判」裡找不到「還有別的紅」那一段')
     const beforeFix = judgeRun.replace(redClause, 'if (!hit || stale || unmarked) bare++')
     for (const [label, lines, want] of mixedTable.filter(([label]) => !label.startsWith('那一行之前'))) {
       if (!want) assert.equal(verdict(runStep(beforeFix, { tsv: tsvOf(...oneRed), logs: mixedLog(lines) })), 'rerun=true', `對照組:修前 ${label} 會被整格重跑`)
     }
+    // BL-1628 的兩面:拿掉放掉的那一行 = 修前,有對照組的那幾格永遠不重跑;不分是哪一趟,現行原始碼的產品紅就被後面的對照組洗掉
+    const exactClause = "trip && body ~ /^ *→ 剛好紅了該紅的 [0-9]+ 列[ \\r]*$/ { mut = 0; trip = 0 }"
+    const tripClause = 'body ~ /^── / { muts += mut; mut = 0; trip = (body ~ /^── 突變 /) }'
+    assert.ok(judgeRun.includes(exactClause) && judgeRun.includes(tripClause), '對照組失效:「判」裡找不到認對照組的那兩行')
+    const rowOf = (label) => mixedTable.find(([name]) => name === label)[1]
+    assert.equal(verdict(runStep(judgeRun.replace(exactClause, ''), { tsv: tsvOf(...oneRed), logs: mixedLog(rowOf('對照組剛好紅、後面沒量到')) })), 'rerun=false', '對照組:修前,對照組印的 ✗ 被當成產品紅')
+    assert.equal(verdict(runStep(judgeRun.replace(tripClause, tripClause.replace('(body ~ /^── 突變 /)', '1')), { tsv: tsvOf(...oneRed), logs: mixedLog(rowOf('現行原始碼那一趟有產品紅、整段對照組都剛好紅')) })), 'rerun=true', '對照組:不分哪一趟,現行原始碼的產品紅會被後面的對照組洗掉、整格重跑')
+    // 上面的形狀是這支工具印的;它改了寫法,這裡要跟著改
+    const printer = readFileSync(new URL('../../../scripts/lib/ds-source-rows.mjs', import.meta.url), 'utf8')
+    for (const shape of ['`\\n── ${label} ──`', '`突變 ${m.id}:${m.what}`', '`  → 剛好紅了該紅的 ${m.red.length} 列`', "error instanceof InstrumentError ? '儀器失效、' : ''"]) assert.ok(printer.includes(shape), `ds-source-rows.mjs 印的寫法變了:${shape}`)
     // 「▶▶」那一行只放掉前面印過的 ✗ 與標記:突變錨點對不上、同時跑的某一支紅了卻沒宣告,都是真的有一支沒過 —— 走到那一行也不放掉。
     // 對照:把兩個歸零放回去,同一份日誌就變成重跑(= 複查抓到的樣子)
-    const keepsRed = 'body == "▶▶ 前面的指令都過了" { hit = 0; part = 0; red = 0; open = 0; next }'
+    const keepsRed = 'body == "▶▶ 前面的指令都過了" { hit = 0; part = 0; red = 0; open = 0; mut = 0; muts = 0; trip = 0; next }'
     assert.ok(judgeRun.includes(keepsRed), '對照組失效:「判」裡找不到「▶▶」那一行')
-    const clearsAll = judgeRun.replace(keepsRed, 'body == "▶▶ 前面的指令都過了" { hit = 0; stale = 0; part = 0; unmarked = 0; red = 0; open = 0; next }')
+    const clearsAll = judgeRun.replace(keepsRed, 'body == "▶▶ 前面的指令都過了" { hit = 0; stale = 0; part = 0; unmarked = 0; red = 0; open = 0; mut = 0; muts = 0; trip = 0; next }')
     for (const [label, lines] of [
       ['突變錨點對不上', ['✗ INSTRUMENT-FAIL:SELFTEST-STALE 突變錨點命中 0 次(應為 1)', PASSED_SO_FAR_LINE, gapFail]],
       ['同時跑的某一支紅了卻沒宣告', ['▶ node a.mjs', 'TypeError: x is not a function', '⏱ 9 秒,結束碼 1:node a.mjs', PASSED_SO_FAR_LINE, gapFail]],
@@ -2220,9 +2245,9 @@ test('CI instrument-fail rerun:只在 PR 或 main push 的第 1 次嘗試、每�
     // 前一步(通過的那一步)印過 SELFTEST-STALE 不影響後一步:每一步各自判
     assert.equal(verdict(judge([job(2, 'failure', 'A'), fanInFail], { 2: logOf(step('node scripts/a.mjs', ['✗ SELFTEST-STALE 只是警告']), step(gate, instrumentOut, 2)) })), 'rerun=true', 'SELFTEST-STALE 要在失敗的那一步自己的輸出裡')
     // 對照組:拿掉認 SELFTEST-STALE 的那一段,同一份日誌就判成該重跑 —— 證明是那一段在起作用
-    const staleClause = 'if (!hit || stale || unmarked || red + open) bare++'
+    const staleClause = 'if (!hit || stale || unmarked || red + open + mut + muts) bare++'
     assert.ok(judgeRun.includes(staleClause), '對照組失效:「判」裡找不到認 SELFTEST-STALE 的那一段')
-    assert.equal(verdict(runStep(judgeRun.replace(staleClause, 'if (!hit || unmarked || red + open) bare++'), { tsv: tsvOf(...staleJobs), logs: staleLogs })), 'rerun=true', '對照組:不認 SELFTEST-STALE 時,突變錨點對不上也會被重跑(BL-403 修前)')
+    assert.equal(verdict(runStep(judgeRun.replace(staleClause, 'if (!hit || unmarked || red + open + mut + muts) bare++'), { tsv: tsvOf(...staleJobs), logs: staleLogs })), 'rerun=true', '對照組:不認 SELFTEST-STALE 時,突變錨點對不上也會被重跑(BL-403 修前)')
     // 不該重跑:只有 fan-in 紅;日誌讀到 0 位元組
     assert.equal(verdict(judge([ok(1, 'A'), fanInFail])), 'rerun=false', '只有 fan-in 紅不重跑')
     assert.equal(verdict(judge([job(2, 'failure', 'A'), fanInFail], {})), 'rerun=false', '日誌讀不到 = 判不了,不重跑')
