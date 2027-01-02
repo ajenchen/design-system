@@ -2494,7 +2494,7 @@ const loopsWhile = async (page, act, d) => {
   return { back, loops: await page.evaluate(() => { window.removeEventListener('error', window.__countLoops); return window.__loops }) }
 }
 /** 弄壞:轉場畫完就留在虛擬化器裡,不換回畫面上那一份 */
-const LEAVE_DRAFT = (src) => replaceOnce(src, /  if \(changed \|\| live\) \{\n    pass\.draft = place\(\)\n    switchTo\(shown!\)\n  \}\n/, '')
+const LEAVE_DRAFT = (src) => replaceOnce(src, /  if \(changed\) \{\n    pass\.draft = place\(\)\n    switchTo\(shown!\)\n  \}\n/, '')
 /** 看得到的每一列:[號碼, 離表頭多遠](在頁面裡跑) */
 const KEEP_LOOK = `() => { const box = document.querySelector('[data-datatable-hscroll]'), from = box.querySelector('[role=columnheader]').getBoundingClientRect().bottom, to = box.getBoundingClientRect().bottom; return [...box.querySelectorAll('[data-row-index]')].map((el) => [el.textContent.match(/第(\\d+|新)號/)?.[1], el.getBoundingClientRect()]).filter(([no, r]) => no && r.bottom > from + 1 && r.top < to - 1).map(([no, r]) => [no, r.top - from]) }`
 /** 重新掛一張、捲到 part 那麼深 */
@@ -4509,9 +4509,9 @@ const AGAIN_MUTANTS = [
   { id: 'jump-lost', group: 'again-jump', what: '換資料時照虛擬化器記的捲動位置算:產品在同一刻自己捲的那一下還沒通知到,提交時捲回原處(修前)', file: DATA_TABLE, red: ['H-again-jump'],
     apply: (src) => replaceOnce(src, /box!\.scrollTop \+ shown!\._holdOffset/, 'shown!.scrollOffset!') },
   { id: 'jump-at-stop-lost', group: 'again-jump', what: '剛停下補列時照虛擬化器記的舊位置補列高:產品在那一刻自己捲的還沒通知到,被捲回原處(修前)', file: DATA_TABLE, red: ['H-again-jump'],
-    apply: (src) => replaceOnce(src, /\(changed \|\| !virtualizerRef\.current!\['scrollState'\] && Math\.abs\([^\n]*\) > 1\)/, 'changed') },
-  { id: 'jump-rows-short', group: 'again-jump', what: '停下時只等虛擬化器叫重畫:產品在重畫的同一刻自己捲,那一次已經照新位置畫過,它看位置沒變就不叫,緩衝一直停在捲動中的那幾列(修前)', file: DATA_TABLE, red: ['H-again-jump-full'],
-    apply: (src) => replaceOnce(src, /if \(!scrolling && shellRef\.current\.scrolling\) bumpShellTick\(\)/, '') },
+    apply: (src) => replaceOnce(src, /\n {6}if \(options\.adjustments !== undefined && !changed && [^\n]*/, '') },
+  { id: 'jump-rows-short', group: 'again-jump', what: '每次重畫都先把產品捲到的位置告訴虛擬化器(試過的做法):捲動事件到時它看位置沒變就不理,停下也不叫重畫,緩衝一直停在捲動中的那幾列;慢慢往上捲時,列高也照還沒通知到的位置補,看得到的列會跳', file: DATA_TABLE, red: ['H-again-jump-full', 'H-again-up-steady'],
+    apply: (src) => replaceOnce(src, /live = changed && !\(hidden/, 'live = !(hidden') },
   { id: 'jump-told-early', group: 'again-jump', what: '還沒換上就把產品捲到的位置寫進畫面上那一份:捲動的通知到時看起來沒變,那裡的列不掛,整張表是空的', file: DATA_TABLE, red: ['H-again-jump'],
     apply: (src) => replaceOnce(src, /if \(live\) virtualizerRef\.current!\.scrollOffset = topNow/, 'if (live) virtualizerRef.current!.scrollOffset = shown!.scrollOffset = topNow') },
   { id: 'smooth-cut', group: 'again-jump', what: '留在原處一律寫 `scrollTop`:瀏覽器把產品剛叫的平滑捲取消,停在原處(修前)', file: DATA_TABLE, red: ['H-again-smooth', 'H-again-smooth-up'],

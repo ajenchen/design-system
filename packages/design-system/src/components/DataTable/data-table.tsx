@@ -3900,8 +3900,6 @@ function DataTableInner<TData extends RowData>(
       // 最後一小段沒跨過一整列時,虛擬化器不叫重畫,停下那一次重畫才看到新位置 → 會被當成還在捲,兩側一直補不滿(觸控板的尾巴都這樣)。停下就先記住停在哪
       if (!scrolling) shellRef.current.lastOffset = top
       cb(top, scrolling)
-      // 產品在重畫的同一刻自己捲:那次重畫已經照新位置畫、當成還在捲,捲動事件到時虛擬化器看位置沒變就不理,停下也不叫重畫 → 緩衝一直補不滿,這裡補叫
-      if (!scrolling && shellRef.current.scrolling) bumpShellTick()
       shellRef.current.syncHover?.() // 這一筆沒有換列才輪到它(見 onCenterBodyScroll)
       shellRef.current.syncHover = null
     }
@@ -3932,7 +3930,7 @@ function DataTableInner<TData extends RowData>(
       if (quietTimer) clearTimeout(quietTimer)
       if (confirmFrame) cancelAnimationFrame(confirmFrame)
     }
-  }, [bumpShellTick])
+  }, [])
 
   // ── 填滿高度(isFillHeight)的上限:外框裡面交給 CSS,外框在父層裡能拿多少由這裡量 ──
   // 排在虛擬化器前面:layout effect 照寫的順序跑,上限先寫好,虛擬化器第一次量到的才是停住的高;排在後面的話,父層會一直長時它先量到整張表,每一列都畫出來一次
@@ -4102,8 +4100,7 @@ function DataTableInner<TData extends RowData>(
     switchTo(pass.draft)
   })
   const { ids: rowIds, before: rowIdsBefore, keep: mayKeep } = useKeepPlace(rows), box = centerBodyRef.current
-  // 產品剛捲過、捲動事件還沒到:虛擬化器還記著舊位置,照它補新掛上的列高會捲回原處(剛停下補列那一次最常撞上)。判法同虛擬化器自己的(跟上次看到的差超過 1px)
-  const changed = rowIds !== rowIdsBefore, live = !(hidden || !wasVirtualRef.current) && (changed || !virtualizerRef.current!['scrollState'] && Math.abs(shellRef.current.renderOffset! - virtualizerRef.current!['_lastSeenOffset']!) > 1)
+  const changed = rowIds !== rowIdsBefore, live = changed && !(hidden || !wasVirtualRef.current)
   // 關掉的虛擬化器記的位置是舊的,整張都畫時讀捲動盒。換資料時也讀:產品在同一刻自己捲過,虛擬化器晚一格才知道,照它記的算會捲回舊位置
   const topNow = (live ? box!.scrollTop + shown!._holdOffset : wasVirtualRef.current ? shown?.scrollOffset : hidden ? awayRef.current.top : box?.scrollTop) ?? 0, keep = mayKeep && topNow > 0
   // 只給這一遍用,不寫進 `shown`:這一遍沒提交時,虛擬化器要等通知到了才知道捲過,才會掛上那裡的列
@@ -4177,6 +4174,9 @@ function DataTableInner<TData extends RowData>(
       // 分不出是不是平滑捲沒關係:停的位置相同,挪的多排一次版 —— 所以剛轉過滾輪(`wheelAt`)、表格自己捲的(`drivenAt`)照舊用寫的;往下不挪(終點在下面,補了也追不上)
       const box = instance.scrollElement
       if (!box) return // 上一次重畫可能把表格拿掉了(BL-1599)
+      // 產品剛捲過、捲動事件還沒到:虛擬化器還記著舊位置,照它補列高會捲回原處(剛停下補列那一次最常撞上)→ 先補發一次讓它知道,這一筆不補。
+      // 換資料、換虛擬捲動、藏起來再打開的那一次不算:捲動盒還沒搬,位置本來就不一樣
+      if (options.adjustments !== undefined && !changed && !crossing && !awayRef.current.show && Math.abs(from - instance['_lastSeenOffset']!) > 1 && Math.abs(from - offset) > 1) { box.dispatchEvent(new Event('scroll')); return }
       const keep = withContent && options.adjustments === undefined
       const up = !called && instance.scrollDirection === 'backward' && performance.now() - Math.max(shellRef.current.wheelAt, shellRef.current.drivenAt) > SCROLL_END_MS
       if (!(keep || up) || !scrollWithContent(box, Math.min(offset + (options.adjustments ?? 0), box.scrollHeight - box.clientHeight))) elementScroll(offset, options, instance)
@@ -8668,7 +8668,7 @@ function DataTableInner<TData extends RowData>(
 
   // 這一遍的列都畫好了:先把虛擬化器換回畫面上那一份,提交時才換上這一遍的(上方 `place` 的說明)。
   // 換回去要連「該掛哪些列」一起(`getVirtualItems`),不然之後每捲一下都多重畫一次,轉場一直被打斷、換不上去
-  if (changed || live) {
+  if (changed) {
     pass.draft = place()
     switchTo(shown!)
   }
