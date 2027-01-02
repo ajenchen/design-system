@@ -1333,7 +1333,7 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 interface ShellMoment {
   lastOffset: number | null; renderOffset: number | null; committedRenderOffset: number | null; committedRenderStart: number; lastRows: unknown; renderStart: number
   newFull: number; overscan: number; aheadDir: number; lead: number; trail: number; outrun: boolean; outran: number
-  batch: boolean; batchRaf: number; speed: number; speedNext: number; rowMs: number; rowMsNext: number; paintedRows: number; busyMs: number; drivenAt: number; wheelAt: number; settle?: (() => void) | null
+  batch: boolean; batchRaf: number; speed: number; speedNext: number; rowMs: number; rowMsNext: number; paintedRows: number; busyMs: number; drivenAt: number; wheelAt: number; rollAt?: number; settle?: (() => void) | null
   full: Set<string>; fullNow: Set<string>; wide: number; seen: number; swapped?: boolean; left?: number
   wasScrolling: boolean; outrunNext: boolean; batchNext: boolean
   scrollCommit?: boolean; scrolling?: boolean; batchStop?: boolean; shown?: boolean; resized?: boolean; command?: unknown; syncHover?: (() => void) | null
@@ -2589,8 +2589,11 @@ function useRowVirtualizer(options: VirtualizerOptions<HTMLDivElement, Element>)
   return virtualizer
 }
 
+/** 現在幾毫秒 */
+const nowMs = () => performance.now()
+
 /** 位置由主執行緒寫(拖直捲軸、捲動鍵、捲到指定列、在捲軸上滾):那一次重畫一定跟新位置一起上畫面,不分批(規格「快滾時分批補列」) */
-const noteDriven = (shell: React.MutableRefObject<ShellMoment>) => { shell.current.drivenAt = performance.now() }
+const noteDriven = (shell: React.MutableRefObject<ShellMoment>) => { shell.current.drivenAt = nowMs() }
 
 /**
  * 由程式決定捲到哪、而瀏覽器自己的翻頁或滾輪動畫還在跑時用:寫一次位置不會停掉那段動畫,瀏覽器把還沒走完的距離加在新的位置上,停在半路
@@ -2598,11 +2601,12 @@ const noteDriven = (shell: React.MutableRefObject<ShellMoment>) => { shell.curre
  * 1. Chromium:overflow 換成 clip 再換回來,那段動畫就停了;同一格裡換完,畫面、焦點、橫捲的位置都不變。這是瀏覽器現在的行為、不是標準寫的:
  *    哪天改了,退成只有第 2 步,一樣到位,只是途中會閃幾張(click-outside 的 Q-edge-mid-page 會先紅)。別的引擎換了沒有用,還多一次排版,不換。
  * 2. 已經送出去的那一兩格會晚到 → 0.3 秒內(至少三格)每一格照目標再寫一次。
+ * 表身沒在滑(最近 0.3 秒內沒上下動過,也沒按翻頁、頭尾鍵;`rollAt`)時叫的 focusCell 不走這裡:沒有剩下的距離要收,守著只會把產品接著自己寫的捲動位置蓋掉(2027-01-02)。
  * 放手只寫在這裡:這段時間使用者在頁面任何地方按鍵、轉滾輪、按下指標(含觸控)就不再寫,不拉回去。在最外層先聽到,
  * 表格哪一支鍵盤處理接走那個鍵、是不是虛擬捲動都一樣(2027-01-02 前分兩處寫,試算表的方向鍵、列裡的 Tab、短表的滾輪都漏了)。
  */
 const settleScroll = (box: HTMLElement, shell: React.MutableRefObject<ShellMoment>, write: () => void) => {
-  const S = shell.current, until = performance.now() + 300
+  const S = shell.current, until = nowMs() + 300
   let left = 3
   if (/Chrom/.test(navigator.userAgent)) {
     box.style.overflow = 'clip'
@@ -3721,7 +3725,7 @@ function DataTableInner<TData extends RowData>(
   const mountedRowIndexesRef = React.useRef<ReadonlySet<number>>(new Set())
   {
     const S = shellRef.current
-    const now = performance.now()
+    const now = nowMs()
     // 基準一律讀「上一次真的 commit 的 render」留下的值;這一次 render 只寫 pending,layout effect 才提升為 committed ——
     // StrictMode 雙 render、或被 TanStack flushSync 打斷而丟棄的 render 不會把基準蓋掉(多代理審查 P2)。
     const prevRenderStart = S.committedRenderStart
@@ -3899,7 +3903,7 @@ function DataTableInner<TData extends RowData>(
     S.busyMs = 0
     if (S.batch) {
       const from = S.renderStart
-      requestAnimationFrame(() => { setTimeout(() => { if (S.committedRenderStart === from) S.busyMs = performance.now() - from }) })
+      requestAnimationFrame(() => { setTimeout(() => { if (S.committedRenderStart === from) S.busyMs = nowMs() - from }) })
     }
     // 分批中位置滿 SCROLL_BATCH_STILL_MS 沒變就把看得到的補滿,不等停捲判定的 150ms。
     // 從下一個畫面更新才開始比:同一個畫面更新裡 rAF 排在捲動事件之後,位置一定跟剛提交的一樣。
@@ -3910,7 +3914,7 @@ function DataTableInner<TData extends RowData>(
         S.batchRaf = 0
         if (!S.batch) return
         const top = scrollTopOf(centerBodyRef.current, S)
-        const at = performance.now()
+        const at = nowMs()
         if (top !== seen || since === 0) { seen = top; since = at }
         else if (at - since >= SCROLL_BATCH_STILL_MS) { S.batchStop = true; bumpShellTick(); return }
         S.batchRaf = requestAnimationFrame(watch)
@@ -3954,7 +3958,7 @@ function DataTableInner<TData extends RowData>(
       confirmFrame = requestAnimationFrame(() => tell(instance.scrollElement?.scrollTop ?? offset, false))
     }
     // 最後一次轉滾輪(含觸控板)的時間:scrollToFn 補列高時選省時間的寫法(BL-1461)
-    const offWheel = listen(tableRef.current, 'wheel', () => { shellRef.current.wheelAt = performance.now() }, { passive: true })
+    const offWheel = listen(tableRef.current, 'wheel', () => { shellRef.current.wheelAt = nowMs() }, { passive: true })
     // 捲動換掉滑鼠底下的列之後,瀏覽器補送的「滑進來」寫著從換掉的那一格來。React 收到時常常還記著那一格,以為「離開」會另外處理、整筆不理 —— 頭像的名片就不開
     // (停下那次重畫越短越常發生)。那一格已經不在頁面上,不會有「離開」了 → 當成沒有來處
     const offOver = listen(tableRef.current, 'pointerover mouseover', (e: MouseEvent) => {
@@ -3963,8 +3967,8 @@ function DataTableInner<TData extends RowData>(
     const stop = observeElementOffset(instance, (offset, isScrolling) => {
       clearTimeout(quietTimer)
       cancelAnimationFrame(confirmFrame)
-      if (isScrolling) { tell(offset, true); handledAt = performance.now(); return }
-      const remaining = instance.isScrolling ? handledAt + SCROLL_END_MS - performance.now() : 0
+      if (isScrolling) { tell(offset, true); handledAt = nowMs(); return }
+      const remaining = instance.isScrolling ? handledAt + SCROLL_END_MS - nowMs() : 0
       if (remaining <= 1) { settle(offset); return }
       quietTimer = setTimeout(() => settle(offset), remaining) as unknown as number
     })
@@ -4509,7 +4513,7 @@ function DataTableInner<TData extends RowData>(
   const letGoOfBar = React.useCallback((now?: boolean) => {
     const bar = vBarRef.current
     if (!bar || overlayProxyStateRef.current.pressed) return
-    const moving = () => performance.now() - shellRef.current.drivenAt < SCROLL_END_MS
+    const moving = () => nowMs() - shellRef.current.drivenAt < SCROLL_END_MS
     if (!now && !moving()) measureScrollbarGutters()
     if (!now && moving() && (bar.waits = (bar.waits ?? 0) + 1) < 20) { setTimeout(letGoOfBar, SCROLL_END_MS); return }
     bar.rows = -1
@@ -4564,6 +4568,7 @@ function DataTableInner<TData extends RowData>(
     store.show?.() // 剛打開的第一筆可能比尺寸的通知先到
     store.seen = cb.clientHeight ? store.top = cb.scrollTop : NaN
     if (cb.scrollTop !== scrollAnchorRef.current?.top) {
+      shellRef.current.rollAt = nowMs()
       scrollAnchorRef.current = readTopAnchor(virtualizerRef.current, cb)
       // 直向代理跟上(AG `gridBodyScrollFeature.ts` onVScroll 先同步代理捲軸,https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/gridBodyComp/gridBodyScrollFeature.ts#L320-L338)
       // 這個位置是代理帶過來的就不寫回去:使用者還在拖,代理可能已經又往前了
@@ -7479,11 +7484,11 @@ function DataTableInner<TData extends RowData>(
   // Tab 停靠點 / 格裡第一個控件(同 Tab 走到那裡)。請求放在 state,等這一輪 commit 完再放焦點 —— 試算表模式根節點的 onFocus
   // 要看到已經寫好的格游標(否則它會把游標設成第一格);虛擬捲動時那一格還沒掛上,逐幀等它掛上(上限 30 幀,掛不上就放棄)。
   // 一次請求只放一次焦點:放好或放棄就記下(handledCellFocusRef)。之後換尺寸、換密度讓這個 effect 重跑時,不再把焦點從別處搶回來。
-  const [cellFocusRequest, setCellFocusRequest] = React.useState<{ cellId: string; rowIndex: number } | null>(null)
+  const [cellFocusRequest, setCellFocusRequest] = React.useState<{ cellId: string; rowIndex: number; rolling: boolean } | null>(null)
   const handledCellFocusRef = React.useRef<typeof cellFocusRequest>(null)
   React.useEffect(() => {
     if (!cellFocusRequest || handledCellFocusRef.current === cellFocusRequest) return
-    const { cellId, rowIndex } = cellFocusRequest
+    const { cellId, rowIndex, rolling } = cellFocusRequest
     let frames = 0
     let raf = 0
     const attempt = () => {
@@ -7496,7 +7501,7 @@ function DataTableInner<TData extends RowData>(
       if (!cell) return
       const target = cell.tabIndex >= 0 ? cell : cell.querySelector<HTMLElement>(CELL_WIDGET_SELECTOR)
       target?.focus(NO_SCROLL)
-      settleScroll(centerBodyRef.current!, shellRef, () => scrollCellIntoView(cellId, rowIndex))
+      if (rolling) settleScroll(centerBodyRef.current!, shellRef, () => scrollCellIntoView(cellId, rowIndex))
     }
     attempt()
     return () => cancelAnimationFrame(raf)
@@ -7508,7 +7513,7 @@ function DataTableInner<TData extends RowData>(
       if (rowIndex == null || !columnVisible) return false
       const cellId = `${rowId}:${columnId}`
       if (spreadsheetMode) moveCellCursor(cellId)
-      setCellFocusRequest({ cellId, rowIndex })
+      setCellFocusRequest({ cellId, rowIndex, rolling: nowMs() - shellRef.current.rollAt! < 300 })
       return true
     },
   }), [rowIndexById, table, spreadsheetMode, moveCellCursor])
@@ -7576,7 +7581,7 @@ function DataTableInner<TData extends RowData>(
   // AG Grid 37.0.0 不管焦點在哪一格都由表格翻頁、到頭尾
   // (`navigationService.ts` onPageDown、onHomeOrEndKey,https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/navigation/navigationService.ts)。
   // 按一次不接:照舊由瀏覽器滑,馬上就動;自己捲要等整頁的列畫完。打字的地方、格裡自己還捲得動的盒子照舊是它們自己的。
-  // 虛擬捲動,往最上面、最下面的鍵直接到、不跑動畫。瀏覽器自己捲的話有兩種到不了:翻頁的動畫剛跑完、主執行緒還在換列時,瀏覽器會丟掉接著來的這一個鍵(BL-1614);
+  // 虛擬捲動,往最上面、最下面的鍵直接到、不跑動畫。瀏覽器自己捲的話會到不了:翻頁的動畫剛跑完、主執行緒還在換列時,瀏覽器會丟掉接著來的這一個鍵(BL-1614);
   // 列高不一時,一路經過的列第一次量到真高、位置跟著補,動畫停在半路。往下寫一次 `scrollTop`
   // 也不夠,底下那幾列量到真高後底又往下移 → 用虛擬化器捲到第一列、最後一列(focusCell 同一支):每一格照新的高再對一次,到位才停,使用者自己捲就停手。
   // 之後載入更多不會跟著往下跑(認的是按的當下那一列)。打字的地方、選單、格裡自己還捲得動的盒子各用自己的 Home / End。
@@ -7586,7 +7591,10 @@ function DataTableInner<TData extends RowData>(
     const from = e.target as Element, box = centerBodyRef.current, own = from === e.currentTarget
     const end = e.key === 'End' || (e.metaKey && e.key === 'ArrowDown'), edge = end || e.key === 'Home' || (e.metaKey && e.key === 'ArrowUp')
     // 焦點在列裡、減少動態:瀏覽器自己捲也是一次到位。跑動畫時位置一直在走,照樣分批;不捲動的鍵、打字不算(2026-12-29)
-    if (/^(Page|Home|End)/.test(e.key) && !isTextEntryElement(from) && smoothUnlessReduced() === 'auto') noteDriven(shellRef)
+    if (/^(Page|Home|End)/.test(e.key) && !isTextEntryElement(from)) {
+      shellRef.current.rollAt = nowMs() // 動畫還沒動,focusCell 也要知道
+      if (smoothUnlessReduced() === 'auto') noteDriven(shellRef)
+    }
     // 讀原生的那一份:選單鈕按著 Ctrl / ⌘ 時只把 React 那一份標成處理過(lib/modifier-keys.ts),瀏覽器照樣會捲
     const off = e.nativeEvent.defaultPrevented || e.shiftKey
     if (!box || (!own && (off || isTextEntryElement(from) || from.matches('[type="range"]')))) return

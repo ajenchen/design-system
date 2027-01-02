@@ -135,7 +135,7 @@ runKeep(real.trailingRowsToKeep, 'real')
     ['捲動中才照「只留已經掛著的」,停住照常掛滿', /const trail = !scrollingNow \? trailMax : trailingRowsToKeep\(\{\n\s+edgeIndex: down \? range\.startIndex : range\.endIndex, step: down \? -1 : 1, maxRows: trailMax, belowFold: down \? 0 : rowsBelowFold,\n\s+isMounted: \(i\) => mountedRowIndexesRef\.current\.has\(i\),\n\s+\}\)\n/.test(src)],
     ['「已經掛著」= 上一次 render 真的掛出去的列號', /mountedRowIndexesRef\.current = new Set\(rowVirtualItems\.map\(\(r\) => r\.index\)\)\n/.test(src)],
     ['停捲時列範圍當場重算,兩側同一次補滿、不晚一步(第一次停下也一樣;BL-1477)', /const scrollingNow = shellRef\.current\.scrolling\n/.test(src) && /outrunNow, scrollingNow, rowsBelowFold, batchNow, swappedNow, resolvedEstimate\]\)/.test(src)],
-    ['停捲 = 上一筆捲動處理完之後安靜滿 SCROLL_END_MS:處理完才記時刻,計時器到得太早就把剩下的等完,收到新的一筆就作廢', /=> \{\n\s+clearTimeout\(quietTimer\)\n\s+cancelAnimationFrame\(confirmFrame\)\n\s+if \(isScrolling\) \{ tell\(offset, true\); handledAt = performance\.now\(\); return \}\n\s+const remaining = instance\.isScrolling \? handledAt \+ SCROLL_END_MS - performance\.now\(\) : 0\n/.test(src)],
+    ['停捲 = 上一筆捲動處理完之後安靜滿 SCROLL_END_MS:處理完才記時刻,計時器到得太早就把剩下的等完,收到新的一筆就作廢', /=> \{\n\s+clearTimeout\(quietTimer\)\n\s+cancelAnimationFrame\(confirmFrame\)\n\s+if \(isScrolling\) \{ tell\(offset, true\); handledAt = nowMs\(\); return \}\n\s+const remaining = instance\.isScrolling \? handledAt \+ SCROLL_END_MS - nowMs\(\) : 0\n/.test(src)],
     ['接在虛擬化器收捲動位置的那一步,每一筆都當場交出去', /\n\s+observeElementOffset: observeRowOffset,\n/.test(src) && (src.match(/const observeRowOffset = [\s\S]*?\n {2}\}, \[\]\)\n/)?.[0].match(/requestAnimationFrame\(/g) ?? []).length === 1],
     ['判停才多等一個畫面更新(主執行緒卡住時計時器會搶在下一筆捲動事件之前),捲動中的每一筆不等', /const settle = \(offset: number\) => \{\n\s+if \(document\.visibilityState === 'hidden'\) \{ tell\(offset, false\); return \}\n\s+confirmFrame = requestAnimationFrame\(/.test(src) && /if \(remaining <= 1\) \{ settle\(offset\); return \}/.test(src) && /quietTimer = setTimeout\(\(\) => settle\(offset\), remaining\)/.test(src)],
     ['虛擬化器的停捲判定與這裡是同一個數', /isScrollingResetDelay: SCROLL_END_MS,/.test(src)],
@@ -179,11 +179,11 @@ const MAIN_DRIVES = [
   /\n +body\.scrollTop = body\.scrollHeight\n[^\n]+\n +noteDriven\(shellRef\)\n/,
   /\n    e\.preventDefault\(\)\n    noteDriven\(shellRef\)\n[^\n]+\n    else box\.scrollTop \+= dy\n/,
   /\n    e\.preventDefault\(\)\n    noteDriven\(shellRef\)\n    if \(edge && useVirtual\) settleScroll\(/,
-  /\n    if \(\/\^\(Page\|Home\|End\)\/\.test\(e\.key\) && !isTextEntryElement\(from\) && smoothUnlessReduced\(\) === 'auto'\) noteDriven\(shellRef\)\n/,
+  /\n    if \(\/\^\(Page\|Home\|End\)\/\.test\(e\.key\) && !isTextEntryElement\(from\)\) \{\n      shellRef\.current\.rollAt = nowMs\(\)[^\n]*\n      if \(smoothUnlessReduced\(\) === 'auto'\) noteDriven\(shellRef\)\n    \}\n/,
   /\n      if \(called\) noteDriven\(shellRef\)\n/,
   /\n      noteDriven\(shellRef\)\n      cb\.scrollBy\(/,
 ]
-const NOTES_NOW = /\nconst noteDriven = [^\n]*\{ shell\.current\.drivenAt = performance\.now\(\) \}\n/
+const NOTES_NOW = /\nconst noteDriven = [^\n]*\{ shell\.current\.drivenAt = nowMs\(\) \}\n/
 /** 只有這幾處記:不捲動的鍵、打字也記的話,同時快甩整段都不分批(2026-12-29) */
 const NOTE_COUNT = MAIN_DRIVES.length + 1 // 拖直捲軸、貼回最底那兩段頭尾各記一次(+2);翻頁鍵與 Home / End 是同一行記的(−1)
 const mainNeverBatches = (src) => (src.match(/noteDriven\(shellRef\)/g) ?? []).length === NOTE_COUNT && /&& now - S\.drivenAt > SCROLL_END_MS,/.test(src) && NOTES_NOW.test(src) && MAIN_DRIVES.every((at) => at.test(src))
@@ -197,7 +197,8 @@ for (const [name, args, want] of [['新畫 4 列花 40ms → 往 10 靠一半', 
     ['一次補 4 列', /const SCROLL_BATCH_ROWS = 4\n/.test(src) && /batchRows: SCROLL_BATCH_ROWS,/.test(src)],
     ['位置沒變滿 60ms 才算停(滾輪兩格之間的空檔不算)', /const SCROLL_BATCH_STILL_MS = 60\n/.test(src) && /else if \(at - since >= SCROLL_BATCH_STILL_MS\) \{ S\.batchStop = true/.test(src)],
     ['停了沒:從下一個畫面更新才開始比(同一個畫面更新裡比一定一樣,會每一批都整窗重畫)', /S\.batchRaf = requestAnimationFrame\(\(\) => \{ S\.batchRaf = requestAnimationFrame\(watch\) \}\)/.test(src)],
-    ['每列成本只算真的在忙的時間,不拿兩次重畫的間隔(閒著等下一格會灌大)', /S\.rowMsNext = nextRowCostMs\(S\.rowMs, S\.busyMs, S\.paintedRows\)\n/.test(src) && /S\.busyMs = performance\.now\(\) - from/.test(src)],
+    ['量時間用的是頁面的高精度時鐘(下面幾條都認這一支)', /\nconst nowMs = \(\) => performance\.now\(\)\n/.test(src)],
+    ['每列成本只算真的在忙的時間,不拿兩次重畫的間隔(閒著等下一格會灌大)', /S\.rowMsNext = nextRowCostMs\(S\.rowMs, S\.busyMs, S\.paintedRows\)\n/.test(src) && /S\.busyMs = nowMs\(\) - from/.test(src)],
     ['位置由主執行緒寫的不分批', mainNeverBatches(src)],
     ['卸載時取消', /useEffect\(\(\) => \(\) => \{ cancelAnimationFrame\(shellRef\.current\.batchRaf\);/.test(src)],
   ]) { if (!ok) fail++; console.log(`${ok ? '✓' : '✗'} 呼叫端(分批)|${name}`) }
