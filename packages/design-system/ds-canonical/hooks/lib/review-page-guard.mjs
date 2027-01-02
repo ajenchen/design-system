@@ -1,7 +1,7 @@
 // 給 user 的檢視頁(決策頁 / 查證頁 / 研究頁 / 基準圖審核頁)的「頁面 ↔ 機器算出的給看集合」判定 —— 唯一實作。
 //
 // 規則正本:packages/design-system/ds-canonical/skills/propose-options/SKILL.md「給 user 的決策頁」(本檔只做判定,不重述)。
-// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#user 看過的頁要改就出新的成品(原 Sub-rule 10) 「例外:他正在看的那一頁,已定案的題在原頁拿掉(下面「給 user 的決策頁」),只准拿掉題目,留下的一字不改。」
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#user 看過的頁要改就出新的成品(原 Sub-rule 10) 「例外:他正在看的那一頁,已定案的題在原頁拿掉(下面「給 user 的決策頁」),只准拿掉題目,留下的題目一字不改(標題裡的件數照改)。」
 // @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#user 看過的頁要改就出新的成品(原 Sub-rule 10) 「拿掉定案的題(DS repo 專用):重跑產生器時加 `--removes-from=<上一份頁檔> --same-url=<那一頁的網址>`,再帶同一個網址發布;多一題、改到內容,或題目以外的字多了(件數除外),產生器不出頁、發布時也擋。」
 // @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「內容只有兩類」
 // @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「只知會、過程紀錄一律不放」
