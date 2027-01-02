@@ -201,7 +201,7 @@ jobs:
           retention-days: 14
 
   # Windows 上會不一樣的:系統畫的佔位捲軸(有箭頭,厚度跟著縮放變)與 DS 為非 Mac 寫的那一條路、125% 與 150% 縮放、系統字型(Segoe UI 與它配的中文)的字寬與字高。
-  # 沒放進來的:修飾鍵與滾輪快捷鍵(理由同上面 Mac 那一格);強制高對比 —— 檢查核對的是「用了哪一個系統色」,不看那個顏色在這台是多少,哪台跑都一樣
+  # 沒放進來的:修飾鍵與滾輪快捷鍵(理由同上面 Mac 那一格)
   platform-windows:
     name: Windows browser checks
     needs: [platform-build]

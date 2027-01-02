@@ -4178,14 +4178,6 @@
     },
     {
       "attr": "class",
-      "pattern": "(^|\\s)hc-edge (?=relative (?:h-1|grow) )",
-      "replacement": "$1",
-      "seenIn": "matrix|md|fixed|lg|custom",
-      "change": "0.1.0-beta.168 BL-847 強制高對比時進度條與滑桿看得出邊",
-      "reason": "進度條與滑桿的軌道加 hc-edge(styles/base.css),只在系統開了強制高對比時畫邊,平常沒有作用。幾何 / style / 像素 0、只有 class 字串變;比 class 前把候選的新寫法換回基準的寫法,其餘差異照算"
-    },
-    {
-      "attr": "class",
       "pattern": "(^|\\s)description-value-prefix-top(?=\\s|$)",
       "replacement": "$1[&>:first-child:has(>.line-slot:first-child_[data-avatar-size='24'])]:mt-[calc((24px-1lh)/2)]",
       "seenIn": "stories|design-system-components-descriptionlist-設計原則--usage-guidance",

@@ -670,7 +670,6 @@ SegmentedControl 與 FieldControlGroup 的相鄰兩格重疊 1px,兩格的框疊
 
 - **線的兩端為什麼要圓掉一個框寬**【AI 推導】:線的兩端是兩格的上框、下框也疊到的那一點。框線一邊只能一個顏色,沒辦法只在那一點調淡;把相接的角各圓掉一個框寬,那一點兩格都只蓋住一部分,疊完才接近外框。正有鍵盤焦點的那一格不圓:焦點框照著圓角走,會跟著變形。顯眼的格也不圓。端點比兩格的上框亮 5 以內不算亮點(以前亮 52 階);滑過的那格不圓,端點最多亮 25 階(以前亮 38 階);有鍵盤焦點的那格不圓,端點最多亮 13 階(以前亮 52 階)。這三個數字是 1 倍螢幕、旁邊是一般灰框時量的;1.25、2 倍螢幕上圓角只抵掉一部分,靜止時最多亮 27、15 階(以前 54),旁邊有鍵盤焦點時 47、39 階(以前 54)。
 - 全是白色疊加,結果跟後面是頁面、卡片還是對話框無關。`--border`、`--surface` 的深色值改了,百分比照上面的算式重算;閘 `scripts/gates/browser/split-button-invariant.mjs` 量畫面像素,沒跟著改會紅。
-- Windows 高對比時三顆都沒有值:框色由系統統一給,疊幾次都同色。
 - 只經 `styles/base.css` 的 `seam-row` 用,產品不讀。SplitButton 不用這組:它的主鈕不畫那一邊的框。
 - **不用的做法**:兩格各畫淡一點、疊起來等於外框(螢幕 125% 時兩條常落在相鄰兩排、沒有疊到,只剩淡的一條);遮罩裁掉 1px(有遮罩的元素裡面,瀏覽器一律用灰階平滑畫字,字變細);整圈改 `--border-opaque`(比旁邊單獨的欄位暗一截)。
 
@@ -706,7 +705,7 @@ SegmentedControl 與 FieldControlGroup 的相鄰兩格重疊 1px,兩格的框疊
 
 ## 主題
 
-整頁主題 = `<html data-theme>`(`light` / `dark`;一塊區域另換主題見下節「Nested Theme」)。初始值寫在 `index.html`;執行中切換**只有一個寫入者** —— `setDocumentTheme(theme)`(`document-theme.ts`;根出口與子路徑 `@qijenchen/design-system/tokens/color/document-theme`)。產品的主題設定與 Storybook 共用 decorator(`@qijenchen/storybook-config` 工具列「主題」)都呼叫它,不各自 `setAttribute` —— 兩個寫入者會互相蓋掉。「跟著系統」由產品讀 `prefers-color-scheme` 算成 `light` / `dark` 再傳進來。Windows 強制高對比不是主題,狀態怎麼畫見 `forced-colors.spec.md`。
+整頁主題 = `<html data-theme>`(`light` / `dark`;一塊區域另換主題見下節「Nested Theme」)。初始值寫在 `index.html`;執行中切換**只有一個寫入者** —— `setDocumentTheme(theme)`(`document-theme.ts`;根出口與子路徑 `@qijenchen/design-system/tokens/color/document-theme`)。產品的主題設定與 Storybook 共用 decorator(`@qijenchen/storybook-config` 工具列「主題」)都呼叫它,不各自 `setAttribute` —— 兩個寫入者會互相蓋掉。「跟著系統」由產品讀 `prefers-color-scheme` 算成 `light` / `dark` 再傳進來。
 
 **切換當下不做顏色過場**:換的那一刻暫停全頁 transition、新主題畫出來之後才恢復(整頁第一次寫主題 = 剛打開,不是切換,下一幀就恢復:晚一張會排在第一批內容之後,剛打開就捲表格要多等它;2027-01-01,BL-1616),整頁的語意色在同一幀換成新主題的值,不會有的元件 150ms 淡過去、其餘立即換(owner 原話:「為何有時候切換主題，反應的速度會很慢？沒有辦法馬上變色？」)。值沒變就不動。同樣「換主題時插一段 `transition: none !important`、換完拿掉」的有:[next-themes](https://github.com/pacocoursey/next-themes/blob/3a43743798db3008a0fc59e8bcc9d6e1bb5d4752/next-themes/src/index.tsx#L225-L245)、[Chakra UI](https://github.com/chakra-ui/chakra-ui/blob/57cb707593b56292c7f61825ac9f1be82c280c3f/packages/components/color-mode/src/color-mode.utils.ts#L48-L67)、[Mantine](https://github.com/mantinedev/mantine/blob/6c7b84b6c46173397789f9f0ea1e2e05734ea6ed/packages/@mantine/core/src/core/MantineProvider/use-mantine-color-scheme/use-mantine-color-scheme.ts#L7-L40)。
 

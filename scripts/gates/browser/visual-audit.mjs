@@ -192,7 +192,7 @@ const REPORT_FILE = visualAuditReportFile(MATRIX)
 // 2026-06-11 dim 51 真落地:MATRIX_CELLS 原為 dead code(定義後 main loop 從未消費 = doc-claim ≠ code)。
 // 同時修 cell 清單造假:preview.tsx globals 真值只有 theme{light,dark} × density{md,lg} —
 // 原 hc / dir:rtl cell 注入未知 global = Storybook 靜默忽略 = 截到的其實是 light/ltr(假覆蓋)。
-// RTL 已明確不支援；high-contrast 也尚無 baseline 槽。兩者都不得虛構為現行 coverage。
+// RTL 已明確不支援,不得虛構為現行 coverage。
 const MATRIX_CELLS = MATRIX === 'theme-density'
   ? [
       { theme: 'light', density: 'md', label: 'light-md' },

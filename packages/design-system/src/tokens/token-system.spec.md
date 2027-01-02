@@ -141,7 +141,7 @@
 
 ## 擺放
 
-- **原料、共用刻度**:`tokens/<類別>/`。陰影(`--elevation-*`)住 `color/primitives.css`:它跟顏色共用同一段 `[data-theme="dark"]` 切換,拆出去就有兩處主題觸發點,容易改了一處壞另一處。只有「陰影需要獨立的明暗切換」時才拆(例:高對比模式不變色但加重陰影),目前不成立。Atlassian 也把陰影與顏色放同一份主題檔([來源](https://unpkg.com/@atlaskit/tokens@20.9.0/dist/es2019/artifacts/themes/atlassian-light.js)),Polaris 兩者同住 `themes/base/`([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-tokens/src/themes/base/shadow.ts#L41))。
+- **原料、共用刻度**:`tokens/<類別>/`。陰影(`--elevation-*`)住 `color/primitives.css`:它跟顏色共用同一段 `[data-theme="dark"]` 切換,拆出去就有兩處主題觸發點,容易改了一處壞另一處。只有「陰影需要獨立的明暗切換」時才拆,目前不成立。Atlassian 也把陰影與顏色放同一份主題檔([來源](https://unpkg.com/@atlaskit/tokens@20.9.0/dist/es2019/artifacts/themes/atlassian-light.js)),Polaris 兩者同住 `themes/base/`([來源](https://github.com/Shopify/polaris/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-tokens/src/themes/base/shadow.ts#L41))。
 - **元件的值**:主人元件資料夾的樣式檔,預設、覆寫、回復三段一起放。執行期才由別的元件寫值的(例:`--tag-max-inline-size`,由裝 Tag 的那一列量出可用寬後寫入),分類表 `home` 列出每一個寫它的檔(閘 C3 兩個方向都驗),說明仍住主人規格(`../components/Tag/tag.spec.md`「尺寸」)。【AI 推導 2026-11-16】
 - **用 `var()` 由別的 token 組出來、輸入會隨密度變的值**:公式只寫一份,宣告在 `:root` 與每個換密度的元素上(`uiSize/uiSize.css`「衍生值」段),不只寫在 `:root` —— 否則區塊換密度時它沿用整頁的值。主人在自己根元素上重算的也算數(`--table-cell-py` 在 DataTable 根元素的 `data-table-size` 上重算)。涵蓋哪些值住 `density/density.spec.md`「局部覆蓋」;閘 `scripts/tests/test-density-subtree-token-parity.mjs`。
 - **給 Tailwind class 用的轉接名**(例:`h-table-row-md` 背後的 `--spacing-table-row-md: var(--table-row-md)`)跟著本尊走,本身不登記,只檢查它指向的本尊有登記(閘 C1)。哪些值開轉接名【AI 推導 2026-11-15:照「誰可以讀」推出,user 沒有逐字決定過】:

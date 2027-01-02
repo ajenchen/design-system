@@ -2549,7 +2549,7 @@ jobs:
         run: |
           npx --no-install playwright install chromium
           node scripts/gates/static/ci-install-cjk-font.mjs
-          # 作用端盒子(2026-11-27 RANGE-END):Tag 內縮幾何、開著淺藍底(錯誤時錯誤淡色、高對比 Highlight)、鍵盤自己的焦點框 + 外框主色、沒有線;突變清單 = 閘檔 MUTANTS
+          # 作用端盒子(2026-11-27 RANGE-END):Tag 內縮幾何、開著淺藍底(錯誤時錯誤淡色)、鍵盤自己的焦點框 + 外框主色、沒有線;突變清單 = 閘檔 MUTANTS
           npm run test:datepicker-range-active-underline
 
   verify-browser-calendar-month:

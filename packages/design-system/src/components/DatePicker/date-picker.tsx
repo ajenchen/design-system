@@ -10,7 +10,7 @@
  * - Range 作用端(RANGE-END(定)2026-11-27;date-picker.spec.md「Active-end 機制」視覺指示,見 RANGE_END_BOX 註解):
  *   盒子 = 欄位裡 Tag 的四邊等距矩形(`../Field/field-wrapper.tsx` `fieldTagInsetX` 同一個式子;高 = `--tag-height-*`;圓角同 Tag `rounded-md`);
  *   面板開著那一端鋪 `--primary-subtle`(欄位錯誤時 `--error-subtle`,顏色跟外框走);面板關著時鍵盤停在那一顆 = `focus-ring-inset`
- *   (`styles/base.css`;focus-canonical.md 規則二 + 「框怎麼畫」);高對比模式(forced-colors)淺藍底換系統色 `Highlight` / `HighlightText`
+ *   (`styles/base.css`;focus-canonical.md 規則二 + 「框怎麼畫」)
  */
 import * as React from 'react'
 import { escapeLayerProps, isEscapeForControl, isEscapeTakenElsewhere } from '@/design-system/lib/overlay-escape'
@@ -1209,10 +1209,7 @@ const RANGE_ROW_CLASS = 'inline-grid grid-flow-col grid-cols-[minmax(0,1fr)_auto
 //   · 面板關著、鍵盤停在那一顆 = 規則二畫框:`focus-visible:not-data-pointer-focus:focus-ring-inset`(淨空 = 內縮 < 4 → 往內;一個元件一種畫法,大尺寸 5 也往內);
 //     滑鼠點外框空白處時外框程式聚焦的那一顆帶 data-pointer-focus,不畫(base.css「用 focus-ring-inset 的元素」那一句;BL-301 —— 只掛守衛、這裡沒排除標記,框照畫)。
 //     欄位外框照 field-wrapper.tsx `focus-within:!border-primary` 一起轉主色(框中框,同 Combobox 裡 Tag 的 × 被 Tab 到的長相)。
-//   · 高對比模式(forced-colors):背景色會被強制換成底色(W3C css-color-adjust-1),淺藍底改用系統色 `Highlight` 鋪底、`HighlightText` 字
-//     (規則在 `styles/base.css` 最後一段,認「開著」`aria-expanded`;React Spectrum 同做法 https://unpkg.com/@react-spectrum/datepicker@3.14.1/src/styles.css L185-190);
-//     焦點框是 outline,該模式照畫。
-//   閘:scripts/gates/browser/datepicker-range-active-underline-invariant.mjs(像素量:盒子幾何、底色、焦點框、外框、無線、錯誤態、高對比)。
+//   閘:scripts/gates/browser/datepicker-range-active-underline-invariant.mjs(像素量:盒子幾何、底色、焦點框、外框、無線、錯誤態)。
 // 內縮量掛在外框上(兩顆共用);盒高 = Tag 高
 const RANGE_END_INSET = {
   sm: '[--range-end-inset:calc((var(--field-height-sm)_-_2_*_var(--field-border-width)_-_var(--tag-height-sm))_/_2)]',

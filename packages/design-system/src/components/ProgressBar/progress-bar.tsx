@@ -89,7 +89,7 @@ const ProgressBar = React.forwardRef<HTMLDivElement, ProgressBarProps>(
         value={clampedValue}
         max={100}
         className={cn(
-          'hc-edge relative h-1 overflow-hidden rounded-full bg-secondary w-full',
+          'relative h-1 overflow-hidden rounded-full bg-secondary w-full',
           className,
         )}
         {...props}

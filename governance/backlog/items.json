@@ -45426,8 +45426,8 @@
           "reason": "「五個裡修這兩個就好，其他標記為債」:產品端那兩處已修;其餘裡設計系統的就是本項,當時先記著,這一版做完",
           "landed": [
             {
-              "at": "packages/design-system/src/tokens/color/forced-colors.spec.md:4",
-              "anchor": "## 強制高對比(forced-colors)"
+              "at": "packages/design-system/ds-changes.json:2181",
+              "anchor": "\"id\":\"0.1.0-beta.168/forced-colors-selected\""
             }
           ],
           "review": {
@@ -45442,8 +45442,8 @@
           "reason": "「第一題可以，第二題不會很久的話就做一做」:第二題就是本項,做完了;第一題是 BL-1042,另外登記",
           "landed": [
             {
-              "at": "packages/design-system/src/tokens/color/forced-colors.spec.md:4",
-              "anchor": "## 強制高對比(forced-colors)"
+              "at": "packages/design-system/ds-changes.json:2181",
+              "anchor": "\"id\":\"0.1.0-beta.168/forced-colors-selected\""
             }
           ],
           "review": {
@@ -45458,8 +45458,8 @@
           "reason": "「這兩件都可以嗎？」:畫法與出處寫在強制高對比那一段,沒看過圖的幾樣照實標 AI 推導",
           "landed": [
             {
-              "at": "packages/design-system/src/tokens/color/forced-colors.spec.md:9",
-              "anchor": "**AI 建議、使用者採納**:選中、今天、開著的樣子"
+              "at": "packages/design-system/ds-changes.json:2181",
+              "anchor": "\"id\":\"0.1.0-beta.168/forced-colors-selected\""
             }
           ],
           "review": {
@@ -45474,8 +45474,8 @@
           "reason": "「可以」:畫法與出處寫在強制高對比那一段,沒看過圖的幾樣照實標 AI 推導",
           "landed": [
             {
-              "at": "packages/design-system/src/tokens/color/forced-colors.spec.md:9",
-              "anchor": "**AI 建議、使用者採納**:選中、今天、開著的樣子"
+              "at": "packages/design-system/ds-changes.json:2181",
+              "anchor": "\"id\":\"0.1.0-beta.168/forced-colors-selected\""
             }
           ],
           "review": {
@@ -45490,8 +45490,8 @@
           "reason": "「\"整體還是比 167 好，完整顯示的情況從 49,095 種增加到 58,054 種。」:同一則裡的另一個提問,跟這張圖無關;畫法照後半那一句",
           "landed": [
             {
-              "at": "packages/design-system/src/tokens/color/forced-colors.spec.md:9",
-              "anchor": "**AI 建議、使用者採納**:選中、今天、開著的樣子"
+              "at": "packages/design-system/ds-changes.json:2181",
+              "anchor": "\"id\":\"0.1.0-beta.168/forced-colors-selected\""
             }
           ],
           "review": {
@@ -45506,8 +45506,8 @@
           "reason": "「不過這六種都是這一版帶出來的，會全部修掉。\"」:同一則裡的另一個提問,跟這張圖無關;畫法照後半那一句",
           "landed": [
             {
-              "at": "packages/design-system/src/tokens/color/forced-colors.spec.md:9",
-              "anchor": "**AI 建議、使用者採納**:選中、今天、開著的樣子"
+              "at": "packages/design-system/ds-changes.json:2181",
+              "anchor": "\"id\":\"0.1.0-beta.168/forced-colors-selected\""
             }
           ],
           "review": {
@@ -45522,8 +45522,8 @@
           "reason": "「到底是哪六種會修成怎樣？」:同一則裡的另一個提問,跟這張圖無關;畫法照後半那一句",
           "landed": [
             {
-              "at": "packages/design-system/src/tokens/color/forced-colors.spec.md:9",
-              "anchor": "**AI 建議、使用者採納**:選中、今天、開著的樣子"
+              "at": "packages/design-system/ds-changes.json:2181",
+              "anchor": "\"id\":\"0.1.0-beta.168/forced-colors-selected\""
             }
           ],
           "review": {
@@ -45538,8 +45538,8 @@
           "reason": "「這張補圖裡的畫法，照圖上這樣定可以嗎？」:畫法與出處寫在強制高對比那一段,沒看過圖的幾樣照實標 AI 推導",
           "landed": [
             {
-              "at": "packages/design-system/src/tokens/color/forced-colors.spec.md:9",
-              "anchor": "**AI 建議、使用者採納**:選中、今天、開著的樣子"
+              "at": "packages/design-system/ds-changes.json:2181",
+              "anchor": "\"id\":\"0.1.0-beta.168/forced-colors-selected\""
             }
           ],
           "review": {
@@ -45554,8 +45554,8 @@
           "reason": "「可以」:畫法與出處寫在強制高對比那一段,沒看過圖的幾樣照實標 AI 推導",
           "landed": [
             {
-              "at": "packages/design-system/src/tokens/color/forced-colors.spec.md:9",
-              "anchor": "**AI 建議、使用者採納**:選中、今天、開著的樣子"
+              "at": "packages/design-system/ds-changes.json:2181",
+              "anchor": "\"id\":\"0.1.0-beta.168/forced-colors-selected\""
             }
           ],
           "review": {

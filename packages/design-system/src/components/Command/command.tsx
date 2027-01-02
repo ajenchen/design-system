@@ -259,7 +259,7 @@ function useCommandRootObserver(
       const listboxId = root.querySelector('[cmdk-list]')?.id || undefined
       if (reported?.id !== id || reported?.listboxId !== listboxId) report(reported = { id, listboxId })
       // 鍵盤框只在「按 Enter 會選到這一列」時畫(command.spec.md「A11y 預設」):焦點在這份清單裡包著它的那一層(清單 / 捲動區),或 aria-activedescendant 指到它的搜尋框(觸發欄位內的也算)。
-      // 在別的東西上(底部按鈕、欄位裡的 ×、列裡的東西、清單外面)或離開了頁面(焦點在 body)→ 框讓出去。畫不畫只在這裡決定,直接寫在列上、不重繪整份清單;強制高對比也聽這裡(styles/base.css 不另畫鍵盤框)
+      // 在別的東西上(底部按鈕、欄位裡的 ×、列裡的東西、清單外面)或離開了頁面(焦點在 body)→ 框讓出去。畫不畫只在這裡決定,直接寫在列上、不重繪整份清單
       const at = document.activeElement
       if (active) active.style.outlineStyle = (root.contains(at) && (at as Element).contains(active)) || at?.getAttribute('aria-activedescendant') === id ? '' : 'none'
     }
