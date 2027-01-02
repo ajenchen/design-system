@@ -8114,7 +8114,7 @@ function i61Measure(scope) {
 /* ── I45:公開的 focusCell(apiRef;2026-11-29,工作區 H12)────────────────────────────────────────────────
  * 要保證的性質(逐字,data-table.spec.md「Focus」段):`apiRef.current.focusCell(rowId, columnId)` 把焦點放到那一格,跟表格自己的
  *   格游標 / 鍵盤焦點同一套 —— 試算表模式格游標移過去(焦點在表格上、之後方向鍵從那一格走),一般模式焦點落在那一格的 Tab 停靠點;
- *   看不到的列先捲過去(虛擬捲動:那一列原本沒掛上);找不到的列回 false、什麼都不動。不進編輯。
+ *   看不到的列、看不到的欄都先捲過去(虛擬捲動:那一列原本沒掛上);找不到的列回 false、什麼都不動。不進編輯。
  * story:DataTable 展示「程式指定焦點格」(試算表,500 列虛擬捲動)+ test-only「程式指定焦點格:一般模式量測頁」(價格可就地編輯)。
  * 儀器對照(兩面):呼叫前目標那一格**不在 DOM**(虛擬捲動沒掛上)、焦點在搜尋框 —— 先證明「沒捲過去 / 焦點沒動」量得出來,
  *   之後才看呼叫後的結果;呼叫前就已經在畫面裡 = 儀器失效(量不出捲動)。
@@ -8129,14 +8129,15 @@ function i61Measure(scope) {
     const cell = document.querySelector(`[data-cell-id="${CSS.escape(cellId)}"]`)
     const root = document.querySelector('[data-data-table-outer]')
     const body = root?.querySelector('[role="rowgroup"][tabindex], [role="rowgroup"]:not(.dtHeaderRowGroup)')
-    let visible = false
+    let visible = false, visibleX = false
     if (cell) {
       const c = cell.getBoundingClientRect(); const v = (cell.closest('.overflow-y-auto') ?? root).getBoundingClientRect()
       visible = c.top >= v.top - 0.5 && c.bottom <= v.bottom + 0.5 && c.height > 0
+      visibleX = c.left >= v.left - 0.5 && c.right <= v.right + 0.5 && c.width > 0
     }
     const a = document.activeElement
     return {
-      mounted: !!cell, visible, body: !!body,
+      mounted: !!cell, visible, visibleX, body: !!body,
       cursor: document.querySelector('[data-selected-cell-id]')?.getAttribute('data-selected-cell-id') ?? null,
       activeInTable: !!root && !!a && root.contains(a), activeIsCell: !!cell && a === cell,
       activeTag: a?.tagName ?? null, editors: root?.querySelectorAll('[data-field-mode="edit"]').length ?? 0,
@@ -8177,6 +8178,38 @@ function i61Measure(scope) {
     const row = await goRow()
     if (!row) record('I45', '儀器', false, 'INSTRUMENT-FAIL 量不到輸入框或「前往」')
     else record('I45', '試算表:找不到時「前往」仍與輸入框同一行(錯誤長在整排下面)', s2 && /找不到這個 SKU/.test(n.error) && Math.abs(row.top) <= 0.5 && Math.abs(row.bottom) <= 0.5, `上緣差 ${row.top}px、下緣差 ${row.bottom}px`)
+  }
+  // 390 寬(價格欄在畫面右邊外面):那一列還沒掛上時,直向、橫向一次都捲到(BL-1640;修前只往下捲,停在看不到的欄)
+  {
+    const desktop = page.viewportSize()
+    await page.setViewportSize({ width: 390, height: 800 })
+    await loadStory(FC_URL('focus-cell'), '[data-data-table-outer] [data-cell-id]')
+    // 滾輪把格游標捲走:回到最左、往下 6000px。回傳那一列是不是真的卸載了
+    const scrollAway = async (cellId) => {
+      const box = await page.locator('[data-data-table-outer]').boundingBox()
+      await page.mouse.move(box.x + 100, box.y + 200)
+      await page.mouse.wheel(-3000, 0)
+      await page.mouse.wheel(0, 6000)
+      await settleAfterInteraction(page, { frames: 12 })
+      return !(await fcState(cellId)).mounted
+    }
+    const near = await fcState('PRD-0001:price'), far = await fcState('PRD-0420:price')
+    if (!near.mounted || near.visibleX || far.mounted) record('I45', '儀器', false, `INSTRUMENT-FAIL 390 寬:呼叫前價格欄就看得到,或第 420 列已經掛上(${JSON.stringify({ near, far })})`)
+    else {
+      await goTo('PRD-0420', 'enter')
+      const a = await fcState('PRD-0420:price')
+      record('I45', '試算表 390 寬:沒掛上的遠列、畫面右邊外的欄 → 一次就直橫都捲進畫面', a.visible && a.visibleX, JSON.stringify(a))
+      const gone = await scrollAway('PRD-0420:price')
+      await goTo('PRD-0420', 'enter')
+      const again = await fcState('PRD-0420:price')
+      record('I45', '試算表 390 寬:捲走後同一格再叫一次 → 直橫都捲回來', gone && again.visible && again.visibleX, `${gone ? '' : 'INSTRUMENT-FAIL 沒捲走;'}${JSON.stringify(again)}`)
+      const gone2 = await scrollAway('PRD-0420:price')
+      await page.keyboard.press('ArrowDown')
+      await settleAfterInteraction(page, { frames: 12 })
+      const next = await fcState('PRD-0421:price')
+      record('I45', '試算表 390 寬:捲走後按 ↓ → 下一格直橫都捲進畫面', gone2 && next.visible && next.visibleX, `${gone2 ? '' : 'INSTRUMENT-FAIL 沒捲走;'}${JSON.stringify(next)}`)
+    }
+    await page.setViewportSize(desktop)
   }
   // 一般模式(價格可就地編輯 → 價格格是 Tab 停靠點)
   await loadStory(FC_URL('focus-cell-probe'), '[data-data-table-outer] [data-cell-id]')

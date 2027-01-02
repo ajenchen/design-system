@@ -90,6 +90,7 @@ import { watchShift } from '@/design-system/lib/watch-shift'
 import { whenLaidOut } from '@/design-system/lib/when-laid-out'
 import { heightsByRow, heldAmong, rowsDrawn, rowsStacked, scrollTopFor, scrollWithContent, standInForTop, useKeepPlace, type HeldRow } from './lib/keep-place'
 import { OWN_ROW, ownAll, ownCell, ownClosest, watchPointerOver } from './lib/own-table'
+import { attrValue } from '@/design-system/lib/attr-value'
 import { tableOptionsRenderDeps } from './lib/render-input-deps'
 import { ScrollbarFilm, SkeletonFilm } from './lib/scrollbar-film'
 import { rowDataSnapshot, rowStructureSignature, runCellRenderer, sameRowData, sameRowStructure, trackCellContext, wholeTableStale, type WholeTableReads } from './lib/row-cache-key'
@@ -7436,7 +7437,7 @@ function DataTableInner<TData extends RowData>(
   // 游標格捲進可視範圍(鍵盤移動、Tab 進表、編輯退出還原)——
   // 游標到了看不到的地方等於沒有游標。只動 centerBody 的 scrollTop / scrollLeft(兩側釘住的面板由 onCenterBodyScroll 同步,
   // 不對格子呼叫 scrollIntoView —— 那會直接捲 overflow:hidden 的側面板,繞過同步)。
-  // 虛擬捲動下游標格還沒掛上 → 先請虛擬化器捲到那一列,掛上後下一輪 effect 再做像素級對齊。
+  // 虛擬捲動下游標格還沒掛上 → 直向請虛擬化器捲到那一列,橫向照表頭捲到那一欄;掛上之後不會再對一次。
   // 捲的那一支(scrollCellIntoView)與公開的 focusCell 共用(2026-11-29 H12;回傳「那一格此刻掛上了沒」)。
   /** 中間的東西(`c`)被左右釘選欄蓋住時,橫捲到看得到;可視窗 = 捲動盒扣掉左右釘選寬與直捲軸寬,寫入走 applyScrollX。`from` = 從哪個位置起算 */
   const revealX = React.useCallback((body: HTMLElement, b: DOMRect, c: DOMRect, from: number) => {
@@ -7449,9 +7450,17 @@ function DataTableInner<TData extends RowData>(
   const scrollCellIntoView = React.useCallback((cellId: string, rowIndex: number): HTMLElement | null => {
     const body = centerBodyRef.current; const root = tableRef.current
     if (!body || !root) return null
-    const cell = ownCell(root, cellId)
-    if (!cell) { if (useVirtual) virtualizer.scrollToIndex(rowIndex, { align: 'auto' }); return null }
-    const c = cell.getBoundingClientRect(); const b = body.getBoundingClientRect()
+    const cell = ownCell(root, cellId); const b = body.getBoundingClientRect()
+    if (!cell) {
+      // 那一列還沒掛上,也先捲到那一欄:表頭一直在、跟下面的格同寬同位置,量中間那一區的表頭格(釘選欄恆在可視區,不捲)。
+      // 等列掛上再捲的話沒有人會再叫一次,停在看不到的欄(BL-1640)。AG Grid 37.0.0 也是分開的兩件事:`ensureCellVisible` 先捲到列、
+      // 再捲到欄,欄的位置從欄寬算、不看格在不在(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/navigation/navigationService.ts#L924-L941)
+      const head = centerHeaderRef.current?.querySelector(`[data-column-id="${attrValue(splitCellId(cellId)[1])}"]`)
+      if (head) revealX(body, b, head.getBoundingClientRect(), scrollXRef.current)
+      if (useVirtual) virtualizer.scrollToIndex(rowIndex, { align: 'auto' })
+      return null
+    }
+    const c = cell.getBoundingClientRect()
     // 畫面座標的差要換回 CSS px 才能當捲動量(祖先縮放時兩者差一個倍率;同檔頭 layoutBoxHeight 的理由,2026-10-13 Q2c 同族)
     const ky = body.offsetHeight > 0 ? b.height / body.offsetHeight : 1
     // 單盒結構:表頭在捲動盒裡黏頂,列的可視窗從表頭下緣開始
@@ -7494,10 +7503,11 @@ function DataTableInner<TData extends RowData>(
     const attempt = () => {
       const root = tableRef.current
       if (!root) return
-      const cell = spreadsheetMode ? null : scrollCellIntoView(cellId, rowIndex)
+      // 試算表模式也在這裡捲一次:格游標本來就停在那一格時(使用者捲走了,產品再叫一次),上方那個 layout effect 不會再跑(BL-1640)
+      const cell = scrollCellIntoView(cellId, rowIndex)
       if (!spreadsheetMode && !cell && ++frames < 30) { raf = requestAnimationFrame(attempt); return }
       handledCellFocusRef.current = cellFocusRequest
-      if (spreadsheetMode) { root.focus(NO_SCROLL); return }  // 捲動由上方游標格那個 layout effect 負責
+      if (spreadsheetMode) { root.focus(NO_SCROLL); return }
       if (!cell) return
       const target = cell.tabIndex >= 0 ? cell : cell.querySelector<HTMLElement>(CELL_WIDGET_SELECTOR)
       target?.focus(NO_SCROLL)
