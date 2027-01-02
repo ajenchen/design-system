@@ -8121,6 +8121,8 @@ function i61Measure(scope) {
  * 對照組(弄壞會紅;0.1.0-beta.155 補):test-data-table-invariants.mjs 在建置複本注入 ⑫ 試算表範例按「前往」後焦點一進表格就搬回輸入框
  *   (= focusCell 沒放焦點)→「格游標 + 焦點在表格裡」「之後按 ↓」必紅,「找不到的 SKU」「不進編輯」照綠;⑬ 量測頁吞掉表格裡的程式捲動
  *   (= focusCell 沒捲過去)→「一般模式:捲進畫面、焦點落在那一格」必紅。
+ * 390 寬另量 Shift+方向鍵(同檔 spec「Keyboard 行為」Shift+↑↓←→ 條「走到畫面外的終點捲進畫面」)與起點在畫面外時按 F2:對照組 = 同一支測試的
+ *   SOURCE_BREAKS「⑫ 擴範圍」「⑫ 進編輯」(擴完不捲、進編輯前不捲回起點)→ 五條必紅。
  * 範例的排法也在這裡守(2026-12-24):找不到時「前往」仍與輸入框同一行。⑫ 同一則另外把「前往」往下推 25px(= 修前按鈕在 Field 外面、
  *   `items-end` 對到錯誤字底)→「找不到時『前往』仍與輸入框同一行」必紅。 */
 {
@@ -8209,6 +8211,32 @@ function i61Measure(scope) {
       const next = await fcState('PRD-0421:price')
       record('I45', '試算表 390 寬:捲走後按 ↓ → 下一格直橫都捲進畫面', gone2 && next.visible && next.visibleX, `${gone2 ? '' : 'INSTRUMENT-FAIL 沒捲走;'}${JSON.stringify(next)}`)
     }
+    // Shift+方向鍵擴大範圍:起點(格游標)不動,走到畫面外的那一端要看得到;往回縮時也看那一端,不是起點
+    await loadStory(FC_URL('focus-cell'), '[data-data-table-outer] [data-cell-id]')
+    await page.click('[data-cell-id="PRD-0001:sku"]')
+    const extendTo = async (key, times, endId) => {
+      for (let i = 0; i < times; i++) await page.keyboard.press(key)
+      await settleAfterInteraction(page, { frames: 12 })
+      return { ...(await fcState(endId)), inRange: await page.evaluate((id) => !!document.querySelector(`[data-cell-id="${CSS.escape(id)}"][data-range-cell]`), endId) }
+    }
+    for (const [key, times, endId, label] of [
+      ['Shift+ArrowRight', 6, 'PRD-0001:price', '→ 六下到畫面右邊外的欄'],
+      ['Shift+ArrowLeft', 5, 'PRD-0001:name', '← 五下縮回左邊的欄'],
+      ['Shift+ArrowDown', 30, 'PRD-0031:name', '↓ 三十下到還沒畫出來的列'],
+      ['Shift+ArrowUp', 25, 'PRD-0006:name', '↑ 二十五下縮回上面的列'],
+    ]) {
+      const end = await extendTo(key, times, endId)
+      record('I45', `試算表 390 寬:按住 Shift 按 ${label} → 範圍的那一端捲進畫面`, end.inRange && end.visible && end.visibleX, JSON.stringify(end))
+    }
+    // 起點留在畫面外時按 F2:要編輯的是起點那一格,先捲回來(編輯器疊在格子上面、不在格子裡,瀏覽器不會替它捲)
+    await loadStory(FC_URL('spreadsheet-cursor-contract'), '[data-data-table-outer] [data-cell-id]')
+    await page.click('[data-cell-id="SKU-001:name"]')
+    const atEnd = await extendTo('Shift+ArrowDown', 30, 'SKU-031:name')
+    const startAway = !(await fcState('SKU-001:name')).visible
+    await page.keyboard.press('F2')
+    await settleAfterInteraction(page, { frames: 12 })
+    const editing = await fcState('SKU-001:name')
+    record('I45', '試算表 390 寬:範圍擴到起點離開畫面後按 F2 → 起點捲回畫面、編輯器開在那一格', atEnd.visible && startAway && editing.visible && editing.editors === 1, `${startAway ? '' : 'INSTRUMENT-FAIL 起點還在畫面裡;'}${JSON.stringify(editing)}`)
     await page.setViewportSize(desktop)
   }
   // 一般模式(價格可就地編輯 → 價格格是 Tab 停靠點)

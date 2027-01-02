@@ -60,6 +60,8 @@ const on = (tags) => `/bl084=(${tags})(&|$)/.test(decodeURIComponent(location.se
 const SOURCE_BREAKS = [
   ['㉒', DATA_TABLE, 'for (const node of v.elementsCache.values()) {', 'for (const node of [] as Element[]) {'],
   ['㉓', DATA_TABLE, 'virtualizer.elementsCache.get(row.id) !== el) virtualizer.measureElement(el)', 'virtualizer.elementsCache.get(row.id) !== el && !(window as any).__dtFreeze) virtualizer.measureElement(el)'],
+  ['⑫ 擴範圍', DATA_TABLE, 'scrollCellIntoView(toCellId, fromRowIdx + arrow[0], arrow)', `location.search.includes('focus-cell') || scrollCellIntoView(toCellId, fromRowIdx + arrow[0], arrow)`], // 只弄壞量擴範圍的那一則;量 F2 的那一則要先擴得出去
+  ['⑫ 進編輯', DATA_TABLE, 'scrollCellIntoView(selectedCellId, cursorRowIndex!)\n          enterCellEdit(', 'enterCellEdit('],
   ['㉘ (a)', ROW_MOVE, 'current = tree.parentOf.get(current)', 'current = undefined'],
   ['㉘ (h)', DATA_TABLE, `const BLOCKED_TREE_SELECTOR = '[inert],[aria-hidden="true"]'`, `const BLOCKED_TREE_SELECTOR = '[inert]'`],
   ['㉘ (l)', DATA_TABLE, 'return !!row && getRowCanDrag(row.original)', `return ${on('T11')} || (!!row && getRowCanDrag(row.original))`],
@@ -187,6 +189,7 @@ try {
     //      同一則另外把「前往」往下推 25px(2026-12-24;= 修前的樣子:按鈕在 Field 外面,「找不到這個 SKU」把它推下去)
     //      →「找不到時『前往』仍與輸入框同一行」必紅。
     //      同一則的表格橫捲寫入(scrollLeft)吞掉(= 修前的樣子:那一列還沒掛上就只往下捲,BL-1640)→「390 寬」前兩條必紅。
+    //      Shift+方向鍵擴完範圍不捲、按 F2 不先捲回起點(SOURCE_BREAKS「⑫ 擴範圍」「⑫ 進編輯」)→「按住 Shift 按」四條、「按 F2」那條必紅。
     //   ⑬ 一般模式量測頁(…--focus-cell-probe):表格裡的程式捲動(scrollTo / scrollTop)一律吞掉 = focusCell 沒把看不到的列捲過去
     //      (虛擬捲動下那一格永遠掛不上)→「一般模式:捲進畫面、焦點落在那一格」必紅。
     + 'var fcq=decodeURIComponent(location.search);'
@@ -414,6 +417,7 @@ try {
   else if (!/✗ I45 \| 試算表:之後按 ↓ 從那一格走/.test(text)) { console.error('✗ 焦點被搬回輸入框後 I45「之後按 ↓ 從那一格走」那條沒有紅 —— 不能證明方向鍵接不上會被抓\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I45 \| 試算表:找不到時「前往」仍與輸入框同一行/.test(text)) { console.error('✗ 「前往」被往下推 25px 後 I45「找不到時『前往』仍與輸入框同一行」那條沒有紅 —— 不能證明按鈕被錯誤字推下去會被抓\n' + text.slice(-1500)); ok = false }
   else if (!['沒掛上的遠列、畫面右邊外的欄', '捲走後同一格再叫一次'].every((k) => text.split('\n').some((l) => l.startsWith(`✗ I45 | 試算表 390 寬:${k}`) && !l.includes('INSTRUMENT-FAIL')))) { console.error('✗ 表格橫捲寫入被吞後 I45「390 寬」那兩條沒有都紅 —— 不能證明 focusCell 只往下捲、停在看不到的欄會被抓\n' + text.slice(-1500)); ok = false }
+  else if (!['按住 Shift 按 → 六下', '按住 Shift 按 ← 五下', '按住 Shift 按 ↓ 三十下', '按住 Shift 按 ↑ 二十五下', '範圍擴到起點離開畫面後按 F2'].every((k) => text.split('\n').some((l) => l.startsWith(`✗ I45 | 試算表 390 寬:${k}`) && !l.includes('INSTRUMENT-FAIL')))) { console.error('✗ 擴範圍不捲、按 F2 不先捲回起點後 I45「按住 Shift 按」四條、「按 F2」那條沒有都紅 —— 不能證明範圍的那一端停在畫面外會被抓\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I45 \| 一般模式:捲進畫面、焦點落在那一格/.test(text)) { console.error('✗ 表格程式捲動被吞後 I45「一般模式:捲進畫面」那條沒有紅 —— 不能證明 focusCell 沒捲過去會被抓\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I50 \| md x=56\(合成前的固定表\):生效標準列高 = 56/.test(text)) { console.error('✗ 標準列高被蓋掉後 I50「生效標準列高」那條沒有紅 —— 不能證明 standardRowHeight 沒生效會被抓\n' + text.slice(-1500)); ok = false }
   else if (!/✗ I50 \| 有縮圖的範例\(standardRowHeight=48\):每一列縮圖到上面那條線 = 到自己的分隔線/.test(text) || !/✗ I50 \| 有縮圖的範例\(standardRowHeight=48、寬鬆密度\):每一列縮圖到上面那條線 = 到自己的分隔線/.test(text)) { console.error('✗ 表頭線往下壓進第一列 1px 後 I50「有縮圖的範例:每一列縮圖到上面那條線 = 到自己的分隔線」標準 / 寬鬆沒有都紅 —— 不能證明第一列從表頭線量起的對稱會紅(㉚)\n' + text.slice(-1500)); ok = false }

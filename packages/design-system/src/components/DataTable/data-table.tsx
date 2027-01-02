@@ -6226,7 +6226,14 @@ function DataTableInner<TData extends RowData>(
         const toRowId = allRows[fromRowIdx + arrow[0]], toColId = allCols[fromColIdx + arrow[1]]
         if (toRowId === undefined || toColId === undefined) return // 已經在邊上
         e.preventDefault()
-        ;(e.shiftKey ? setRangeFocus : moveCellCursor)(`${toRowId}:${toColId}`)
+        const toCellId = `${toRowId}:${toColId}`
+        if (!e.shiftKey) moveCellCursor(toCellId) // 捲進畫面由格游標那個 layout effect 做
+        else {
+          setRangeFocus(toCellId)
+          // 格游標沒動,那個 effect 不會跑 → 終點自己捲進畫面。只有按鍵捲:Shift+點的那一格本來就在指標底下。
+          // AG Grid 37.0.0 也是擴完範圍就把終點捲進畫面(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/rendering/cell/cellKeyboardListenerFeature.ts#L77-L94)
+          scrollCellIntoView(toCellId, fromRowIdx + arrow[0], arrow)
+        }
         return
       }
       if (e.key === 'Enter' || e.key === 'F2') {
@@ -6239,7 +6246,8 @@ function DataTableInner<TData extends RowData>(
         // 「值裡有開啟目標」的格(網址 / 可開啟的文字欄,lib/navigate-valued.ts)格裡沒有控件時(title 沒有 onRowOpen 或沒有字 = 一般文字格)
         // 照下方其他可編輯格進編輯;url 沒有控件時本來就不能編輯(可編輯的網址格一定有鉛筆),落到下方也不會進。
         if (meta?.type === 'boolean' || isNavigateValuedType(meta?.type)) {
-          const cellEl = ownCell(tableRef.current, selectedCellId)
+          // 範圍擴到別處之後起點可能已經在畫面外:要進的是起點那一格,先捲回來(下方進編輯同理:疊在格子上面的編輯器不會自己捲)
+          const cellEl = scrollCellIntoView(selectedCellId, cursorRowIndex!)
           const widget = cellEl?.querySelector<HTMLElement>(CELL_WIDGET_SELECTOR)
           if (widget) {
             e.preventDefault()
@@ -6251,6 +6259,7 @@ function DataTableInner<TData extends RowData>(
         // 其餘可編輯格:Enter / F2 → 進 edit。edit 入口統一走 isCellEditable。
         if (meta?.type && row && isCellEditable(meta, row.original)) {
           e.preventDefault()
+          scrollCellIntoView(selectedCellId, cursorRowIndex!)
           enterCellEdit(curRowId, curColId)
         }
         return
@@ -7441,34 +7450,30 @@ function DataTableInner<TData extends RowData>(
   // 捲的那一支(scrollCellIntoView)與公開的 focusCell 共用(2026-11-29 H12;回傳「那一格此刻掛上了沒」)。
   /** 中間的東西(`c`)被左右釘選欄蓋住時,橫捲到看得到;可視窗 = 捲動盒扣掉左右釘選寬與直捲軸寬,寫入走 applyScrollX。`from` = 從哪個位置起算 */
   const revealX = React.useCallback((body: HTMLElement, b: DOMRect, c: DOMRect, from: number) => {
-    const kx = body.offsetWidth > 0 ? b.width / body.offsetWidth : 1
+    const kx = b.width / body.offsetWidth || 1
     const viewLeft = b.left + (body.clientLeft + leftWidthRef.current) * kx
     const viewRight = b.left + (body.clientLeft + body.clientWidth - rightWidthRef.current - vScrollbarSpacer) * kx
     if (c.left < viewLeft) applyScrollX(from - (viewLeft - c.left) / kx)
     else if (c.right > viewRight) applyScrollX(from + Math.min(c.right - viewRight, c.left - viewLeft) / kx)
   }, [applyScrollX, vScrollbarSpacer])
-  const scrollCellIntoView = React.useCallback((cellId: string, rowIndex: number): HTMLElement | null => {
+  const scrollCellIntoView = React.useCallback((cellId: string, rowIndex: number, [down, right]: readonly [number, number] = [1, 1]): HTMLElement | null => {
     const body = centerBodyRef.current; const root = tableRef.current
     if (!body || !root) return null
     const cell = ownCell(root, cellId); const b = body.getBoundingClientRect()
-    if (!cell) {
-      // 那一列還沒掛上,也先捲到那一欄:表頭一直在、跟下面的格同寬同位置,量中間那一區的表頭格(釘選欄恆在可視區,不捲)。
-      // 等列掛上再捲的話沒有人會再叫一次,停在看不到的欄(BL-1640)。AG Grid 37.0.0 也是分開的兩件事:`ensureCellVisible` 先捲到列、
-      // 再捲到欄,欄的位置從欄寬算、不看格在不在(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/navigation/navigationService.ts#L924-L941)
-      const head = centerHeaderRef.current?.querySelector(`[data-column-id="${attrValue(splitCellId(cellId)[1])}"]`)
-      if (head) revealX(body, b, head.getBoundingClientRect(), scrollXRef.current)
-      if (useVirtual) virtualizer.scrollToIndex(rowIndex, { align: 'auto' })
-      return null
-    }
+    // 橫向量表頭那一格:表頭一直在、跟下面的格同寬同位置,那一列還沒掛上也量得到(等列掛上再捲的話沒有人會再叫一次,停在看不到的欄,BL-1640)。
+    // 只在中間那一區找:釘選欄恆在可視區,不捲。AG Grid 37.0.0 也是分開的兩件事:`ensureCellVisible` 先捲到列、
+    // 再捲到欄,欄的位置從欄寬算、不看格在不在(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/navigation/navigationService.ts#L924-L941)
+    const head = right && centerHeaderRef.current?.querySelector(`[data-column-id="${attrValue(splitCellId(cellId)[1])}"]`)
+    if (head) revealX(body, b, head.getBoundingClientRect(), scrollXRef.current)
+    if (!down) return cell
+    if (!cell) { if (useVirtual) virtualizer.scrollToIndex(rowIndex, { align: 'auto' }); return null }
     const c = cell.getBoundingClientRect()
     // 畫面座標的差要換回 CSS px 才能當捲動量(祖先縮放時兩者差一個倍率;同檔頭 layoutBoxHeight 的理由,2026-10-13 Q2c 同族)
-    const ky = body.offsetHeight > 0 ? b.height / body.offsetHeight : 1
+    const ky = b.height / body.offsetHeight || 1
     // 單盒結構:表頭在捲動盒裡黏頂,列的可視窗從表頭下緣開始
     const top = b.top + agHeaderH * ky
     if (c.top < top) body.scrollTop -= (top - c.top) / ky
     else if (c.bottom > b.bottom) body.scrollTop += (c.bottom - b.bottom) / ky
-    // 橫向只管中間 lane 的格(釘選格恆在可視區)
-    if (cell.closest('[data-datatable-panel="center"]')) revealX(body, b, c, scrollXRef.current)
     return cell
   }, [useVirtual, virtualizer, revealX, agHeaderH])
   useLayoutEffect(() => {
