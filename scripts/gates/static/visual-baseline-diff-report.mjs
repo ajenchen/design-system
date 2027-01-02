@@ -41,6 +41,7 @@
  *
  * 說明字把範例推到別的小數位置時,同一個元件邊緣會差幾個點,直接比證不出來(BL-1199)。先用 --write-align-plan <json> 列出哪幾張的哪幾塊要對齊重拍
  *(只寫清單、不出報告),兩棵樹各跑一次 visual-audit.mjs --align-plan,再把兩份帶回來(--old-aligned、--new-aligned)。沒帶 = 只用直接比的結果。
+ * 說明表格的內距或說明文字把元件往左右推時,同一份清單另列 swap:兩樣換成另一版的值整頁重拍,逐像素相同、元件沒被排版連帶改到才算(example-align.mjs proveSwapped;BL-1038)。
  *
  * 用法:node scripts/gates/static/visual-baseline-diff-report.mjs --old-dir <參考重拍目錄> --since-ref <參考 commit> --out <dir>
  *      [--new-dir <dir>] [--old-blocks <json> --new-blocks <json>] [--old-aligned <json> --new-aligned <json> | --write-align-plan <json>] [--selftest]
@@ -53,7 +54,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PNG } from 'pngjs'
 import pixelmatch from 'pixelmatch'
-import { alignedKeys } from '../../lib/example-align.mjs'
+import { alignedKeys, proveSwapped, swapEntry } from '../../lib/example-align.mjs'
 import { runClosedGit } from '../../../packages/governance/src/closed-tool-execution.mjs'
 import { resolveRuntimeEvidencePath } from '../../lib/governance-runtime-evidence.mjs'
 import { ALIGNED_KIND, ALIGN_PLAN_KIND, alignmentPlan, EXAMPLE_BLOCKS_KIND, proveCaptionOnly } from '../../lib/caption-only-change.mjs'
@@ -135,11 +136,12 @@ export function readExampleBlocks(path) {
   return doc.scenarios
 }
 
-/** 純函式:這一張要不要對齊重拍(參數同 captionOnlyOf)。直接比就證得出、逐像素相同、或沒有任何一塊配得上的 → null。 */
+/** 純函式:這一張要不要重拍(參數同 captionOnlyOf):pairs = 對齊重拍的那幾對,swap = 換成另一版的內距與說明文字要用的值。直接比就證得出、逐像素相同、或兩種都用不上 → null。 */
 export function alignEntryOf(file, old, head) {
   if (!exactChangedPixels(old.png, head.png) || captionOnlyOf(file, old, head).proven) return null
   const pairs = alignmentPlan(old.blocks?.[file], head.blocks?.[file], head.png)
-  return pairs.length ? { oldSha256: sha256(old.bytes), newSha256: sha256(head.bytes), pairs } : null
+  const { reason, ...swap } = swapEntry(old.blocks?.[file], head.blocks?.[file])
+  return pairs.length || !reason ? { oldSha256: sha256(old.bytes), newSha256: sha256(head.bytes), pairs, ...(reason ? {} : { swap }) } : null
 }
 /** 對齊重拍的清單檔(visual-audit.mjs --align-plan 讀)。 */
 export const writeAlignPlan = (path, scenarios) => writeFileSync(path, JSON.stringify({ schemaVersion: 1, kind: ALIGN_PLAN_KIND, scenarios }))
@@ -162,8 +164,12 @@ export function captionOnlyOf(file, old, head) {
     if (!measure) return { proven: false, reason: `${name}的量測裡沒有這一張` }
     if (measure.pngSha256 !== sha256(side.bytes)) return { proven: false, reason: `${name}的量測不是這張圖的(sha256 對不上)` }
   }
-  const [oldAligned, newAligned] = [old, head].map((side) => { const one = side.aligned?.[file]; return one?.pngSha256 === sha256(side.bytes) ? one.shots : null })
-  return proveCaptionOnly({ png: old.png, measure: old.blocks[file] }, { png: head.png, measure: head.blocks[file] }, alignedKeys(oldAligned, newAligned))
+  const [oldAgain, newAgain] = [old, head].map((side) => { const one = side.aligned?.[file]; return one?.pngSha256 === sha256(side.bytes) ? one : null })
+  const proof = proveCaptionOnly({ png: old.png, measure: old.blocks[file] }, { png: head.png, measure: head.blocks[file] }, alignedKeys(oldAgain?.shots, newAgain?.shots))
+  // 第二條(BL-1038)只在兩邊都拍了換值重拍時才走;證不出就照第一條的原因問,另附第二條卡在哪
+  if (proof.proven || !oldAgain?.swapped || !newAgain?.swapped) return proof
+  const swapped = proveSwapped(oldAgain.swapped, newAgain.swapped)
+  return swapped.proven ? { ...swapped, changedPixels: exactChangedPixels(old.png, head.png) } : { ...proof, reason: `${proof.reason};換回上一版的內距與說明文字再比:${swapped.reason}` }
 }
 
 /** 一張都沒比到:沒有場景,或每一張都說參考樹沒有 */
@@ -355,7 +361,49 @@ function selftestCaptionOnly() {
     const result = captionOnlyOf('x.png', sideOf(low, lowBytes, oldShots, wrongSha), sideOf(high, bytes.head, newShots))
     if (result.proven !== want) throw new Error(`selftest 對齊重拍:「${name}」應${want ? '' : '不'}證得出,得到 ${JSON.stringify(result)}`)
   }
-  return proven.length + refused.length + unbound.length + alignedFaces.length + 3
+  // 換值重拍(BL-1038):第一條路證不出時才看。兩邊各換成另一版的值,都要跟另一版一樣,而且元件沒被連帶改到、說明文字沒被蓋到
+  const shotOld = { asis: ['甲', '乙'], swapped: ['丙', '丁'], legible: true }
+  const shotNew = { asis: ['丙', '丁'], swapped: ['甲', '乙'], steady: true, units: [{ x: 10, y: 30, w: 60, h: 20 }] }
+  const swappedFaces = [
+    ['兩邊換過去都一樣', {}, {}, null],
+    ['這一版換回去還是不同', {}, { swapped: ['甲', '戊'] }, /這一版換回上一版的內距與說明文字/],
+    ['上一版換過來還是不同', { swapped: ['丙', '戊'] }, {}, /上一版換成這一版的內距與說明文字/],
+    ['少拍一段', { asis: ['甲', '乙', '丙'] }, {}, /這一版換回上一版/],
+    ['有一邊拍不成', {}, { asis: null, problem: '頁面比畫面寬' }, /這一版:頁面比畫面寬/],
+    ['元件被擠到', {}, { steady: '元件換了大小' }, /元件換了大小/],
+    ['沒量元件有沒有被擠到', {}, { steady: undefined }, /沒有量元件/],
+    ['說明文字被蓋到', { legible: '元件跟說明文字疊在一起' }, {}, /疊在一起/],
+    ['沒量說明文字有沒有被蓋到', { legible: undefined }, {}, /沒有量說明文字/],
+    ['圖裡一塊元件都沒有', {}, { units: [] }, /看不到任何範例/],
+  ]
+  const again = (one, buffer, swapped, pngSha256) => { const made = sideOf(one, buffer, {}, pngSha256); made.aligned['x.png'].swapped = swapped; return made }
+  for (const [name, o, n, pattern] of swappedFaces) {
+    const result = captionOnlyOf('x.png', again(low, lowBytes, { ...shotOld, ...o }), again(high, bytes.head, { ...shotNew, ...n }))
+    if (result.proven !== !pattern || (pattern && !pattern.test(result.reason))) throw new Error(`selftest 換值重拍:「${name}」應${pattern ? `證不出來(${pattern})` : '證得出'},得到 ${JSON.stringify(result)}`)
+    if (!pattern && !(result.blocks.length === 1 && result.changedPixels > 0)) throw new Error(`selftest 換值重拍:收據要列元件在哪、差幾個像素,得到 ${JSON.stringify(result)}`)
+  }
+  for (const [name, a, b] of [['重拍的不是這張圖', again(low, lowBytes, shotOld, 'f'.repeat(64)), again(high, bytes.head, shotNew)], ['只有一邊拍了', again(low, lowBytes, shotOld), again(high, bytes.head, undefined)]]) if (captionOnlyOf('x.png', a, b).proven) throw new Error(`selftest 換值重拍:「${name}」不該證得出`)
+  // 哪幾張排進清單:只有「文件樣式那一份內距、或說明文字的字」變的才排
+  const sheet = { pads: [[7, 12, 7, 12], [7, 12, 7, 12]], own: [true, true], words: ['尺寸', '說明'] }
+  const measured = (change = {}, rest = {}) => ({ ...high.measure, docText: 9, sheet: { ...sheet, ...change }, ...rest })
+  const [wide, said] = [[[7, 16, 7, 16], [7, 16, 7, 16]], (word) => ['尺寸', word]]
+  const entries = [
+    ['內距變', measured(), measured({ pads: wide }), null],
+    ['字變', measured(), measured({ words: said('用途') }), null],
+    ['都沒變', measured(), measured(), /變的是別的東西/],
+    ['一格另外寫內距', measured(), measured({ pads: wide, own: [true, false] }), /頁面另外寫的/],
+    ['多一格', measured(), measured({ pads: [...wide, [7, 16, 7, 16]] }), /格數或說明文字的段數不同/],
+    ['多一段', measured(), measured({ words: ['尺寸', '說明', '註'] }), /格數或說明文字的段數不同/],
+    ['字換成圖形字', measured(), measured({ words: said('■') }), /圖形字/],
+    ['上一版是手寫的說明', measured({}, { docText: 0 }), measured({ pads: wide }), /沒有都用文件樣式/],
+    ['量測是舊格式', { ...measured(), sheet: null }, measured({ pads: wide }), /沒有都用文件樣式/],
+    ['骨架少一塊', measured({}, { roots: [], outline: [], census: [] }), measured({ pads: wide }), /骨架/],
+  ]
+  for (const [name, a, b, pattern] of entries) {
+    const { reason } = swapEntry(a, b)
+    if (pattern ? !pattern.test(reason) : reason) throw new Error(`selftest 換值重拍清單:「${name}」應${pattern ? `不排(${pattern})` : '排進去'},得到 ${reason}`)
+  }
+  return proven.length + refused.length + unbound.length + alignedFaces.length + swappedFaces.length + 2 + entries.length + 3
 }
 
 function selftest() {
@@ -464,7 +512,7 @@ function main() {
     ...rows.filter((r) => r.verdict !== 'identical').sort((a, b) => (b.pct || 0) - (a.pct || 0)).map((r) =>
       `| ${r.verdict} | ${r.file} | ${r.pct ?? '-'} | ${r.largestBlock ?? '-'} | ${r.componentDir || '(對不到)'} | ${(r.componentCommits || []).length ? r.componentCommits.map((c) => `\`${c.slice(0, 8)}\``).join(' ') : '(無)'} | ${(r.sharedLayerCommits || []).length ? r.sharedLayerCommits.map((c) => `\`${c.slice(0, 8)}\``).join(' ') : '(無)'} |`)]
   const captions = rows.filter((r) => r.captionOnly?.proven)
-  md.push('', `只有說明字變、元件逐像素沒變(AI 自己看過就換,核准清單寫 captionOnly: true):${captions.length ? captions.map((r) => r.file).join('、') : '沒有'}`)
+  md.push('', `只有說明字或規格表內距變、元件逐像素沒變(AI 自己看過就換,核准清單寫 captionOnly: true):${captions.length ? captions.map((r) => r.file).join('、') : '沒有'}`)
   writeFileSync(join(OUT, 'summary.md'), md.join('\n') + '\n')
   console.log(`✓ 歸因報告:${JSON.stringify(counts)} → ${OUT}/summary.md`)
   // 檔頭寫「正式跑時 suspicious / unmapped / missing-new 出現即 exit 1」,但 2026-09-23 之前這裡只印警告、結束碼永遠 0 ——

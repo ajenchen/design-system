@@ -73,7 +73,8 @@
  *   commit 的檔案清單用 git log --cc(合併 commit 只算解衝突時多改的檔;其餘由被合進來的那些 commit 各自負責)。
  *
  * 「只有說明字變」那一路(BL-1033):證明由歸因那一步算好、寫在這一列的 captionOnly(怎麼算 = lib/caption-only-change.mjs:
- *   每一塊元件的框逐像素相同、說明字以外的地方逐像素相同,移動也只由說明字解釋)。這裡驗它講的就是這兩張圖:
+ *   每一塊元件的框逐像素相同、說明字以外的地方逐像素相同,移動也只由說明字解釋;規格表的內距或說明文字推動元件時,
+ *   換回上一版的這兩樣再拍要跟上一版逐像素相同、元件沒被連帶改到 = lib/example-align.mjs proveSwapped)。這裡驗它講的就是這兩張圖:
  *   歸因列與 manifest 相同、歸因比的新圖 = 審核包的新圖、參考重拍 = 已提交基準(都比像素指紋)、歸因判定同決定路收的那三種,
  *   而且 captionOnly.proven === true。任一不過 → 拒絕並寫原因,那張照舊要 user 逐張說「可以改」。這一路不看也不需要 user 原話。
  *   舊圖早就跟不上(差異低於門檻、沒人換)的也走這一路:重拍請求檔的 reference_ref 指到那張舊圖當時的版本,參考重拍就等於
@@ -703,7 +704,7 @@ function main(argv) {
   console.log(`✓ ${verb} ${result.plan.length} 張(拍照 commit ${result.manifest.source.commit.slice(0, 12)},run ${result.manifest.source.runId ?? '?'}):`)
   for (const { file, image, entry, decision, captionOnly } of result.plan) {
     const why = captionOnly
-      ? `只有說明字變:${captionOnly.blocks.length} 塊元件逐像素沒變`
+      ? `只有說明字${captionOnly.swapped ? '或規格表內距' : ''}變:${captionOnly.blocks.length} 塊元件逐像素沒變`
       : decision
       ? `已拍板決定 ${decision.backlogId}「${decision.userVerbatim}」(${decision.verbatimFoundIn};commit ${decision.commits.map((c) => c.sha.slice(0, 8)).join(' ')})`
       : `「${entry.userVerbatim}」${entry.approvedAt}`

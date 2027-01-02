@@ -14,7 +14,7 @@ import {
 } from '../../lib/visual-audit-interaction.mjs'
 import { EXAMPLE_ROOTS_PROBE } from '../../lib/example-roots-probe.mjs'
 import { alignmentPlan, proveCaptionOnly } from '../../lib/caption-only-change.mjs'
-import { alignedKeys, shootAlignedPlan, measureExamples } from '../../lib/example-align.mjs'
+import { alignedKeys, measureExamples, proveSwapped, shootAlignedPlan, shootSwapped, swapEntry } from '../../lib/example-align.mjs'
 import { examplesKept } from '../../lib/example-kept.mjs'
 import {
   createRenderHealthMonitor,
@@ -554,4 +554,80 @@ test('document render health accepts product roots, rejects infrastructure-only 
     /post-interaction:page exceptions=post-interaction crash/,
   )
   monitor.dispose()
+})
+
+// 說明表格的內距或說明文字把元件往左右推(BL-1038):把這兩樣換回上一版的值整頁重拍,跟上一版逐像素相同才算沒變。
+// 上次的判法比「字有沒有變樣」,列舉字色與粗細,漏了灰階字色、斜體、字體、底線、透明度、圓點、灰字連結;這裡每一種都留一題,外加只中幾格的內距、被擠到的元件
+test('review example pixels:只有規格表內距或說明文字變才證得出;說明字的樣子、元件、色樣、線變一點都證不出(BL-1038)', async (t) => {
+  const browser = await launchBrowser()
+  t.after(() => closeBrowserBetweenRounds(browser))
+  const context = await browser.newContext({ viewport: { width: 480, height: 320 } })
+  const docChunks = ['data:text/javascript,export function DocTable(){}']
+  const settle = (p) => untilSettled(p, '換測試頁', { frames: 3, pendingTimers: false })
+  const CARD = '<button class="card">新增任務</button>'
+  const DOT = '<i class="dot"></i>'
+  const html = ({ pad = 12, name = '主要按鈕', cell = `${CARD}<div class="document-caption">${DOT}--primary</div>`, css = '', after = '' }) => `<style>body { margin: 16px; background: #fff; font: 14px/20px sans-serif; color: #222 } .document-table { border-collapse: collapse }
+    .document-table > * > tr > * { padding: ${pad}px; border: 1px solid #ddd; text-align: left; vertical-align: top; font-weight: 400 } .document-caption { font-size: 12px; line-height: 16px; color: #555; margin-top: 6px }
+    .card { display: inline-block; height: 28px; border: 0; border-radius: 6px; background: #06c; color: #fff; padding: 0 12px; font: inherit } .dot { display: inline-block; width: 10px; height: 10px; margin-right: 4px; background: #06c } ${css}</style>
+    <div id="storybook-root"><div><p class="document-text">規格</p><table class="document-table"><thead><tr><th class="document-label">名稱</th><th class="document-label">用法</th></tr></thead>
+    <tbody><tr><td><div class="document-label">${name}</div></td><td>${cell}</td></tr><tr><td><div class="document-label">次要</div></td><td>${CARD}</td></tr></tbody></table>${after}</div></div>`
+  const open = async (what) => {
+    const page = await context.newPage()
+    await page.setContent(html(what))
+    await page.evaluate(async (chunk) => {
+      const { DocTable } = await import(chunk)
+      const story = { tag: 0, type: () => null, return: { tag: 0, type: () => null, return: null } }
+      const layout = { tag: 0, type: DocTable, return: story, memoizedProps: { children: [] } }
+      const own = { tag: 0, type: () => null, return: story }
+      for (const el of document.querySelectorAll('#storybook-root *')) el.__reactFiber$x = { tag: 5, return: el.closest('.card') ? own : el.matches('.document-table, .dot') ? layout : story, memoizedProps: {} }
+    }, docChunks[0])
+    await settle(page)
+    return page
+  }
+  const shoot = async (what, ready) => {
+    const page = await open(what)
+    const bytes = await page.screenshot()
+    const got = await ready?.(page)
+    await page.close()
+    return { bytes, got }
+  }
+  const measure = (page) => measureExamples(page, { docChunks })
+  const prove = async (before, after) => {
+    const [old, head] = [await shoot(before, measure), await shoot(after, measure)]
+    const entry = swapEntry(old.got, head.got)
+    if (entry.reason) return { proven: false, ...entry, bytes: head.bytes }
+    const [a, b] = [await shoot(before, (page) => shootSwapped(page, entry, 'old', { docChunks, settle })), await shoot(after, (page) => shootSwapped(page, entry, 'new', { docChunks, settle }))]
+    return { ...proveSwapped(a.got, b.got), bytes: head.bytes }
+  }
+  for (const [what, after] of [['內距變小', { pad: 8.3 }], ['內距變大', { pad: 15 }], ['第一欄的字變長', { name: '主要按鈕(整頁只放一顆)' }], ['內距與字都變', { pad: 9, name: '主要' }]]) {
+    const { proven, reason, blocks } = await prove({}, after)
+    assert.equal(proven, true, `${what}:${reason}`)
+    assert.equal(blocks.length, 2, `${what}:收據列得出兩格放元件的地方(同一格的按鈕與色樣算一塊)`)
+  }
+  const said = (style, inner = '主要文字 Primary 0123') => ({ cell: `${CARD}<div class="document-caption" style="${style}">${inner}</div>` })
+  const cellPad = (where) => [30, 22].map((px) => ({ css: `.document-table > ${where} { padding-left: ${px}px }` }))
+  const FACES = [
+    ['灰階字色差 1', said('color: #565656'), said('color: #555555')], ['斜體', said('font-style: italic'), said('')], ['字體', said('font-family: monospace'), said('')], ['粗細', said('font-weight: 700'), said('')],
+    ['底線', said('text-decoration: underline'), said('')], ['透明度', said('opacity: .8'), said('')], ['清單圓點', { cell: `${CARD}<ul class="document-list"><li>一</li></ul>`, css: 'li::marker { color: #aaa }' }, { cell: `${CARD}<ul class="document-list"><li>一</li></ul>` }],
+    ['灰字連結', said('', '<a class="document-link" href="#" style="color: #777">總覽</a>'), said('', '<a class="document-link" href="#" style="color: #555">總覽</a>')],
+    ['元件底色差 1', { css: '.card { background: #0067cc }' }], ['元件圓角', { css: '.card { border-radius: 7px }' }], ['元件往右 1', { css: '.card { margin-left: 1px }' }], ['色樣換色', { css: '.dot { background: #06d }' }], ['格線換色', { css: 'td { border-color: #ccc !important }' }],
+    ['圖形字', said('', '■ 實心'), said('', '□ 實心')], ['一格的內距', ...cellPad('tbody > tr:first-child > td:last-child')], ['一欄的內距', ...cellPad('* > tr > *:last-child')], ['有元件的格的內距', ...cellPad('tbody > tr > td:has(.card)')],
+  ]
+  for (const [n, [what, now, was = {}]] of FACES.entries()) {
+    const more = n % 2 || /格|欄/.test(what) ? { name: '主要按鈕(整頁只放一顆)' } : { pad: 8.3 } // 只中幾格的那幾題要配「只換字」:內距一起變時別格會先擋下
+    const { proven, bytes } = await prove(was, { ...now, ...more })
+    assert.notDeepEqual(bytes, (await shoot({ ...was, ...more })).bytes, `對照:${what}真的看得出來(不然這一題不是反例)`)
+    assert.equal(proven, false, `${what}跟著${more.pad ? '內距' : '字'}一起變:不該證得出`)
+  }
+  // 只變了內距或字,元件卻被排版連帶改到:換回去逐像素一樣,要靠換值前後元件自己有沒有變
+  const row = (text) => `<div style="display: flex; justify-content: space-between; width: 400px"><p class="document-caption">${text}</p>${CARD}${CARD}</div>`
+  const narrow = { css: '.document-table { width: 260px; table-layout: fixed } .card { width: 100% }' }
+  for (const [what, before, after] of [
+    ['內距把元件擠窄', narrow, { ...narrow, pad: 20 }], ['字把元件擠窄', { css: '.document-table { width: 300px } .document-label { white-space: nowrap } .card { width: 100% }' }, { css: '.document-table { width: 300px } .document-label { white-space: nowrap } .card { width: 100% }', name: '主要按鈕(整頁只放一顆)' }],
+    ['緊接著的兩顆被說明字推近', { after: row('短') }, { after: row('這一段說明字比較長') }],
+  ]) {
+    const { proven, reason } = await prove(before, after)
+    assert.equal(proven, false, `${what}:不該證得出`)
+    assert.match(reason, /大小|位置|元件/, what)
+  }
 })

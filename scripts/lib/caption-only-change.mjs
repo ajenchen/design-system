@@ -25,6 +25,7 @@
 //      藏了說明字之後底下照樣只有底色,疊在字上才看得出來。拍這一張時外層會裁掉東西的樣式全部拿掉,
 //      字還在原處、拍起來也一樣才算:外層只切到說明字、沒切到元件時,帶著它拍會跟原圖切得一樣(BL-1199)。
 //   7. 骨架一樣(examplesKept,不看位置與字):畫面外的、以及上面幾條看不到的,多一道。
+// 說明表格的內距或說明文字把元件往左右推的,這七條證不出,另走 example-align.mjs 的換值重拍(proveSwapped;BL-1038)。
 //
 // 純函式,不讀檔、不碰 git。兩面測試:visual-baseline-diff-report.mjs --selftest「只有說明字變」、
 // scripts/tests/lib/test-visual-audit-interaction.mjs(真的在瀏覽器裡量)。
@@ -34,12 +35,15 @@ import { examplesKept } from './example-kept.mjs'
 export const EXAMPLE_BLOCKS_FILE = 'example-blocks.json'
 export const EXAMPLE_BLOCKS_KIND = 'visual-example-blocks'
 
+/** 一份量測裡判定端要用的那幾欄(檢視頁的 report.json / measure.json 存的就是這幾欄)。 */
+export const blocksOf = (v) => ({ roots: v?.roots ?? null, census: v?.census ?? null, outline: v?.outline ?? null, boxes: v?.boxes ?? null, texts: v?.texts ?? null, sheet: v?.sheet ?? null, docText: v?.docText ?? 0 })
+
 /** 字的筆畫與反鋸齒會超出瀏覽器給的行框 1 像素(combobox-modes.png 實測,英文大寫字的左緣)。 */
 export const GLYPH_OVERHANG = 1
 
-/** 要對齊重拍的清單(visual-baseline-diff-report.mjs --write-align-plan 寫):{ schemaVersion: 1, kind, scenarios: { [檔名]: { oldSha256, newSha256, pairs: alignmentPlan 的回傳 } } }。 */
+/** 要對齊重拍的清單(visual-baseline-diff-report.mjs --write-align-plan 寫):{ schemaVersion: 1, kind, scenarios: { [檔名]: { oldSha256, newSha256, pairs: alignmentPlan 的回傳, swap?: swapEntry 的回傳 } } }。 */
 export const ALIGN_PLAN_KIND = 'visual-example-align-plan'
-/** visual-audit.mjs --align-plan 寫的對齊重拍檔:{ schemaVersion: 1, kind, scenarios: { [檔名]: { pngSha256, shots | problem } } };pngSha256 = 搬之前重拍到的整張圖。 */
+/** visual-audit.mjs --align-plan 寫的對齊重拍檔:{ schemaVersion: 1, kind, scenarios: { [檔名]: { pngSha256, shots, swapped? | problem } } };swapped = 換值重拍;pngSha256 = 搬之前重拍到的整張圖。 */
 export const ALIGNED_FILE = 'example-aligned.json'
 export const ALIGNED_KIND = 'visual-example-aligned'
 /** 一張圖最多對齊重拍幾次;超過 → 不排,照原路問(同樣大小的東西排滿整頁時,一塊要試的位置太多)。 */
