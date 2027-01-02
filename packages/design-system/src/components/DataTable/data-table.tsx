@@ -5147,7 +5147,7 @@ function DataTableInner<TData extends RowData>(
   // 解析後的欄寬(非拖拉模式由 centerBodyWidth 分配,見 resolvedWidths):外框、直向捲軸、列操作的寬量到之後,下一次 render 才分配,
   // 三區的 ResizeObserver 在那之前就量了(拿到舊欄寬下的高),分配完欄寬面板尺寸不再變 → 修前取消釘選後停在 104(自然 83)。
   const resolvedWidthsKey = [...resolvedWidths].map(([id, w]) => `${id}:${w}`).join(',')
-  // 產品宣告的額外內容(BL-168 (9),2026-12-04 Fable 核對必修 2):依外部狀態(例:時間)時產品換函式、資料不變 → rows 不換身分,
+  // 產品宣告的額外內容(BL-168 (9),2026-12-04 核對必修 2):依外部狀態(例:時間)時產品換函式、資料不變 → rows 不換身分,
   // 修前不重量:內容消失後列停在長高後的高(55.59 對自然 40)、固定高的表出現時三區錯開(55.59 / 40 / 40)。用「此刻宣告的列 id」當鍵,不拿函式身分(同 cellErrorsKey)。
   const extraContentKey = React.useMemo(() => (getRowHasExtraContent ? rows.filter((r) => getRowHasExtraContent(r.original) === true).map((r) => r.id).join('\u0000') : ''), [rows, getRowHasExtraContent])
   useLayoutEffect(() => { syncSharedRowHeights(true) }, [syncSharedRowHeights, rows, columnSizingState, size, densityEpoch, standardRowHeight, cellErrorsKey, extraContentKey, columnVisibilityKey, columnPinningKey, resolvedWidthsKey])
