@@ -44289,6 +44289,18 @@
           "at": "2027-01-01T22:17:21.055Z"
         },
         {
+          "pkg": "coord-11",
+          "goals": {"G1":"部分","G2":"不適用","G3":"不適用","G4":"部分","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
+          "items": {"G1":"BL-1538","G4":"BL-338"},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":1500000,"metric":"fresh","wallMinutes":120,"governanceSharePercent":60,"source":"協調者開工後的估計,不是使用者給的上限"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:協調者自己的登記,沒有實作包)"},
+          "at": "2027-01-02T00:29:04.410Z"
+        },
+        {
           "pkg": "coord-9",
           "goals": {"G1":"部分","G2":"不適用","G3":"不適用","G4":"部分","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
           "items": {"G1":"BL-1538","G4":"BL-338"},
@@ -44440,6 +44452,19 @@
           "returns": {"count":0},
           "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:協調者修的一處排序區高度與三件登記;修好後由沒參與的那台重掃 201 項全綠)"},
           "at": "2027-01-01T04:12:33.048Z"
+        },
+        {
+          "pkg": "image-check",
+          "goals": {"G1":"滿足","G2":"滿足","G3":"部分","G4":"滿足","G5":"滿足","G6":"不適用","G7":"滿足","G8":"不適用","G9":"滿足","G10":"滿足","G11":"不適用","G12":"滿足","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"不適用","G18":"不適用","G19":"滿足","G20":"滿足"},
+          "items": {"G3":"BL-1038"},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":2,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100},
+          "usage": {"agents":["fd73ba4c-7246-57e4-a997-dcae9ea02c3e#2027-01-01T07:48:00Z..2027-01-01T09:55:28Z","a06b35ba00a8e1e36#2027-01-01T07:48:00Z..2027-01-01T09:55:28Z"],"tokens":{"input":201,"output":205479,"cacheRead":31698975,"cacheWrite":1092438,"total":32997093,"fresh":1298118},"wallMinutes":127.17,"roles":{"implement":2,"review":0},"perRole":{"implement":{"fresh":1298118,"total":32997093},"review":{"fresh":0,"total":0}},"split":null,"stops":{"M6":{"blocks":3,"amended":0,"acted":2,"rewordOnly":1,"noReply":0,"fresh":157079}},"preToolStops":{"check_substantive_edit_approval_preflight":{"blocks":1,"retried":0,"switched":0,"acted":1,"rewordOnly":0,"noReply":0,"fresh":40276,"warranted":0,"unwarranted":0}},"preToolNotRun":0},
+          "returns": {"count":1},
+          "review": {"reports":1,"overreach":null,"reason":"bl1038-review.md:沒寫「做多 N 處」","usage":{"unmeasured":"bl1038-review.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for)"}},
+          "at": "2027-01-02T00:29:04.410Z"
         },
         {
           "pkg": "menu-after-fling",
@@ -44669,11 +44694,11 @@
         },
         {
           "goal": "G1",
-          "packages": [{"pkg":"approval","item":"BL-804"},{"pkg":"audit-fixes","item":"BL-804"},{"pkg":"checks-3","item":"BL-1538"},{"pkg":"checks-4","item":"BL-1538"},{"pkg":"coord","item":"BL-1538"},{"pkg":"coord-10","item":"BL-1538"},{"pkg":"coord-9","item":"BL-1538"},{"pkg":"first-red","item":"BL-804"},{"pkg":"gap-closeout","item":"BL-338"},{"pkg":"order","item":"BL-1538"},{"pkg":"push-precheck","item":"BL-1021"},{"pkg":"timing","item":"BL-1605"}]
+          "packages": [{"pkg":"approval","item":"BL-804"},{"pkg":"audit-fixes","item":"BL-804"},{"pkg":"checks-3","item":"BL-1538"},{"pkg":"checks-4","item":"BL-1538"},{"pkg":"coord","item":"BL-1538"},{"pkg":"coord-10","item":"BL-1538"},{"pkg":"coord-11","item":"BL-1538"},{"pkg":"coord-9","item":"BL-1538"},{"pkg":"first-red","item":"BL-804"},{"pkg":"gap-closeout","item":"BL-338"},{"pkg":"order","item":"BL-1538"},{"pkg":"push-precheck","item":"BL-1021"},{"pkg":"timing","item":"BL-1605"}]
         },
         {
           "goal": "G4",
-          "packages": [{"pkg":"audit-fixes","item":"BL-1021"},{"pkg":"block-verdicts","item":"BL-894"},{"pkg":"checks","item":"BL-943"},{"pkg":"checks-2","item":"BL-943"},{"pkg":"coord","item":"BL-338"},{"pkg":"coord-10","item":"BL-338"},{"pkg":"coord-9","item":"BL-338"},{"pkg":"first-red","item":"BL-1021"},{"pkg":"gap-closeout","item":"BL-1021"},{"pkg":"push-precheck","item":"BL-1628"},{"pkg":"takes-over","item":"BL-1630"},{"pkg":"timing","item":"BL-1605"}]
+          "packages": [{"pkg":"audit-fixes","item":"BL-1021"},{"pkg":"block-verdicts","item":"BL-894"},{"pkg":"checks","item":"BL-943"},{"pkg":"checks-2","item":"BL-943"},{"pkg":"coord","item":"BL-338"},{"pkg":"coord-10","item":"BL-338"},{"pkg":"coord-11","item":"BL-338"},{"pkg":"coord-9","item":"BL-338"},{"pkg":"first-red","item":"BL-1021"},{"pkg":"gap-closeout","item":"BL-1021"},{"pkg":"push-precheck","item":"BL-1628"},{"pkg":"takes-over","item":"BL-1630"},{"pkg":"timing","item":"BL-1605"}]
         },
         {
           "goal": "G7",
@@ -44682,6 +44707,10 @@
         {
           "goal": "G20",
           "packages": [{"pkg":"block-verdicts","item":"BL-894"},{"pkg":"package-skills","item":"BL-1611"}]
+        },
+        {
+          "goal": "G3",
+          "packages": [{"pkg":"goals","item":"BL-314"},{"pkg":"image-check","item":"BL-1038"}]
         },
         {
           "goal": "G14",

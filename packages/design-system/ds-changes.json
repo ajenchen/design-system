@@ -2961,7 +2961,11 @@
         {"paths":["packages/design-system/ds-canonical/hooks/registrations.json","packages/design-system/ds-canonical/hooks/check_audit_sample_escape.sh"],"reason":"AI 派出去的代理交回報告、寫了只抽樣看時,提醒的那支檢查現在看得到另一種交報告的方式。只提醒、不擋;元件的畫面與公開型別不變。"},
         {"backlog":["BL-1446","BL-1481","BL-1493","BL-1510","BL-1551","BL-1568"],"reason":"設計系統自己的檢查:讀不到檔案會紅並寫明少什麼、新元件不用先登記就看得到、弄壞對照真的弄得壞。使用端的元件、畫面與公開型別不變。"},
         {"backlog":["BL-1552","BL-1554"],"reason":"設計系統自己的檢查:後面打不開時先印前面已經量到的錯,元件檔搬走也算改到。使用端的元件、畫面與公開型別不變。"},
-        {"paths":["packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs","packages/design-system/ds-canonical/fork/launchers/approval-evidence.mjs"],"reason":"AI 寫檔前的核准檢查:選項題要選到「可以」那一個才算同意,點「先不要」「不要」「不用」或其他沒有答應的選項都不算。使用端的同一支跟著更新;元件的畫面與公開型別不變。"}
+        {"paths":["packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs","packages/design-system/ds-canonical/fork/launchers/approval-evidence.mjs"],"reason":"AI 寫檔前的核准檢查:選項題要選到「可以」那一個才算同意,點「先不要」「不要」「不用」或其他沒有答應的選項都不算。使用端的同一支跟著更新;元件的畫面與公開型別不變。"},
+        {"backlog":["BL-1199"],"reason":"設計系統自己換標準圖時,判「只有說明字變」更嚴:外層切到說明字也認得出來。元件的畫面與公開型別不變,產品不用改。"},
+        {"paths":["packages/design-system/ds-canonical/hooks/check_session_message_route.sh","packages/design-system/ds-canonical/hooks/stop_self_audit.sh"],"reason":"設計系統自己的工作階段分派規則:派出去的不推播。使用端不裝這幾支檢查;元件的畫面與公開型別不變。","backlog":["BL-1610"]},
+        {"paths":["packages/design-system/src/components/DataTable/column-types.ts","packages/design-system/src/lib/dev-warnings.ts"],"reason":"只改註解、開發時的提醒文字與說明頁的字:連結欄、選單單選、行事曆檢視順序。元件的畫面與公開型別不變。","backlog":["BL-1578"]},
+        {"paths":["scripts/lib/page-exceptions.mjs","scripts/lib/key-in-gap.mjs"],"reason":"設計系統自己的瀏覽器檢查:不等固定的短秒數、頁面丟例外判產品的紅。不出貨,元件不變。","backlog":["BL-1550"]}
       ]
     }
   }
