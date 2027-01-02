@@ -64,8 +64,13 @@ export function isQuestion(verbatim) {
 
 /** 整則不全是問句(逐個子句判,句末與逗號、分號後斷):「可以照你建議，但是…吧？」有答到,「這樣可以嗎？」沒有。 */
 export function hasAnswerClause(quote) {
-  return String(quote).split(/(?<=[，,；;。！!？?\n])/u).some((clause) => clause.trim() && !isQuestion(clause))
+  return clausesOf(quote).some((clause) => !isQuestion(clause))
 }
+/** 整則裡有問句(同一種切法,任何一個子句是問句就算):「標題改成粗體。另外側欄為什麼會閃？」有。 */
+export function hasQuestionClause(quote) {
+  return clausesOf(quote).some(isQuestion)
+}
+const clausesOf = (quote) => String(quote).split(/(?<=[，,；;。！!？?\n])/u).filter((clause) => clause.trim())
 
 const squash = (text) => String(text ?? '').replace(/\s+/g, '').replace(/⏎/g, '')
 /** 原話(去空白)少於這個字數 = 短句,單看字對不出是在答哪一題,要附原題與留言編號才收。 */

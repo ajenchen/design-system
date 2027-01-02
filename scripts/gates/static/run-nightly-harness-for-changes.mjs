@@ -8,7 +8,7 @@
  *        GOVERNANCE_HARNESS_ACTIVE=1,suite 成員另帶 SUITE_ACTIVE)跑過一次 —— 只限候選:逐支執行的 suite 成員、direct、core lane 單支預算
  *        放得進 PR 的 meta-test。其餘夜間才跑、ci.yml 沒點名的每一支都在留夜間清單(nightlyOnlyRemainder):NIGHTLY_ONLY 逐支附理由的那幾支
  *        (名字在 fast deterministic scope 禁列、或要已裝的 provider CLI)、core lane 單支預算超過 lane 預設的、瀏覽器 lane(browser-*,
- *        storybook: lane-build)的全部成員(理由由 inventory 算出;PR 這一格不建 Storybook)。留夜間的被改動碰到 → PR 不跑它,只在第 0 格
+ *        storybook: lane-build)的全部成員(理由由 inventory 算出;PR 這一格不建 Storybook);ci.yml 已經把它的現況與自測都跑過的除外(ranInCi)。留夜間的被改動碰到 → PR 不跑它,只在第 0 格
  *        印 ::warning 指名(PR 看得到「這次的改動要等夜間才知道」,BL-743),結束碼不變。新成員:suite / direct / core lane 的預設是候選,
  *        瀏覽器 lane 的預設在留夜間清單;兩份都不收的只有整包執行的 suite(canonical-hook-behavioral = run-all.sh,hook 測試 PR 在 hooks job 依改動跑)。
  *   紅: 挑到的任一支 exit 非 0 / 逾時(單支上限照 inventory)→ 印 ::error 指名那一支並 exit 1;拿不到改動範圍(沒有 origin/main 等)→ exit 2,

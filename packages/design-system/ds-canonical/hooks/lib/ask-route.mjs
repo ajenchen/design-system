@@ -658,7 +658,8 @@ function checkQuestions(input, ssot, things) {
 // 「這題你其實答過兩次」)、寫在上一段、根本沒寫的,都看不出來 —— 所以它不能代替「出題前先查定案」,那一步 AI 仍要做。2026-12-24 量的:沒看過程式的人照規則
 // 另寫 100 則,該擋的 50 則擋到 4 則、該放的 50 則誤擋 2 則;沒看過的真回覆 273 則誤擋 0 則,該擋的 5 題也沒擋到。
 // 別再加字句,也別改成比「跟以前問過的題像不像」,同一天都試過:多認幾十種說法,看過的 17 則擋到 16 則,沒看過的 33 則只擋到 4 則(原本 2 則);比像不像,
-// 認出 22 題,只有 1 題真的不該問。要再擋多一點,得換成看動作、不看字句的做法:問之前有沒有先查過。
+// 認出 22 題,只有 1 題真的不該問。看動作的做法(問之前有沒有先查過)也量過:
+// 第一次問的 66 則會誤擋 22 則,23 件不該問的只有 1 件先查就能避免,所以不做成檢查;出題前先查仍由出題的人做(BL-1198)。
 // @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#token 只花在 user 要的任務上(原 Sub-rule 9) 「新檢查或新量到的數字跟 user 已定的事衝突 → 照定案登記成已知,不重問(檢查變紅不算新事實);有新事實才問,題目第一句寫「你之前定過…」,不擴大原定的範圍。」
 // @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「Storybook 說明文字、規格頁間距、舊基準圖落後、字型邊緣差異由 AI 逐張自查後自己換,不放上頁、不問 user、也不請 user 順便一起答應。」
 const SELF_CHECKED_RULE = fileURLToPath(new URL('../../skills/propose-options/SKILL.md', import.meta.url))

@@ -1792,7 +1792,7 @@ export function itemsDirectEditProblems(baseDoc, headDoc, changed, { oldStillThe
 const readDocAt = (repo, rev, path) => { const r = git(repo, ['show', `${rev}:${path}`]); if (!r.ok) return null; try { return JSON.parse(r.out) } catch { return null } }
 
 /**
- * 帳本 paths、--apply-landing、--overlap 共用的改動清單:from → to 改到的檔(to 不給 = 到工作樹;from 可以寫 A...B),跟 CI release-notes-coverage 同一套 git 參數(release-notes-coverage-invariant.mjs 的 changedSince /
+ * 帳本 paths、--apply-landing、--overlap 共用的改動清單:from → to 改到的檔(to 不給 = 到工作樹;from 可以寫 A...B),跟 CI release-notes-coverage 同一套 git 參數(public-surface-invariant.mjs 的 changedSince /
  * changedBetween):--no-renames 改名拆成刪 + 增、新舊兩個路徑都列;-z 檔名原樣(非 ASCII 不被 core.quotePath 跳脫)。不直接 import 那支:changedBetween
  * 沒有匯出、changedSince 比的是工作樹,而且那支的匯入鏈帶進整個 release-orchestrator;兩邊一致由 --selftest 在同一個臨時 repo 比 changedSince 的輸出守。
  * changedPathsOfDraft 不用這一支:它(consumerImpact 等)照舊用預設的改名偵測 —— 換成這一套,內容定址檔(product-template/blobs)換新時被刪的舊檔
