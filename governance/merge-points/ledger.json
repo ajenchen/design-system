@@ -38969,6 +38969,284 @@
           "steps": [{"job":"full-suite","jobName":"Full suite(合併前 exact head 全套)","step":"Every job of the full suite must have succeeded"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (0/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (1/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (2/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (3/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (4/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (5/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (a)","step":"Registered test scripts nothing was running"},{"job":"verify","jobName":"Verify(tsc + tests + compile + build)","step":"Every verify job must have succeeded"}]
         }
       }
+    },
+    {
+      "id": "170-mp22",
+      "at": "2027-01-02T16:36:18.851Z",
+      "version": "0.1.0-beta.170",
+      "head": "de624287d402b1ded74218d1278dc6d9fe5713f2",
+      "covers": [
+        "344f523e8fc944eb24d31b711e74e6a84f845227",
+        "88a92574a29b88600af4d334a9e2437961cea017",
+        "4c4589c98b1dddd1257993215cc38780dcc84d8a",
+        "9d6949a2d560bf5fae99f16910823d9077b19b6b",
+        "706033aa119e35f93f4b593524138dc922ab51ba",
+        "1df0606f0b6032308411e9c10605452404ec66d5",
+        "1b108894eaa3273e008d93e6746857980fd78cc3",
+        "4c1ab09b7317c026d93f5919a920b4e19002275c",
+        "49c24b689166de48c0d873825a94dbd603467c9d",
+        "65ade2c2699e6e89c9fde5704fcaad0aaea0e682",
+        "9bae30213aef6b073ccc3a2d9dcab8e237637b1d",
+        "bf0d7b7c6aa21b0186455da057ed69db0e62be04",
+        "8bd747ed92ed7aa03ea00a289737feaad73585b7",
+        "1834a1999f28dbedc0bcc5d671b44962cad815ee",
+        "19dd18985883e82acbf844df14a7c3fc7e4b7f61",
+        "9a483a32abb8010640b2f4e49747d90a52ec626d",
+        "742ccb0e4d95a8d31832e86db3b9a5ef90eb3bdd",
+        "484602d809ebbc9730de3b08f9b94eebac6aba14",
+        "e9667912e735808476630bc4d7eccae207f4a92b",
+        "33ccc1b5136cf2ae966d0272e7441713464ff536",
+        "8fbf7982fe54fcaf413a1051c1345428800500b2",
+        "56dd731398b3fe528debfe4f6650b650b9a68827",
+        "04598af8d4aeba31f1327e06db2faead1208e995",
+        "0534e5791b71a4d0e1f5e925221b2c974b7aeb1b",
+        "73eab8a679bf6fbd89c62a07988ae53da9cc4227",
+        "2d6fb821b170b2c6115976d6a87465ae48510607",
+        "037ebba4007c06d6878a95e9d80489e9a90432af",
+        "de624287d402b1ded74218d1278dc6d9fe5713f2"
+      ],
+      "coversByTrailer": [
+        {
+          "sha": "344f523e8fc944eb24d31b711e74e6a84f845227",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "88a92574a29b88600af4d334a9e2437961cea017",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "4c4589c98b1dddd1257993215cc38780dcc84d8a",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "9d6949a2d560bf5fae99f16910823d9077b19b6b",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "706033aa119e35f93f4b593524138dc922ab51ba",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "1df0606f0b6032308411e9c10605452404ec66d5",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "1b108894eaa3273e008d93e6746857980fd78cc3",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "4c1ab09b7317c026d93f5919a920b4e19002275c",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "49c24b689166de48c0d873825a94dbd603467c9d",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "65ade2c2699e6e89c9fde5704fcaad0aaea0e682",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "9bae30213aef6b073ccc3a2d9dcab8e237637b1d",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "bf0d7b7c6aa21b0186455da057ed69db0e62be04",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "8bd747ed92ed7aa03ea00a289737feaad73585b7",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "1834a1999f28dbedc0bcc5d671b44962cad815ee",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "19dd18985883e82acbf844df14a7c3fc7e4b7f61",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "9a483a32abb8010640b2f4e49747d90a52ec626d",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "742ccb0e4d95a8d31832e86db3b9a5ef90eb3bdd",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "484602d809ebbc9730de3b08f9b94eebac6aba14",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "e9667912e735808476630bc4d7eccae207f4a92b",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "33ccc1b5136cf2ae966d0272e7441713464ff536",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "8fbf7982fe54fcaf413a1051c1345428800500b2",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "56dd731398b3fe528debfe4f6650b650b9a68827",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "04598af8d4aeba31f1327e06db2faead1208e995",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "0534e5791b71a4d0e1f5e925221b2c974b7aeb1b",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "73eab8a679bf6fbd89c62a07988ae53da9cc4227",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "2d6fb821b170b2c6115976d6a87465ae48510607",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "037ebba4007c06d6878a95e9d80489e9a90432af",
+          "packages": ["coord-15"]
+        },
+        {
+          "sha": "de624287d402b1ded74218d1278dc6d9fe5713f2",
+          "packages": ["coord-15"]
+        }
+      ],
+      "packages": [
+        {
+          "name": "coord-15",
+          "agents": ["a15fd19e8d0e21366","a3c0964f610366b2f","a554a1f32fccd7474","a5de1307c49eaa46f","a609e71a604d458b7","a7b2c0d3036dacb31","a8d5390b8ae118df1","aab452581c6e1d52d","aff18dbcf15636c60"],
+          "tokens": {"input":590,"output":469098,"cacheRead":70322279,"cacheWrite":4316093,"total":75108060,"fresh":4785781},
+          "wallMinutes": 101.25,
+          "roles": {"implement":7,"review":2},
+          "perRole": {"implement":{"fresh":3509049,"total":61380958,"models":["claude-opus-5-6"]},"review":{"fresh":1276732,"total":13727102,"models":["claude-opus-5-6"]}},
+          "split": null,
+          "backlog": ["BL-1618","BL-1619"],
+          "models": ["claude-opus-5-6"],
+          "stops": {},
+          "preToolStops": {},
+          "preToolNotRun": 346,
+          "budget": null,
+          "over": [],
+          "unmeasured": ["budget"],
+          "requiredFixes": 14,
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        },
+        {
+          "name": "goal-review",
+          "agents": ["a1254608e8685460d"],
+          "tokens": {"input":20,"output":15942,"cacheRead":2644388,"cacheWrite":303152,"total":2963502,"fresh":319114},
+          "wallMinutes": 4.99,
+          "roles": {"implement":0,"review":1},
+          "perRole": {"implement":{"fresh":0,"total":0,"models":[]},"review":{"fresh":319114,"total":2963502,"models":["claude-opus-5-6"]}},
+          "split": null,
+          "backlog": [],
+          "models": ["claude-opus-5-6"],
+          "stops": {},
+          "preToolStops": {},
+          "preToolNotRun": 25,
+          "budget": {"agents":1,"tokens":600000,"metric":"fresh","wallMinutes":20,"governanceSharePercent":100,"from":"draft"},
+          "over": [],
+          "unmeasured": [],
+          "requiredFixes": 0,
+          "returns": null,
+          "returnsUnmeasured": "草稿上的次數屬於前一筆「170-mp21」,這一次沒有新草稿"
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 492,
+          "output": 247722,
+          "cacheRead": 74295131,
+          "cacheWrite": 1729424,
+          "total": 76272769,
+          "fresh": 1977638
+        },
+        "since": "2027-01-02T14:54:41Z",
+        "until": null,
+        "session": "c761f80b-87f7-500f-bd28-d6762c7cb98f",
+        "models": [
+          "claude-opus-5-6"
+        ],
+        "stops": {},
+        "preToolStops": {},
+        "preToolNotRun": 329
+      },
+      "coordinatorAgents": [],
+      "skills": [],
+      "contextCost": {
+        "calls": 547,
+        "toolCalls": 1028,
+        "contextTokens": 153611569,
+        "over300kTokens": 7982966,
+        "subagentContextTokens": 77586522,
+        "fixedLoad": {
+          "at": "2027-01-02T16:34:09.859Z",
+          "files": ["~/design-system/CLAUDE.md","~/design-system/AGENTS.md","~/design-system/.claude/rules/meta-patterns.md","~/design-system/.claude/rules/work-process.md","~/workspace/CLAUDE.md","~/workspace/AGENTS.md"],
+          "instructionsChars": 57619,
+          "instructionsCjk": 13041,
+          "skillListingChars": 26857,
+          "skillListingCjk": 2721,
+          "estTokens": 54705
+        },
+        "hookContext": {
+          "count": 0,
+          "chars": 0
+        },
+        "hookLatency": {
+          "calls": 12,
+          "p50Ms": 11,
+          "p90Ms": 51,
+          "byEvent": {"SessionStart":{"calls":12,"p50Ms":11,"p90Ms":51}}
+        },
+        "hookLoad": {
+          "start": false,
+          "stopRuns": 0
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": ["53318951831"],
+          "wallMinutes": 29.58,
+          "machineMinutes": 883.83,
+          "jobs": {"build-browser-artifact":1.72,"build-reference-artifact":2.4,"container-closed-git":1.97,"governance-control-plane":4.83,"hooks-ci-replay":16.72,"hooks-linux":10.75,"pack-release-candidate":2.93,"verify-browser-a11y":23.03,"verify-browser-agent":12.38,"verify-browser-calendar-month":38.77,"verify-browser-control-groups":31.05,"verify-browser-cursor":13,"verify-browser-datatable":18.83,"verify-browser-datatable-baseline":37.07,"verify-browser-datatable-dpr2":5.03,"verify-browser-datatable-handles":23.87,"verify-browser-datatable-perception":23.95,"verify-browser-datatable-pinned":18.27,"verify-browser-datepicker-range-underline":5.27,"verify-browser-doc-headings":10.35,"verify-browser-escape-focus-control":50.82,"verify-browser-field-dialog-steps":33.43,"verify-browser-field-edges":6.67,"verify-browser-film":12.78,"verify-browser-focus-inputs":15.75,"verify-browser-footer-gutter":5.07,"verify-browser-horizontal-overflow":10.95,"verify-browser-interaction":17.98,"verify-browser-layout":18.6,"verify-browser-layout-edges":41.08,"verify-browser-nested-dismiss":24.8,"verify-browser-nested-dismiss-parts":68.92,"verify-browser-overlay":11.82,"verify-browser-overlay-placement":17.95,"verify-browser-overlay-rows":6.18,"verify-browser-range-latest":58.92,"verify-browser-searchable-fields":23.63,"verify-browser-searchable-menu-focus":6.38,"verify-browser-select-all":9.17,"verify-browser-sidebar-keyboard":10.02,"verify-browser-sweeps":32.88,"verify-browser-tree-navigation":5.4,"verify-fresh-consumer":15.5,"verify-nightly-harness-for-changes":54.53,"verify-static":20.75},
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "170-mp21"
+        },
+        "local": null,
+        "unmeasured": [
+          "本機:沒有取到本次的檢查收據，無法計算本機花費"
+        ]
+      },
+      "ci": {
+        "runId": "53318951831",
+        "firstReadback": "failure",
+        "rounds": null,
+        "roundsRead": {
+          "state": "unmeasured",
+          "rounds": null,
+          "green": false,
+          "runs": [],
+          "reason": "run 53318951831(2027-01-02T15:40:02Z)不在分支 claude/170-int 任何一個 PR 開著的期間"
+        },
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [{"job":"full-suite","jobName":"Full suite(合併前 exact head 全套)","step":"Every job of the full suite must have succeeded"},{"job":"governance-control-plane","jobName":"Governance control plane(套件測試 + provider-neutral 殘留)","step":"Deterministic checks that used to run only in skills / weekly / hooks(BL-279)"},{"job":"verify-browser-datatable-pinned","jobName":"Verify browser(DataTable pinned wheel ratio gate) (a)","step":"DataTable pinned wheel ratio gate (browser)"},{"job":"verify-browser-nested-dismiss-parts","jobName":"Verify browser(overlay inner parts and spreadsheet) (5/7)","step":"Calendar, inner parts, spreadsheet and panel click-outside (browser)"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (a)","step":"Registered test scripts nothing was running"},{"job":"verify","jobName":"Verify(tsc + tests + compile + build)","step":"Every verify job must have succeeded"}]
+        }
+      }
     }
   ],
   "alignments": [
@@ -46313,6 +46591,19 @@
           "at": "2027-01-02T13:51:06.636Z"
         },
         {
+          "pkg": "coord-15",
+          "goals": {"G1":"部分","G2":"滿足","G3":"滿足","G4":"滿足","G5":"滿足","G6":"滿足","G7":"滿足","G8":"不適用","G9":"滿足","G10":"滿足","G11":"滿足","G12":"滿足","G13":"滿足","G14":"滿足","G15":"不適用","G16":"滿足","G17":"滿足","G18":"滿足","G19":"滿足","G20":"滿足"},
+          "items": {"G1":"BL-338"},
+          "basis": {"a":0,"b":8,"c":0,"derived":[]},
+          "derivedShown": [{"decision":"反白那一列的框什麼時候讓出去:底部按鈕、欄位裡的「移除」×、列裡的東西、清單外面、頁面外","shown":"看過:2027-01-02T12:56Z 用文字跟他說 Tab 走到底部的「全選」時清單那列還留著一樣的藍框(沒有附圖),他說有bug就修一修;13:28Z 列給他的清單也有這一件","ref":"packages/design-system/src/components/Command/command.spec.md 「怎麼分是 AI 推導」;原話:session c761f80b 2027-01-02T12:58:01Z(對話,他本人)","quote":"有bug就修一修"},{"decision":"試算表按住 Shift 走到畫面外的終點捲進畫面","shown":"看過:2027-01-02T13:18Z 他問選到畫面外具體是怎樣、說確認要修的話要照 AG Grid 比過;13:19Z 附改前的圖並寫明修好後表格會自己往右捲,13:26Z 他再確認這一版修的是哪幾件","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「**走到畫面外的終點捲進畫面**(2027-01-02【AI 推導,工程修正】)」;原話:session c761f80b 2027-01-02T13:18:23Z(對話,他本人)","quote":"若確認要修的話，確保所有表格相關的增刪改務必確保是衡量、研究評估之後"},{"decision":"範圍擴遠之後按 Enter、F2,先捲回起點那一格再進編輯","shown":"看不到:以前那一格在畫面外,編輯開在看不到的地方;鍵盤怎麼走他 2026-12-29 說不用再問、照建議","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「先捲回來再進(2027-01-02【AI 推導,工程修正】)」"},{"decision":"程式叫表格跳到遠列時,橫向也先捲到那一欄","shown":"看不到:只有產品的程式叫 focusCell 跳到遠列時碰得到,範例都沒有這樣用","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「同一格再叫一次,捲走了也會捲回來(2027-01-02【AI 推導,工程修正】」"},{"decision":"還在快捲就點下拉、日期那一格、那一格接著捲走 → 清單收起;看的是那一格","shown":"看過:2027-01-02「這一版看得到的改變」頁第 1 張是列上的「⋯」同一個情況(改前改後並排的圖),他說兩個都放;這一件他又說有bug就修一修","ref":"packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md 「【AI 推導:使用者看過圖同意的是選單那一條,這裡是同一個情況」;原話:session c761f80b 2027-01-02T12:58:01Z(對話,他本人)","quote":"有bug就修一修"},{"decision":"不再支援 Windows 高對比佈景主題","shown":"看過:2027-01-02T14:43Z 的題目用文字寫明拿掉之後看不出來的東西(選中的那一列、今天那一格),他答照你建議","ref":"packages/design-system/ds-changes.json:2975;原話:session c761f80b 2027-01-02T14:44:16Z(對話,他本人)","quote":"照 A，在 0.1.0-beta.170 把 Windows 高對比的樣式、檢查、規格全部拿掉，可以嗎？照你建議"},{"decision":"三個面板每一列的鈕名後面接欄名;滑過刪除鈕的提示從「刪除」變成「刪除 單價」","shown":"看過:2027-01-02T13:12Z、13:28Z 列給他的清單有「欄位顯示面板每顆鈕同名」這一件,他說有bug就修一修;提示跟著變是 2027-01-02T16:28Z 用文字告訴他的(沒有附圖),他還沒有回那一句","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「接欄名這一整條是【AI 推導】」;原話:session c761f80b 2027-01-02T12:58:01Z(對話,他本人)","quote":"有bug就修一修"},{"decision":"翻頁動畫途中按 Home、End,守住目標時使用者又動手就馬上放手","shown":"看不到:只有還在滑就接著按、又馬上再動手時才碰得到;停住的畫面跟以前一樣","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「焦點與格游標照樣捲到看得到(2027-01-02【AI 推導,工程修正】)」"},{"decision":"表身還在滑時叫 focusCell,焦點放好後再守住那一格 0.3 秒","shown":"看不到:只有產品的程式在表格還在滑的時候叫 focusCell 才碰得到,範例都沒有這樣用","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「產品之後寫的留得住(2027-01-02【AI 推導,工程修正】」"},{"decision":"剛搜尋完、剛打開頁面才出現的字,程式放焦點第一次也不跳全文","shown":"看不到:跟 0.1.0-beta.169 一樣不跳;他 2027-01-02T11:25Z 對換頁那一種說「不要吧？要看再自己弄就好了吧？」,同一個做法","ref":"packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md 「剛搜尋完、剛打開頁面也算【AI 推導】」"},{"decision":"「才出現」從最後一次按功能鍵算起;之後才換出連結的第一次一律不跳全文","shown":"看不到:跟 0.1.0-beta.169 一樣不跳,只有產品自己寫程式放焦點時才走得到","ref":"packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md 「程式第一次放焦點一律不出,不看按過什麼鍵【AI 推導】」"},{"decision":"點開一個功能的資料夾,先看到文件,流程畫布排在後面(產品範本的設定)","shown":"看過:他自己說文件應該先到;2027-01-02T16:11:30Z 傳給他的實拍圖就是這個順序,16:28Z 補上文字說明(文件不會自動排第一、範本改了一行),他還沒有回那一則","ref":"packages/storybook-config/README.md 「順序反了會先打開流程」;原話:session c761f80b 2027-01-02T16:11:16Z(對話,他本人)","quote":"兩個story，文件自然就是先到的吧？"}],
+          "consumerImpact": {"files":13,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":true,"receipts":[{"path":"rc-xafter.json","diffs":142,"unexplained":0},{"path":"rc-hafter.json","diffs":0,"unexplained":0},{"path":"rc-mafter.json","diffs":0,"unexplained":0},{"path":"rc-dafter.json","diffs":0,"unexplained":0}]},
+          "budget": {"agents":10,"tokens":4000000,"wallMinutes":120,"governanceSharePercent":25,"source":"每一件一位實作、另一位沒參與的人核對;使用者 2027-01-02「有bug就修一修」"},
+          "returns": {"count":0},
+          "review": {"reports":1,"overreach":null,"reason":"~/r170/out/coord15/review.md:沒寫「做多 N 處」","usage":{"unmeasured":"~/r170/out/coord15/review.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for)"}},
+          "at": "2027-01-02T16:49:38.977Z"
+        },
+        {
           "pkg": "coord-9",
           "goals": {"G1":"部分","G2":"不適用","G3":"不適用","G4":"部分","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
           "items": {"G1":"BL-1538","G4":"BL-338"},
@@ -46825,7 +47116,7 @@
         },
         {
           "goal": "G1",
-          "packages": [{"pkg":"approval","item":"BL-804"},{"pkg":"audit-fixes","item":"BL-804"},{"pkg":"bl1076","item":"BL-1076"},{"pkg":"checks-3","item":"BL-1538"},{"pkg":"checks-4","item":"BL-1538"},{"pkg":"coord","item":"BL-1538"},{"pkg":"coord-10","item":"BL-1538"},{"pkg":"coord-11","item":"BL-1538"},{"pkg":"coord-9","item":"BL-1538"},{"pkg":"first-red","item":"BL-804"},{"pkg":"gap-closeout","item":"BL-338"},{"pkg":"order","item":"BL-1538"},{"pkg":"push-precheck","item":"BL-1021"},{"pkg":"records","item":"BL-804"},{"pkg":"timing","item":"BL-1605"},{"pkg":"verify-image","item":"BL-1652"}]
+          "packages": [{"pkg":"approval","item":"BL-804"},{"pkg":"audit-fixes","item":"BL-804"},{"pkg":"bl1076","item":"BL-1076"},{"pkg":"checks-3","item":"BL-1538"},{"pkg":"checks-4","item":"BL-1538"},{"pkg":"coord","item":"BL-1538"},{"pkg":"coord-10","item":"BL-1538"},{"pkg":"coord-11","item":"BL-1538"},{"pkg":"coord-15","item":"BL-338"},{"pkg":"coord-9","item":"BL-1538"},{"pkg":"first-red","item":"BL-804"},{"pkg":"gap-closeout","item":"BL-338"},{"pkg":"order","item":"BL-1538"},{"pkg":"push-precheck","item":"BL-1021"},{"pkg":"records","item":"BL-804"},{"pkg":"timing","item":"BL-1605"},{"pkg":"verify-image","item":"BL-1652"}]
         },
         {
           "goal": "G4",

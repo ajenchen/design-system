@@ -45381,7 +45381,8 @@
         "做完:styles/base.css 最後一段全庫一份,認元素自己的狀態屬性,填系統選取色;停用又選中用系統的停用色。元件不各寫",
         "檢查:scripts/gates/browser/color-scheme-invariant.mjs C5:拿掉規則會紅、修後綠,弄壞的對照各自紅",
         "全庫 1,061 則範例掃過一次高對比;還相同的七種是滑鼠反白這類不用標的",
-        "先前樣式檔放不下,是先把長選擇器取名字、省出空間才放進來;上限沒有動"
+        "先前樣式檔放不下,是先把長選擇器取名字、省出空間才放進來;上限沒有動",
+        "2027-01-02 使用者 2027-01-02T14:44:16Z 同意整個拿掉 Windows 高對比:這一項在 0.1.0-beta.168 照做過,0.1.0-beta.170 起樣式與規格退場"
       ],
       "verifiedAt": "2f991b841",
       "source": [
@@ -77212,17 +77213,50 @@
       },
       "title": "長選單只畫看得到的列時,焦點停在產品自己包了一層的那一項,打字跳項會從頭找,不是往下找;那幾列的高度也用估的",
       "rootCause": "windowed-menu-typeahead-misses-wrapped-row",
-      "status": "open",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.171。延後理由(分診不符):① 要產品把選單項包一層、又開了只畫看得到的列才碰得到;找得到,只是起點不同;② 沒有檢查紅;③ 沒有使用者針對這一件的要求\n先前(下文的「這一版」指 0.1.0-beta.170):排 0.1.0-beta.170 或以後。延後理由(分診不符):① 只有產品把選單項包一層、又開了只畫看得到的列才會遇到,沒有範例這樣用;仍然找得到,只是起點不同;② CI 沒有因此紅;③ 他沒有要求",
-      "suggestion": "打字跳項找目前那一列時,跟 BL-1523 同一種認法:看是不是同一層選單,不看是不是直接放在裡面。量列高的地方(packages/design-system/src/lib/windowed-rows.tsx)同樣只認直接放在裡面的列,一起改;改了捲動位置會變,要附改前改後對照。補一筆包了一層的情境,弄壞會紅",
+      "status": "done",
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.170。①:規格 packages/design-system/src/components/SelectMenu/select-menu.spec.md「選單的列可以包一層自己的元件」,包了以後打字卻從最上面找起、捲軸也偏短。使用者 2027-01-02T12:58:01Z 說「有bug就修一修」,這一版修\n先前(下文的「這一版」指那之前的判定):排 0.1.0-beta.171。延後理由(分診不符):① 要產品把選單項包一層、又開了只畫看得到的列才碰得到;找得到,只是起點不同;② 沒有檢查紅;③ 沒有使用者針對這一件的要求\n先前(下文的「這一版」指 0.1.0-beta.170):排 0.1.0-beta.170 或以後。延後理由(分診不符):① 只有產品把選單項包一層、又開了只畫看得到的列才會遇到,沒有範例這樣用;仍然找得到,只是起點不同;② CI 沒有因此紅;③ 他沒有要求",
+      "suggestion": "已做:列認自己那一段的容器,記焦點、量高、打字三處用同一支;高度量到產品包的最外面那一層",
       "evidence": [
         "修 BL-1523 時查同類找到,更早就有,不是這一版改壞的",
         "found-by/not-user-followup:修 BL-1523 時查同類找到",
         "2026-12-30 掃同類時補記量列高那一處:更早就有,不是這一版改壞的",
-        "2027-01-02 對 5df46cc89 重看:沒有範例或產品這樣用的新紀錄;做法跟 BL-1523 同一種,檔不同"
+        "2027-01-02 對 5df46cc89 重看:沒有範例或產品這樣用的新紀錄;做法跟 BL-1523 同一種,檔不同",
+        "2027-01-02 量(300 筆、每一列外面包了產品自己的元素):焦點在第 150 筆打「x」,修前跳到上面的第 100 筆,修後跟每一列都畫時一樣是第 250 筆。兩行的列,整份選單的總高 修前 10,320、修後 14,894,跟每一列都畫時相同",
+        "2027-01-02 沒包的選單,總高、捲動位置、打字跳到的那一筆逐項相同",
+        "2027-01-02 原因:要保證的是「這一列是不是我這一段的列」,程式比的是「這一列的上一層元素就是我」;產品包一層,兩者就分開",
+        "2027-01-02 弄壞驗過:escape-and-focus-contract-invariant.mjs 的 V-virtual-boxed,打字、量高各弄壞一次都會紅"
       ],
-      "verifiedAt": "311b7756f"
+      "verifiedAt": "311b7756f",
+      "doneRef": "0.1.0-beta.170",
+      "source": [
+        {
+          "date": "2027-01-02",
+          "quote": "有bug就修一修，你還有留其他bug到下一版？",
+          "ref": "session c761f80b 2027-01-02T12:58:01Z(對話,他本人;前半是他貼回協調者說「兩個藍框登記到下一版」那一句)",
+          "goal": {
+            "notTaken": "只決定這一版看得到的 bug 要不要修,既有的分診規則(AGENTS.md「分診與預算」①)已經寫了看得到的錯要修"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "有bug就修一修，你還有留其他bug到下一版？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/SelectMenu/select-menu.spec.md:203",
+              "anchor": "選單的列可以包一層自己的元件"
+            }
+          ],
+          "reason": "「有bug就修一修」:產品把列包了一層的長選單,打字從焦點那一項往下找",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(讀過改前改後與量到的數字)"
+          }
+        }
+      ]
     },
     {
       "id": "BL-1535",
@@ -81281,7 +81315,8 @@
       "suggestion": "先量各種標題格(有勾選框、有 ⌄、拉欄寬的把手旁)把排序區撐滿整格會不會搶走別的鈕的點擊;不會就改成整格,會就寫明為什麼留內距",
       "evidence": [
         "found-by/not-user-followup:修「有一欄換行時別欄下半部按不到」時量到",
-        "AG Grid 37.0.0 的點擊掛在整個標題格上:https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/headerRendering/cells/column/headerCellMouseListenerFeature.ts"
+        "AG Grid 37.0.0 的點擊掛在整個標題格上:https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/headerRendering/cells/column/headerCellMouseListenerFeature.ts",
+        "2027-01-02 查規格:沒有一句說標題格的內距也要排序;data-table.spec.md 寫「點表頭」會排序,data-table-header.spec.md「標頭變高時,每一欄的排序區都跟著長到底」管的是排序區,滑過變色與按得到的是同一塊。實量 0.1.0-beta.169 與這一版一樣:上下各 8.5px、左右各 12px 按了不排序,滑過也不變色。所以不是違反規格,是跟 AG Grid 37 的差別,照舊等使用者說要調整表格時一起看"
       ],
       "verifiedAt": "311b7756f",
       "blockedReason": "使用者 2027-01-02 說沒修的表格待辦等他說開始才動,要調整表格時一起做(原話登在 BL-905)。重開條件:他說要調整表格"
@@ -82149,18 +82184,51 @@
       },
       "title": "UI flow 畫布的 Dev Mode:點畫面裡的零件後,檢視面板會跳回畫布外游標最後經過的東西",
       "rootCause": "ui-flow-page-inspector-pins-stale-hover",
-      "status": "open",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.171。延後理由(分診不符):① 看得到(面板先顯示剛點的零件,過一下跳回別的東西),但產品端已經繞過、說不急,而且是途中新收到的,照規則預設排下一版(packages/design-system/ds-canonical/rules/work-process.md「派工單」);② CI 沒有因此紅,0.1.0-beta.169 就有;③ 使用者沒有針對這一件說過話",
-      "suggestion": "畫布接手游標時,或最晚在 packages/storybook-config/addons/ui-flow/inspect.ts 把整頁切成釘選之前,讓頁面自己的檢視器放掉 hoverEl。等框回報選取之後才清就太晚,那時它已經變成頁面釘住的東西【AI 推導,沒試過】。先補一格會紅的檢查:照產品端的步驟操作,併進 scripts/tests/test-devmode-visual.mjs 的 UI flow 那一段。修好後告訴產品端拿掉繞法",
+      "status": "done",
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.170。①:範例「UI Flow 流程畫布」看得到,點了畫面裡的零件,面板先顯示它、過一下又跳回別的東西。使用者 2027-01-02T12:58:01Z 說「有bug就修一修」,這一版修\n先前(下文的「這一版」指那之前的判定):排 0.1.0-beta.171。延後理由(分診不符):① 看得到(面板先顯示剛點的零件,過一下跳回別的東西),但產品端已經繞過、說不急,而且是途中新收到的,照規則預設排下一版(packages/design-system/ds-canonical/rules/work-process.md「派工單」);② CI 沒有因此紅,0.1.0-beta.169 就有;③ 使用者沒有針對這一件說過話",
+      "suggestion": "已做:畫布內外只留最後選的那一個。畫布開始選取、或把整頁切成釘選之前,先請頁面的檢視器放掉;在畫布外點別的,畫面裡的選取跟著取消,鍵盤焦點留在點的地方",
       "evidence": [
         "產品端回報(下游資料,不是使用者原話)2027-01-01T12:10Z,iOS 元件庫,@qijenchen/storybook-config 0.1.0-beta.169:畫布外放一個接得到游標的東西 → 開 Dev Mode → 游標經過它 → 直接移進畫布點一個畫面裡的按鈕 → 頁面有一次變動(例如框載入完),面板就從按鈕跳回畫布外那個東西",
         "found-by/not-user-followup:產品端自己發現後回報",
         "2027-01-01 讀程式核對(沒有實際操作重現;這兩個資料夾跟 0.1.0-beta.169 一樣):回報說的方向對,頁面自己的檢視器確實留著畫布外那個東西。① 畫布在檢視時攔掉自己範圍內的滑過事件(packages/storybook-config/addons/ui-flow/inspect.ts:163、214),頁面的檢視器收不到,hoverEl 停在畫布外最後那個(packages/storybook-config/addons/ds-devmode/preview.ts:533)",
         "② 跟回報不同的一點:蓋掉面板的不是 hoverEl 本身。框裡一選取,整頁跟著切成釘選(ui-flow/inspect.ts:358、498),頁面的檢視器在切的那一刻把 hoverEl 釘成自己的選取(ds-devmode/preview.ts:658、694)。之後頁面有變動、捲動或動畫就重送它釘的那個(同檔 :273、:303),蓋掉框裡選的",
-        "產品端現在的繞法:那些字加 pointer-events: none,Dev Mode 開著時讓畫布蓋住上面的按鈕;修好後升級時拿掉"
+        "產品端現在的繞法:那些字加 pointer-events: none,Dev Mode 開著時讓畫布蓋住上面的按鈕;修好後升級時拿掉",
+        "2027-01-02 沒參與的人親手重做:先滑過畫布外、再點畫面裡的按鈕,之後頁面變動、捲動、縮放,面板都停在那顆按鈕,只剩一個框;0.1.0-beta.169 做同一串會跳回去。反方向(畫布外釘選後,游標再經過那張畫面)以前也會跳,一起修好",
+        "2027-01-02 根因跟產品端回報的差一點:選取有兩份(頁面的檢視器、畫布各一份),程式看的是「自己手上有沒有選取」,不是「是不是最後被選的那一個」",
+        "2027-01-02 弄壞驗過:scripts/tests/test-devmode-visual.mjs「畫布內外只有一個選取」,整個修法拿掉、只拿掉反方向,各自都紅",
+        "產品端升級到 0.1.0-beta.170 之後可以拿掉繞法(那些字的 pointer-events: none)"
       ],
-      "verifiedAt": "311b7756f"
+      "verifiedAt": "311b7756f",
+      "doneRef": "0.1.0-beta.170",
+      "source": [
+        {
+          "date": "2027-01-02",
+          "quote": "有bug就修一修，你還有留其他bug到下一版？",
+          "ref": "session c761f80b 2027-01-02T12:58:01Z(對話,他本人;前半是他貼回協調者說「兩個藍框登記到下一版」那一句)",
+          "goal": {
+            "notTaken": "只決定這一版看得到的 bug 要不要修,既有的分診規則(AGENTS.md「分診與預算」①)已經寫了看得到的錯要修"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "有bug就修一修，你還有留其他bug到下一版？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/README.md:232",
+              "anchor": "面板只顯示最後選取的那一個"
+            }
+          ],
+          "reason": "「有bug就修一修」:流程畫布的檢視面板這一版修好,點了畫面裡的零件不再跳回別的東西",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(親手做過 9 串操作)"
+          }
+        }
+      ]
     },
     {
       "id": "BL-1627",
@@ -83036,20 +83104,54 @@
       "title": "還在快捲就用滑鼠點下拉、日期那一格:那一格接著捲走,清單開著卻看不到",
       "oldIds": [],
       "kind": "engineering",
-      "status": "blocked",
-      "valueGate": "recordOnly",
+      "status": "done",
+      "valueGate": "①",
       "goalLink": {
         "block": "quality",
         "component": "quality-regress"
       },
-      "blockedReason": "使用者 2027-01-02 說沒修的表格待辦等他說開始才動,要調整表格時一起做(原話登在 BL-905)。重開條件:他說要調整表格",
       "rootCause": "popover-opened-by-pointer-then-scrolled-away",
-      "orderReason": "延後理由(user 原話):「要我說開始才開始，尤其是表格相關的待辦應該要等要調整表格的時候才一起動」(出處:session c761f80b 2027-01-02T05:03:42Z(對話,他本人;回的是協調者列出表格 4 類小地方與自己的 7 件工作、問這版先不做可不可以那一題);原話登在 BL-905 source)。不排版號,他說要調整表格時一起做\n先前:延後理由(分診不符):① 照程式看的,還沒量:會不會發生要先在表格裡量一次;② 不是這一版弄壞的,0.1.0-beta.169 就這樣,也沒有檢查紅;③ 使用者沒有單獨說過這一件",
-      "suggestion": "條件照 BL-1629 收窄後那一份(指標按在觸發鈕上、打開後 12 個影格內外面真的捲了、觸發鈕因此看不到),不能不分怎麼打開的都收:鍵盤打開的會把那一格捲回來,導覽卡一捲就被收掉,兩樣都量到過。共用那一支動不得太多:收窄後寫在共用程式裡試過三種,Dialog 都超過 77,300 位元組的上限(超 19 到 53)",
+      "orderReason": "排 0.1.0-beta.170。①:範例「DataTable 的專案排程」看得到,快速滾動時點下拉、日期那一格,清單開著卻看不到。使用者 2027-01-02T12:58:01Z 說「有bug就修一修」,這一版修。他先前說表格的等他說開始;這一件是 Popover 收不收的問題,表格只是最容易碰到的地方,13:12Z、13:28Z 兩次列給他看過是這一版的一件,他沒有要拿掉\n先前(下文的「這一版」指那之前的判定):延後理由(user 原話):「要我說開始才開始，尤其是表格相關的待辦應該要等要調整表格的時候才一起動」(出處:session c761f80b 2027-01-02T05:03:42Z(對話,他本人;回的是協調者列出表格 4 類小地方與自己的 7 件工作、問這版先不做可不可以那一題);原話登在 BL-905 source)。不排版號,他說要調整表格時一起做\n先前:延後理由(分診不符):① 照程式看的,還沒量:會不會發生要先在表格裡量一次;② 不是這一版弄壞的,0.1.0-beta.169 就這樣,也沒有檢查紅;③ 使用者沒有單獨說過這一件",
+      "suggestion": "已做:條件跟列上的「⋯」那一條相同,判定收成一支,選單與 Popover 共用。用指標打開、12 個影格內那一格就整個看不到 → 收起,畫面停在原地;用鍵盤打開的、看過一陣子才捲走的、導覽卡照舊只藏",
       "evidence": [
-        "found-by/not-user-followup:0.1.0-beta.170 做 BL-1629 時看到:收起只做在選單,Popover 與用它做的 Select、Combobox、DatePicker 還是只藏不收(packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md「邊界案例」寫明)"
+        "found-by/not-user-followup:0.1.0-beta.170 做 BL-1629 時看到:收起只做在選單,Popover 與用它做的 Select、Combobox、DatePicker 還是只藏不收(packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md「邊界案例」寫明)",
+        "2027-01-02 在表格裡量:下拉、人員、開始日期、多選四種格,還在滾就點,修前真的點中的 56 次有 45 次清單開著卻看不到;修後四種格各在正常速度與慢 4 倍的電腦上點 5 次,40 次都收起",
+        "2027-01-02 對 AG Grid 37.0.0:它格裡的選項清單在表身一捲就收起,不管開了多久(https://unpkg.com/ag-grid-community@37.0.0/dist/package/main.esm.mjs 50157–50165 行)。我們只收「才剛打開」的,看過之後才捲走的照舊藏起來(BL-1234)",
+        "2027-01-02 弄壞驗過:scripts/gates/browser/data-table-row-under-pointer-invariant.mjs 多量下拉、日期各兩次,沒修的版本只有這一條紅",
+        "2027-01-02 核對時抓到原本的條件太寬,會把三種不該收的也收掉:選單收完才由程式打開的面板、按了就消失的「開始導覽」打開的導覽卡、程式直接打開的單選下拉(scripts/gates/browser/overlay-placement-invariant.mjs 的 L-first-commit 紅)。改成只有按在錨點裡、或按在包著錨點的那一個表格格子裡才算;三種都跟 0.1.0-beta.169 一樣照常開著,那支檢查 91 條全綠",
+        "2027-01-02 弄壞驗過:scripts/gates/browser/escape-and-focus-contract-invariant.mjs 的 F-scroll-away 多一格「選單收完才由程式打開的面板照常開著」,條件退回原本的寫法會紅",
+        "2027-01-02 還剩一種沒修:試算表模式裡浮在格子上的編輯框,要動表格才修得好,另開 BL-1658 等使用者說開始"
       ],
-      "verifiedAt": "311b7756f"
+      "verifiedAt": "311b7756f",
+      "doneRef": "0.1.0-beta.170",
+      "source": [
+        {
+          "date": "2027-01-02",
+          "quote": "有bug就修一修，你還有留其他bug到下一版？",
+          "ref": "session c761f80b 2027-01-02T12:58:01Z(對話,他本人;前半是他貼回協調者說「兩個藍框登記到下一版」那一句)",
+          "goal": {
+            "notTaken": "只決定這一版看得到的 bug 要不要修,既有的分診規則(AGENTS.md「分診與預算」①)已經寫了看得到的錯要修"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "有bug就修一修，你還有留其他bug到下一版？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md:297",
+              "anchor": "**Popover 與用它做的(Select、Combobox、PeoplePicker、DatePicker、TimePicker)照同一條"
+            }
+          ],
+          "reason": "「有bug就修一修」:快捲時點下拉、日期那一格,清單不再開在看不到的地方",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(親手在表格快捲時點、並在一般頁面試過不會誤收)"
+          }
+        }
+      ]
     },
     {
       "id": "BL-1650",
@@ -83061,15 +83163,18 @@
         "component": "quality-regress"
       },
       "rootCause": "popover-reopened-during-close-loses-return-target",
-      "status": "open",
-      "valueGate": "recordOnly",
-      "orderReason": "排 0.1.0-beta.170。分診 ③:使用者 2027-01-02T12:58:01Z 說「有bug就修一修」,看得到的非表格 bug 這一版修;他先前沒有說過這一件先放。\n先前(下文的「這一版」指 2027-01-02T12:58Z 以前的判定):延後理由(分診不符):① 規格寫 Esc 要回打開它的那一個,這裡沒有回;但要 0.06 秒內連點兩下才會,間隔 0.25 秒以上與用鍵盤都正常,屬不正常操作,先記著【AI 推導】;② CI 沒有因此紅,也不是這一版弄壞的:0.1.0-beta.169 就這樣;③ 使用者沒有單獨說過這一件。不只表格工具列,看板工具列與一般的篩選面板也一樣",
-      "suggestion": "先查收起還沒做完就重新打開時,「關了要還給誰」是不是沒有記到那顆按鈕(packages/design-system/src/components/Popover/popover.tsx,還沒追)。完成條件:專案排程的「排序」、看板的「Sort」、Popover 的篩選面板,用滑鼠間隔 0.06 秒內連點兩下再按 Esc,焦點都回到那顆按鈕",
+      "status": "done",
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.170。①:規格 packages/design-system/ds-canonical/references/keyboard-model-canonical.md「回打開它的那一個(按鈕;子選單 → 上一層那一項)」,這裡沒有回。使用者 2027-01-02T12:58:01Z 說「有bug就修一修」,這一版修\n先前(下文的「這一版」指 2027-01-02T12:58Z 以前的判定):延後理由(分診不符):① 規格寫 Esc 要回打開它的那一個,這裡沒有回;但要 0.06 秒內連點兩下才會,間隔 0.25 秒以上與用鍵盤都正常,屬不正常操作,先記著【AI 推導】;② CI 沒有因此紅,也不是這一版弄壞的:0.1.0-beta.169 就這樣;③ 使用者沒有單獨說過這一件。不只表格工具列,看板工具列與一般的篩選面板也一樣",
+      "suggestion": "已做:「使用者有沒有離開到外面」改成每次打開都重新算,收起途中又打開也算一次新的打開。按頁面空白處收起,焦點照舊不搶回",
       "evidence": [
         "found-by/spec-review:0.1.0-beta.170 表格這一批核對畫面時親手操作看到,三個畫面都重現",
         "2027-01-02 依據:packages/design-system/ds-canonical/references/keyboard-model-canonical.md「關了之後焦點去哪」:「回打開它的那一個」",
         "2027-01-02 0.1.0-beta.169 與現在各走一次(專案排程的「排序」、看板的「Sort」,面板開著時滑鼠連點兩下再按 Esc):間隔 0.04 秒,兩版焦點都掉到頁面最外層;間隔 0.25 秒,兩版都回到按鈕",
-        "found-by/not-user-followup:nonTaskPrompts[546] 「為何不是現在整理成品給我？？？」問的是為什麼不現在給,沒有查出要追的事;下一則他改說只要看 9 點後排進來的是哪些,當下已列給他"
+        "found-by/not-user-followup:nonTaskPrompts[546] 「為何不是現在整理成品給我？？？」問的是為什麼不現在給,沒有查出要追的事;下一則他改說只要看 9 點後排進來的是哪些,當下已列給他",
+        "2027-01-02 原因:用按鈕關掉的那一下,Radix 等到放開才回報成「按在外面」,這時已經關完、歸零過了;收起動畫還沒播完又打開,沿用同一份內容、不會重新掛上,那一筆就留到這一次,按 Esc 被當成「人已經在外面」",
+        "2027-01-02 弄壞驗過:escape-and-focus-contract-invariant.mjs 的 F-popover-reopen,拿掉歸零那一行會紅",
+        "2027-01-02 同一類逐個看過(選單、日期、下拉、對話框、側邊面板、滑過卡片、月曆「+N」):沒有同樣的錯;對話紀錄與頁籤尾端的面板用的就是 Popover,一起好"
       ],
       "verifiedAt": "311b7756f",
       "source": [
@@ -83086,10 +83191,21 @@
         {
           "source": 0,
           "sentence": "有bug就修一修，你還有留其他bug到下一版？",
-          "state": "open",
-          "reason": "「有bug就修一修」:這一版修看得到的非表格 bug,這一件排進來修。同一天他另外說先放的表格項不算在內(BL-905)。接手 BL-1650(本項)"
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/references/keyboard-model-canonical.md:256",
+              "anchor": "回打開它的那一個(按鈕;子選單"
+            }
+          ],
+          "reason": "「有bug就修一修」:連按兩下再按 Esc,焦點回到那顆按鈕",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(讀過改前改後,並親手連按兩下再按 Esc)"
+          }
         }
-      ]
+      ],
+      "doneRef": "0.1.0-beta.170"
     },
     {
       "id": "BL-1651",
@@ -83101,16 +83217,47 @@
         "component": "quality-regress"
       },
       "rootCause": "column-panel-row-actions-same-name",
-      "status": "blocked",
-      "blockedReason": "使用者 2027-01-02 說沒修的表格待辦等他說開始才動,要調整表格時一起做(原話登在 BL-905)。重開條件:他說要調整表格",
-      "valueGate": "recordOnly",
-      "orderReason": "延後理由(user 原話):「要我說開始才開始，尤其是表格相關的待辦應該要等要調整表格的時候才一起動」(出處:session c761f80b 2027-01-02T05:03:42Z(對話,他本人;回的是協調者列出表格 4 類小地方與自己的 7 件工作、問這版先不做可不可以那一題);原話登在 BL-905 source)。不排版號,他說要調整表格時一起做\n先前:延後理由(分診不符):① 只影響用讀屏聽的人,看畫面與鍵盤操作都正常;同一個要求在規格裡只寫給欄寬把手(packages/design-system/src/patterns/resize-handle/resize-handle.spec.md「同一頁有多顆時名稱必須分得出來」),這個面板沒有寫【AI 推導】;② 不是這一包弄壞的,這一包動手之前就這樣,CI 沒有因此紅;③ 使用者沒有單獨說過這一件",
-      "suggestion": "兩顆鈕的名字帶上欄名(例:「隱藏「業務」」),字表的鍵要能收欄名,舊的寫法照收;表頭的鈕本來就有帶。同族一起查:排序面板、篩選面板每一列的刪除與拖曳把手。完成條件:面板裡任兩列的鈕名字都不同",
+      "status": "done",
+      "valueGate": "①",
+      "orderReason": "排 0.1.0-beta.170。①:範例「DataTable 的欄位顯示面板」每一列的鈕名字一樣,用讀屏分不出是哪一欄。使用者 2027-01-02T12:58:01Z 說「有bug就修一修」,這一版修。他先前說表格的等他說開始;這一件 13:12Z、13:28Z 兩次列給他看過是這一版的一件,他沒有要拿掉\n先前(下文的「這一版」指那之前的判定):延後理由(user 原話):「要我說開始才開始，尤其是表格相關的待辦應該要等要調整表格的時候才一起動」(出處:session c761f80b 2027-01-02T05:03:42Z(對話,他本人;回的是協調者列出表格 4 類小地方與自己的 7 件工作、問這版先不做可不可以那一題);原話登在 BL-905 source)。不排版號,他說要調整表格時一起做\n先前:延後理由(分診不符):① 只影響用讀屏聽的人,看畫面與鍵盤操作都正常;同一個要求在規格裡只寫給欄寬把手(packages/design-system/src/patterns/resize-handle/resize-handle.spec.md「同一頁有多顆時名稱必須分得出來」),這個面板沒有寫【AI 推導】;② 不是這一包弄壞的,這一包動手之前就這樣,CI 沒有因此紅;③ 使用者沒有單獨說過這一件",
+      "suggestion": "已做:欄位顯示、排序、篩選三個面板,每一列的拖曳把手、眼睛、刪除都在後面接欄名(組裡的欄連組名)。產品換過的字也照樣接,不用自己加欄名",
       "evidence": [
         "found-by/spec-review:0.1.0-beta.170 表格這一批核對畫面時讀無障礙樹看到,沒有用真的讀屏聽",
-        "2027-01-02 位置:packages/design-system/src/components/DataTable/data-table-column-visibility-panel.tsx 的 dragToReorder、hideColumn 兩個字,每一列用同一句"
+        "2027-01-02 位置:packages/design-system/src/components/DataTable/data-table-column-visibility-panel.tsx 的 dragToReorder、hideColumn 兩個字,每一列用同一句",
+        "2027-01-02 修後讀到的名字:「拖曳重排 單價」「隱藏此欄 單價」「隱藏此欄 本季 目標」「刪除 單價」「刪除 狀態」;篩選條件還沒選欄位時只有「刪除」",
+        "2027-01-02 刪除那顆只有圖示,滑過的提示跟名字是同一句(packages/design-system/src/components/Button/button.spec.md「名稱與 tooltip」),所以提示從「刪除」變成「刪除 單價」",
+        "2027-01-02 沒有用真的讀屏軟體聽,名字是讀無障礙樹讀到的"
       ],
-      "verifiedAt": "311b7756f"
+      "verifiedAt": "311b7756f",
+      "doneRef": "0.1.0-beta.170",
+      "source": [
+        {
+          "date": "2027-01-02",
+          "quote": "有bug就修一修，你還有留其他bug到下一版？",
+          "ref": "session c761f80b 2027-01-02T12:58:01Z(對話,他本人;前半是他貼回協調者說「兩個藍框登記到下一版」那一句)",
+          "goal": {
+            "notTaken": "只決定這一版看得到的 bug 要不要修,既有的分診規則(AGENTS.md「分診與預算」①)已經寫了看得到的錯要修"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "有bug就修一修，你還有留其他bug到下一版？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:542",
+              "anchor": "接欄名這一整條是【AI 推導】"
+            }
+          ],
+          "reason": "「有bug就修一修」:面板裡每一列的鈕名帶欄名,聽得出是哪一欄",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(讀過三個面板每一列的名字)"
+          }
+        }
+      ]
     },
     {
       "id": "BL-1652",
@@ -83256,6 +83403,662 @@
         "2027-01-02 0.1.0-beta.169 在 Mac 上同條件沒有量(要另外排隊);在 Linux 同條件它 6 次都停不到那一端(BL-1598)"
       ],
       "verifiedAt": "311b7756f"
+    },
+    {
+      "id": "BL-1655",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.170",
+      "valueGate": "①",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "選單清單用 Tab 走到底部的「全選」「管理標籤」時,清單裡反白的那一列還留著一樣的藍框,畫面上同時有兩個框",
+      "rootCause": "list-cursor-frame-stays-when-focus-in-footer",
+      "orderReason": "排 0.1.0-beta.170。①:範例「SelectMenu 的按鈕觸發」看得到,Tab 走到底部按鈕就碰得到。協調者原本說登記到下一版;使用者 2027-01-02T12:58:01Z 說「有bug就修一修」,這一版修",
+      "suggestion": "已做:焦點在清單、捲動區或搜尋框才畫那一列的框;在底部按鈕、欄位裡的「移除」×、清單外面或頁面外就把框讓出去,焦點回來框就回來。反白停在哪一列、各個按鍵做什麼都不變",
+      "source": [
+        {
+          "date": "2027-01-02",
+          "quote": "有bug就修一修，你還有留其他bug到下一版？",
+          "ref": "session c761f80b 2027-01-02T12:58:01Z(對話,他本人;前半是他貼回協調者說「兩個藍框登記到下一版」那一句)",
+          "goal": {
+            "notTaken": "只決定這一版看得到的 bug 要不要修,既有的分診規則(AGENTS.md「分診與預算」①)已經寫了看得到的錯要修"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "有bug就修一修，你還有留其他bug到下一版？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/Command/command.spec.md:122",
+              "anchor": "**反白列的鍵盤框只在「在這裡按"
+            }
+          ],
+          "reason": "「有bug就修一修」:他圖上那兩個藍框這一版修好,走到底部按鈕只剩那顆按鈕有框",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(親手走過選單、多選欄、人員欄、行內清單)"
+          }
+        }
+      ],
+      "evidence": [
+        "found-by/internal-check:2027-01-02 沒參與的人打開「按鈕觸發」範例按 Tab 看到;0.1.0-beta.169 的範例站做同一步,一模一樣",
+        "2027-01-02 原因:框要表示的是「按 Enter 會作用在這一列」,程式看的卻是「最後搬反白的是不是鍵盤」。Tab 也是鍵盤,焦點走到按鈕後反白還在、框就留著,Enter 卻已經是按那顆按鈕",
+        "2027-01-02 對照三家(React Aria、Primer、VS Code):焦點離開清單後,那一列都不再畫焦點框。網址在提交 e90339923 那一組紀錄與 packages/design-system/src/components/Command/command.spec.md「A11y 預設」"
+      ]
+    },
+    {
+      "id": "BL-1656",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.170",
+      "valueGate": "①",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "試算表用 Shift+方向鍵把選取範圍擴到畫面外時,表格不會跟著捲",
+      "rootCause": "range-extend-does-not-scroll-into-view",
+      "orderReason": "排 0.1.0-beta.170。①:範例「DataTable 的搜尋商品並跳到單價」看得到,窄視窗按住 Shift 往右按幾下,選到哪裡就看不到。使用者 2027-01-02T12:58:01Z 說「有bug就修一修」,又在 13:18:23Z 對這一件說「若確認要修的話」要照表格的那一句原則,這一版修",
+      "suggestion": "已做:擴完範圍,把終點交給方向鍵原本那支「捲進畫面」。左右鍵只捲欄、上下鍵只捲列,往回縮看的也是終點,凍結的欄不捲;範圍擴遠後按 Enter、F2,先捲回起點再進編輯",
+      "source": [
+        {
+          "date": "2027-01-02",
+          "quote": "若確認要修的話，確保所有表格相關的增刪改務必確保是衡量、研究評估之後，是基於我們對標的ag grid版本的框架且最接近好的UX且基本上不會改壞既有好的東西且追根究柢的最佳實務，我知道十全十美很難，就只是提醒你而已",
+          "ref": "session c761f80b 2027-01-02T13:18:23Z(對話,他本人;前半問「試算表按shift +選到畫面外具體是怎樣」)",
+          "goal": {
+            "notTaken": "同一個要求已登在 BL-1605 的 source 與 governance/backlog/README.md;這一則只用在這一件"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "若確認要修的話，確保所有表格相關的增刪改務必確保是衡量、研究評估之後，是基於我們對標的ag grid版本的框架且最接近好的UX且基本上不會改壞既有好的東西且追根究柢的最佳實務，我知道十全十美很難，就只是提醒你而已",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/src/components/DataTable/data-table.spec.md:766",
+              "anchor": "**走到畫面外的終點捲進畫面**"
+            }
+          ],
+          "reason": "「是基於我們對標的ag grid版本的框架」:跟 AG Grid 37.0.0 同一串按鍵逐一比,橫捲停的位置相同;「基本上不會改壞既有好的東西」:不按 Shift 的方向鍵、Shift+點、焦點、播報、進編輯跟 0.1.0-beta.169 一樣",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(親手走過四個方向、固定欄與往回縮)"
+          }
+        }
+      ],
+      "evidence": [
+        "found-by/internal-check:2027-01-02 修「跳到遠列時橫向也捲」(344ab553d)時順手量到:按 6 次 Shift+→,橫捲仍是 0;0.1.0-beta.169 也一樣,不是這一版弄的",
+        "2027-01-02 原因:要保證的是「按鍵剛走到的那一格看得到」,捲動只在格游標換格時跑;按 Shift 時格游標留在起點、只有終點在動,所以沒有人叫捲動",
+        "2027-01-02 對 AG Grid 37.0.0(兩邊 8 欄各 160、可視寬相同):Shift+→ 五下再兩下橫捲 354 → 674,兩邊相同;往回五下都停在 320;左右各凍一欄時 514、674、160 都相同;上下走的終點都看得到;捲走後再按只捲那一個方向。依據 https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/rendering/cell/cellKeyboardListenerFeature.ts#L77-L94。企業版原始碼照規格不讀,只比操作結果",
+        "2027-01-02 按鍵反應(按下到下一張畫面,中位毫秒,改前 → 改後):不用捲的 Shift+↓ 靜止 18.9 → 15.8、剛捲停 19.9 → 19.6;現在會捲的 Shift+→ 19.6 → 30.2、16.5 → 27.4,因為以前根本沒捲;不按 Shift 的 → 本來就是 27.5、26.6。量的時候機器偏忙",
+        "2027-01-02 沒有做、也沒有人要的:AG Grid 的 Ctrl/⌘+Shift+方向鍵(擴到邊)、按住滑鼠拖著選範圍,兩版都沒有",
+        "2027-01-02 弄壞驗過:data-table-invariants.mjs I45 的 390 寬加五條,拿掉修法五條都紅",
+        "2027-01-02 核對時抓到:範圍擴遠後起點那一列已經卸載時,起點是可以改的網址格會直接打開編輯框、勾選格要按兩下,跟 0.1.0-beta.169 不一樣。改成那一列掛上了才把焦點放到格裡的控件(最多等 30 個影格),一下就到;I45 再加兩條,拿掉修法都紅",
+        "2027-01-02 縮大小時改壞過、當天補回:唯讀格前面的展開箭頭,按 Enter、F2 到不了;又把「唯讀、沒有東西可進的格捲走後會把畫面捲回來」收回去。補完沒參與的人再看一次:唯讀格 24 次畫面都不動、展開箭頭 18 次一下就到、可以改的格 36 次都進對地方,跟 0.1.0-beta.169 比變少的只有一種:唯讀、標題不能開、字前放的是按鈕,範圍擴遠到那一列卸載後按 Enter、F2 不動(列還在時照樣到得了;規格與範例的字前都是圖示)"
+      ]
+    },
+    {
+      "id": "BL-1657",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.170",
+      "valueGate": "③",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "不再支援 Windows 高對比佈景主題:樣式、檢查、規格整個拿掉",
+      "rootCause": "forced-colors-support-retired",
+      "orderReason": "排 0.1.0-beta.170。③:使用者 2027-01-02T14:44:16Z 同意這一版整個拿掉(原話在 source)",
+      "suggestion": "已做:樣式、只為它存在的 class、檢查、規格、規則與技能裡的字都拿掉;一般模式的淺色、深色畫面不變。歷史紀錄(舊版發版說明、待辦、規劃證據、封存)留著",
+      "source": [
+        {
+          "date": "2027-01-02",
+          "quote": "可以不要再維護高對比嗎？根本沒有人在用高對比吧？是否要把所有高對比相關包括檢查等等都拿掉清理乾淨？不要有任何一絲殘留？我說的是否合理？",
+          "ref": "session c761f80b 2027-01-02T14:40:43Z(對話,他本人)",
+          "goal": {
+            "notTaken": "只決定高對比還要不要支援,不是另一個目標"
+          }
+        },
+        {
+          "date": "2027-01-02",
+          "quote": "照 A，在 0.1.0-beta.170 把 Windows 高對比的樣式、檢查、規格全部拿掉，可以嗎？照你建議",
+          "ref": "session c761f80b 2027-01-02T14:44:16Z(對話,他本人;前半是他貼回協調者的題目,A = 這一版整個拿掉,題目寫了代價:開著高對比的人看不出只靠底色區分的東西)",
+          "goal": {
+            "notTaken": "只決定高對比還要不要支援,不是另一個目標"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "可以不要再維護高對比嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-changes.json:2975",
+              "anchor": "不再支援 Windows 高對比"
+            }
+          ],
+          "reason": "「可以不要再維護高對比嗎？」:這一版起不再支援,樣式與檢查都拿掉",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(讀過拿掉前後的差異,並重跑同一條搜尋)"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "根本沒有人在用高對比吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-changes.json:2975",
+              "anchor": "不再支援 Windows 高對比"
+            }
+          ],
+          "reason": "「根本沒有人在用高對比吧？」:已回他不是完全沒有人用(2019 年的公開資料約 4%),他看過之後仍同意拿掉",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(讀過拿掉前後的差異,並重跑同一條搜尋)"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "是否要把所有高對比相關包括檢查等等都拿掉清理乾淨？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-changes.json:2975",
+              "anchor": "不再支援 Windows 高對比"
+            }
+          ],
+          "reason": "「是否要把所有高對比相關包括檢查等等都拿掉清理乾淨？」:樣式、檢查、規格、規則與技能裡的字都拿掉",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(讀過拿掉前後的差異,並重跑同一條搜尋)"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "不要有任何一絲殘留？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-changes.json:2975",
+              "anchor": "不再支援 Windows 高對比"
+            }
+          ],
+          "reason": "「不要有任何一絲殘留？」:程式、檢查、規格搜尋都是 0;只有歷史紀錄留著,題目裡已寫明",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(讀過拿掉前後的差異,並重跑同一條搜尋)"
+          }
+        },
+        {
+          "source": 0,
+          "sentence": "我說的是否合理？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-changes.json:2975",
+              "anchor": "不再支援 Windows 高對比"
+            }
+          ],
+          "reason": "「我說的是否合理？」:已回合理,並附好處與代價",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(讀過拿掉前後的差異,並重跑同一條搜尋)"
+          }
+        },
+        {
+          "source": 1,
+          "sentence": "照 A，在 0.1.0-beta.170 把 Windows 高對比的樣式、檢查、規格全部拿掉，可以嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-changes.json:2975",
+              "anchor": "不再支援 Windows 高對比"
+            }
+          ],
+          "reason": "「照 A，在 0.1.0-beta.170 把 Windows 高對比的樣式、檢查、規格全部拿掉，可以嗎？」:照 A 做",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(讀過拿掉前後的差異,並重跑同一條搜尋)"
+          }
+        },
+        {
+          "source": 1,
+          "sentence": "照你建議",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-changes.json:2975",
+              "anchor": "不再支援 Windows 高對比"
+            }
+          ],
+          "reason": "「照你建議」:建議就是 A",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(讀過拿掉前後的差異,並重跑同一條搜尋)"
+          }
+        }
+      ],
+      "evidence": [
+        "2027-01-02 代價已在題目寫明:開著高對比的人,只靠底色區分的東西看不出來(選中的那一列、今天那一格)",
+        "2027-01-02 WCAG 沒有要求支援對比佈景主題(https://accessibility.huit.harvard.edu/news/2026/05/deep-dive-contrast-themes);約 4% 的 Windows 電腦開著它是 2019 年的簡報,沒寫怎麼算的(https://lists.w3.org/Archives/Public/www-archive/2019Feb/att-0002/CSSWG_F2F_High_Contrast.pdf)",
+        "2027-01-02 拿掉的:packages/design-system/src/styles/base.css 最後那一段、共用線與流程畫布各一段、行事曆 / 輪播 / 進度條 / 滑桿只為它掛的 class、規格檔一份、檢查裡的那幾格;表格外框那一條原本只在沒開高對比時生效,拆掉外層條件,一般模式的值不變",
+        "2027-01-02 沒參與的人核對:沒有多拿,一般模式淺色、深色、寬鬆密度、390 寬逐像素都是 0;抓到兩處漏(畫面十問第 9 題還寫強制色、表格畫面登記少一條),同一天補上。另外 23 個畫面 × 淺色、深色 = 46 張前後逐像素 0;故意加 1px 輪廓量得到差異"
+      ]
+    },
+    {
+      "id": "BL-1658",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "blocked",
+      "valueGate": "recordOnly",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "試算表模式裡浮在格子上的編輯框:還在快捲就點下拉、人員、日期、時間那一格,清單仍可能開著卻看不到",
+      "rootCause": "shared-editor-list-open-when-cell-scrolls-away",
+      "orderReason": "延後理由(user 原話):「要我說開始才開始，尤其是表格相關的待辦應該要等要調整表格的時候才一起動」(出處:session c761f80b 2027-01-02T05:03:42Z(對話,他本人;回的是協調者列出表格 4 類小地方與自己的 7 件工作、問這版先不做可不可以那一題);原話登在 BL-905 source)。不排版號,他說要調整表格時一起做\n先前:0.1.0-beta.169 就是這樣,這一版沒有變差;一般表格的同一件已在 BL-1649 修好。要修得動表格把格游標還回去的那一段",
+      "suggestion": "清單一收、編輯取消之後,表格會把格游標還給那一格,又把它捲回畫面(data-table.tsx 的 restoreCellSelection、scrollCellIntoView)。補「由一打開就被捲走而收起的這一次,不捲回去」;整頁捲的那一半不用動表格就修得好,兩半一起收",
+      "blockedReason": "使用者 2027-01-02 說沒修的表格待辦等他說開始才動,要調整表格時一起做(原話登在 BL-905)。重開條件:他說要調整表格",
+      "evidence": [
+        "found-by/not-user-followup:2027-01-02 修 BL-1649 時逐種量到:範例「就地編輯 + 試算表浮層」",
+        "2027-01-02 試修過,沒有收:整頁捲的 14 次都會收、畫面沒有往回跳;表格自己捲時清單會收,但表格接著往回拉 120px,跟規格「畫面停在原地」不合"
+      ],
+      "verifiedAt": "311b7756f"
+    },
+    {
+      "id": "BL-1659",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "done",
+      "doneRef": "0.1.0-beta.170",
+      "valueGate": "③",
+      "goalLink": {
+        "block": "quality",
+        "component": "quality-regress"
+      },
+      "title": "交付與操作流程兩支技能收成一套:一個功能一個資料夾,一份文件加流程畫布,畫面上看得到的不再另外抄",
+      "rootCause": "handoff-and-flow-skills-duplicate-output",
+      "orderReason": "排 0.1.0-beta.170。③:使用者 2027-01-02T15:49:36Z「有結論就這一版收」(原話在 source)",
+      "suggestion": "已做:文件只寫畫面上看不出來的事(規則、出錯怎麼辦、這次不做什麼);元件清單、設計代碼清單、尺寸、逐頁規格不再另外產,流程畫布點畫面就有;放在哪裡、怎麼寫只住 packages/storybook-config/README.md「放在哪裡、怎麼分」,兩支技能都指過去;重複的參考檔四份收掉;產品範本改成點資料夾先打開文件",
+      "source": [
+        {
+          "date": "2027-01-02",
+          "quote": "有結論就這一版收",
+          "ref": "session c761f80b 2027-01-02T15:49:36Z(對話,他本人;前半是他貼回協調者說「先查證能否收成一套、不會延後這一版」那一句)",
+          "goal": {
+            "notTaken": "只決定交付與操作流程這兩支技能怎麼收、放在哪裡,不是另一個目標"
+          }
+        },
+        {
+          "date": "2027-01-02",
+          "quote": "「交付技能和UI FLOW技能的產出要確保極致收斂且資訊架構清楚且內容是收斂到極致但又足以舉一反三推敲出各種情境且言簡意賅且說具體且盡量避免無意義的術語且確保是人類看得懂的人話」\n這幾點也合理嗎？若合理我們是否也要確保？我們目前是否其實也已經有類似的要求了？",
+          "ref": "session c761f80b 2027-01-02T15:53:42Z(對話,他本人)",
+          "goal": {
+            "notTaken": "只決定交付與操作流程這兩支技能怎麼收、放在哪裡,不是另一個目標"
+          }
+        },
+        {
+          "date": "2027-01-02",
+          "quote": "且這些產出也都應該自動確保SSOT？當產品有變動的時候，交付的東西包括文件和UI flow應該都要自動同步避免漂移？反之亦然？反正這些都應該要確保自動SSOT?\n\n我說的是否合理？查證？\n\n縱觀上述所有要求，若全部都合理的話，到底最佳實務是？",
+          "ref": "session c761f80b 2027-01-02T16:01:21Z(對話,他本人;前半重貼 15:53:42Z 那一則)",
+          "goal": {
+            "notTaken": "只決定交付與操作流程這兩支技能怎麼收、放在哪裡,不是另一個目標"
+          }
+        },
+        {
+          "date": "2027-01-02",
+          "quote": "我們流程畫布不是一個story嗎？文件也是一個story?所以總共兩個story?還是你在講兩者要合一？\n\n兩個story，文件自然就是先到的吧？按照storybook預設？",
+          "ref": "session c761f80b 2027-01-02T16:11:16Z(對話,他本人;前半是他貼回協調者「點進去先看到文件,旁邊是流程圖」那一句)",
+          "goal": {
+            "notTaken": "只決定交付與操作流程這兩支技能怎麼收、放在哪裡,不是另一個目標"
+          }
+        }
+      ],
+      "quoteCoverage": [
+        {
+          "source": 0,
+          "sentence": "有結論就這一版收",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md:9",
+              "anchor": "一個功能一個資料夾"
+            }
+          ],
+          "reason": "「有結論就這一版收」:這一版收進來",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(只讀;已登記在 0.1.0-beta.170;必修修完才算真的收進去)"
+          }
+        },
+        {
+          "source": 1,
+          "sentence": "「交付技能和UI FLOW技能的產出要確保極致收斂且資訊架構清楚且內容是收斂到極致但又足以舉一反三推敲出各種情境且言簡意賅且說具體且盡量避免無意義的術語且確保是人類看得懂的人話」",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/README.md:90",
+              "anchor": "用讀者平常說的話"
+            },
+            {
+              "at": "packages/storybook-config/README.md:90",
+              "anchor": "同一件事只寫一次"
+            }
+          ],
+          "reason": "「「交付技能和UI FLOW技能的產出要確保極致收斂且資訊架構清楚且內容是收斂到極致但又足以舉一反三推敲出各種情境且言簡意賅且說具體且盡量避免無意義的術語且確保是人類看得懂的人話」」:三種產出(文件、流程說明、備註)寫同一條要求",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(只讀;收斂、舉一反三、說人話都寫成規則了)"
+          }
+        },
+        {
+          "source": 1,
+          "sentence": "這幾點也合理嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/README.md:90",
+              "anchor": "用讀者平常說的話"
+            }
+          ],
+          "reason": "「這幾點也合理嗎？」:已回合理",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(只讀;跟回覆一致,寫法集中在這一處)"
+          }
+        },
+        {
+          "source": 1,
+          "sentence": "若合理我們是否也要確保？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/README.md:90",
+              "anchor": "用讀者平常說的話"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md:9",
+              "anchor": "一個功能一個資料夾"
+            }
+          ],
+          "reason": "「若合理我們是否也要確保？」:要確保,兩支技能都指到同一處",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(只讀;流程說明、備註、文件都指到同一處;只靠文字,沒有機器檢查)"
+          }
+        },
+        {
+          "source": 1,
+          "sentence": "我們目前是否其實也已經有類似的要求了？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/README.md:90",
+              "anchor": "用讀者平常說的話"
+            }
+          ],
+          "reason": "「我們目前是否其實也已經有類似的要求了？」:原本只管備註,這次擴大到三種產出;「用不到的段落寫無」那種舊要求拿掉",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(只讀;原本只管備註的要求擴大到三種產出,相反的舊規定已刪)"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "且這些產出也都應該自動確保SSOT？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/README.md:90",
+              "anchor": "同一件事只寫一次"
+            },
+            {
+              "at": "packages/storybook-config/README.md:91",
+              "anchor": "流程圖由建置重播產生"
+            }
+          ],
+          "reason": "「且這些產出也都應該自動確保SSOT？」:合理:同一件事只寫一個地方",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(只讀;流程圖由建置產生,文件不抄畫面,跟回覆一致)"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "當產品有變動的時候，交付的東西包括文件和UI flow應該都要自動同步避免漂移？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/README.md:91",
+              "anchor": "流程圖由建置重播產生"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md:37",
+              "anchor": "別的平台照它的技能"
+            }
+          ],
+          "reason": "「當產品有變動的時候，交付的東西包括文件和UI flow應該都要自動同步避免漂移？」:流程圖由建置從產品重新產生;文件不抄畫面,規則變了和程式同一次改;別的平台要重做流程才更新,照實寫",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(只讀;第一次判做錯:對別的平台也說跟著產品更新;改完再看:網頁和別的平台分開寫,照實寫了)"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "反之亦然？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/README.md:91",
+              "anchor": "只改文件不會改到產品"
+            }
+          ],
+          "reason": "「反之亦然？」:不合理的一半:改文件不會改到產品,已回他",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(只讀;「只改文件不會改到產品」,跟回覆一致)"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "反正這些都應該要確保自動SSOT?",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/README.md:90",
+              "anchor": "同一件事只寫一次"
+            }
+          ],
+          "reason": "「反正這些都應該要確保自動SSOT?」:同一件事只寫一份,其他連過去",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(只讀;同一件事只寫一份,其他連過去)"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "我說的是否合理？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/README.md:90",
+              "anchor": "同一件事只寫一次"
+            },
+            {
+              "at": "packages/storybook-config/README.md:91",
+              "anchor": "只改文件不會改到產品"
+            }
+          ],
+          "reason": "「我說的是否合理？」:合理與不合理的部分都回了",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(只讀;合理的部分都寫進去了,不會自動的部分也寫明)"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "查證？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/README.md:91",
+              "anchor": "流程圖由建置重播產生"
+            }
+          ],
+          "reason": "「查證？」:在 Storybook 實測過,並拿兩個真的功能照新寫法走過一遍",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(只讀;有實測和出處,在研究紀錄裡;那些網址核對者沒有重開)"
+          }
+        },
+        {
+          "source": 2,
+          "sentence": "縱觀上述所有要求，若全部都合理的話，到底最佳實務是？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/README.md:90",
+              "anchor": "同一件事只寫一次"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md:9",
+              "anchor": "一個功能一個資料夾"
+            },
+            {
+              "at": "packages/design-system/ds-canonical/skills/ui-flow/SKILL.md:24",
+              "anchor": "一筆資料都沒有"
+            }
+          ],
+          "reason": "「縱觀上述所有要求，若全部都合理的話，到底最佳實務是？」:一個功能一個資料夾、先看文件、流程圖從產品產生、規則和程式同一次改",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(只讀;第一次判漏做:少了一筆資料都沒有的畫面;改完再看:已補上)"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "我們流程畫布不是一個story嗎？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md:9",
+              "anchor": "一個功能一個資料夾"
+            }
+          ],
+          "reason": "「我們流程畫布不是一個story嗎？」:是,一張畫布是一則",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(只讀;各個狀態在同一張畫布上,一張畫布是一則)"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "文件也是一個story?",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/README.md:106",
+              "anchor": "順序反了會先打開流程"
+            }
+          ],
+          "reason": "「文件也是一個story?」:文件是另外一項,排在同一個資料夾",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(只讀;文件是另外一項,跟回覆一致)"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "所以總共兩個story?",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md:9",
+              "anchor": "一個功能一個資料夾"
+            }
+          ],
+          "reason": "「所以總共兩個story?」:是兩個",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(只讀;文件和流程是分開的兩種東西;一個資料夾可以有好幾則流程)"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "還是你在講兩者要合一？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md:9",
+              "anchor": "一個功能一個資料夾"
+            }
+          ],
+          "reason": "「還是你在講兩者要合一？」:不合一,文件用連結連到流程",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(只讀;不合一,文件用連結連到流程)"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "兩個story，文件自然就是先到的吧？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/README.md:106",
+              "anchor": "順序反了會先打開流程"
+            },
+            {
+              "at": "template/ds-product-template/.storybook/main.ts:10",
+              "anchor": "'../apps/**/*.mdx'"
+            }
+          ],
+          "reason": "「兩個story，文件自然就是先到的吧？」:自己寫的文件要在設定檔列前面才會先到,範本已設好",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(只讀;寫明要把 .mdx 列前面,範本已設好)"
+          }
+        },
+        {
+          "source": 3,
+          "sentence": "按照storybook預設？",
+          "state": "landed",
+          "landed": [
+            {
+              "at": "packages/storybook-config/README.md:106",
+              "anchor": "順序反了會先打開流程"
+            }
+          ],
+          "reason": "「按照storybook預設？」:不是預設,要自己設;已回他並附實拍圖",
+          "review": {
+            "verdict": "做到",
+            "by": "沒有參與實作的核對者,2027-01-02(只讀;寫的是要自己設定,跟回覆「不會自動排第一」一致)"
+          }
+        }
+      ],
+      "evidence": [
+        "2027-01-02 舊交付文件有兩張表沒有搬到新的地方:整個功能用了哪些元件、各幾次;這個功能帶動設計系統新增了什麼。兩張回答的是設計系統的人的問題,不是要做、要驗這個功能的人的問題,所以不留(協調者判斷,不是使用者說的)。單一畫面用了哪個元件,點流程畫布就看得到;設計系統新增了什麼,看每一版的發版說明",
+        "2027-01-02 在 Storybook 10.6.9 實測:自動產生的文件頁排第一,自己寫的文件照設定檔列的順序排(https://storybook.js.org/docs/writing-stories/naming-components-and-hierarchy)",
+        "2027-01-02 拿兩個真的功能照新寫法各走一遍,缺的六處已補",
+        "2027-01-02 沒有參與實作的核對者只讀核對:第一次 5 條必修(鍵盤步驟、零筆畫面、別的平台不會自動更新、登記表、建置機要先裝瀏覽器),改完再看 5 條都好、另抓到 1 條(快速進入,機器只開其中兩張),改完再看也對了。沒有在 Netlify 實跑"
+      ]
     }
   ],
   "nonTaskPrompts": [
@@ -87483,6 +88286,24 @@
       "at": "2027-01-02T13:48:31Z",
       "quote": "平常會有哪些檢查與這個有交集？",
       "reason": "問平常的檢查跟 deep audit 重疊在哪,當下已列表回答",
+      "goal": {
+        "notTaken": "只問當下的狀況,不是長期目標"
+      }
+    },
+    {
+      "session": "c761f80b",
+      "at": "2027-01-02T14:45:13Z",
+      "quote": "要整理什麼給我？",
+      "reason": "問要整理什麼給他看,當下已回答",
+      "goal": {
+        "notTaken": "只問當下的狀況,不是長期目標"
+      }
+    },
+    {
+      "session": "c761f80b",
+      "at": "2027-01-02T15:46:58Z",
+      "quote": "你看得到這份成品的留言嗎？看得到的話，有一則跟你相關，你可能要跟app session 討論",
+      "reason": "問看不看得到頁上的留言,當下已回答;那則留言談的事(交付與操作流程收成一套)登在 BL-1659",
       "goal": {
         "notTaken": "只問當下的狀況,不是長期目標"
       }
