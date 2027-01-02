@@ -4681,6 +4681,14 @@
       "seenIn": "stories|design-system-components-datatable-展示--pinned-columns",
       "change": "0.1.0-beta.170 BL-1631 快甩時右邊固定欄不再透出底下的灰條",
       "reason": "固定欄墊底的骨架那一塊掛上 dtMountedGround(lib/scrollbar-film.tsx SkeletonFilm 的 ground),讓它自己帶一層不透明的底,快甩時不再透出中間欄的灰條。它被真的列蓋住,靜止時看不到。整合試合 5f5e9bee9 的 CI(run 53257081631)8 則範例、兩種密度都一樣:元素數不變、幾何 0、style 0、像素 0,只有這一塊的 class 多了這個名字;比 class 前把它換回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^(relative flex cursor-default select-none items-center data-\\[selected=true\\]:text-foreground (?:(?! data-\\[selected=true\\]:has-).)*?data-\\[selected=true\\]:(?:focus-ring-inset|bg-neutral-hover))(?=\\s|$)(?! data-\\[selected=true\\]:has-\\[:focus-visible\\]:outline-none)",
+      "replacement": "$1 data-[selected=true]:has-[:focus-visible]:outline-none",
+      "seenIn": "edit|md|fixed|t_select",
+      "change": "0.1.0-beta.170 打開選單按 Tab 到底部按鈕時不再有兩個框",
+      "reason": "選單每一列原本帶一個「裡面的東西拿到焦點時收掉框」的 class;現在焦點走到別的東西上,框一律由清單的根收(command.tsx syncActiveOption),這個 class 用不到了。打開編輯的 5 種選單格、三種大小、兩種列高共 30 格,雲端實量(6b117906f,run 53308015214):元素數不變、幾何 0、style 0、像素 0,只有每一列少這一個名字;比 class 前把它補回基準的寫法,其餘差異照算"
     }
   ],
   "added": [
