@@ -2605,7 +2605,7 @@ export const WithBulkActions: Story = {
     const [creating, setCreating] = React.useState(false)
     const [removing, setRemoving] = React.useState(false)
     const matching = React.useMemo(() => {
-      const keyword = search.toLowerCase()
+      const keyword = search.trim().toLowerCase()
       const filtering = isFilterTreeActive(filterTree)
       return products.filter((p) =>
         (p.name.toLowerCase().includes(keyword) || p.sku.toLowerCase().includes(keyword)) &&
@@ -4104,9 +4104,10 @@ export const RoadmapAllInOne: StoryObj<{ idColumnWidth: number }> = {
     // Search consumer-side filter(per codex Q4.3「Search not a DataTable prop;
     // story implements consumer-side filtering」)。Filter / sort 走 TanStack state。
     const filteredData = React.useMemo(
-      () => search
-        ? data.filter(r => r.title.toLowerCase().includes(search.toLowerCase()) || r.id.toLowerCase().includes(search.toLowerCase()))
-        : data,
+      () => {
+        const keyword = search.trim().toLowerCase()
+        return keyword ? data.filter((r) => r.title.toLowerCase().includes(keyword) || r.id.toLowerCase().includes(keyword)) : data
+      },
       [data, search]
     )
     const none = React.useMemo(() => !filteredData.some((r) => evaluateTree(filterTree, r, baseColumns)), [filteredData, filterTree])

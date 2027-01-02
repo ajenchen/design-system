@@ -129,13 +129,8 @@ function IssuesView({ selectedId, onSelectIssue, onOpenIssue, scope = 'all' }: {
   const filtered = React.useMemo(
     () => {
       const scoped = ISSUES.filter((i) => inScope(i, scope))
-      return search
-        ? scoped.filter(
-            (i) =>
-              i.title.toLowerCase().includes(search.toLowerCase()) ||
-              i.id.toLowerCase().includes(search.toLowerCase()),
-          )
-        : scoped
+      const keyword = search.trim().toLowerCase()
+      return keyword ? scoped.filter((i) => i.title.toLowerCase().includes(keyword) || i.id.toLowerCase().includes(keyword)) : scoped
     },
     [search, scope],
   )
