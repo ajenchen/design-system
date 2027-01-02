@@ -392,6 +392,26 @@ export function deferralProblems(options) {
 
 /** release:status 用:相對 base 往後移的每一項(含理由是否合格)。 */
 export function deferralStatusLines(options) {
+  return [...movedStatusLines(options), ...bornLaterStatusLines(options)]
+}
+
+/**
+ * 新開的未結項一開始就排在這一版之後、又沒寫延後理由(BL-942;使用者 2026-12-22「不得擅自延期」)。
+ * 只提醒、不擋:途中新發現預設就是記一行排下一版(work-process.md「派工單」);該做的項由 scheduleRequirements 擋。回編號。
+ */
+export function bornLaterWithoutReason({ before, after, version = null }) {
+  const current = versionNumber(version)
+  if (current === null) return []
+  const known = new Set(before.items.map((i) => i.id))
+  return after.items.filter((i) => isOpen(i) && !known.has(i.id) && !isMustDo(i) && scheduledVersion(i) > current && !reasonOf(i)).map((i) => i.id)
+}
+
+function bornLaterStatusLines(options) {
+  const ids = bornLaterWithoutReason(options)
+  return ids.length ? [`   🔔 新開就排到之後的版本、沒寫延後理由:${ids.length} 項(${ids.join('、')})—— 補上「延後理由(分診不符):① … ② … ③ …」`] : []
+}
+
+function movedStatusLines(options) {
   const { after } = options
   const rows = deferrals(options)
   if (!rows.length) return ['   ⓘ 排程往後移:相對 origin/main 沒有任何一項往後移或被拿掉']

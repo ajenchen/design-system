@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-output-cap.mjs'
-import { HUMAN_ONLY_SCOPES, corpusTextsFrom, coverageTakerProblems, deferralProblems, deferralStatusLines, deferrals, openCoverageProblems, openCoverageUnits, scheduleHealthLines, scheduleRequirementProblems, scheduleRequirements, scheduledVersion, scheduledVersionLabel, userVerbatimQuotes, withScheduledVersion } from '../../lib/schedule-deferral.mjs'
+import { HUMAN_ONLY_SCOPES, bornLaterWithoutReason, corpusTextsFrom, coverageTakerProblems, deferralProblems, deferralStatusLines, deferrals, openCoverageProblems, openCoverageUnits, scheduleHealthLines, scheduleRequirementProblems, scheduleRequirements, scheduledVersion, scheduledVersionLabel, userVerbatimQuotes, withScheduledVersion } from '../../lib/schedule-deferral.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const ITEMS = 'governance/backlog/items.json'
@@ -269,6 +269,11 @@ async function selftest() {
   reqGreen([mk('BL~920', '排 0.1.0-beta.169。延後理由(發布後):要等 0.1.0-beta.168 發布後才裝得到新版', { valueGate: '②' })], '發布後:等這一版發布、本項排下一版')
   reqGreen([mk('BL~920', `排 0.1.0-beta.169。延後理由(user 原話):「${Q}」(出處:session x)`, { valueGate: '②' })], 'user 原話延後(既有判法,原話在語料)', [Q])
   reqGreen([mk('BL~920', '未排', { valueGate: 'recordOnly' })], '只記的項不用排這一版')
+  // BL-942:新開就排到之後的版本、沒寫理由 → 列出來(只提醒);寫了三條理由、排這一版、舊項、該做的項(由 (b) 擋)→ 不列
+  const born = (order, extra = {}) => bornLaterWithoutReason({ before: base(), after: { items: [...base().items, mk('BL~930', order, { valueGate: 'recordOnly', ...extra })] }, version: '0.1.0-beta.167' }).join()
+  expect(born('排 0.1.0-beta.168') === fx('BL~930'), '列:新開就排下一版、沒寫延後理由')
+  expect(born('排 0.1.0-beta.168。延後理由(分診不符):① 看不到;② 沒有紅;③ 沒人要求') === '' && born('排 0.1.0-beta.167') === '' && born('排 0.1.0-beta.168', { valueGate: '②' }) === '', '不列:寫了理由、排這一版、該做的項')
+  expect(deferralStatusLines({ before: base(), after: { items: [...base().items, mk('BL~930', '排 0.1.0-beta.168', { valueGate: 'recordOnly' })] }, version: '0.1.0-beta.167' }).some((l) => l.includes('🔔') && l.includes(fx('BL~930'))), '列:release:status 那一行點名是哪一項')
   const listed = scheduleRequirements({ doc: reqDoc([mk('BL~920', '未排', { kind: 'user-directed', userHold: hold })]), version: V })
   expect(listed.length === 1 && listed[0].exempt === 'userHold' && listed[0].problems.length === 0, '現況列出合格例外(exempt = userHold,給 release:status 計數)')
   expect(scheduleRequirementProblems({ doc: reqDoc([mk('BL~920', '未排', { valueGate: '②' })]), version: null }).length === 0, '讀不到這一版 → 不判(run 另以儀器失效結束碼 2 擋,不當作通過)')
