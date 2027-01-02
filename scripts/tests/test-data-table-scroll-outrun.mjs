@@ -179,7 +179,7 @@ const MAIN_DRIVES = [
   /const onVProxyScroll = (?:(?!\n  \}, \[)[\s\S])*?\n    noteDriven\(shellRef\)\n(?:(?!\n  \}, \[)[\s\S])*?\n    writeScroll\(cb, 'y', to\)\n/,
   /\n +body\.scrollTop = body\.scrollHeight\n[^\n]+\n +noteDriven\(shellRef\)\n/,
   /\n    e\.preventDefault\(\)\n    noteDriven\(shellRef\)\n[^\n]+\n    else box\.scrollTop \+= dy\n/,
-  /\n    e\.preventDefault\(\)\n    noteDriven\(shellRef\)\n    if \(edge && rowsJump\) virtualizer/,
+  /\n    e\.preventDefault\(\)\n    noteDriven\(shellRef\)\n    if \(edge && useVirtual\) settleScroll\(/,
   /\n    if \(\/\^\(Page\|Home\|End\)\/\.test\(e\.key\) && !isTextEntryElement\(from\) && smoothUnlessReduced\(\) === 'auto'\) noteDriven\(shellRef\)\n/,
   /\n      if \(called\) noteDriven\(shellRef\)\n/,
   /\n      noteDriven\(shellRef\)\n      cb\.scrollBy\(/,

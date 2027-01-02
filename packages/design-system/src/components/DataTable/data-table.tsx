@@ -1333,7 +1333,7 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 interface ShellMoment {
   lastOffset: number | null; renderOffset: number | null; committedRenderOffset: number | null; committedRenderStart: number; lastRows: readonly unknown[] | null; renderStart: number
   newFull: number; overscan: number; aheadDir: number; lead: number; trail: number; outrun: boolean; outran: number
-  batch: boolean; batchRaf: number; speed: number; speedNext: number; rowMs: number; rowMsNext: number; paintedRows: number; busyMs: number; drivenAt: number; wheelAt: number
+  batch: boolean; batchRaf: number; speed: number; speedNext: number; rowMs: number; rowMsNext: number; paintedRows: number; busyMs: number; drivenAt: number; wheelAt: number; settle?: (() => void) | null
   full: Set<string>; fullNow: Set<string>; wide: number; seen: number; swapped?: boolean
   wasScrolling: boolean; outrunNext: boolean; batchNext: boolean
   scrollCommit?: boolean; scrolling?: boolean; batchStop?: boolean; shown?: boolean; resized?: boolean; command?: unknown; syncHover?: (() => void) | null
@@ -2592,6 +2592,29 @@ function useRowVirtualizer(options: VirtualizerOptions<HTMLDivElement, Element>)
 /** 位置由主執行緒寫(拖直捲軸、捲動鍵、捲到指定列、在捲軸上滾):那一次重畫一定跟新位置一起上畫面,不分批(規格「快滾時分批補列」) */
 const noteDriven = (shell: React.MutableRefObject<ShellMoment>) => { shell.current.drivenAt = performance.now() }
 
+/**
+ * 由程式決定捲到哪、而瀏覽器自己的翻頁或滾輪動畫還在跑時用:寫一次位置不會停掉那段動畫,瀏覽器把還沒走完的距離加在新的位置上,停在半路
+ * (Chromium 147、Firefox 148;WebKit 26.4 寫了就停)。AG Grid 37.0.0 沒有這一步:PageDown、PageUp 它自己接,從來沒有動畫
+ * (`navigationService.ts` handlePageUpDown,出處同 onScrollerKeyDown 上方)。這裡按一次仍由瀏覽器滑,所以要收掉它。
+ * 1. Chromium:overflow 換成 clip 再換回來,那段動畫就停了;同一格裡換完,畫面、焦點、橫捲的位置都不變。這是瀏覽器現在的行為、不是標準寫的:
+ *    哪天改了,退成只有第 2 步,一樣到位,只是途中會閃幾張(click-outside 的 Q-edge-mid-page 會先紅)。別的引擎換了沒有用,還多一次排版,不換。
+ * 2. 已經送出去的那一兩格會晚到 → 0.3 秒內(至少三格)每一格照目標再寫一次。使用者又按鍵、轉滾輪、按下指標就放手,不拉回去。
+ */
+const settleScroll = (box: HTMLElement, shell: React.MutableRefObject<ShellMoment>, write: () => void) => {
+  const S = shell.current, until = performance.now() + 300
+  let left = 3
+  if (/Chrom/.test(navigator.userAgent)) {
+    box.style.overflow = 'clip'
+    void box.offsetHeight
+    box.style.overflow = ''
+  }
+  const go = S.settle = () => {
+    noteDriven(shell)
+    write()
+    requestAnimationFrame(() => S.settle === go && (left-- > 0 || S.drivenAt < until) && !pointerPressActive(document) && go())
+  }
+  go()
+}
 
 /** 表身捲到哪。整張藏起來時(切走的分頁籤)瀏覽器回 0,不是捲到最上面 → 沿用藏之前的;當成真的 0 會判成「還在捲」,停下就不補滿了 */
 const scrollTopOf = (box: HTMLElement | null, S: ShellMoment) => box?.clientHeight ? box.scrollTop : S.lastOffset ?? 0
@@ -3933,7 +3956,7 @@ function DataTableInner<TData extends RowData>(
       confirmFrame = requestAnimationFrame(() => tell(instance.scrollElement?.scrollTop ?? offset, false))
     }
     // 最後一次轉滾輪(含觸控板)的時間:scrollToFn 補列高時選省時間的寫法(BL-1461)
-    const offWheel = listen(tableRef.current, 'wheel', () => { shellRef.current.wheelAt = performance.now() }, { passive: true })
+    const offWheel = listen(tableRef.current, 'wheel', () => { shellRef.current.wheelAt = performance.now(); shellRef.current.settle = null }, { passive: true })
     // 捲動換掉滑鼠底下的列之後,瀏覽器補送的「滑進來」寫著從換掉的那一格來。React 收到時常常還記著那一格,以為「離開」會另外處理、整筆不理 —— 頭像的名片就不開
     // (停下那次重畫越短越常發生)。那一格已經不在頁面上,不會有「離開」了 → 當成沒有來處
     const offOver = listen(tableRef.current, 'pointerover mouseover', (e: MouseEvent) => {
@@ -7475,6 +7498,7 @@ function DataTableInner<TData extends RowData>(
       if (!cell) return
       const target = cell.tabIndex >= 0 ? cell : cell.querySelector<HTMLElement>(CELL_WIDGET_SELECTOR)
       target?.focus(NO_SCROLL)
+      settleScroll(centerBodyRef.current!, shellRef, () => scrollCellIntoView(cellId, rowIndex))
     }
     attempt()
     return () => cancelAnimationFrame(raf)
@@ -7551,14 +7575,15 @@ function DataTableInner<TData extends RowData>(
   // 所以聚焦捲動區時的方向鍵 / PageUp / PageDown / Home / End / 空白鍵由這裡代為捲動盒 —— 步距取瀏覽器原生的量級
   // (直向一格 = 一列高的量級 KEYBOARD_HSCROLL_PX;一頁 = 可視列區高扣一列,同瀏覽器「保留一點重疊」的翻頁)。
   // 虛擬捲動、焦點在列裡(剛勾完的勾選框、連結)按住 PageUp / PageDown:重複鍵也由這裡捲。瀏覽器自己捲會跑動畫,位置走在換列前面,按住時整片只剩骨架底(2026-12-30)。
-  // AG Grid 37.0.0 不管焦點在哪一格都由表格翻頁
-  // (`navigationService.ts` onPageDown,https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/navigation/navigationService.ts)。
+  // AG Grid 37.0.0 不管焦點在哪一格都由表格翻頁、到頭尾
+  // (`navigationService.ts` onPageDown、onHomeOrEndKey,https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/navigation/navigationService.ts)。
   // 按一次不接:照舊由瀏覽器滑,馬上就動;自己捲要等整頁的列畫完。打字的地方、格裡自己還捲得動的盒子照舊是它們自己的。
-  // 列高不一的虛擬捲動,往最上面、最下面的鍵直接到、不跑動畫。瀏覽器自己捲的話,一路經過的列第一次量到真高、位置跟著補,動畫停在半路;往下寫一次 `scrollTop`
+  // 虛擬捲動,往最上面、最下面的鍵直接到、不跑動畫。瀏覽器自己捲的話有兩種到不了:翻頁的動畫剛跑完、主執行緒還在換列時,瀏覽器會丟掉接著來的這一個鍵(BL-1614);
+  // 列高不一時,一路經過的列第一次量到真高、位置跟著補,動畫停在半路。往下寫一次 `scrollTop`
   // 也不夠,底下那幾列量到真高後底又往下移 → 用虛擬化器捲到第一列、最後一列(focusCell 同一支):每一格照新的高再對一次,到位才停,使用者自己捲就停手。
-  // 之後載入更多不會跟著往下跑(認的是按的當下那一列)。打字的地方、選單、格裡自己還捲得動的盒子各用自己的 Home / End
-  // 焦點在停點或表格最外層(`own`)時瀏覽器捲的不是這個盒子,每一種表都由這裡接;每列標準高的不必對第二次
-  const rowsJump = useVirtual && rowsMayGrow
+  // 之後載入更多不會跟著往下跑(認的是按的當下那一列)。打字的地方、選單、格裡自己還捲得動的盒子各用自己的 Home / End。
+  // 翻頁的動畫還沒跑完就按,剩下的距離由 settleScroll 收掉(2027-01-02)
+  // 焦點在停點或表格最外層(`own`)時瀏覽器捲的不是這個盒子,不虛擬的表也由這裡接
   const onScrollerKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const from = e.target as Element, box = centerBodyRef.current, own = from === e.currentTarget
     const end = e.key === 'End' || (e.metaKey && e.key === 'ArrowDown'), edge = end || e.key === 'Home' || (e.metaKey && e.key === 'ArrowUp')
@@ -7567,10 +7592,11 @@ function DataTableInner<TData extends RowData>(
     // 讀原生的那一份:選單鈕按著 Ctrl / ⌘ 時只把 React 那一份標成處理過(lib/modifier-keys.ts),瀏覽器照樣會捲
     const off = e.nativeEvent.defaultPrevented || e.shiftKey
     if (!box || (!own && (off || isTextEntryElement(from) || from.matches('[type="range"]')))) return
+    shellRef.current.settle = null
     let dy = 0
     if (edge) {
       // 一次捲一整份內容的高 = 一定到底(頂)
-      if ((rowsJump || own) && !off && !e.altKey) dy = end ? box.scrollHeight : -box.scrollHeight
+      if ((useVirtual || own) && !off && !e.altKey) dy = end ? box.scrollHeight : -box.scrollHeight
     } else if (!hasModifier(e) && (own || (useVirtual && e.repeat && /^Page/.test(e.key)))) {
       const [down, dir] = CELL_STEP[e.key] ?? [0, 0]
       if (dir) {
@@ -7587,7 +7613,7 @@ function DataTableInner<TData extends RowData>(
     if (!dy || scrollerFrom(own ? box : from, 'y', dy) !== box) return
     e.preventDefault()
     noteDriven(shellRef)
-    if (edge && rowsJump) virtualizer.scrollToIndex(end ? rows.length - 1 : 0, { align: end ? 'end' : 'start' })
+    if (edge && useVirtual) settleScroll(box, shellRef, () => virtualizer.scrollToIndex(end ? rows.length - 1 : 0, { align: end ? 'end' : 'start' }))
     else box.scrollTop += dy
   }
   // 這一格能打開編輯框:寫了 type、不是勾選框(boolean),能不能編輯只問 isCellEditable
