@@ -9,9 +9,10 @@ on:
     # non-green runs with no open backlog item naming this file stop release:auto before merge (BL-279 rule-placement.md「觸發層級」T3).
     # Exception: when only platform-chrome or platform-windows is red, release:status lists it and nothing stops; its reds do not count towards the other jobs
     # (scripts/lib/defense-health.mjs SCHEDULE_NOTICE_ONLY_JOBS).
-    # 19:43 UTC(台灣 03:43):跟白天的 PR 檢查錯開。platform-chrome 用的 macOS 跟 PR 那一輪共用帳號的同時工作名額,所以一次只開一台(max-parallel: 1)。
-    # 這是最早時間:GitHub 的排程會晚到(2026-12 實測:02:00 那條晚 6–7 小時、產品 repo 17:41 那條晚 5 小時);push 請求檔與 repository_dispatch 是按下去就跑
-    - cron: '43 19 * * *'
+    # 11:13 UTC(台灣 19:13)是最早時間,實際會晚到才跑:主線 2026-12-25 到 2027-01-01 的排程讀回,02:00 到 03:00 那三支都晚 6–8 小時,
+    # 06:17 那一支晚 9.5–10.6 小時;照這個晚法大約落在台灣 01:10–05:50,跟白天的 PR 檢查錯開(11 點這一格實際晚多久,合併後讀回第一輪時再對)。
+    # platform-chrome 用的 macOS 跟 PR 那一輪共用帳號的同時工作名額,所以一次只開一台(max-parallel: 1)。push 請求檔與 repository_dispatch 是按下去就跑
+    - cron: '13 11 * * *'
   # 分支上合併前就跑一輪、合併後立刻讀回(2026-12-19,0.1.0-beta.168 sched 包;BL-055 / BL-212):
   #   push = 在非 main 分支上改這支自己的請求檔並推上去 → 用那個 commit 自己的這份 workflow 跑排程那一套;是不是給這條分支的請求由 request-gate 判。
   #   repository_dispatch = 合併後不等下一次排程,POST /repos/<owner>/<repo>/dispatches {"event_type":"a11y-and-size-run"}(只要 contents 寫入權)。
