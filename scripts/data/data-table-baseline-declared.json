@@ -3793,8 +3793,8 @@
     },
     {
       "key": "stories|design-system-components-appshell-展示--long-table-with-agent-entry",
-      "change": "0.1.0-beta.170 議題表範例篩選選得到每一欄,搜不到時讀屏念一句",
-      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 1185 → 1560、像素 0"
+      "change": "0.1.0-beta.170 議題表範例每一欄補上類型",
+      "reason": "外框這則範例用的議題表替每一欄補上欄位類型(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,25 列各多 15 個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 1185 → 1560、像素 0"
     },
     {
       "key": "stories|design-system-components-appshell-展示--menu-overlay",

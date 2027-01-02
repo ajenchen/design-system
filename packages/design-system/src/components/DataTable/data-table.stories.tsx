@@ -3977,8 +3977,15 @@ const TAG_LABELS = [
 
 /** 新增那一筆的編號 = 目前最大的加一(同 nextProductSku):照筆數算的話,刪掉一筆再新增會跟還在的那一筆同編號 */
 const nextRoadmapId = (rows: RoadmapItem[]) => `RDM-${rows.reduce((max, r) => Math.max(max, Number(r.id.slice(4))), 99) + 1}`
-/** 這一筆或它底下的子任務有沒有符合的:搜尋與篩選只符合子任務時,上層要留著才看得到它 */
-const anyInTree = (row: RoadmapItem, hit: (row: RoadmapItem) => boolean): boolean => hit(row) || !!row.children?.some((child) => anyInTree(child, hit))
+/** 只留符合的那幾筆和它們的上層(同表格篩選的 filterFromLeafRows):旁邊不符合的子任務不留,全選再移除才不會動到沒搜的 */
+const keepInTree = (rows: RoadmapItem[], hit: (row: RoadmapItem) => boolean): RoadmapItem[] =>
+  rows.flatMap((row) => {
+    const children = row.children && keepInTree(row.children, hit)
+    if (!hit(row) && !children?.length) return []
+    // 底下沒少任何一筆就沿用原物件:表格只重畫資料換了的列
+    const same = children?.length === row.children?.length && !children?.some((child, i) => child !== row.children?.[i])
+    return [same ? row : { ...row, children }]
+  })
 const ROADMAP_DATA: RoadmapItem[] = [
   { id: 'RDM-001', title: '結帳流程改版 v2', status: 'in-progress', priority: 'P0', owner: SELLERS[0], reviewers: [SELLERS[1], SELLERS[2]], tags: ['frontend', 'design'], startDate: '2026-04-01', dueDate: '2026-05-30', progress: 65, spec: 'https://notion.so/checkout-v2', hours: 120, standup: '10:00' },
   { id: 'RDM-002', title: '會員忠誠度系統', status: 'not-started', priority: 'P1', owner: SELLERS[1], reviewers: [SELLERS[3]], tags: ['backend', 'spike'], startDate: '2026-05-15', dueDate: '2026-07-30', progress: 0, spec: 'https://notion.so/loyalty', hours: 0, standup: '10:00' },
@@ -4084,7 +4091,11 @@ export const RoadmapAllInOne: StoryObj<{ idColumnWidth: number }> = {
     const [sorting, setSorting] = React.useState<SortingState>([])
     const [filterTree, setFilterTree] = React.useState<FilterTree>(() => createEmptyFilterTree('flat'))
     // Issue 7:nested row expansion state(預設展開前 2 個 top-row 的 sub-tasks)
-    const [expanded, setExpanded] = React.useState<Record<string, boolean>>({ 'RDM-100': true, 'RDM-101': true })
+    const [expanded, setExpanded] = React.useState<ExpandedState>({ 'RDM-100': true, 'RDM-101': true })
+    // 搜尋或篩選時另記一份展開:一找就全展開,找到的子任務才看得到;清掉之後回到原本的樣子
+    const [foundExpanded, setFoundExpanded] = React.useState<ExpandedState>(true)
+    const finding = !!search.trim() || isFilterTreeActive(filterTree)
+    React.useEffect(() => setFoundExpanded(true), [search, filterTree])
     // Issue 7:column order(enableColumnReorder 用 controlled state,DnD 後 setColumnOrder)
     const [columnOrder, setColumnOrder] = React.useState<string[]>([])
     // 新增 / 刪除 / 匯出都真的有反應(之前工具列的「新增」「更多」、列尾 ⋯、批次「匯出」「移除」都沒有 onClick)
@@ -4108,11 +4119,11 @@ export const RoadmapAllInOne: StoryObj<{ idColumnWidth: number }> = {
     const filteredData = React.useMemo(
       () => {
         const keyword = search.trim().toLowerCase()
-        return keyword ? data.filter((r) => anyInTree(r, (x) => x.title.toLowerCase().includes(keyword) || x.id.toLowerCase().includes(keyword))) : data
+        return keyword ? keepInTree(data, (r) => r.title.toLowerCase().includes(keyword) || r.id.toLowerCase().includes(keyword)) : data
       },
       [data, search]
     )
-    const none = React.useMemo(() => !filteredData.some((r) => anyInTree(r, (x) => evaluateTree(filterTree, x, baseColumns))), [filteredData, filterTree])
+    const none = React.useMemo(() => !keepInTree(filteredData, (r) => evaluateTree(filterTree, r, baseColumns)).length, [filteredData, filterTree])
     const missing = noMatch('任務', search, isFilterTreeActive(filterTree))
 
     const handleCommit = (rowId: string, colId: string, value: unknown) => {
@@ -4265,7 +4276,7 @@ export const RoadmapAllInOne: StoryObj<{ idColumnWidth: number }> = {
                 sorting,
                 // 沒有生效條件時不交篩選狀態(同上一則範例的註解;500 列送出一格編輯時少跑一輪篩選)
                 globalFilter: isFilterTreeActive(filterTree) ? filterTree : undefined,
-                expanded,
+                expanded: finding ? foundExpanded : expanded,
                 ...(columnOrder.length > 0 ? { columnOrder } : {}),
               },
               onSortingChange: (updater) => {
@@ -4278,7 +4289,7 @@ export const RoadmapAllInOne: StoryObj<{ idColumnWidth: number }> = {
               // Issue 7 nested rows:tree-table 啟用
               getSubRows: (row: RoadmapItem) => row.children,
               getRowCanExpand: (row) => Boolean(row.original.children?.length),
-              onExpandedChange: setExpanded as any,
+              onExpandedChange: finding ? setFoundExpanded : setExpanded,
             }}
           />
           <span role="status" className="sr-only">{none ? missing.title : ''}</span>
