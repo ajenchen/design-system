@@ -4079,7 +4079,7 @@ const SOURCE_MUTANTS = [
   { id: 'closed-keeps-page', group: 'close-beside', what: '並存浮層關掉、解了鎖,那筆紀錄與停用過的名單都還留著', file: 'lib/overlay-coexistence.ts', red: ['M-close-frees-beside'],
     apply: (src) => replaceOnce(replaceOnce(src, /applied\.current\?\.undo\(\); applied\.current = undefined/, 'applied.current?.undo()'), /for \(const el of locked\.splice\(0\)\)/, 'for (const el of locked)') },
   { id: 'rows-chained', group: 'scroll-free', what: '重用的列元素抓著那一次畫的全部列,一次串一次(修前的根因;節點照樣放掉)', file: DATA_TABLE, red: ['M-scroll-frees-rows'],
-    apply: (src) => replaceOnce(src, /for \(let i = 0; i < rows\.length; i\+\+\) laneOut\.set\(i, rowEl\(rows\[i\], i\)\)/, 'rows.forEach((row, i) => laneOut.set(i, rowEl(row, i)))') },
+    apply: (src) => replaceOnce(src, /for \(let i = 0; i < rows\.length; i\+\+\) laneOut!\.set\(i, rowEl\(rows\[i\], i\)\)/, 'rows.forEach((row, i) => laneOut!.set(i, rowEl(row, i)))') },
   { id: 'hidden-frame-zero', group: 'pins', what: '藏著時把表格框寬記成 0', file: DATA_TABLE, red: ['Q-pins-keep'],
     apply: (src) => replaceOnce(src, /if \(w > 0\) setFrameWidth\(w\)([^\n]*\n {4})return watchBox\(el, measure\)/, 'setFrameWidth(w)$1measure()\n    const obs = new ResizeObserver(measure)\n    obs.observe(el)\n    return () => obs.disconnect()') },
   { id: 'drag-scroll-whole-box', group: 'drag', what: '自動捲動整個交回 dnd-kit(從捲動盒四邊量;2026-12-25 前的寫法)', file: DRAG_SCROLL, red: ['D-row-edges', 'D-row-sides', 'D-column-sideways-only', 'D-pinned-order', 'D-stops'],
