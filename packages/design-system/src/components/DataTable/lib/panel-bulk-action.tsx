@@ -13,7 +13,11 @@
 //   規格:`../data-table.spec.md` L4「Header 恢復預設 / 清除全部」;閘:`scripts/gates/browser/data-table-panel-reset-clear-invariant.mjs`。
 
 import * as React from 'react'
+import { RotateCcw, X as XIcon } from 'lucide-react'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
+import { Button } from '@/design-system/components/Button/button'
+import { PopoverClose, PopoverTitle } from '@/design-system/components/Popover/popover'
+import { COMPACT_HEADER_SLOT, SurfaceHeader } from '@/design-system/patterns/overlay-surface/overlay-surface'
 
 export interface PanelBulkAction<V> {
   /**
@@ -67,4 +71,31 @@ export function usePanelBulkAction<V>({
     <div role="status" aria-live="polite" aria-atomic="true" className="sr-only" data-panel-live-region="">{message}</div>
   )
   return { run, liveRegion }
+}
+
+/**
+ * 排序面板 / 篩選面板的標題列:標題 + 右側「恢復預設 │ ×」(字由面板給,這裡不取字)。
+ * - Popover 派輕量 chrome:slot 走 COMPACT_HEADER_SLOT(=21,衍生自 PopoverTitle text-body line-box),header 自然 ~45px。
+ * - 右側走 SurfaceHeader 的右側按鈕位,分隔線由它放(overlay-surface.spec.md「SurfaceHeader」右側按鈕位)。
+ * - `onReset` 沒給 = 沒有「恢復預設」:目前 ≠ 產品給的預設才給(資料驅動,由面板判)。
+ * - × 恆渲染(data-table.spec.md L4「Header 恢復預設 / 清除全部」;M23(f) 禁以 callback 有無當渲染閘),關閉由 PopoverClose 內建,
+ *   `onClose` 只是通知 —— 所以面板必須放在 Popover 裡(2026-11-10 前沒傳 onClose 就沒有 ×,n7 第七節 3)。
+ */
+export function PanelHeader({ title, resetLabel, onReset, closeLabel, onClose, dismissRef }: {
+  title: string
+  resetLabel: string
+  onReset: React.MouseEventHandler<HTMLButtonElement> | undefined
+  closeLabel: string
+  onClose: (() => void) | undefined
+  dismissRef: React.Ref<HTMLButtonElement>
+}): React.ReactElement {
+  return (
+    <SurfaceHeader
+      className={COMPACT_HEADER_SLOT}
+      actions={onReset && <Button variant="text" size="sm" iconOnly startIcon={RotateCcw} aria-label={resetLabel} onClick={onReset} />}
+      dismiss={<PopoverClose asChild><Button ref={dismissRef} data-dismiss iconOnly dismiss size="sm" startIcon={XIcon} aria-label={closeLabel} onClick={onClose} /></PopoverClose>}
+    >
+      <PopoverTitle>{title}</PopoverTitle>
+    </SurfaceHeader>
+  )
 }

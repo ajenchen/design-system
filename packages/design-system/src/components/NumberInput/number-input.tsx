@@ -271,10 +271,10 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
         />
         {endSlot ? (
           // endSlot escape hatch:consumer 自控右側 slot(對齊 Input.endSlot canonical;RowSizeProvider 讓 slot 裡的框內小鈕跟欄位尺寸)
-          <RowSizeProvider value={size ?? 'md'}>{endSlot}</RowSizeProvider>
+          <RowSizeProvider value={size}>{endSlot}</RowSizeProvider>
         ) : null}
         {/* 一顆或多顆;一律掛著(不畫時傳 undefined),按鈕隨動作消失時才交得了焦點 */}
-        <FieldEndActions action={endSlot ? undefined : endAction} size={size ?? 'md'} inputRef={inputRef} />
+        <FieldEndActions action={endSlot ? undefined : endAction} size={size} inputRef={inputRef} />
       </div>
     )
   }

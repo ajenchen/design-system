@@ -1040,7 +1040,7 @@ const DatePicker = React.forwardRef<HTMLDivElement, DatePickerProps>(
             )}
             {showClear && (
               <FieldClearButton
-                size={size ?? 'md'}
+                size={size}
                 label={labels.clear}
                 // 按鈕隨清空卸載:焦點在它身上先交回欄位(可打字 → 輸入框;否則觸發欄位),不掉到 body
                 //(Field 共用的 × ../Field/field-clear-button.tsx,交接 = field-wrapper.tsx keepFieldFocusBeforeUnmount)
@@ -1661,7 +1661,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
               bareInputStyles,
               // 作用端盒子(RANGE_END_BOX):Tag 內縮矩形、面板開著鋪淺藍底、鍵盤停在這一顆畫往內焦點框;字的位置不變
               'flex items-center text-left cursor-pointer',
-              RANGE_END_HEIGHT[size ?? 'md'], RANGE_END_BOX, RANGE_END_BOX_PAD[end],
+              RANGE_END_HEIGHT[size], RANGE_END_BOX, RANGE_END_BOX_PAD[end],
               error ? 'data-[active-end=true]:bg-error-subtle' : 'data-[active-end=true]:bg-primary-subtle',
               !iso && 'text-fg-muted',
             )}
@@ -1731,7 +1731,7 @@ const DatePickerRange = /* @__PURE__ */ React.forwardRef<HTMLDivElement, DatePic
             {rangeEndButton('end', endBtnRef, endTip, endTruncationRef, endTruncated, endIso, endText)}
             {showClear && (
               <FieldClearButton
-                size={size ?? 'md'}
+                size={size}
                 label={labels.clearRange}
                 focusOwner={() => startBtnRef.current}
                 onClear={handleClearRange}

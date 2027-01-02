@@ -18,7 +18,7 @@ import { Dialog, PlainDialogContent as DialogContent, DialogHeader, DialogTitle,
 import { DropdownMenu, DropdownMenuTrigger, PlainDropdownMenuContent as DropdownMenuContent, DropdownMenuItem } from '@/design-system/components/DropdownMenu/dropdown-menu'
 import { Field, FieldLabel } from '@/design-system/components/Field/field'
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
-import { ROW_TREE_ROOT, isRowInSubtree, isRowMoveNoop, rowMoveSlot, type DataTableRowMoveAction, type DataTableRowMovePosition, type RowTree } from './lib/row-move'
+import { ROW_TREE_ROOT, isRowInSubtree, isRowMoveNoop, rowMoveSlot, siblingsWithout, type DataTableRowMoveAction, type DataTableRowMovePosition, type RowTree } from './lib/row-move'
 
 /** 一個搬移項此刻的狀態:停用時帶原因;可用時 `run` 執行 */
 export interface RowMoveItemState {
@@ -163,7 +163,7 @@ export interface RowMoveDialogProps {
 
 /** 上層 parentId 底下每個允許的位置(index 0 起算、不含來源;判斷回呼說不行的不列) */
 function allowedSlots(tree: RowTree, sourceId: string, parentId: string, canDrop: RowMoveDialogProps['canDrop']) {
-  const siblings = (tree.childrenOf.get(parentId) ?? []).filter((id) => id !== sourceId)
+  const siblings = siblingsWithout(tree, parentId, sourceId)
   const slots: { index: number; before?: string }[] = []
   for (let index = 0; index <= siblings.length; index++) {
     const slot = rowMoveSlot(tree, sourceId, parentId, index)
@@ -214,7 +214,7 @@ export function DataTableRowMoveDialog({ sourceId, onClose, tree, orderedIds, na
     const grand = tree.parentOf.get(id)
     return { value: rowValue(id), label: label(id), description: grand && grand !== ROW_TREE_ROOT ? labels.moveRowParentDescription(label(grand)) : undefined }
   })
-  const siblingCount = (tree.childrenOf.get(parentId) ?? []).filter((id) => id !== sourceId).length
+  const siblingCount = siblingsWithout(tree, parentId, sourceId).length
   const slotOptions: SelectOption[] = slots.map(({ index, before }) => ({
     value: String(index),
     label: index === siblingCount ? labels.moveRowPositionLast : labels.moveRowPositionBefore(before != null ? nameOf(before) : undefined, index + 1),

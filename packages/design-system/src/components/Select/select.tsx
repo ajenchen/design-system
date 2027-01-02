@@ -742,7 +742,7 @@ const createSelect = (Menu: typeof SelectMenu) => named('Select', React.forwardR
       setOpen(false)
     }
     const clearEl = showClear ? (
-      <SelectClearButton size={size ?? 'md'} onClear={pressClear}
+      <SelectClearButton size={size} onClear={pressClear}
         focusOwner={(button) => button.closest<HTMLElement>('[role="combobox"]')} />
     ) : null
 

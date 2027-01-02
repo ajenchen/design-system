@@ -214,7 +214,7 @@ const clippedInside = (el: HTMLElement) => truncateIn(el).some(isCut)
 /** @internal 被截斷的那幾段字(一層包一層的只算裡面那層);沒有 = null。`TruncatedText` 另給了全文就用那一份 */
 export function clippedTextInside(el: HTMLElement | null): string | null {
   const cut = el ? truncateIn(el).filter(isCut) : []
-  return cut.filter((a) => !cut.some((b) => a !== b && a.contains(b))).map((a) => a.dataset.fullText ?? a.textContent ?? '').join(' ') || null
+  return cut.filter((a) => !cut.some((b) => a !== b && a.contains(b))).map((a) => a.dataset.fullText ?? a.textContent).join(' ') || null
 }
 
 /**

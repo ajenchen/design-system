@@ -60,7 +60,7 @@ export function registerOverlayLayer(node: Element, anchor: () => Element | null
   // 浮層自己沒得捲 → 捲動交給錨點所在的捲動區(登記過的每一種浮層都要,所以接在登記這裡)
   const releaseScroll = node instanceof HTMLElement ? attachOverlayScrollHandoff(node, anchor) : null
   const doc = node.ownerDocument
-  if (doc && !listenedDocuments.has(doc)) {
+  if (!listenedDocuments.has(doc)) {
     listenedDocuments.add(doc)
     doc.addEventListener('pointerdown', rememberPress, true)
   }

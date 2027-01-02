@@ -1,6 +1,6 @@
 // same-row-mixed-allow: header chrome corner buttons(refresh/close)跟 row inline actions(drag/trash)不在同 row
 import * as React from 'react'
-import { Plus, Trash2, X as XIcon, RotateCcw, GripVertical } from 'lucide-react'
+import { Plus, Trash2, GripVertical } from 'lucide-react'
 import type { ColumnDef, RowData, SortingState } from '@tanstack/react-table'
 import type { DataTableFeatures } from './lib/table-features'
 import { cn } from '@/lib/utils'
@@ -9,13 +9,12 @@ import { useSortableListItem } from '@/design-system/lib/drag-sortable-list'
 import { SortableList } from '@/design-system/components/SortableList/sortable-list'
 import { Button } from '@/design-system/components/Button/button'
 import { Select, type SelectOption } from '@/design-system/components/Select/select'
-import { SurfaceHeader, COMPACT_HEADER_SLOT } from '@/design-system/patterns/overlay-surface/overlay-surface'
-import { PopoverTitle, PopoverClose, PopoverBody } from '@/design-system/components/Popover/popover'
+import { PopoverBody } from '@/design-system/components/Popover/popover'
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { getColumnHeader, getColumnId, getColumnLabel, getColumnMeta, getTableColumnId, resolveColumnName, leafColumnDefs } from './lib/column-meta'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { usePanelRemovalRelay } from './lib/panel-row-removal'
-import { usePanelBulkAction } from './lib/panel-bulk-action'
+import { PanelHeader, usePanelBulkAction } from './lib/panel-bulk-action'
 import { panelWidthStyle, useWarnBelowPanelFloor, type DataTablePanelWidthProps, type PanelWidthFloor } from './lib/panel-width'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import {
@@ -189,19 +188,17 @@ function DataTableSortManagerInner<TData extends RowData>({
       style={{ ...panelWidthStyle({ width, minWidth, maxWidth }, SORT_PANEL_FLOOR), ...style }}
       {...props}
     >
-      {/* Popover 派輕量 chrome — slot 走 COMPACT_HEADER_SLOT(=21,衍生自 PopoverTitle text-body line-box),header 自然 ~45px */}
-      {/* 右側「恢復預設 │ ×」走 SurfaceHeader 的右側按鈕位(分隔線由 SurfaceHeader 放,overlay-surface.spec.md「SurfaceHeader」右側按鈕位)。
+      {/* 標題列與篩選面板同一份(lib/panel-bulk-action.tsx `PanelHeader`)。
           「恢復預設」= 目前 ≠ 產品給的 defaultSorting 才出現(資料驅動;2026-11-11 前以 onReset 有無當渲染閘、aria-label「重置」,
-          DS 範例接成清空 —— 文案改用篩選 / 欄位顯示面板既有的「恢復預設」)。
-          × 恆渲染(data-table.spec.md L4「Header 恢復預設 / 清除全部」;M23(f) 禁以 callback 有無當渲染閘),關閉由 PopoverClose 內建,
-          onClose 只是通知 —— 所以面板必須放在 Popover 裡(2026-11-10 前沒傳 onClose 就沒有 ×,n7 第七節 3)。 */}
-      <SurfaceHeader
-        className={COMPACT_HEADER_SLOT}
-        actions={showReset ? <Button variant="text" size="sm" iconOnly startIcon={RotateCcw} aria-label={labels.resetToDefault} onClick={(e) => { if (defaultSorting) bulk.run(e, defaultSorting, labels.resetToDefaultDone) }} /> : undefined}
-        dismiss={<PopoverClose asChild><Button ref={dismissRef} data-dismiss iconOnly dismiss size="sm" startIcon={XIcon} aria-label={labels.close} onClick={onClose} /></PopoverClose>}
-      >
-        <PopoverTitle>{labels.title}</PopoverTitle>
-      </SurfaceHeader>
+          DS 範例接成清空 —— 文案改用篩選 / 欄位顯示面板既有的「恢復預設」)。 */}
+      <PanelHeader
+        title={labels.title}
+        resetLabel={labels.resetToDefault}
+        onReset={showReset ? (e) => { if (defaultSorting) bulk.run(e, defaultSorting, labels.resetToDefaultDone) } : undefined}
+        closeLabel={labels.close}
+        onClose={onClose}
+        dismissRef={dismissRef}
+      />
 
       {/* Body — 條件 list + inline 加排序 CTA(對齊 filter panel canonical Q3+Q6,2026-05-04)
           無條件時 CTA 直接顯示,不需要 Empty 大區塊。

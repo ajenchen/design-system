@@ -464,7 +464,7 @@ const TimePicker = React.forwardRef<HTMLDivElement, TimePickerProps>(
             </span>
             {showClear && (
               <FieldClearButton
-                size={size ?? 'md'}
+                size={size}
                 label={t('time-picker', 'clear', '清除時間')} // i18n-allow: DS default inline-action label
                 // 按鈕隨清空卸載:焦點在它身上先交回觸發欄位,不掉到 body(Field 共用的 × ../Field/field-clear-button.tsx,
                 // 交接 = field-wrapper.tsx keepFieldFocusBeforeUnmount;2026-09-30 前實測落在 body)

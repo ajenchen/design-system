@@ -98,7 +98,8 @@ Popover.displayName = "Popover"
  * 不看「變成不接受指標事件」那一條。
  */
 function useDroppedOutsidePress(triggerRef: React.RefObject<HTMLElement | null> | null, onDropped: (press: PointerEvent) => void) {
-  const pressRef = React.useRef<{ event: PointerEvent; enabled: boolean; early: boolean; insideTree: boolean; handled: boolean } | null>(null)
+  /** 還沒判完的那一下;判過(按在這一層的元件樹裡、或 Radix 已經處理)就清掉 */
+  const pressRef = React.useRef<{ event: PointerEvent; enabled: boolean; early: boolean } | null>(null)
   const latest = useLatest({ triggerRef, onDropped })
   const release = React.useRef<(() => void) | null>(null)
   /** 掛在內容根元素上:掛上時開始聽、卸載時停(關著的 Popover 不在 document 上掛監聽) */
@@ -110,43 +111,39 @@ function useDroppedOutsidePress(triggerRef: React.RefObject<HTMLElement | null> 
     const win = doc.defaultView
     if (!win) return
     noteOverlayMounted(node)
-    const timers = new Set<number>()
     const onPointerDown = (event: PointerEvent) => {
       // 按下那一刻這一層接不接受外面的指標事件:Radix 寫在這一層的 style.pointerEvents(上面有蓋全頁的層 = none)
-      pressRef.current = { event, enabled: node.style.pointerEvents !== "none", early: isOverlayDeaf(node), insideTree: false, handled: false }
+      pressRef.current = { event, enabled: node.style.pointerEvents !== "none", early: isOverlayDeaf(node) }
     }
     const onClick = () => {
       const press = pressRef.current
       if (!press) return
-      // 排在 Radix 自己於 click 捕獲時排的 setTimeout 0 之後
-      const id = win.setTimeout(() => {
-        timers.delete(id)
+      // 排在 Radix 自己於 click 捕獲時排的 setTimeout 0 之後;等的這段時間判過、換成下一下、或這一層卸載了 → 都不是同一筆,不動
+      win.setTimeout(() => {
         if (pressRef.current !== press) return
         pressRef.current = null
         const target = press.event.target
         // 剛掛上的那一刻這一層還沒登記進 Radix 的層疊,在 Dialog / Sheet 裡它自己也暫時是 none(不是上面有蓋全頁的層)→ 不看
-        if (press.handled || press.insideTree || (!press.enabled && !press.early) || press.event.button !== 0) return
+        if ((!press.enabled && !press.early) || press.event.button !== 0) return
         if (!node.isConnected || node.getAttribute("data-state") !== "open" || (!press.early && node.style.pointerEvents !== "none")) return
         if (!(target instanceof Node) || node.contains(target) || latest.current.triggerRef?.current?.contains(target)) return
         latest.current.onDropped(press.event)
       }, 0)
-      timers.add(id)
     }
     doc.addEventListener("pointerdown", onPointerDown, true)
     win.addEventListener("click", onClick)
     release.current = () => {
       doc.removeEventListener("pointerdown", onPointerDown, true)
       win.removeEventListener("click", onClick)
-      for (const id of timers) win.clearTimeout(id)
       pressRef.current = null
     }
   }, [latest])
   return {
     attach,
     /** 元件樹裡的按下(含畫在 Portal 裡的子孫)—— 同 Radix 的 `isPointerInsideReactTreeRef` */
-    onPointerDownCapture: React.useCallback(() => { if (pressRef.current) pressRef.current.insideTree = true }, []),
+    onPointerDownCapture: React.useCallback(() => { pressRef.current = null }, []),
     /** Radix 為這一下呼叫了 onInteractOutside(它沒弄丟) */
-    noteHandled: React.useCallback((event: Event) => { if (pressRef.current?.event === event) pressRef.current.handled = true }, []),
+    noteHandled: React.useCallback((event: Event) => { if (pressRef.current?.event === event) pressRef.current = null }, []),
   }
 }
 
