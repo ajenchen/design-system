@@ -111,6 +111,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/lib/platform-checks.mjs --changed --github-output "$GITHUB_OUTPUT"
+      - name: Trial, how long an unchanged day takes
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/lib/trial-unchanged.mjs
       - if: ${{ steps.changed.outputs.run == 'true' }}
         run: npm run --silent setup:dependencies
       - name: Build libraries and Storybook
@@ -144,7 +148,7 @@ jobs:
       max-parallel: 1
       matrix:
         # 分成兩條線(2026-12-30):iPhone 模擬器那一段自己就要 22–24 分,接在桌面那串後面,整個工作超過 40 分被取消
-        lane: ['desktop', 'iphone']
+        lane: ['desktop']
     runs-on: macos-15
     timeout-minutes: 40
     env:
@@ -165,22 +169,29 @@ jobs:
         run: |
           node scripts/lib/platform-checks.mjs --unpack="$RUNNER_TEMP/platform-build"
           node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/platform-build"
+      - name: Trial, which CJK fonts this machine has
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: |
+          ls -la "${SYSTEMROOT:-/System/Library}/Fonts" | grep -iE 'msjh|segoeui|yugoth|mingliu|pingfang|hiragino|sfns' || echo 'none of them'
+          ls /System/Library/AssetsV2/com_apple_MobileAsset_Font* 2>/dev/null | head -5 || true
       # 一支紅了其餘照跑:一次看完全部
       - name: Scrollbar thumb follows the hand (classic vs overlay scrollbars)
         if: ${{ !cancelled() && matrix.lane == 'desktop' && steps.ready.outcome == 'success' }}
         env:
           DS_HARNESS_PAGES: ${{ runner.temp }}/platform-build/harness-pages
-        run: node scripts/gates/browser/data-table-scrollbar-follows.mjs
+        run: node scripts/gates/browser/data-table-scrollbar-follows.mjs --selftest
       - name: Steps connector geometry (system CJK font)
         if: ${{ !cancelled() && matrix.lane == 'desktop' && steps.ready.outcome == 'success' }}
-        run: node scripts/gates/browser/steps-connector-geometry-invariant.mjs
+        run: node scripts/gates/browser/steps-connector-geometry-invariant.mjs --selftest
       # 小月曆的點離數字多遠跟系統字型有關(Mac 的 SF 在 Linux 上量不到)
       - name: Calendar side column dots and alignment (system UI font)
         if: ${{ !cancelled() && matrix.lane == 'desktop' && steps.ready.outcome == 'success' }}
-        run: node scripts/gates/browser/calendar-side-column-align-invariant.mjs
+        run: node scripts/gates/browser/calendar-side-column-align-invariant.mjs --selftest
       - name: Header tabs slot geometry (system CJK font)
         if: ${{ !cancelled() && matrix.lane == 'desktop' && steps.ready.outcome == 'success' }}
-        run: node scripts/gates/browser/header-tabs-slot-invariants.mjs --browser-only
+        run: |
+          node scripts/gates/browser/header-tabs-slot-invariants.mjs --browser-only
+          node scripts/gates/browser/header-tabs-slot-invariants.mjs --browser-only --selftest
       # Safari 引擎(BL-1530):表格墊底的骨架在 iPhone 的 Safari 透出來,Chromium 上看不到。同一支在桌面 Safari 與 iPhone 模擬器各跑一次
       - name: Desktop Safari, row skeleton (safaridriver)
         if: ${{ !cancelled() && matrix.lane == 'desktop' && steps.ready.outcome == 'success' }}
@@ -231,20 +242,27 @@ jobs:
         run: |
           node scripts/lib/platform-checks.mjs --unpack="$RUNNER_TEMP/platform-build"
           node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/platform-build"
+      - name: Trial, which CJK fonts this machine has
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: |
+          ls -la "${SYSTEMROOT:-/System/Library}/Fonts" | grep -iE 'msjh|segoeui|yugoth|mingliu|pingfang|hiragino|sfns' || echo 'none of them'
+          ls /System/Library/AssetsV2/com_apple_MobileAsset_Font* 2>/dev/null | head -5 || true
       - name: Scrollbar thumb follows the hand (classic scrollbars)
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
         env:
           DS_HARNESS_PAGES: ${{ runner.temp }}/platform-build/harness-pages
-        run: node scripts/gates/browser/data-table-scrollbar-follows.mjs
+        run: node scripts/gates/browser/data-table-scrollbar-follows.mjs --selftest
       - name: System scrollbars stay inside the table at 100%, 125% and 150%
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        run: node scripts/gates/browser/data-table-scrollbar-visibility.mjs --native
+        run: node scripts/gates/browser/data-table-scrollbar-visibility.mjs --native --selftest
       - name: Steps connector geometry (system CJK font)
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        run: node scripts/gates/browser/steps-connector-geometry-invariant.mjs
+        run: node scripts/gates/browser/steps-connector-geometry-invariant.mjs --selftest
       - name: Calendar side column dots and alignment (system UI font)
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        run: node scripts/gates/browser/calendar-side-column-align-invariant.mjs
+        run: node scripts/gates/browser/calendar-side-column-align-invariant.mjs --selftest
       - name: Header tabs slot geometry (system CJK font)
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        run: node scripts/gates/browser/header-tabs-slot-invariants.mjs --browser-only
+        run: |
+          node scripts/gates/browser/header-tabs-slot-invariants.mjs --browser-only
+          node scripts/gates/browser/header-tabs-slot-invariants.mjs --browser-only --selftest

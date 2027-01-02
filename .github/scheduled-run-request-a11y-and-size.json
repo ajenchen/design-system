@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "branch": "claude/170-os-daily",
-  "reason": "每天那一台 Windows 與一台 Mac 第一次在 GitHub 上真的跑(a11y-and-size.yml)",
-  "requestedAt": "2027-01-02T05:10:32.235Z"
+  "reason": "那兩台各跑一次每支檢查的對照組(弄壞會不會紅)(a11y-and-size.yml)",
+  "requestedAt": "2027-01-02T05:27:17.756Z"
 }
