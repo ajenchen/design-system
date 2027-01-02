@@ -943,6 +943,15 @@
     },
     {
       "kind": "token",
+      "name": "--forced-ink",
+      "since": "0.1.0-beta.170",
+      "id": "0.1.0-beta.170/--forced-ink",
+      "to": null,
+      "do": "只在 Windows 高對比佈景主題下才有值的文字色變數,那個佈景主題不再支援,跟著刪掉。產品讀它的那一行拿掉。",
+      "spec": "src/tokens/color/color.spec.md「主題」"
+    },
+    {
+      "kind": "token",
       "name": "--menu-max-height",
       "since": "0.1.0-beta.149",
       "id": "0.1.0-beta.149/--menu-max-height",
