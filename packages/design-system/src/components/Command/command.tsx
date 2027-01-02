@@ -229,8 +229,7 @@ function followListContent(root: HTMLElement, kept: ReturnType<typeof rowPlace> 
  * 同一個 observer 管五件事:
  *   (1) 列上可聚焦東西不在 Tab 路上(B9)、列上有操作鈕的清單換成 grid 角色(BL-790)—— 都是 ./command-row-roles.ts syncCommandRows
  *   (2) 游標弄丟時放回第一項(`syncActiveOption`;指標移到停用項清掉的反白,換了搜尋字才補,BL-134 ./command-pointer-release.ts)
- *   (3) 反白列 id → 寫上本 Command 的搜尋框與清單,並連同清單 id 回報給觸發欄位內握著焦點的輸入框
- *       (onActiveOptionChange;卸載時回報 undefined)
+ *   (3) 反白列 id → 寫上本 Command 的搜尋框與清單,並連同清單 id 回報給觸發欄位內握著焦點的輸入框(onActiveOptionChange;卸載時回報 undefined)
  *   (4) 清單換了內容 → 反白與捲動跟著走(followListContent)
  *   (5) 焦點走到別的東西上 → 反白列的鍵盤框收起來(`syncActiveOption`)
  */
