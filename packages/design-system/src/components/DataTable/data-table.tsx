@@ -1331,7 +1331,7 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 
 /** 每一次重畫量到的捲動狀況(shellRef);最後一行可省的 = 還沒發生 */
 interface ShellMoment {
-  lastOffset: number | null; renderOffset: number | null; committedRenderOffset: number | null; committedRenderStart: number; lastRows: unknown; renderStart: number
+  lastOffset: number | null; renderOffset: number | null; committedRenderOffset: number | null; committedRenderStart: number; lastRows: readonly unknown[] | null; renderStart: number
   newFull: number; overscan: number; aheadDir: number; lead: number; trail: number; outrun: boolean; outran: number
   batch: boolean; batchRaf: number; speed: number; speedNext: number; rowMs: number; rowMsNext: number; paintedRows: number; busyMs: number; drivenAt: number; wheelAt: number
   full: Set<string>; fullNow: Set<string>; wide: number
@@ -3725,16 +3725,20 @@ function DataTableInner<TData extends RowData>(
     // 而首次渲染、排序、篩選換掉整批列時,多掛的每一列都是當場要畫、要排版的成本(500 列範例 31 列對 25 列,篩選慢 1.20 倍)。
     // 第一次捲動**停下的那一次重畫**才補(2026-12-28):跟起步擠在同一格,那一格要多畫 10 列,第一下就晚動。
     // 兩側同一次補。第一次捲動途中反向就先留到 10 列,停下可以少補一側,但途中每張畫面多 5 列,滑過列、格確定變慢 → 不做(BL-1477,規格「預掛緩衝」)。
-    // 之後停住也留著(不為了收回幾列再重畫一次);掛著的列換掉一半以上(排序、篩選、換頁)才從頭算。`wide`:0 沒捲過、1 正在第一次捲、2 停過、兩側補滿。
+    // 之後停住也留著(不為了收回幾列再重畫一次);掛著的列換掉一半以上(排序、篩選、換頁)才從頭算。`wide`:0 沒捲過、1 正在第一次捲、2 停過、兩側補滿、3 停住時列數變了(下面那一條)。
     // 只看「換掉大半」不看 rows 身分:送出一格編輯、刪一列也會換身分,那時縮回去只會讓下一次捲動重掛同一批列。
-    if (scrolling) S.wide ||= 1
+    // 停住時列數變了而大半留著(捲到最底載入更多、刪幾列):新的列先只掛 overscan 那麼多,停捲判定的時間過了再補到 10(BL-1619)。
+    // 捲到最底時底下本來就沒有列,一次補滿要多畫 10 列,捲軸跟著晚變長。已經掛著的一列都不卸(範圍函式結尾);一開始捲就補滿,捲動中不少掛。
+    // 列數沒變(送出一格編輯)不走這條:沒有新的列要掛,只會多重畫一次。
+    if (scrolling) S.wide = S.wide > 1 ? 2 : 1
     else if (S.wide === 1) S.wide = 2
     else if (S.wide && S.lastRows !== rows) {
       let kept = 0
       for (const r of rowVirtualItemsRef.current) if (S.full.has(rows[r.index]?.id)) kept += 1
       if (kept * 2 < S.full.size) S.wide = 0
+      else if (S.lastRows?.length !== rows.length) S.wide = 3
     }
-    S.overscan = S.wide > 1 ? Math.max(effectiveOverscan, AG_GRID_ROW_BUFFER) : effectiveOverscan
+    S.overscan = S.wide === 2 ? Math.max(effectiveOverscan, AG_GRID_ROW_BUFFER) : effectiveOverscan
     // 捲得比重畫快時不多掛(2026-12-17,BL-011;判定與理由在 lib/scroll-outrun.ts,規格 data-table-scroll-performance.spec.md「捲得比重畫快時不多掛」)。
     // 基準讀上一次**已提交**的狀態(`S.outrun`),這一次 render 只寫 `outrunNext`,commit 後才提升 —— 被丟棄的 render 不會把基準蓋掉。
     const rolling = scrolling && useVirtual && activeDragId == null
@@ -3829,6 +3833,8 @@ function DataTableInner<TData extends RowData>(
     const to = Math.min(range.count - 1, range.endIndex + Math.max(0, (down ? lead : trail) - rowsBelowFold))
     const out = new Set(always)
     for (let i = from; i <= to; i++) out.add(i)
+    // 列數剛變、還沒補滿:原本掛著的照列 id 認,還在緩衝裡的留著
+    for (let i = range.startIndex - AG_GRID_ROW_BUFFER; S.wide > 2 && i <= range.endIndex + AG_GRID_ROW_BUFFER; i++) if (S.full.has(rows[i]?.id)) out.add(i)
     // TanStack 要求索引遞增
     return [...out].filter((i) => i >= 0 && i < range.count).sort((a, b) => a - b)
   }, [editingRowIndexes, rows, outrunNow, scrollingNow, rowsBelowFold, batchNow, resolvedEstimate])
@@ -3881,6 +3887,8 @@ function DataTableInner<TData extends RowData>(
     // 那會逼出一次版面計算,不能每次重畫都付。
     if (S.scrollCommit || renderedAtNewOffset) { S.syncHover = null; syncHoverUnderPointer() }
     S.full = S.fullNow
+    // 這段時間裡開始捲的話那一次重畫就補滿了,這裡不用再做
+    if (S.wide > 2) setTimeout(() => { if (S.wide > 2) { S.wide = 2; bumpShellTick() } }, SCROLL_END_MS)
   })
   React.useEffect(() => () => { cancelAnimationFrame(shellRef.current.batchRaf); shellRef.current.batchRaf = 0 }, [])
 
