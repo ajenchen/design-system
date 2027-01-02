@@ -59,3 +59,21 @@ export const blockOnceScrolling = (page, { after, hold, early = false }) => page
   window.__heldWait = new AbortController()
   document.addEventListener('scroll', () => setTimeout(block, after), { capture: true, once: true, signal: window.__heldWait.signal })
 }, [after, hold, early])
+
+const mouse = (cdp, type, at, rest) => cdp.send('Input.dispatchMouseEvent', { type, ...at, ...rest })
+/** 在 `at`({ x, y })轉一格滾輪;不等瀏覽器處理完就接著做別的時,把回傳的 promise 收著最後一起等 */
+export const wheelAt = (cdp, at, deltaY = 400) => mouse(cdp, 'mouseWheel', at, { deltaX: 0, deltaY })
+/** 在 `at` 原地按一下左鍵(不找元素、不等它停住) */
+export const pressAt = async (cdp, at) => { for (const type of ['mousePressed', 'mouseReleased']) await mouse(cdp, type, at, { button: 'left', clickCount: 1 }) }
+/**
+ * 甩到一半就在原地按下:一開始捲就把主執行緒卡住,滾輪與按下都在卡住時送到 —— 按下去那一刻畫面還沒換列,每一次都按得中,跟機器快慢無關(照真人的時序,按中的機會看運氣)。
+ * 指標先移到 `at`。`wait` = 最後一格滾輪之後多久才按。用的人:data-table-row-under-pointer-invariant.mjs(甩完點「⋯」)、shoot-review-pictures.mjs(`fling` 那一步)。
+ */
+export const flingThenPress = async (page, cdp, at, { wait = 0 } = {}) => {
+  await blockOnceScrolling(page, { after: 0, hold: 500 })
+  const sent = []
+  for (let i = 0; i < 14; i++) { sent.push(wheelAt(cdp, at)); await new Promise((done) => setTimeout(done, 16)) } // 固定等待:滾輪一格一格送的節奏(約一個影格一格)
+  await new Promise((done) => setTimeout(done, wait)) // 固定等待:停多久才按,就是呼叫的人要量的條件
+  sent.push(pressAt(cdp, at))
+  await Promise.all(sent)
+}
