@@ -4,7 +4,7 @@
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「一趟至少取到 20 幀,而且指標底下至少換過 3 個不同的列,才拿來下判定。」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「不夠的那一趟作廢、換全新頁面重跑,最多 3 趟;每一趟都不夠 = 儀器失效,照樣紅,但不算列沒有反應。」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「看到「指標在上面卻沒反應」的幀,不管取到幾幀都當場紅,不重跑。」
- * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「**才剛打開,錨點就捲到看不到 → 收起,不是藏**」
+ * @implements packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md#邊界案例 「**才剛打開就被捲走 → 收起,不是藏**」
  * 「指標底下那一列永遠有 hover 反應」不變式(2026-09-11)
  *
  * user 原話:「連 hover table row 的反應都是延遲很久,游標明明到了,table row 的反應卻要等好一陣子」。
@@ -36,6 +36,7 @@
  * **甩完還沒停就點那一列的「⋯」(2027-01-02,BL-1629)**:那一列接著就捲走,選單開在看不到的地方、焦點卻在裡面,按 Esc 表格跳回那一列。
  *   不變式 = 停下來之後要嘛看得到選單,要嘛沒有選單而且按 Esc 位置不變。一開始捲就把主執行緒卡住,滾輪與按下都在卡住時送到 ——
  *   按下去那一刻表格還沒換列,每一次都點得中,跟機器快慢無關(照真人的時序,點中的機會看運氣)。
+ *   焦點停在「⋯」上按 Enter、空白鍵、↓ 打開的只是藏起來、按 Esc 捲回那一列(BL-1234),這裡量的是還在捲的時候表格不往回跳:照滑鼠那樣收起,焦點一還給「⋯」就把那一列捲回來。
  *   對照組(兩種模式都跑):正常打開、看過了才滾走 —— 照規格只是藏起來、按 Esc 捲回那一列(BL-1234),同一支判定必須讀成「看不到、會跳」;讀不出來 = 上一條的綠燈不算。
  *   沒點中「⋯」、按下之後表格沒再捲遠 = 儀器失效(照樣紅)。
  *
@@ -116,7 +117,8 @@ async function measureOnce() {
 }
 
 const MENU = '[data-radix-popper-content-wrapper] > [role="menu"][data-state="open"]'
-const FLING_WAITS = [0, 0, 60, 60]
+/** 滑鼠:停幾毫秒才按。鍵盤:焦點先停在「⋯」上,滾輪送到第幾格時按;打開選單的三個鍵都量 */
+const FLINGS = [[0], [0], [60], [60], [1, 'Enter'], [1, 'Enter'], [1, 'Space'], [1, 'ArrowDown']]
 // 錨點看不到時 Floating UI 每秒再排一次計時器(autoUpdate 的版面位移觀察),看不到的選單開著就永遠有一個在排隊 → 只看版面、不等計時器,影格多等一些
 const MENU_STILL = { frames: 30, pendingTimers: false }
 const scrollTop = (page) => page.evaluate(() => document.querySelector('[data-datatable-hscroll]').scrollTop)
@@ -136,32 +138,46 @@ async function flingThenOpen() {
     const cdp = await page.context().newCDPSession(page)
     await openStory(page, `${server.origin}/iframe.html?id=${STORY}&viewMode=story`, { waitFor: '[data-datatable-hscroll] [data-row-index]', settleFrames: 10, pendingTimers: true, navigationTimeoutMs: 120_000, timeoutMs: 60_000, notFound: server.notFound })
     if (CPU > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU })
-    /** 回到最頂,指標放到畫面中段那一列的「⋯」上 */
-    const aim = async () => {
+    /** 回到最頂,指標放到畫面中段那一列的「⋯」上;鍵盤的挑最下面那一列(焦點跟著那一列走,按下去時它要還在畫面上) */
+    const aim = async (low) => {
       await page.evaluate(() => { document.activeElement?.blur?.(); document.querySelector('[data-datatable-hscroll]').scrollTop = 0 }); await untilSettled(page)
-      const at = await page.evaluate(() => {
-        const box = document.querySelector('[data-datatable-hscroll]').getBoundingClientRect(), mid = (box.top + Math.min(box.bottom, innerHeight)) / 2
-        const more = [...document.querySelectorAll('[data-datatable-panel="right"] [data-row-index] button[aria-haspopup="menu"]')].map((b) => b.getBoundingClientRect()).find((b) => b.top > mid)
+      const at = await page.evaluate((low) => {
+        const box = document.querySelector('[data-datatable-hscroll]').getBoundingClientRect(), bottom = Math.min(box.bottom, innerHeight), mid = (box.top + bottom) / 2
+        const more = [...document.querySelectorAll('[data-datatable-panel="right"] [data-row-index] button[aria-haspopup="menu"]')].map((b) => b.getBoundingClientRect()).filter((b) => b.top > mid && b.bottom < bottom).at(low ? -1 : 0)
         return more && { x: more.x + more.width / 2, y: more.y + more.height / 2 }
-      })
+      }, low)
       if (!at) throw new Error(`${INSTRUMENT_FAIL_MARKER} 畫面中段找不到列尾的「⋯」`)
       await page.mouse.move(at.x, at.y); await untilSettled(page)
       return at
     }
-    const wheel = (at) => cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', ...at, deltaX: 0, deltaY: 400 })
+    const wheel = (at, deltaY = 400) => cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', ...at, deltaX: 0, deltaY })
     const press = async (at) => { for (const type of ['mousePressed', 'mouseReleased']) await cdp.send('Input.dispatchMouseEvent', { type, ...at, button: 'left', clickCount: 1 }) }
     const flings = []
-    for (const wait of FLING_WAITS) {
-      const at = await aim()
-      await page.evaluate(() => addEventListener('pointerdown', (e) => { window.__pressed = { more: !!e.target.closest?.('button[aria-haspopup="menu"]'), top: document.querySelector('[data-datatable-hscroll]').scrollTop } }, { capture: true, once: true }))
-      await blockOnceScrolling(page, { after: 0, hold: 500 })
+    for (const [wait, key] of FLINGS) {
+      const at = await aim(!!key)
+      await page.evaluate(() => {
+        const top = () => document.querySelector('[data-datatable-hscroll]').scrollTop
+        window.__pressed = null
+        window.__flung?.abort(); window.__flung = new AbortController()
+        const { signal } = window.__flung
+        for (const type of ['pointerdown', 'keydown']) addEventListener(type, (e) => { const more = e.target.closest?.('button[aria-haspopup="menu"]')
+          window.__pressed ??= { more: !!more && more.getBoundingClientRect().top > document.querySelector('[data-datatable-hscroll]').getBoundingClientRect().top + 48, top: top(), far: top(), back: 0 }
+        }, { capture: true, signal })
+        // 滾輪只往下送,按下之後任何一次往上就是收起時跳回去。逐次記:跳完滾輪還會把它帶下去,只看最後停在哪看不出來
+        addEventListener('scroll', () => { const p = window.__pressed; if (p) { p.back = Math.max(p.back, p.far - top()); p.far = Math.max(p.far, top()) } }, { capture: true, signal })
+      })
+      if (key) await page.evaluate(({ x, y }) => document.elementFromPoint(x, y).closest('button[aria-haspopup="menu"]').focus({ preventScroll: true }), at)
+      // 鍵盤的不卡:焦點跟著那一列走;一開始捲就按,那時最多捲了 240px、最下面那一列一定還在,跟機器快慢無關。小步捲那一列才不會一下就被拆掉,看得出有沒有往回跳
+      if (!key) await blockOnceScrolling(page, { after: 0, hold: 500 })
       const sent = []
-      for (let i = 0; i < 14; i++) { sent.push(wheel(at)); await new Promise((done) => setTimeout(done, 16)) }
-      await new Promise((done) => setTimeout(done, wait))
-      sent.push(press(at))
+      for (let i = 0; i < (key ? 30 : 14); i++) {
+        sent.push(wheel(at, key ? 120 : 400)); await new Promise((done) => setTimeout(done, 16)) // 固定等待:滾輪一格一格送的節奏(約一個影格一格)
+        if (key && i === wait) sent.push(page.keyboard.press(key))
+      }
+      if (!key) { await new Promise((done) => setTimeout(done, wait)); sent.push(press(at)) } // 固定等待:停多久才按,就是這一格要量的條件
       await Promise.all(sent); await untilSettled(page, '甩完點「⋯」', MENU_STILL)
-      const pressed = await page.evaluate(() => window.__pressed), carried = await scrollTop(page) - pressed.top
-      flings.push({ wait, seen: pressed.more && carried > 1000, pressed, carried, ...await readMenu(page) })
+      const pressed = await page.evaluate(() => window.__pressed), carried = pressed.far - pressed.top, back = Math.round(pressed.back), read = await readMenu(page)
+      flings.push({ wait, key, seen: pressed.more && carried > 1000, pressed, carried, ...read, back, ok: (!!key || read.ok) && !back })
     }
     const at = await aim()
     await press(at); await page.waitForSelector(MENU, { timeout: 10_000 }); await untilSettled(page, '打開選單', MENU_STILL)
@@ -204,7 +220,7 @@ try {
   const unseen = flings.filter((f) => !f.seen)
   if (unseen.length) instrument ??= new Error(`${INSTRUMENT_FAIL_MARKER} 甩完點「⋯」:${flings.length} 輪裡 ${unseen.length} 輪沒點中、或按下之後表格沒再捲遠 —— 沒量到(${JSON.stringify(unseen[0])})`)
   const say = ({ menu, moved }) => `選單${menu}、按 Esc 位置差 ${moved}px`
-  if (!SELFTEST) ck('甩完還沒停就點「⋯」:要嘛看得到選單,要嘛沒有選單而且按 Esc 位置不變', flings.every((f) => f.ok), flings.map((f) => `停 ${f.wait}ms:${say(f)}`).join(';'))
+  if (!SELFTEST) ck('甩完還沒停就點「⋯」:要嘛看得到選單,要嘛沒有選單而且收起、按 Esc 位置都不變;用鍵盤打開的不往回跳', flings.every((f) => f.ok), flings.map((f) => `${f.key ? `滾到第 ${f.wait} 格按 ${f.key}` : `停 ${f.wait}ms:${say(f)}`},${f.back ? `往回跳 ${f.back}px` : '沒有往回跳'}`).join(';'))
   ck('對照組(正常打開、看過了才滾走:照規格藏起來、按 Esc 捲回那一列):同一支判定必須讀成看不到、會跳', !seenThenGone.ok && seenThenGone.menu === '開著看不到' && seenThenGone.moved < -1000, say(seenThenGone))
 } catch (error) {
   if (!(error instanceof StoryRenderInstrumentError)) throw error

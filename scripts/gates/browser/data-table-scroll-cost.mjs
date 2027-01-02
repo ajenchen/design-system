@@ -1530,7 +1530,7 @@ try {
       }
       const pinnedBedCtrl = await solidLayers(page, browser, PINNED_BED_CLEAR_CSS)
       // 骨架自己的那一層沒讀到時,「0 塊不透明」不是量到的結果:產品那條會誤報,對照組那條會白白通過
-      if (!solid.beds || [solid, pinnedBedCtrl].some((m) => m.bedLayers < m.beds)) instrument('S7', `:釘選欄墊底的骨架 ${solid.beds} 塊,讀到它自己那一層的 ${solid.bedLayers} 塊、對照組 ${pinnedBedCtrl.bedLayers} 塊 —— 沒量到`)
+      if (!solid.beds || !pinnedBedCtrl.beds || [solid, pinnedBedCtrl].some((m) => m.bedLayers < m.beds)) instrument('S7', `:釘選欄墊底的骨架 ${solid.beds} 塊,讀到它自己那一層的 ${solid.bedLayers} 塊、對照組 ${pinnedBedCtrl.bedLayers} 塊 —— 沒量到`)
       else {
         const pinnedBedOk = solid.bedded === solid.beds, pinnedBedCtrlOk = !pinnedBedCtrl.bedded
         if (!pinnedBedOk) failed++
