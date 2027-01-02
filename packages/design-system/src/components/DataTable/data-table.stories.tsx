@@ -39,6 +39,7 @@ import { Field, FieldLabel, FieldDescription, FieldError, useFormValidation } fr
 import { Slider } from '@/design-system/components/Slider/slider'
 import { Toaster, toast } from '@/design-system/components/Toast/toast'
 import { DataToolbar, ToolbarPanelItem } from '@/design-system/stories-helpers/scene/data-toolbar'
+import { noMatch } from '@/design-system/stories-helpers/scene/no-match'
 import { Toolbar, ToolbarOverflowMenu } from '@/design-system/patterns/action-bar/toolbar'
 import { DocText, ExampleSection, ExampleStack, StoryLink } from '@/design-system/stories-helpers/examples/tutorial-page'
 import { SpecLabel } from '@/design-system/stories-helpers/anatomy/anatomy-utils'
@@ -2612,6 +2613,7 @@ export const WithBulkActions: Story = {
     }, [search, filterTree, products])
     const pageRows = React.useMemo(() => matching.slice(0, sampleData.length), [matching])
     const total = matching.length
+    const missing = noMatch('商品', search, isFilterTreeActive(filterTree))
     // 反向選取(inverted)showcase:這一頁全選了、其他頁還有 → 「點此選取全部」;
     // all 模式 → 「已選取全部(排除 K 個)」。被篩掉的 excluded 不扣,回到原本的條件時仍排除。
     const isAll = selection.mode === 'all'
@@ -2703,6 +2705,7 @@ export const WithBulkActions: Story = {
             columns={TOOLBAR_COLUMNS}
             data={pageRows}
             maxHeight="100%"
+            emptyState={missing.emptyState}
             selectable
             selection={selection}
             onSelectionChange={setSelection}
@@ -2723,6 +2726,7 @@ export const WithBulkActions: Story = {
               globalFilterFn: (row, _columnId, t: FilterTree) => evaluateTree(t, row.original, baseColumns),
             }}
           />
+          <span role="status" className="sr-only">{total === 0 ? missing.title : ''}</span>
         </div>
 
         {/* 底部 chrome group(撤回前一版 absolute overlay,2026-05-04 user 抓 BulkActionBar 沒底色 + 蓋表底列 regression):
@@ -4105,6 +4109,8 @@ export const RoadmapAllInOne: StoryObj<{ idColumnWidth: number }> = {
         : data,
       [data, search]
     )
+    const none = React.useMemo(() => !filteredData.some((r) => evaluateTree(filterTree, r, baseColumns)), [filteredData, filterTree])
+    const missing = noMatch('任務', search, isFilterTreeActive(filterTree))
 
     const handleCommit = (rowId: string, colId: string, value: unknown) => {
       // 只有改到的那一列(與它的祖先)換新物件,其餘沿用原物件:表格只重畫資料換了的列(列資料的身分是列元素快取的鍵)
@@ -4231,6 +4237,7 @@ export const RoadmapAllInOne: StoryObj<{ idColumnWidth: number }> = {
             columns={columns}
             data={filteredData}
             maxHeight="100%"
+            emptyState={missing.emptyState}
             inlineEdit
             selectable
             selection={tableSelection}
@@ -4269,6 +4276,7 @@ export const RoadmapAllInOne: StoryObj<{ idColumnWidth: number }> = {
               onExpandedChange: setExpanded as any,
             }}
           />
+          <span role="status" className="sr-only">{none ? missing.title : ''}</span>
         </div>
 
         {/* Bulk action bar — 底部 chrome;沒有選取時它自己不畫,不用再包條件(bulk-action-bar.spec.md「Placement」) */}

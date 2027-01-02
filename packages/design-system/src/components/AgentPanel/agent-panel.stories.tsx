@@ -43,6 +43,7 @@ import { DatePicker } from '@/design-system/components/DatePicker/date-picker'
 import { SimulatedBrowser } from '@/design-system/stories-helpers/scene/simulated-browser'
 import { demoPersonData } from '@/design-system/stories-helpers/scene/person-card'
 import { DataToolbar } from '@/design-system/stories-helpers/scene/data-toolbar'
+import { noMatch } from '@/design-system/stories-helpers/scene/no-match'
 import {
   useAgentDemo,
   toolbarActions,
@@ -933,6 +934,7 @@ function TaskListView({ tab, tasks, onOpen, onCreate }: {
     { accessorKey: 'status', header: '狀態', cell: ({ row }) => statusLabel(row.original.status) },
     { accessorKey: 'due', header: '截止日' },
   ], [])
+  const missing = noMatch('任務', search)
   const interceptInternalLink = (e: React.MouseEvent) => {
     const anchor = (e.target as Element).closest?.('a[href]')
     const m = anchor?.getAttribute('href')?.match(/\/tasks\/(\d+)$/)
@@ -948,7 +950,8 @@ function TaskListView({ tab, tasks, onOpen, onCreate }: {
         <Button id="demo-new-task" variant="primary" size="sm" startIcon={Plus} onClick={onCreate}>新增任務</Button>
       </DataToolbar>
       <div className="mx-[var(--layout-space-loose)] mb-[var(--layout-space-loose)] min-h-0 flex-1" onClickCapture={interceptInternalLink}>
-        <DataTable columns={columns} data={rows} maxHeight="100%" getRowId={(t) => t.id} aria-label={tab.label} />
+        <DataTable columns={columns} data={rows} maxHeight="100%" getRowId={(t) => t.id} aria-label={tab.label} emptyState={missing.emptyState} />
+        <span role="status" className="sr-only">{rows.length === 0 ? missing.title : ''}</span>
       </div>
     </div>
   )

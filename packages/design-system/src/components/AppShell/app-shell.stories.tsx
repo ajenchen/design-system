@@ -26,6 +26,7 @@ import { DataTableFilterPanel, createEmptyFilterTree, evaluateTree, isFilterTree
 import { DataTableSortManager } from '@/design-system/components/DataTable/data-table-sort-manager'
 import { Popover, PopoverBody, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { DataToolbar } from '@/design-system/stories-helpers/scene/data-toolbar'
+import { noMatch } from '@/design-system/stories-helpers/scene/no-match'
 import { SimulatedBrowser } from '@/design-system/stories-helpers/scene/simulated-browser'
 import { openOverlayDocsStory } from '@/design-system/stories-helpers/overlay/open-overlay-docs'
 import { useAgentDemo, DemoConversation } from '@/design-system/stories-helpers/scene/agent-demo'
@@ -138,6 +139,9 @@ function IssuesView({ selectedId, onSelectIssue, onOpenIssue, scope = 'all' }: {
     },
     [search, scope],
   )
+  const filtering = isFilterTreeActive(filterTree)
+  const none = !filtered.some((i) => evaluateTree(filterTree, i, ISSUE_COLUMNS))
+  const missing = noMatch('議題', search, filtering)
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-canvas">
@@ -154,7 +158,7 @@ function IssuesView({ selectedId, onSelectIssue, onOpenIssue, scope = 'all' }: {
           />
         }
       >
-        <IssuePanelButton icon={Filter} label="篩選" active={isFilterTreeActive(filterTree)}>
+        <IssuePanelButton icon={Filter} label="篩選" active={filtering}>
           <DataTableFilterPanel columns={ISSUE_COLUMNS as any} value={filterTree} onChange={setFilterTree} />
         </IssuePanelButton>
         <IssuePanelButton icon={ArrowUpDown} label="排序" active={sorting.length > 0}>
@@ -168,11 +172,12 @@ function IssuesView({ selectedId, onSelectIssue, onOpenIssue, scope = 'all' }: {
         <DataTable
           columns={ISSUE_COLUMNS as any}
           data={filtered}
+          emptyState={missing.emptyState}
           maxHeight="100%"
           bordered
           tableOptions={{
             // 沒有生效條件時不交篩選狀態(filter-tree.ts `evaluateTree` 的寫法)
-            state: { sorting, globalFilter: isFilterTreeActive(filterTree) ? filterTree : undefined },
+            state: { sorting, globalFilter: filtering ? filterTree : undefined },
             onSortingChange: (updater) => setSorting(typeof updater === 'function' ? updater(sorting) : updater),
             onGlobalFilterChange: setFilterTree,
             globalFilterFn: (row, _columnId, tree: FilterTree) => evaluateTree(tree, row.original, ISSUE_COLUMNS),
@@ -198,6 +203,7 @@ function IssuesView({ selectedId, onSelectIssue, onOpenIssue, scope = 'all' }: {
             )
           }}
         />
+        <span role="status" className="sr-only">{none ? missing.title : ''}</span>
       </div>
     </div>
   )
