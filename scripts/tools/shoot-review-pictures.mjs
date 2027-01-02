@@ -238,7 +238,7 @@ async function selftest(storybook) {
   // 甩到一半按下:照正式的按,按得中、按完還在捲;等表格停了才按、按偏一格 → 都要拍不成
   const table = Object.values(JSON.parse(readFileSync(join(storybook, 'index.json'), 'utf8')).entries).find((e) => e.type === 'story' && /datatable-展示--roadmap-all-in-one$/.test(e.id))
   const more = { css: '[data-datatable-panel="right"] [data-row-index] button[aria-haspopup="menu"]', nth: 6 }
-  const { launchBrowser, openStory, settleAfterInteraction } = await import('../lib/launch-browser.mjs')
+  const { closeBrowserBetweenRounds, launchBrowser, openStory, settleAfterInteraction } = await import('../lib/launch-browser.mjs')
   const { startA11yStaticServer } = await import('../lib/a11y-static-server.mjs')
   const server = await startA11yStaticServer({ rootDirectory: storybook, defaultFile: 'iframe.html' })
   const flung = []
@@ -251,7 +251,7 @@ async function selftest(storybook) {
         const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
         await openStory(page, storyUrl(server.origin, { story: table.id }), { settleFrames: 10, notFound: server.notFound })
         flung.push(await flingOn(page, locate(page, more), '⋯', press).catch((e) => e.message))
-      } finally { await browser.close() }
+      } finally { await closeBrowserBetweenRounds(browser) }
     }
   } finally { await server.stop() }
   eq(flung, ['還在捲的時候按中「⋯」', '按下「⋯」之後沒有再捲 —— 拍到的是停住才按', '甩到一半按下,沒有按中「⋯」'], '甩到一半按下:三種')
