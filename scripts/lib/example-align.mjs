@@ -111,10 +111,10 @@ export const alignedKeys = (oldShots, newShots) => new Set(Object.keys(newShots 
 // 說明表格格子的內距(文件樣式自己的那一份)、說明文字的字。把這一版的這兩樣換成上一版的值,整頁重拍,要跟上一版逐像素相同;上一版換成這一版的值,也要跟這一版相同。
 // 別的東西差一點(字色、斜體、底線、圓點、透明度、色樣、元件、線)兩張就不同,不必知道它是什麼;漏列一樣准許變的,結果只是多問。
 // 逐像素相同只證「變的是這兩樣」,還有三件事要另外證,三件都一樣先假設不行、說得出來由才放行:
-// 1. 換掉的字真的是說明(SWAP_SETUP 前半):圖形字一個都不准變;色樣、塗色格的名字、示範外框裡的字、自己上了色的字不准換;同一段裡只准一截換(不然粗體、連結罩到的字會跟著變)。
+// 1. 換掉的字真的是說明(SWAP_SETUP 前半):圖形字一個都不准變;色樣、塗色格的名字、示範外框裡的字不准換;字自己或外層另外給了樣子的(比全部算出來的樣式)就是樣本,它的字與名字也不准換;同一段裡只准一截換(不然粗體、連結罩到的字會跟著變)。
 // 2. 元件沒有被排版連帶改到(steadyOf):換值前後每一塊的大小與畫出來的點一模一樣;跟旁邊的東西(別塊元件、表格、外框、沒換的說明字、自己那一格)距離不變,
-//    變了就要在兩者中間找得到真的變大變小的說明字或表格,找不到 = 被推開。浮層認不出是誰觸發的,跟每一塊都要移一樣多;搬不動的(隨視窗固定)照原路問。
-// 3. 說明文字看得清楚(legibleOf 與 clash):兩邊的畫面都沒有被元件蓋到、被外層切到;壓到別段字、跑出自己的格子或底色、壓到表格或外框、跑出頁面的,換值前後要一樣。
+//    變了就要在兩者中間找得到真的變大變小的說明字或表格,找不到 = 被推開。樣子不准跟著位置或寬度變:說明排版換值前後每一項算出來的樣式要一樣,元件搬到別處畫出來也要一樣,有底圖釘在畫面上就不放行。浮層認不出是誰觸發的,跟每一塊都要移一樣多;搬不動的(隨視窗固定)照原路問。
+// 3. 說明文字看得清楚(legibleOf 與 clash):兩邊的畫面都沒有被元件蓋到、被外層切到(沒換的字本來就跟元件碰在一起、兩版畫出來一模一樣的不算);壓到別段字、跑出自己的格子或底色、壓到表格或外框、跑出頁面的,換值前後要一樣。
 //    本來看不清楚、換了之後變清楚也不放行:那是排版好壞變了,不是只換了字。
 
 /** 准許換的字:一般文字、數字、標點;全形字母、上標、圈字這類換了寫法的字(正規化之後是別的字)不算。 */
@@ -139,25 +139,28 @@ export function swapEntry(oldMeasure, newMeasure) {
 }
 
 /** 頁面裡跑:分出說明排版與其餘的東西,準備好換值、搬頁、拿掉元件三個動作。回 { tall } 或 { problem }。 */
-const SWAP_SETUP = ({ pads, words, changed }) => {
+const SWAP_SETUP = ({ pads, words, changed, side }) => {
   const { docEls, hidden, isPainted, SKIP, cells, words: nodes, SIDES, byDoc, foreign, outside, unclip, stillCuts, DETAILS_OPEN } = window.__examplePage
   const page = document.documentElement
   if (cells.length !== pads.length || nodes.length !== words.length) return { problem: '再開一次,格數或字的段數跟量的時候不同' }
   if (getComputedStyle(document.body).position !== 'static') return { problem: '頁面本身已經定位' }
   if (page.scrollWidth > page.clientWidth) return { problem: '頁面比畫面寬,看不全' }
   if ([page, document.body].some((el) => getComputedStyle(el).backgroundImage !== 'none')) return { problem: '整頁的底是圖或漸層,會跟著頁高變' }
+  if ([...document.body.querySelectorAll('*')].some((el) => [null, '::before', '::after'].some((part) => { const cs = getComputedStyle(el, part); return cs.backgroundImage !== 'none' && cs.backgroundAttachment.includes('fixed') }))) return { problem: '有底圖釘在畫面上,東西換了位置樣子就跟著變' }
   const inSheet = new Set([...document.querySelectorAll('.document-table')].flatMap((table) => [table, ...table.querySelectorAll(':scope > :is(thead, tbody, tfoot, colgroup, caption), :scope > * > :is(tr, col), :scope > * > tr > :is(th, td)')]))
   const memo = new Map()
   const holds = (el) => { if (!memo.has(el)) memo.set(el, docEls.has(el) || inSheet.has(el) || [...el.children].some((child) => holds(child))); return memo.get(el) }
   // 元件 = 裡面沒有說明文字、也不是說明表格本身的最大一塊(色樣也算);殼 = 包著說明文字的其餘元素
   const things = []
   const shells = []
+  const papers = [] // 說明排版的每一個元素(文件文字、說明表格的每一層、包著它們的外層)
   const content = (el) => ['::before', '::after'].some((which) => !['none', 'normal'].includes(getComputedStyle(el, which).content))
   const tableFrame = (el) => Boolean(el.closest('.document-table-frame') && el.querySelector('.document-table')) // 說明表格自己的捲動框
   let problem = null
   const walk = (el) => {
     if (SKIP.has(el.tagName) || getComputedStyle(el).display === 'none') return // 藏起來的外層,裡面可能有看得見的
     if (!holds(el)) { things.push(el); return }
+    papers.push(el)
     if (!docEls.has(el) && [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) problem ??= `有認不出是不是說明文字的字(「${[...el.childNodes].find((n) => n.nodeType === 3 && n.data.trim()).data.trim().slice(0, 20)}」)`
     if (!docEls.has(el) && !inSheet.has(el) && el !== document.body && ((isPainted(el) && !byDoc(el)) || content(el) || (foreign(el) && !tableFrame(el)))) shells.push(el)
     if (inSheet.has(el) && content(el)) problem ??= '說明表格另外畫了裝飾'
@@ -200,33 +203,69 @@ const SWAP_SETUP = ({ pads, words, changed }) => {
   const beside = (m, n) => { const [a, b] = [boxOf([m]), unite(lineRects(n))]; return a && b && a[1] < b[3] && a[3] > b[1] }
   // 鋪滿整頁的純色底:不算示範外框。底是圖或漸層的會跟著頁高拉長,要算
   const backdrop = (el) => { const b = el.getBoundingClientRect(); return !foreign(el) && getComputedStyle(el).backgroundImage === 'none' && b.left === 0 && b.top === 0 && b.width === page.clientWidth && nodes.every((node) => el.contains(node)) }
-  // 頁面另外給了樣子的字(上色、底色、粗細、大小):跟只留文件樣式的同一種元素比,不列舉寫法
-  const LOOKS = ['color', 'backgroundColor', 'backgroundImage', 'boxShadow', 'outlineStyle', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'textDecorationLine', 'textShadow', 'textTransform', 'letterSpacing', 'opacity', 'filter', 'transform']
-  const dressed = (el) => {
-    const bare = el.cloneNode(false)
-    bare.removeAttribute('style')
-    bare.className = [...el.classList].filter((name) => name.startsWith('document-')).join(' ')
-    el.after(bare)
-    bare.style.cssText = 'position: absolute; visibility: hidden'
-    const [mine, plain] = [getComputedStyle(el), getComputedStyle(bare)]
-    const differs = LOOKS.some((name) => !(cells.includes(el) && /^border|^fontFamily$/.test(name)) && mine[name] !== plain[name]) // 格子的框線另外比過;型別、token 名那一欄本來就用等寬字
-    bare.remove()
-    return differs
+  // 樣子 = 瀏覽器算出來的每一項樣式,連同裝飾、圓點、第一行、第一個字;不列舉要看哪些,只寫明哪幾類不看:
+  const PLACED = new RegExp(`^(?:${[
+    '(?:min-|max-)?(?:width|height|inline-size|block-size)|top|right|bottom|left|inset-.*|(?:perspective|transform)-origin', // 量到的大小與位置:字長一點就不同
+    'padding-.*|margin-.*|(?:row-|column-)?gap', // 內距是准許變的那一樣;外距、間距只管放在哪裡,位置另外量(related)
+    'display|position|float|clear|order|z-index|flex-.*|grid-.*|align-.*|justify-.*|overflow-.*|scroll-.*|scrollbar-.*', // 怎麼排、裁不裁、怎麼捲:位置與裁切另外量(related、clashes、legible)
+  ].join('|')})$`)
+  const LOOKS = [...getComputedStyle(document.body)].filter((name) => !PLACED.test(name))
+  const PARTS = [null, '::before', '::after', '::marker', '::first-line', '::first-letter']
+  const look = (el, parts = docEls.has(el) ? PARTS : PARTS.slice(0, 3)) => // 圓點、第一行、第一個字只有自己有字的才畫得出來
+    parts.flatMap((part) => { const cs = getComputedStyle(el, part); return LOOKS.map((name) => cs.getPropertyValue(name)) })
+  // 對照 = 同一串外層,只留標籤、文件樣式的名字,外加兩個說明排版自己的寫法:程式名字用等寬字、表格的欄名與型別欄不折行
+  const bare = new Map()
+  const copy = (el) => {
+    const one = document.createElement(el.tagName)
+    one.className = [...el.classList].filter((name) => name.startsWith('document-') || name === 'font-mono' || (cells.includes(el) && name === 'whitespace-nowrap')).join(' ')
+    if (el.hasAttribute('href')) one.setAttribute('href', '#')
+    bare.set(el, one)
+    one.append(...[...el.children].filter((child) => papers.includes(child)).map(copy))
+    return one
   }
+  /** 哪些元素的樣子是頁面另外給的。文字繼承得到的(字色、行高…)看字自己那一層;包著它的外層只看繼承不到、卻會改到裡面的(透明度、濾鏡、底線…)。 */
+  const dressed = new Set()
+  const dress = () => {
+    const holder = document.createElement('div')
+    holder.style.cssText = 'position: absolute; opacity: 0'
+    holder.append(...papers.filter((el) => el.parentElement === document.body).map(copy))
+    const plain = new Map()
+    const mine = new Map(papers.map((el) => [el, look(el, PARTS)]))
+    document.body.append(holder)
+    for (const el of papers) plain.set(el, look(bare.get(el), PARTS))
+    holder.remove()
+    const FRAMES = /^(?:border|outline|background|box-shadow|.*-color$)/ // 外層的框線、底色另外看(shells、tinted);顏色是跟著字色算的,沒有線就看不到
+    for (const el of papers) {
+      const differs = mine.get(el).map((value, i) => (value !== plain.get(el)[i] ? i : -1)).filter((i) => i >= 0)
+      if (!differs.length) continue
+      // 格子的框線另外比過(tinted),上下對齊只管字放在格子的哪裡(位置另外量)
+      const names = differs.filter((i) => !(inSheet.has(el) && /^(?:border|vertical-align$)/.test(LOOKS[i % LOOKS.length])))
+      if (docEls.has(el)) { if (names.length) dressed.add(el); continue }
+      const child = document.createElement('span')
+      el.append(child)
+      const passed = look(child, [null])
+      child.remove()
+      if (names.some((i) => !FRAMES.test(LOOKS[i % LOOKS.length]) && (i >= LOOKS.length || passed[i] !== mine.get(el)[i]))) dressed.add(el)
+    }
+  }
+  if (changed.length) dress() // 沒有換字就沒有「名字換了」
+  const sampled = (node) => upTo(node.parentElement, document.body).some((el) => dressed.has(el)) // 這段字自己就是樣本
+  const styledNodes = nodes.filter((node) => visible(node) && sampled(node))
+  const marks = [...samples.filter((el) => loose.includes(el)), ...styledNodes.filter((node) => !cellOf(node.parentElement)).map((node) => node.parentElement)]
   for (const i of changed) {
+    if (sampled(nodes[i])) return no('自己指定了樣子的字換了,可能是拿字當樣本', i)
     const at = nodes[i].parentElement
     const cell = cellOf(at)
     if (cell) {
-      if (isSample(cell)) return no('色樣或塗色格的字換了', i)
-      // 色樣自己那一格沒有字:名字在同一列,或在同一欄的欄名
+      if (isSample(cell) || styledNodes.some((node) => cell.contains(node))) return no('同一格有樣本(色樣、塗色、自己指定了樣子的字),旁邊的字換了', i)
+      // 色樣自己那一格沒有字、或那一格的字就是樣本:名字在同一列,或在同一欄的欄名
       const mates = cells.filter((one) => one !== cell && one.closest('table') === cell.closest('table') && names(cell, one))
-      if (mates.some((one) => nameless(one) && isSample(one))) return no('同一列或同一欄是沒有字的色樣,它的名字換了', i)
+      if (mates.some((one) => (nameless(one) && isSample(one)) || styledNodes.some((node) => one.contains(node)))) return no('同一列或同一欄是樣本,它的名字換了', i)
     } else {
-      const home = [...upTo(at, story), story].find((up) => up?.contains(at) && loose.some((el) => up.contains(el)))
-      if (home && samples.some((el) => loose.includes(el) && (home.contains(el) || beside(el, nodes[i])))) return no('色樣旁邊的字換了', i)
+      const home = [...upTo(at, story), story].find((up) => up?.contains(at) && [...loose, ...marks].some((el) => up.contains(el)))
+      if (home && marks.some((el) => home.contains(el) || beside(el, nodes[i]))) return no('樣本旁邊的字換了', i)
     }
     if (shells.some((el) => el.contains(at) && !backdrop(el)) || at.closest('label, legend, button')) return no('元件或範例外框裡的字換了', i)
-    if (upTo(at, cell ? cell.parentElement : story).some((el) => docEls.has(el) && dressed(el))) return no('自己指定了樣子的字換了,可能是拿字當樣本', i)
   }
   // 同一段(或貼在一起)的字換了兩截以上:同一句話也可能只是粗體、連結罩到的字變了,分不出來
   const blockOf = (node) => { let up = node.parentElement; while (up.parentElement && /^(inline|contents)/.test(getComputedStyle(up).display)) up = up.parentElement; return up }
@@ -259,7 +298,10 @@ const SWAP_SETUP = ({ pads, words, changed }) => {
     for (const [n, table] of outer.entries()) if (upTo(table.parentElement, page).some((up) => { const b = up.getBoundingClientRect(); const t = table.getBoundingClientRect(); return getComputedStyle(up).overflow !== 'visible' && (t.left < b.left - 1 || t.right > b.right + 1 || t.top < b.top - 1 || t.bottom > b.bottom + 1) })) found.push(`第 ${n + 1} 張表格被外層切掉一截`)
     return found
   }
+  // 樣子跟著大小變的底圖與圓角(漸層拉長、50% 的圓角):連大小一起記
+  const stretched = (el) => (PARTS.slice(0, 3).some((part) => { const cs = getComputedStyle(el, part); return [cs.backgroundImage, cs.maskImage, cs.borderImageSource].some((v) => v && v !== 'none') || /%/.test([cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomLeftRadius, cs.borderBottomRightRadius].join()) }) ? [el.offsetWidth, el.offsetHeight].join() : '')
   const facts = () => ({
+    looks: side === 'new' ? papers.map((el) => [...look(el), stretched(el)]) : [], // 只有這一版那一頁比前後(related)
     units: units.map(({ cell, els }) => ({ box: boxOf(els), line: cell && inner(cell), content: cell && inner(cell, true) })),
     words: nodes.map((node) => (visible(node) ? unite(lineRects(node)) : null)),
     tables: outer.map(rectOf),
@@ -272,6 +314,7 @@ const SWAP_SETUP = ({ pads, words, changed }) => {
   const size = (b, axis) => b[axis + 2] - b[axis]
   /** 換值前後,每一塊元件跟旁邊的東西還是不是原來的關係:是 → true;不是 → 原因。 */
   const related = (was, now) => {
+    for (const [i, one] of was.looks.entries()) { const k = one.findIndex((value, n) => value !== now.looks[i][n]); if (k >= 0) return `說明排版的樣子跟著內距或字變了(<${papers[i].tagName.toLowerCase()}> 的 ${k < one.length - 1 ? LOOKS[k % LOOKS.length] : '底圖或圓角'})` }
     for (const [i, { box }] of was.units.entries()) { const then = now.units[i].box; if (!box !== !then || (box && [0, 1].some((axis) => !close(size(box, axis), size(then, axis))))) return `第 ${i + 1} 塊元件的大小或排法跟著內距或字變了` }
     for (const [i, box] of was.shells.entries()) if (!box !== !now.shells[i] || (box && [0, 1].some((axis) => !close(size(box, axis), size(now.shells[i], axis))))) return '範例自己畫的外框大小跟著變了'
     const moved = (i) => [0, 1].map((axis) => now.units[i].box[axis] - was.units[i].box[axis])
@@ -339,7 +382,7 @@ const SWAP_SETUP = ({ pads, words, changed }) => {
     look: ({ bare = false, by = [0, 0] }) => { show(bare); document.body.style.left = `${by[0]}px`; document.body.style.top = `${by[1]}px`; return units.map(({ els }) => boxOf(els)) },
     facts: () => { const one = facts(); states.push(one); return { units: one.units, clash: one.clash } },
     related: () => related(...states.slice(-2)),
-    lines: () => { shown ??= nodes.filter(visible); return shown.flatMap(lineRects).map((b) => [b.left, b.top, b.width, b.height]) },
+    lines: () => { shown ??= nodes.filter(visible); return shown.flatMap((node) => lineRects(node).map((b) => [b.left, b.top, b.width, b.height, nodes.indexOf(node)])) },
     // 說明文字的外層全部不裁:回字還在不在原處
     unclip: () => {
       const before = window.__swap.lines()
@@ -392,6 +435,16 @@ function inkOf(withThings, bare, boxes, clip = null) {
 }
 
 /**
+ * 同一塊搬到別處再拍,一成以上的點換了顏色(任一色差超過 2 / 255)= 樣子跟著位置變。柔邊換位置會差幾點(真頁量 30 塊,最多 4.3%、52 點)、
+ * 漸層整片會差 1,那兩種再搬回同一個位置比。
+ */
+function tiedToPlace(a, b) {
+  const [one, two] = [a, b].map(({ ink }) => new Map(ink ? ink.split(' ').map((point) => { const [x, y, colour] = point.split(','); return [`${x},${y}`, Number(colour)] }) : []))
+  const far = (m, n) => n === undefined || [24, 16, 8].some((bit) => Math.abs(((m >>> bit) & 255) - ((n >>> bit) & 255)) > 2)
+  return [...one].filter(([at, colour]) => far(colour, two.get(at))).length > Math.max(8, one.size / 10)
+}
+
+/**
  * 一張圖、一邊:原樣整頁拍、換成另一版的值再整頁拍。entry = swapEntry 的回傳;side = 'old' | 'new'。這一頁之後不能再用。
  * 回 { asis: [sha], swapped: [sha], legible: true | 原因, steady(只有 new): true | 原因 } 或 { problem }。元件有沒有被連帶改到(steady)由這一版那一頁量;
  * 說明文字有沒有被元件蓋到、被外層切到(legible)在換值之後量 —— 逐像素相同時它就是另一版的畫面,所以兩邊各量一次就是兩版都看過。
@@ -401,7 +454,7 @@ export async function shootSwapped(page, entry, side, { docChunks, settle }) {
   const mine = entry[side]
   const changed = mine.words.map((word, i) => i).filter((i) => mine.words[i] !== other.words[i])
   await page.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks, expose: true })
-  const ready = await page.evaluate(SWAP_SETUP, { ...other, changed })
+  const ready = await page.evaluate(SWAP_SETUP, { ...other, changed, side })
   if (ready.problem) return ready
   const { width, height } = page.viewportSize()
   const shot = async (how = {}, clip = null) => { const boxes = await page.evaluate((one) => window.__swap.look(one), how); return { png: PNG.sync.read(await page.screenshot(clip ? { clip } : {})), boxes } }
@@ -416,25 +469,32 @@ export async function shootSwapped(page, entry, side, { docChunks, settle }) {
   await settle(page)
   const swapped = await whole(Math.max(tall, 1))
   const result = { asis: asis.map(rgbaHash), swapped: swapped.map(rgbaHash) }
-  if (side === 'old') return { ...result, legible: await legibleOf(Math.max(tall, 1)) }
+  if (side === 'old') return { ...result, ...await legibleOf(Math.max(tall, 1)) }
   if (typeof real === 'string') return { ...result, legible: null, steady: real }
   await page.evaluate(() => { window.__swap.look({}) })
   const after = await page.evaluate(() => window.__swap.facts())
-  return { ...result, units: facts.units.filter(({ box }) => box).map(({ box: [x, y, right, bottom] }) => ({ x, y, w: right - x, h: bottom - y })), steady: await steadyOf(), legible: await legibleOf(Math.max(tall, 1)) }
+  return { ...result, units: facts.units.filter(({ box }) => box).map(({ box: [x, y, right, bottom] }) => ({ x, y, w: right - x, h: bottom - y })), steady: await steadyOf(), ...await legibleOf(Math.max(tall, 1)) }
 
   async function legibleOf(tall) {
     const lines = await page.evaluate(() => { window.__swap.look({}); return window.__swap.lines() })
-    const covered = (a, b, top) => lines.some(([x, y, w, h]) => y - top < height && y - top + h > 0 && !sameLine(a, b, [x, y - top, w, h].map(Math.round)))
+    const covered = (a, b, top) => lines.filter(([x, y, w, h]) => y - top < height && y - top + h > 0 && !sameLine(a, b, [x, y - top, w, h].map(Math.round)))
     const before = []
+    const touched = [] // 沒換的字本來就跟元件碰在一起(影子落在標題上、字緊接著色樣):記下那一行畫出來的樣子,兩版要一模一樣
     for (let top = 0; top < tall; top += height) {
       const [a, b] = [await shot({ by: [0, -top] }), await shot({ by: [0, -top], bare: true })]
-      if (covered(a.png, b.png, top)) return '元件跟說明文字疊在一起'
+      for (const [x, y, w, h, i] of covered(a.png, b.png, top)) {
+        if (changed.includes(i)) return { legible: '元件跟說明文字疊在一起' }
+        const [left, up] = [Math.max(0, Math.round(x) - GLYPH_OVERHANG), Math.max(0, Math.round(y - top) - GLYPH_OVERHANG)]
+        const part = new PNG({ width: Math.min(width - left, Math.round(w) + 2 * GLYPH_OVERHANG), height: Math.min(height - up, Math.round(h) + 2 * GLYPH_OVERHANG) })
+        PNG.bitblt(a.png, part, left, up, part.width, part.height, 0, 0)
+        touched.push(`${i}:${rgbaHash(part)}`)
+      }
       before.push(b.png)
     }
     await page.evaluate(() => { window.__swap.look({}) })
-    if (!await page.evaluate(() => window.__swap.unclip())) return '外層的裁切拿掉之後字會動、或拿不掉,看不出有沒有切到'
-    for (const [n, png] of before.entries()) if (covered(png, (await shot({ by: [0, -n * height], bare: true })).png, n * height)) return '說明文字被外層切掉一截'
-    return true
+    if (!await page.evaluate(() => window.__swap.unclip())) return { legible: '外層的裁切拿掉之後字會動、或拿不掉,看不出有沒有切到' }
+    for (const [n, png] of before.entries()) if (covered(png, (await shot({ by: [0, -n * height], bare: true })).png, n * height).length) return { legible: '說明文字被外層切掉一截' }
+    return { legible: true, touched }
   }
 
   // 原樣的頁與換值後的頁,每一塊畫了哪些點。換值後的頁先挪零點幾像素,讓那一塊落在同一個小數位置才比得準
@@ -471,7 +531,10 @@ export async function shootSwapped(page, entry, side, { docChunks, settle }) {
       for (const [key, group] of moves) {
         const ink = await drawn(after.units.map((one) => one.box), key.split(',').map((v) => v / 64), group, exact ? Math.max(...group.map((i) => real.get(i).reach)) : null)
         if (typeof ink === 'string') return ink
-        for (const i of group) if (ink.get(i).ink !== real.get(i).ink) left.push(i)
+        for (const i of group) if (ink.get(i).ink !== real.get(i).ink) {
+          if (!exact && tiedToPlace(ink.get(i), real.get(i))) return `第 ${i + 1} 塊元件換了位置,畫出來就不一樣(樣子跟著位置變,或被切、被蓋、排法變了)`
+          left.push(i)
+        }
         if (exact && left.length) return `第 ${left[0] + 1} 塊元件跟著內距或字變了之後,畫出來不一樣(被切、被蓋,或排法變了)`
       }
     }
@@ -494,5 +557,6 @@ export function proveSwapped(oldShot, newShot) {
   if (!same(oldShot.swapped, newShot.asis)) return no('上一版換成這一版的內距與說明文字,跟這一版還是不同:變的不只這兩樣')
   if (newShot.steady !== true) return no(newShot.steady ?? '沒有量元件有沒有被排版連帶改到')
   for (const [name, one] of [['這一版', oldShot], ['上一版', newShot]]) if (one.legible !== true) return no(`${name}的畫面:${one.legible ?? '沒有量說明文字有沒有被蓋到'}`)
+  if (!same(oldShot.touched ?? [], newShot.touched ?? [])) return no('元件跟說明文字疊在一起,兩版疊得不一樣')
   return newShot.units?.length ? { proven: true, swapped: true, blocks: newShot.units, captions: null } : no('圖裡看不到任何範例或色樣')
 }
