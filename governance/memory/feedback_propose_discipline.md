@@ -13,6 +13,7 @@ originSessionId: 41fa83c2-f951-431e-911e-ed3ceb185903
 - **2026-05-15(起點)** user verbatim「已經跟你說過任何要我決策的東西請講具體人話,為何又跟智障一樣講人聽不懂的話呢? 我們 infra 不是應該已經有規定了嗎? 到底要如何避免你又這樣智障?」(出處 `governance/archive/memory-retired/2026-05-28-consolidate/feedback_propose_in_plain_chinese.md:26`;「發生什麼 / 影響 / 選項結果」三段格式不是原話,是【AI 推導】,同檔 :19-22)。
 - **2026-05-31** user verbatim「你他媽問題後面一長串英文是怎樣?我看不懂英文」。
 - **2026-07-18(第 3 次)** user verbatim「幹你娘可以講中文嗎?不是講過了?」—— 前兩次是 DS 術語,這次整個 session 裸夾 `tsc / preflight / merge / grep` 等工具與開發術語:工具、指令名也算術語。
+- **2027-01-02** user verbatim「要我決定的事情可以講的清楚具體言簡意賅一點嗎？各自優缺是什麼？」—— 那一題寫了一長段內部規則怎麼放寬,只給一條路,沒有並排優缺;SKILL 的 **Format** 因此改成選項表。
 - 做事中途的文字也算:user 原話「為何你他媽又一直回覆我英文？到底要我教你幾次？」「若是沒必要讓我知道的垃圾訊息，你評估真的是垃圾，那就不用讓我看到吧？」
 - **機器只擋三種**(`packages/design-system/ds-canonical/hooks/check_propose_discipline.sh`):最後一則以英文為主(r1-reply)、要拍板的回覆有一行只列內部代號(r1-codes)、中途文字以英文為主(r1-mid)。**中文句子裡夾術語,機器不擋**,只靠 SKILL「送出前四問」第 (1) 題自查:數術語誤報 32%–46% 已退場(BL-760),字樣比對分不出裸用與有解釋的(BL-806 判定不設檢查)。
 

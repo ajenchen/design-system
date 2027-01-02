@@ -90,7 +90,7 @@ description: Auto-invoke when listing options / 建議 / 候選方案,或做給 
 ## 回覆與決策頁紀律(固定子規則;user 原話與錨例住 governance/memory/feedback_propose_discipline.md 同名 Sub-rule,DS repo 專用;使用端照本段做即可)
 
 ### 送出前四問(原 How to apply)
-**規則**:提案或選項送出前逐題自問,有一題答否就先改好、不送:(1) 沒有術語嗎?(2) 說「規定 / 必配」的都附 檔:行 嗎?(3) 選項 A / B / C 各寫了後果嗎?(4) 寫了我推哪一個和理由嗎?
+**規則**:提案或選項送出前逐題自問,有一題答否就先改好、不送:(1) 沒有術語嗎?(2) 說「規定 / 必配」的都附 檔:行 嗎?(3) 每個選項都並排寫了優點與缺點嗎?(4) 寫了我推哪一個和理由嗎?
 **數字與時間**:對 user 講的數字用指令從紀錄擷取,時間用台灣時間,預估附算式與量測條件。
 
 ### 中文人話(原 Sub-rule 1)
@@ -99,7 +99,7 @@ description: Auto-invoke when listing options / 建議 / 候選方案,或做給 
 - tsc/build/typecheck →「程式碼(型別)檢查」;preflight →「發版前總檢查」;smoke →「頁面實跑測試」
 - commit/tree clean/merge/branch →「存進版本紀錄/沒有未存改動/合併回主線/分支」
 - grep/rg/playwright/screenshot/gate/verified/done →「全庫搜尋/自動化瀏覽器測試/截圖/把關/驗過了/做完了」
-**Format**:`### 決策 N:<一句話標題>` → **現況**(目前行為,人話)→ **影響**(不改/改了會怎樣)→ **選項** A/B/C 各附後果 → **我推** X 因 Y。
+**Format**:`### <要決定的那一件事,一句話>` → **現況**(一句)→ **選項表**(一個選項一列,優點與缺點並排;缺點含代價與風險;「不做」也是一列)→ 標出**我推**哪一個、為什麼 → 最後一段只放要他回答的那一句。內部做法與規則名稱不寫,除非會影響他選哪一個。
 **禁止**:`L1-L7` / `canonical` / `primitive` / `SSOT` / `consume` / `traits` / `M-rule` / `cva` / `tier` / `tokens` / `wrapper` 等內部術語 propose 內裸用。翻譯:canonical/primitive/SSOT/spec →「主檔或標準寫法/共用零件/單一資料源/規格檔」;consume/traits/tier →「沿用/行為類型/層級」;tokens/wrapper →「設計變數/外殼」。
 
 ### 說「有規定」必附 檔:行(原 Sub-rule 2)

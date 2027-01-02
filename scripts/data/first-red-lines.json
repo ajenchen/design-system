@@ -388,6 +388,19 @@
    "head": "0aae6382b",
    "line": "node --test scripts/tests/lib/test-deep-audit-ci-attestation.mjs",
    "localSeconds": 7
+  },
+  {
+   "run": "53234410221",
+   "head": "88a483b79",
+   "line": "npm run check:agents-bootstrap",
+   "localSeconds": 3
+  },
+  {
+   "run": "53234410221",
+   "head": "88a483b79",
+   "line": "npm run --silent test:governance-control-plane",
+   "localSeconds": 49,
+   "localCommand": "node --test packages/governance/test/plugin-hook-runtime.test.mjs"
   }
  ]
 }
