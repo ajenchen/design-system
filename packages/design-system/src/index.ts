@@ -886,6 +886,7 @@ export type {
 //   - components/Tooltip:markFocusAsHover
 //   - hooks/use-input-modality.ts:dispatchRelayedKey(subpath 仍有)
 //   - hooks/use-input-modality.ts:getCursorMover(subpath 仍有)
+//   - hooks/use-input-modality.ts:getKeyCount(subpath 仍有)
 //   - hooks/use-input-modality.ts:getLastUserInput(subpath 仍有)
 //   - hooks/use-input-modality.ts:isPointerStill(subpath 仍有)
 //   - hooks/use-input-modality.ts:isRealPointerMove(subpath 仍有)
