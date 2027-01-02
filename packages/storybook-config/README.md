@@ -43,7 +43,7 @@ addons: sharedAddons.map((addon) =>
 
 ## 從產品原型建立流程
 
-用 `createUiFlow` 建立流程 story。開啟時先看全圖，按任務名稱聚焦該段，再按「全圖」回到完整流程。點畫面標題，那張畫面就放到最適合畫布的大小。按標題後方的外開按鈕，在新分頁操作原型。點畫面則直接開啟 Dev Mode，原地看元件規格。點畫布留白即可取消選取。把產品放在 `loadPrototype` 內動態匯入，操作檔也避免在頂層載入產品。既有 `prototype` 參數仍可使用，兩者擇一。
+用 `createUiFlow` 建立流程 story。開啟時先看全圖，按任務名稱聚焦該段，再按「全圖」回到完整流程。點畫面標題，那張畫面就放到最適合畫布的大小。按標題後方的外開按鈕，在新分頁操作原型。點畫面則直接開啟 Dev Mode，原地看元件規格。把產品放在 `loadPrototype` 內動態匯入，操作檔也避免在頂層載入產品。既有 `prototype` 參數仍可使用，兩者擇一。
 
 ```tsx
 import { composeStories, type Meta } from '@storybook/react-vite'

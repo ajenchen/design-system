@@ -87,7 +87,7 @@ export function TruncatedText({ children, className, tooltip, display = 'inline'
       <TooltipTrigger asChild onFocus={markFocusWithin} {...measureOnReach}>
         {/* 焦點這一條不用 flushSync:使用者按 Tab 時,瀏覽器在捕獲與冒泡兩個監聽之間先跑完 microtask,React 就在那裡同步畫完、量完,冒泡到 Radix 的 onFocus 時
             提示已經掛好;程式放的焦點(表格在按鍵處理裡自己搬、浮層打開、就地編輯)可能正在 React 的 effect 裡,flushSync 在那裡用不了、開發模式會報錯 ——
-            這時照常排進緊接著的那次重畫,量出放不下再由 Tooltip 補開(tooltip.tsx `opensOnFocus`) */}
+            這時照常排進緊接著的那次重畫;補不補開見上面 `measureOnReach` */}
         {/* 行內那一種只裁左右、不裁上下(overflow-x: clip + overflow-y: visible):行內方塊上下也裁的話基線會改到盒底,跟同一行的字錯開、
             把那一行撐高(CSS 2 visudet「inline-block 的基線」)。父層是 flex 時它本來就是區塊子項,長相不變 */}
         {host ? host(text) : text}
