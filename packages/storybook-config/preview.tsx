@@ -45,13 +45,18 @@ export const sharedGlobalTypes = {
  * render 只寫在檔頭 meta 的也照預設(範例的原始碼裡沒有那段 render),名字可能是壓縮過的;要給人照抄,就把 render 寫進範例。
  * 單則要印畫出來的,自己設 docs.source.type = 'dynamic'。
  * 只認最外層的 render(原始碼由 Storybook 重新排版,最外層一律縮兩格),args 裡的箭頭函式、欄位定義裡的 render 不算。
+ * 註解不印:那是寫給維護的人看的(待辦編號、量測依據),讀者要的說明在範例的文字裡。字串裡的 `//`(網址)不算註解。
  */
+const COMMENTS = /('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)|\{\s*\/\*[\s\S]*?\*\/\s*\}|\/\*[\s\S]*?\*\/|(?<![:\w])\/\/[^\n]*/g
+const withoutComments = (code: string): string =>
+  code.replace(COMMENTS, (_match, text?: string) => text ?? '\0').replace(/^[ \t]*\0[\s\0]*?\n/gm, '').replace(/[ \t]*\0/g, '')
+
 const showCodeSource = (code: string, context: Pick<StoryContext, 'parameters'>): string => {
   const source = context.parameters.docs?.source
   const original: string = source?.originalSource ?? ''
   const isObject = original.trimStart().startsWith('{')
   const ownRender = isObject ? /^ {2}(async )?render\b/m.test(original) : /=>|^\s*(async )?function\b/.test(original)
-  return ownRender && source?.type !== 'dynamic' ? original : code
+  return ownRender && source?.type !== 'dynamic' ? withoutComments(original) : code
 }
 
 export const sharedParameters = {

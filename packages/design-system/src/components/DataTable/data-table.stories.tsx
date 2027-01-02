@@ -4123,7 +4123,7 @@ export const RoadmapAllInOne: StoryObj<{ idColumnWidth: number }> = {
       },
       [data, search]
     )
-    const none = React.useMemo(() => !keepInTree(filteredData, (r) => evaluateTree(filterTree, r, baseColumns)).length, [filteredData, filterTree])
+    const found = React.useMemo(() => keepInTree(filteredData, (r) => evaluateTree(filterTree, r, columns)).length, [filteredData, filterTree, columns])
     const missing = noMatch('任務', search, isFilterTreeActive(filterTree))
 
     const handleCommit = (rowId: string, colId: string, value: unknown) => {
@@ -4238,7 +4238,7 @@ export const RoadmapAllInOne: StoryObj<{ idColumnWidth: number }> = {
             </ToolbarPanelItem>
             <Button variant="primary" size="sm" startIcon={Plus} onClick={() => setCreating(true)}>新增</Button>
             <ToolbarOverflowMenu>
-              <ToolbarExportItem exportCount={filteredData.length} />
+              <ToolbarExportItem exportCount={found} />
             </ToolbarOverflowMenu>
           </Toolbar>
         </DataToolbar>
@@ -4283,7 +4283,7 @@ export const RoadmapAllInOne: StoryObj<{ idColumnWidth: number }> = {
                 setSorting(typeof updater === 'function' ? updater(sorting) : updater)
               },
               onGlobalFilterChange: setFilterTree,
-              globalFilterFn: (row, _columnId, t: FilterTree) => evaluateTree(t, row.original, baseColumns),
+              globalFilterFn: (row, _columnId, t: FilterTree) => evaluateTree(t, row.original, columns),
               // 子任務符合條件時,上層跟著留下來(同上面的搜尋)
               filterFromLeafRows: true,
               // Issue 7 nested rows:tree-table 啟用
@@ -4292,7 +4292,7 @@ export const RoadmapAllInOne: StoryObj<{ idColumnWidth: number }> = {
               onExpandedChange: finding ? setFoundExpanded : setExpanded,
             }}
           />
-          <span role="status" className="sr-only">{none ? missing.title : ''}</span>
+          <span role="status" className="sr-only">{found ? '' : missing.title}</span>
         </div>
 
         {/* Bulk action bar — 底部 chrome;沒有選取時它自己不畫,不用再包條件(bulk-action-bar.spec.md「Placement」) */}
