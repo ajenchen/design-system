@@ -224,6 +224,8 @@ const CLICK_OUTSIDE_ANCHOR = /if \(!tableRef\.current\?\.contains\(target\)\) \{
 const DATA_TABLE = 'components/DataTable/data-table.tsx'
 /** 量到真高時不當場把下面的列推開。弄的是「位置晚一格」的突變都要連這個一起關,不然少寫的位置當場就補回來、紅不了 */
 const PUSH_LATE = (src) => replaceOnce(src, /(\n    onChange: \(_, sync\) => \{\n(?:(?!\n    \}).)*?\n      const S = shellRef\.current)\n      placeGrownRows\(\)\n/s, '$1\n')
+/** 補列高前不先看捲動盒是不是已經被別人搬走(0.1.0-beta.170 起會看,而且當場補發捲動通知)。弄的是「位置被夾走、虛擬化器還不知道」的突變要連這個一起關,不然那一下當場就被救回來、紅不了 */
+const ADJUST_BLIND = (src) => replaceOnce(src, /\n {6}if \(options\.adjustments !== undefined && !changed && [^\n]*/, '')
 const DRAG_SCROLL = 'lib/drag-auto-scroll.ts'
 const FILTERED_IDS_ANCHOR = /\(\) => filteredFlatRows\.map\(r => r\.id\), \[filteredFlatRows\]/
 const FILTER_CLEAR_ANCHOR = /if \(!enabled \|\| preserveSelectionOnFilter\) return/
@@ -3774,7 +3776,7 @@ const SOURCE_MUTANTS = [
   { id: 'filter-arrow-darker', group: 'cells', what: '改提示字時連箭頭一起改', file: 'components/DataTable/data-table-filter-group.tsx', red: ['G-filter-arrows'],
     apply: (src) => replaceOnce(src, /text-fg-muted:not\(svg\)/, 'text-fg-muted') },
   { id: 'bar-asked-after', group: 'width', what: '直捲軸的總高改完才問它在不在原處:變矮時被瀏覽器夾低,當成有人在拖,再打開的下一格表身跳五六列(修前)', file: DATA_TABLE, red: ['Q-hide-dense-first'],
-    apply: (src) => replaceOnce(src, /(      const proxy = vProxyRef\.current\n      const synced = [^\n]*\n)(      const ours = [^\n]*\n)(      if \(vInner\) [^\n]*\n)/, '$1$3$2') },
+    apply: (src) => replaceOnce(ADJUST_BLIND(src), /(      const proxy = vProxyRef\.current\n      const synced = [^\n]*\n)(      const ours = [^\n]*\n)(      if \(vInner\) [^\n]*\n)/, '$1$3$2') },
   { id: 'shown-rows-late', group: 'width', what: '再打開的那一格不先畫好,量到真高時也不當場推開:照真的列高排要到下一格(修前)', file: DATA_TABLE, red: ['Q-hide-dense-first'],
     apply: (src) => replaceOnce(PUSH_LATE(src), /      S\.shown = true\n      requestAnimationFrame\([^\n]*\n/, '') },
   { id: 'shown-once', group: 'width', what: '再打開的那一格只先畫一次,量到真高時也不當場推開:欄寬換好、列再折一次行,那一次又晚一格', file: DATA_TABLE, red: ['Q-hide-dense-first'],
@@ -3902,7 +3904,8 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /  useLayoutEffect\(\(\) => again\.current\?\.\(\), \[total\]\)\n/, '  void total\n') },
   { id: 'jump-content-dropped', group: 'jump', what: '放開之後沒有接回來:總高變了,直捲軸停在舊的長度', file: 'components/DataTable/lib/pause-watch.ts', red: ['Q-jump-quiet', 'Q-bar-bottom'],
     apply: (src) => replaceOnce(src, /held = 0; ro\.observe\(el\)/, 'held = 0') },
-  { id: 'unmounted-rows-watched', group: 'jump', what: '卸下來的列還看著:它的大小在同一輪變 0,瀏覽器送不到(修前)', file: ROW_HEIGHT_WATCH, red: ['Q-drag-width-quiet'],
+  // 往上捲那一列也紅:每一格都由程式在捲動事件之後搬位置,補列高時當場補發捲動通知,放不下的列就在量列高的同一輪卸下(0.1.0-beta.170 起)
+  { id: 'unmounted-rows-watched', group: 'jump', what: '卸下來的列還看著:它的大小在同一輪變 0,瀏覽器送不到(修前)', file: ROW_HEIGHT_WATCH, red: ['Q-drag-width-quiet', 'Q-up-quiet'],
     apply: (src) => replaceOnce(src, /for \(const row of seen\) if \(!row\.isConnected\) drop\(row\)/, '') },
   { id: 'rows-not-held-open', group: 'jump', what: '全部重量列高時沒有先撐住內容:內容變矮的那一刻,捲在最底的位置被往上夾(修前)', file: DATA_TABLE, red: ['Q-again-bottom', 'Q-again-hidden'],
     apply: (src) => replaceOnce(src, /const heldOpen = full && container\.style\.height === ''/, 'const heldOpen = false') },
@@ -4509,7 +4512,7 @@ const AGAIN_MUTANTS = [
   { id: 'jump-lost', group: 'again-jump', what: '換資料時照虛擬化器記的捲動位置算:產品在同一刻自己捲的那一下還沒通知到,提交時捲回原處(修前)', file: DATA_TABLE, red: ['H-again-jump'],
     apply: (src) => replaceOnce(src, /box!\.scrollTop \+ shown!\._holdOffset/, 'shown!.scrollOffset!') },
   { id: 'jump-at-stop-lost', group: 'again-jump', what: '剛停下補列時照虛擬化器記的舊位置補列高:產品在那一刻自己捲的還沒通知到,被捲回原處(修前)', file: DATA_TABLE, red: ['H-again-jump'],
-    apply: (src) => replaceOnce(src, /\n {6}if \(options\.adjustments !== undefined && !changed && [^\n]*/, '') },
+    apply: ADJUST_BLIND },
   { id: 'jump-rows-short', group: 'again-jump', what: '每次重畫都先把產品捲到的位置告訴虛擬化器(試過的做法):捲動事件到時它看位置沒變就不理,停下也不叫重畫,緩衝一直停在捲動中的那幾列;慢慢往上捲時,列高也照還沒通知到的位置補,看得到的列會跳', file: DATA_TABLE, red: ['H-again-jump-full', 'H-again-up-steady'],
     apply: (src) => replaceOnce(src, /live = changed && !\(hidden/, 'live = !(hidden') },
   { id: 'jump-told-early', group: 'again-jump', what: '還沒換上就把產品捲到的位置寫進畫面上那一份:捲動的通知到時看起來沒變,那裡的列不掛,整張表是空的', file: DATA_TABLE, red: ['H-again-jump'],
