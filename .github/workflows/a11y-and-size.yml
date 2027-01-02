@@ -7,7 +7,11 @@ on:
   schedule:
     # Drift monitor; merge safety is owned by the single CI gate. One red run does not block release; 2 consecutive
     # non-green runs with no open backlog item naming this file stop release:auto before merge (BL-279 rule-placement.md「觸發層級」T3).
-    - cron: '0 2 * * *'
+    # Exception: when only platform-chrome is red, release:status lists it and nothing stops; its reds do not count towards the other jobs
+    # (scripts/lib/defense-health.mjs SCHEDULE_NOTICE_ONLY_JOBS).
+    # 19:43 UTC(台灣 03:43):跟白天的 PR 檢查錯開。platform-chrome 用的 macOS 跟 PR 那一輪共用帳號的同時工作名額,所以一次只開一台(max-parallel: 1)。
+    # 這是最早時間:GitHub 的排程會晚到(2026-12 實測:02:00 那條晚 6–7 小時、產品 repo 17:41 那條晚 5 小時);push 請求檔與 repository_dispatch 是按下去就跑
+    - cron: '43 19 * * *'
   # 分支上合併前就跑一輪、合併後立刻讀回(2026-12-19,0.1.0-beta.168 sched 包;BL-055 / BL-212):
   #   push = 在非 main 分支上改這支自己的請求檔並推上去 → 用那個 commit 自己的這份 workflow 跑排程那一套;是不是給這條分支的請求由 request-gate 判。
   #   repository_dispatch = 合併後不等下一次排程,POST /repos/<owner>/<repo>/dispatches {"event_type":"a11y-and-size-run"}(只要 contents 寫入權)。
@@ -84,3 +88,113 @@ jobs:
         run: npm run build
       - name: Run size-limit
         run: npm run build:size && npx --no-install size-limit
+
+  # 其餘瀏覽器檢查只在 Linux 跑;結果跟作業系統有關的幾支,每天在使用者的系統上再跑一次(BL-1076、BL-1530),不在 PR 上跑、不是必過。
+  # 只在這裡建一次、傳給那幾台:那幾台不安裝任何套件,瀏覽器用它們自己裝好的(scripts/lib/platform-checks.mjs)。
+  # 從上次全綠之後沒改到元件、樣式、範例或這幾支檢查 → 印一行理由,後面都不開
+  platform-build:
+    name: Build once for the platform checks
+    needs: [request-gate]
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.request-gate.outputs.run == 'true') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      run: ${{ steps.changed.outputs.run }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version-file: .node-version, cache: 'npm' }
+      - id: changed
+        name: Anything changed since the platform checks were last green?
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/lib/platform-checks.mjs --changed --github-output "$GITHUB_OUTPUT"
+      - if: ${{ steps.changed.outputs.run == 'true' }}
+        run: npm run --silent setup:dependencies
+      - name: Build libraries and Storybook
+        if: ${{ steps.changed.outputs.run == 'true' }}
+        run: |
+          npm run build:lib
+          npm run build-storybook
+      - name: Pack the build, the three packages and the bundled test pages
+        if: ${{ steps.changed.outputs.run == 'true' }}
+        run: |
+          node scripts/lib/browser-build-artifact.mjs --pack="$RUNNER_TEMP/platform-build"
+          node scripts/lib/platform-checks.mjs --pack="$RUNNER_TEMP/platform-build"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ steps.changed.outputs.run == 'true' }}
+        with:
+          name: platform-build
+          path: ${{ runner.temp }}/platform-build
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  # Mac 上會不一樣的:系統畫的浮動捲軸與 DS 為 Mac 寫的那一條路(scrollbar-film.tsx、bar-release.ts)、系統字型(SF 與它配的中文)的字寬與字高、Safari 引擎。
+  # 沒放進來的:修飾鍵與快捷鍵範圍兩支 —— 產品程式沒有看作業系統的分支,送的是瀏覽器事件、不經過系統設定,Linux 已經擋得住
+  platform-chrome:
+    name: Platform-dependent browser checks (${{ matrix.lane }})
+    needs: [platform-build]
+    if: ${{ !cancelled() && needs.platform-build.result == 'success' && needs.platform-build.outputs.run == 'true' }}
+    strategy:
+      fail-fast: false
+      # 一次只占一個名額:兩條線接著跑,兩條各有 40 分上限;沒有人在等它
+      max-parallel: 1
+      matrix:
+        # 分成兩條線(2026-12-30):iPhone 模擬器那一段自己就要 22–24 分,接在桌面那串後面,整個工作超過 40 分被取消
+        lane: ['desktop', 'iphone']
+    runs-on: macos-15
+    timeout-minutes: 40
+    env:
+      GOVERNANCE_BROWSER_CHANNEL: chrome
+      GOVERNANCE_BROWSER_REQUIRED: '1'
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version-file: .node-version }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: platform-build
+          path: ${{ runner.temp }}/platform-build
+      - id: ready
+        name: Put the shared build in place
+        run: |
+          node scripts/lib/platform-checks.mjs --unpack="$RUNNER_TEMP/platform-build"
+          node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/platform-build"
+      # 一支紅了其餘照跑:一次看完全部
+      - name: Scrollbar thumb follows the hand (classic vs overlay scrollbars)
+        if: ${{ !cancelled() && matrix.lane == 'desktop' && steps.ready.outcome == 'success' }}
+        env:
+          DS_HARNESS_PAGES: ${{ runner.temp }}/platform-build/harness-pages
+        run: node scripts/gates/browser/data-table-scrollbar-follows.mjs
+      - name: Steps connector geometry (system CJK font)
+        if: ${{ !cancelled() && matrix.lane == 'desktop' && steps.ready.outcome == 'success' }}
+        run: node scripts/gates/browser/steps-connector-geometry-invariant.mjs
+      # 小月曆的點離數字多遠跟系統字型有關。規格的距離表沒有 SF,這台只驗點沒有碰到數字,不驗距離
+      - name: Calendar side column dots and alignment (system UI font)
+        if: ${{ !cancelled() && matrix.lane == 'desktop' && steps.ready.outcome == 'success' }}
+        run: node scripts/gates/browser/calendar-side-column-align-invariant.mjs
+      - name: Header tabs slot geometry (system CJK font)
+        if: ${{ !cancelled() && matrix.lane == 'desktop' && steps.ready.outcome == 'success' }}
+        run: node scripts/gates/browser/header-tabs-slot-invariants.mjs --browser-only
+      # Safari 引擎(BL-1530):表格墊底的骨架在 iPhone 的 Safari 透出來,Chromium 上看不到。同一支在桌面 Safari 與 iPhone 模擬器各跑一次
+      - name: Desktop Safari, row skeleton (safaridriver)
+        if: ${{ !cancelled() && matrix.lane == 'desktop' && steps.ready.outcome == 'success' }}
+        run: |
+          sudo safaridriver --enable
+          node scripts/gates/browser/safari-row-shell-invariant.mjs --target=macos --out="$RUNNER_TEMP/safari/macos"
+      - name: iPhone simulator Safari, row skeleton
+        if: ${{ !cancelled() && matrix.lane == 'iphone' && steps.ready.outcome == 'success' }}
+        run: node scripts/gates/browser/safari-row-shell-invariant.mjs --target=ios --out="$RUNNER_TEMP/safari/ios"
+      - name: Upload Safari screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: safari-row-shell-${{ matrix.lane }}
+          path: ${{ runner.temp }}/safari
+          if-no-files-found: ignore
+          retention-days: 14

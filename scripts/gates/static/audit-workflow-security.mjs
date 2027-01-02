@@ -12,7 +12,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { CONSUMER_RECEIVER_WORKFLOW, REBUILDS_RELEASE, auditWorkflowValues, dynamicNodeCodeKind, executableSource, omittedReleaseSteps } from '../../lib/workflow-values.mjs'
+import { CONSUMER_RECEIVER_WORKFLOW, REBUILDS_RELEASE, auditWorkflowValues, dynamicNodeCodeKind, executableSource, omittedReleaseSteps, runnerAllowed } from '../../lib/workflow-values.mjs'
 import { compareUtf8Bytes } from '../../lib/provider-lifecycle.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import {
@@ -190,10 +190,10 @@ function workflowPermissionMap(source) {
  * null = 這個 job 沒有 runs-on(呼叫可重用 workflow)。runs-on 只准寫死的字:變數、矩陣、清單、群組一律 false ——
  * 看不出實際開哪一台的寫法不能當成沒事(2026-12-30:`${{ matrix.os }}` 讓一台 macOS 繞過這條)。
  */
-function exactRunnerLabel(block) {
+function exactRunnerLabel(block, file, job) {
   const value = block.match(/^    runs-on:(.*)$/m)?.[1]
   if (value === undefined) return null
-  return value.replace(/(^|\s)#.*$/, '').trim().replace(/^(['"])(.*)\1$/, '$2') === 'ubuntu-24.04'
+  return runnerAllowed(file, job, value.replace(/(^|\s)#.*$/, '').trim().replace(/^(['"])(.*)\1$/, '$2'))
 }
 
 /** 原始碼一行一行看:動作釘版、checkout 憑證、安裝腳本、npx、失敗也放行、跳過條件 */
@@ -332,7 +332,7 @@ export function auditWorkflowSources(sources, {
     }
 
     for (const [job, block] of workflowJobBlocks(source)) {
-      const runnerIsExact = exactRunnerLabel(block)
+      const runnerIsExact = exactRunnerLabel(block, file, job)
       if (runnerIsExact === false) {
         add(file, 'WF-RUNNER-PIN', `job ${job}: runs-on must be the literal ubuntu-24.04 image (variables, matrix, lists and other labels are rejected)`)
       }

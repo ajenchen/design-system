@@ -14,7 +14,7 @@
  *         另外滾輪、觸控、鍵盤、拖把手、程式捲各捲一次,每一張畫面骨架都要跟內容對齊(差 ≤ MAX_OFF px);沒有捲動時間軸的瀏覽器也一樣。停著不捲、滑鼠移開時,或手指點一下沒有捲、離開後,頁面上不准留著捲動時間軸的動畫(按著時那一列被換掉、程式捲到別處、另一指按在表格外、兩指按在同一格裡外兩層,放開後也一樣);沒有 scrollend 的瀏覽器(Safari 26.0、26.1)也一樣。
  *         拖直捲軸過軌道盡頭 60px 就放開(固定每 8ms 送一下滑鼠、不等頁面,跟真的手一樣),原速與放慢 4 倍、往下往上各 5 次,每次都要停在那一端;停在中間放開,不准被帶到兩端。
  *         橫捲軸同一套(BL-1598):放慢 4 倍再加上每一張畫面占住 BUSY_MS(它的一張畫面比直的便宜,只放慢重現不出來),往右往左各 5 次到底、中間放開不准被帶走,按箭頭、按軌道、右鍵也不准跳。
- *         按在捲軸最上面的箭頭上、按在把手正下方的軌道上再拖過盡頭放開,各 5 次,都不准跳到那一端(那是捲一點、翻頁,不是拖);右鍵按把手、按著時載入更多列、產品用 `::-webkit-scrollbar` 自訂的窄捲軸(沒有箭頭)按把手下方也一樣。
+ *         按在捲軸最上面的箭頭上、按在把手正下方的軌道上再拖過盡頭放開,各 5 次,都不准跳到那一端(那是捲一點、翻頁,不是拖;Mac 的捲軸沒有箭頭,箭頭那兩格不量);右鍵按把手、按著時載入更多列、產品用 `::-webkit-scrollbar` 自訂的窄捲軸(沒有箭頭)按把手下方也一樣。
  *         放開時怎麼判(lib/bar-release.ts)另外逐項問一次,含把手的兩頭差幾 px、往旁邊拉遠、按住沒動、縮放、捲軸浮在上面、沒有箭頭的 Mac 與 ChromeOS。
  *   紅: 位置由程式寫,主執行緒一忙就停在原地(0.1.0-beta.168 收這顆之前就是:0 次);`--selftest` 讓捲動時間軸不能用、沒有它的那一格藏掉跟著內容捲的那一條,五格都必須量到沒動;把帶著骨架的動畫拿掉,五種捲法都必須量到沒對齊;瀏覽器說有 scrollend 卻收不到時,停下來必須還留著動畫;手指離開改聽捲動盒、、分不出離開的是哪一指、或裡面放開就拿掉外面的監聽,放開後必須還留著;放開時收不到滑鼠在哪(= 修前),放慢 4 倍往下、往上都必須有停在半路的;放開時以為滑鼠在很遠的地方,停在中間那兩格必須量到被帶走;按下時以為按在把手上,按箭頭、按軌道那兩格必須量到跳到底;把「只補左鍵」「列數變了不補」「自訂捲軸沒有箭頭」三個條件拿掉,那三格必須量到跳到底。
  *   綠: 五格都至少動 MIN_MOVES 次、五種捲法都對齊。
@@ -196,13 +196,15 @@ const PAST = 60
 /** 滑鼠多久送一下、一下走幾 px:125 Hz、每秒 1500px */
 const SEND_MS = 8
 const SEND_PX = 12
-const GRAB = 24
+/** 這台的捲軸一端的箭頭多長:Mac 的沒有箭頭,把手從 0 開始(lib/bar-release.ts 同一組數字)。按的位置都從它往後算,不然在 Mac 上會按到把手外面 */
+const ARROW = process.platform === 'darwin' ? 0 : 18
+const GRAB = ARROW + 6
 /** 拖橫捲軸那幾格:每一張畫面占住主執行緒幾毫秒(固定忙等,跟機器快慢無關) */
 const BUSY_MS = 120
 /**
  * 拖捲軸(`x` = 橫的)DRAGS 次,回每次放開、停下來之後在哪(0 = 最頂、1 = 最底),與表格自己把捲動位置寫到最底幾次(`wrote`:放開那一刻起算;`add` 從多載之前起算)、處理「放開」時把捲軸寫到任一端幾次(`snaps`)。`to`:'過頭' = 過軌道盡頭 PAST px、'中間' = 走一半。
  * 每一下都不等頁面處理完就送下一下:等的話,同一張畫面永遠只有一下,瀏覽器沒有東西可以丟,這個錯就重現不了。
- * `press`:按在離起點那一端幾 px(預設 24 = 過了箭頭、落在把手上)。`button`:按哪一鍵。`add`:拖過頭還按著時多載 50 列。`custom`:另加的樣式。`busy`:每一張畫面占住幾毫秒。
+ * `press`:按在離起點那一端幾 px(預設 GRAB = 過了箭頭、落在把手上)。`button`:按哪一鍵。`add`:拖過頭還按著時多載 50 列。`custom`:另加的樣式。`busy`:每一張畫面占住幾毫秒。
  * `lie`(對照組):頁面看到的滑鼠位置 —— 'lost' = 放開時停在按下的地方(修前等於這樣)、'far' = 放開時在很遠的地方、'grab' = 按下時在把手上、'unguarded' = 頁面照常,表格的三個不補的條件都拿掉、'pinned' = 頁面照常,按著時多了列也照樣貼回最底。
  */
 const drag = async ({ slow, up = false, to, press = GRAB, button = 'left', add = false, custom = '', x: across = false, busy = 0 }, lie) => {
@@ -280,17 +282,20 @@ const unguarded = () => {
 /** 對照組:按著時列數變了(載入更多)也照樣貼回最底(放開了照常不貼) */
 let pinnedCode
 const pinned = () => pinnedCode ??= bundleDsHarness({ root: ROOT, harness: HARNESS, harnessName: 'data-table-scrollbar-follows-pinned.tsx', mutate: mutantFor(ROOT, 'components/DataTable/data-table.tsx', (src) => replaceOnce(src, /bar && \(bar\.rows !== rowsRef\.current\.length \|\| /, 'bar && (bar.rows < 0 || ')) })
+// 只打包、不量:先在 Linux 打包好給 Mac 與 Windows 用(ds-source-harness.mjs DS_HARNESS_PAGES)
+if (process.argv.includes('--bundle-only')) { await unguarded(); await pinned(); process.exit(0) }
 const BROKEN = { unguarded, pinned }
 /**
  * 拖過盡頭放開,也不准跳到那一端的:按在把手以外、右鍵、按著時多了列。兩件都量:停在哪、表格自己寫到最底幾次。
  * 多載的那一格只看「表格寫到最底幾次」,不看停在哪:機器忙的時候,瀏覽器會把還沒處理完的拖曳補上,多載之後、放開之前就自己捲到底(BL-1503;
  * 每張畫面占住 60ms,各 24 次:0.1.0-beta.169 有 1 次、拿掉我們那段有 2 次停在最底,放開前後都沒有再動)。
- * 300 列時把手在 18–42px(自訂的窄捲軸沒有箭頭,在 0–26px) */
-const PRESS_CELLS = [{ slow: 1, to: '過頭', press: 9, on: '最上面的箭頭' }, { slow: 1, to: '過頭', press: 45, on: '把手正下方的軌道' },
+ * 300 列時把手從箭頭後面開始、長 23–25px(自訂的窄捲軸沒有箭頭,在 0–26px)。沒有箭頭的 Mac 不量按箭頭那兩格;
+ * 「自訂的捲軸沒有箭頭」那一條在 Mac 上拿掉也看不出來(本來就沒有),那一格的對照改用「以為按在把手上」 */
+const PRESS_CELLS = [{ slow: 1, to: '過頭', press: 9, on: '最上面的箭頭', arrow: true }, { slow: 1, to: '過頭', press: ARROW + 27, on: '把手正下方的軌道' },
   { slow: 1, to: '過頭', button: 'right', on: '把手(右鍵)', unguarded: true }, { slow: 1, to: '過頭', add: true, on: '把手、還按著時多載 50 列', unguarded: true },
-  { slow: 1, to: '過頭', press: 29, custom: '::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#888}', on: '自訂 8px 捲軸的把手正下方', unguarded: true },
-  // 橫的:16 欄各 300px,把手約 18–145px
-  ...[{ press: 9, on: '橫捲軸最左邊的箭頭' }, { press: 200, on: '橫捲軸把手右邊的軌道' }, { button: 'right', on: '橫捲軸的把手(右鍵)', unguarded: true }].map((cell) => ({ ...cell, slow: 1, to: '過頭', x: true }))]
+  { slow: 1, to: '過頭', press: 29, custom: '::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#888}', on: '自訂 8px 捲軸的把手正下方', unguarded: ARROW > 0 },
+  // 橫的:16 欄各 300px,把手從箭頭後面開始、長約 127px
+  ...[{ press: 9, on: '橫捲軸最左邊的箭頭', arrow: true }, { press: ARROW + 182, on: '橫捲軸把手右邊的軌道' }, { button: 'right', on: '橫捲軸的把手(右鍵)', unguarded: true }].map((cell) => ({ ...cell, slow: 1, to: '過頭', x: true }))].filter((cell) => ARROW || !cell.arrow)
 /** 放開時怎麼判,逐項直接問:捲軸在 y 100–660、寬 15、箭頭 18、內容 12000,把手 24.5 高(在最頂時 18–42.5)。回「放開後被寫到哪」,null = 沒有動它 */
 const askRelease = async () => {
   const browser = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })

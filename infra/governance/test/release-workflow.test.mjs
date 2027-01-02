@@ -141,6 +141,7 @@ import {
 } from '../../../scripts/tools/release-orchestrator.mjs'
 import { MAIN_CI_FULL_SUITE_STEP, fullSuiteStepStatus, mainCiJobIsFanIn, mainCiWaitVerdict, readBaseCiEvidence, releaseMainCiRedVerdict, readFullSuiteState, readPreMergeSelection } from '../../../scripts/tools/release-orchestrator.mjs'
 import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, GITHUB_JOB_NAME_MAX_BYTES, JOBS_PER_PAGE, baseEvidenceVerdict, classifyFullSuite, expectedCiJobNames, fullSuiteNameExpression, readRunJobs, runIsFullSuiteGreen, skippableJobs } from '../../../scripts/lib/ci-full-suite.mjs'
+import { escalateScheduledMonitors } from '../../../scripts/lib/defense-health.mjs'
 import { scopeCondition as ciScopeCondition } from '../../../scripts/gates/static/ci-steps-for-changes.mjs'
 import { loadGovernanceBuildGraph } from '../../../scripts/gates/static/governance-build-graph.mjs'
 import {
@@ -2385,6 +2386,25 @@ test('讀全部排程監看:只讀、兩批平行;0 筆靠「同一條查詢對�
     const stopped = fakeGitHub([[recent, runsBody([scheduledRun(1, '2026-10-01T07:00:00Z', 'success')], 40)], [standInPath, runsBody([standInRun(900, '2026-10-14T09:30:00Z', 'success')])],
       [greens, runsBody([scheduledRun(1, '2026-10-01T07:00:00Z', 'success')], 1)], [meta, { state: 'disabled_inactivity', created_at: '2026-05-25T00:00:00Z' }]])
     assert.equal(readScheduledMonitors('o/r', { github: stopped.github, now: MONITOR_NOW, listing, cronAdded: CRON_ADDED }).monitors['nightly.yml'].kind, 'stale')
+  }
+
+  // ⑤'' 有「只列、不停」job 的那一支:連續沒綠的每一次都讀 job,最後接到合併前停 —— Mac 連紅 → 不停;別的 job 連紅 → 停;前一次的 job 讀不到 → 停
+  {
+    const own = { ...DAILY, file: 'a11y-and-size.yml' }
+    const reds = [scheduledRun(205, '2026-10-14T07:00:00Z'), scheduledRun(204, '2026-10-13T07:00:00Z'), scheduledRun(203, '2026-10-12T07:00:00Z', 'success'), scheduledRun(202, '2026-10-11T07:00:00Z')]
+    const read = failing => {
+      const { github, calls } = fakeGitHub([[recent, runsBody(reds, 142)], [greens, runsBody([reds[2]], 35)],
+        [jobs, m => (failing[m[1]] === undefined ? { ok: false, code: 404, text: '{}' } : { jobs: ['Platform-dependent browser checks (desktop)', 'Platform-dependent browser checks (iphone)', 'Monitor bundle size drift'].map(name => ({ name, run_id: Number(m[1]), run_attempt: 1, conclusion: failing[m[1]].includes(name) ? 'failure' : 'success', steps: [] })) })]])
+      const out = readScheduledMonitors('o/r', { github, now: MONITOR_NOW, listing: { ...LISTING, workflows: [own] }, cronAdded: CRON_ADDED })
+      assert.deepEqual(calls.filter(path => jobs.test(path)).map(path => jobs.exec(path)[1]), ['205', '204'], '讀到最後一次綠為止,更早的不讀')
+      return escalateScheduledMonitors({ monitors: out.monitors, backlogItems: [] })
+    }
+    const mac = ['Platform-dependent browser checks (iphone)'], size = ['Monitor bundle size drift']
+    const macRed = read({ 205: mac, 204: mac })
+    assert.deepEqual([macRed.blocking, macRed.notices.map(item => item.streak)], [[], [2]])
+    assert.deepEqual(read({ 205: size, 204: size }).blocking, ['a11y-and-size.yml'])
+    assert.deepEqual(read({ 205: [...size, ...mac], 204: mac }).blocking, [])
+    assert.deepEqual(read({ 205: size }).blocking, ['a11y-and-size.yml'])
   }
 
   // ⑥ 「綠過沒有」對每一支都回 0 筆:讀取端不得自己認定「已證明」—— 只講最近幾次,不講「全部 N 次」

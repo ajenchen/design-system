@@ -60,6 +60,7 @@
 // @implements packages/design-system/ds-canonical/skills/knowledge-prune/references/phase5-report-template.md#prune commit 訊息 「防線健康拿那個 commit 當時的待辦正本比:它還看不到的項,之後做完照樣點名」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「連續 3 次排程沒綠起,點名還要對得上最近一次紅在哪」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**只列、不停的只有一個**:`a11y-and-size.yml` 的 `Platform-dependent browser checks`」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」 value:SHOULD_FIRE_MIN
 // @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」
 // 檢查的帳(BL-338;規劃 2.C;BL-341 步驟 C2):
@@ -112,6 +113,13 @@ export const DEFENSE_ESCALATE_WEEKLY_STREAK = 1
 /** 排程連續幾次沒綠起,只點名那支 workflow 不夠,要點名「最近一次」紅在哪(scheduleCauses)。 */
 // @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md 「連續 3 次排程沒綠起,點名還要對得上最近一次紅在哪」
 export const DEFENSE_CAUSE_NON_GREEN_STREAK = 3
+/**
+ * 紅了只列出、不擋合併的排程 job(workflow 檔 → GitHub 顯示的 job 名,去掉矩陣格名):每天在 GitHub 的 Mac 上跑的那一個。
+ * 它的紅也不算進同一支其他 job 的連續次數;其他 job 照舊會停。名字跟 workflow 對不上 → ci-workflow-scope.test.mjs 紅。
+ */
+// @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md 「**只列、不停的只有一個**:`a11y-and-size.yml` 的 `Platform-dependent browser checks`」
+export const SCHEDULE_NOTICE_ONLY_JOBS = Object.freeze({ 'a11y-and-size.yml': Object.freeze(['Platform-dependent browser checks']) })
+const noticeOnly = (file, job) => Object.hasOwn(SCHEDULE_NOTICE_ONLY_JOBS, file) && SCHEDULE_NOTICE_ONLY_JOBS[file].includes(jobFamily(job?.name))
 /** 說好的時間剩不到幾分鐘、還沒做完,就提醒先告訴使用者(promiseReadings notice)。@value-source: packages/design-system/ds-canonical/rules/work-process.md 「離說好的時間不到 20 分」 */
 export const PROMISE_NOTICE_MINUTES = 20
 /** 分支上幾個修正 commit 沒做相似 bug 掃描就列出 /scan-similar-bugs。@value-source: packages/design-system/ds-canonical/rules/meta-patterns.md:33 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」 */
@@ -219,25 +227,52 @@ export function scheduleCauses(monitor) {
 }
 
 /**
+ * 把「只列、不停」的 job 從連續次數裡分出來(純函式)。monitor.redRuns = 最近連續沒綠的那幾次,新到舊,每一格是那一次沒成功的 job(讀不到 = null)。
+ * 回傳 { gating: 其他 job 的那一份監看, notices: 這幾個 job 各自連續幾次沒綠(沒有的不列) }。
+ * 讀不到 job、或一個 job 都沒跑起來的那一次,分不出是誰紅 → 照舊算其他 job 沒綠(沒觀察到 ≠ 只有它紅)。
+ */
+export function splitNoticeOnly(monitor) {
+  if (!Object.hasOwn(SCHEDULE_NOTICE_ONLY_JOBS, monitor.file) || !monitor.redRuns?.length) return { gating: monitor, notices: [] }
+  const until = (stop) => { const at = monitor.redRuns.findIndex(stop); return at < 0 ? monitor.redRuns.length : at }
+  const others = until((jobs) => jobs?.length && jobs.every((job) => noticeOnly(monitor.file, job)))
+  const [latest] = monitor.redRuns
+  return {
+    gating: {
+      ...monitor, nonGreenStreak: others, nonGreenStreakIsLowerBound: others === monitor.redRuns.length && (monitor.nonGreenStreakIsLowerBound || monitor.nonGreenStreak > others),
+      failedJobs: latest?.length ? latest.filter((job) => !noticeOnly(monitor.file, job)) : latest,
+    },
+    notices: SCHEDULE_NOTICE_ONLY_JOBS[monitor.file].map((name) => {
+      const isOwn = (job) => jobFamily(job?.name) === name, streak = until((jobs) => !jobs?.some(isOwn))
+      return { file: monitor.file, job: name, streak, lowerBound: streak === monitor.redRuns.length && monitor.nonGreenStreak > streak, causes: streak ? scheduleCauses({ failedJobs: latest.filter(isOwn) }) : [], url: monitor.url || null }
+    }).filter((item) => item.streak),
+  }
+}
+
+/**
  * 排程升級(T3):連續沒綠 ≥ 2 次(一週以上才跑一次的 ≥ 1 次)→ 必處理。這裡的 trackedBy(提到 workflow 檔名的未結待辦)只是舊的顯示欄位,
  * readDefenseHealth 最後會改成停點的判法:未結待辦的 evidence 有一條整條等於 `defense-health/schedule/<檔名>` 才算有人在處理
  *(openItemsNaming;只寫檔名、寫在 title 或敘述裡都不算),否則 release:auto 合併前停。
  * 連續 ≥ 3 次另外列最近一次的紅因(causes);每個紅因各要有未結待辦點名,見 scheduleCauses。
+ * 只有「只列、不停」的 job 紅 → 不升級,放進 notices(同一個門檻),防線健康照印一行,並印出接手的待辦:evidence 有一條整條等於
+ * `defense-health/schedule-cause/<檔名>/<紅因>` 的未結項。這一行不擋合併,所以只記錄的項也列(openItemsNaming 不收它);同一步裡換了另一格紅,鍵一樣,看不出來。
  * monitors = release-orchestrator readScheduledMonitors 的 monitors 值(每支 { file, name, verdict, kind, nonGreenStreak, nonGreenStreakIsLowerBound })。
  * backlogItems = null 代表讀不到待辦 —— 升級照列,這裡不說沒人處理;是否停由 defenseFindings / defenseMergeStop 判(讀不到 = 停,BL-313)。
  */
 export function escalateScheduledMonitors({ monitors, backlogItems }) {
   const escalated = []
   const unmeasured = []
-  for (const monitor of Object.values(monitors || {})) {
-    if (!monitor?.file) continue
-    if (UNMEASURED_MONITOR_KINDS.has(monitor.kind)) { unmeasured.push({ file: monitor.file, reason: monitor.detail || monitor.kind }); continue }
-    const threshold = monitor.weekly ? DEFENSE_ESCALATE_WEEKLY_STREAK : DEFENSE_ESCALATE_NON_GREEN_STREAK
+  const notices = []
+  for (const raw of Object.values(monitors || {})) {
+    if (!raw?.file) continue
+    if (UNMEASURED_MONITOR_KINDS.has(raw.kind)) { unmeasured.push({ file: raw.file, reason: raw.detail || raw.kind }); continue }
+    const threshold = raw.weekly ? DEFENSE_ESCALATE_WEEKLY_STREAK : DEFENSE_ESCALATE_NON_GREEN_STREAK
+    const { gating: monitor, notices: own } = splitNoticeOnly(raw)
+    notices.push(...own.filter((item) => item.streak >= threshold).map((item) => ({ ...item, takers: Array.isArray(backlogItems) ? item.causes.map((cause) => backlogItems.filter((row) => OPEN_STATUSES.has(row?.status) && row.evidence?.some?.((entry) => entry === `${FINDING_KEY_PREFIX}schedule-cause/${item.file}/${cause}`)).map((row) => `${row.id} ${row.title}`)) : null })))
     if (!(Number.isInteger(monitor.nonGreenStreak) && monitor.nonGreenStreak >= threshold)) continue
     const trackedBy = backlogItems ? openItemsMentioning(backlogItems, monitor.file) : null
     escalated.push({ file: monitor.file, name: monitor.name || monitor.file, streak: monitor.nonGreenStreak, lowerBound: Boolean(monitor.nonGreenStreakIsLowerBound), causes: monitor.nonGreenStreak >= DEFENSE_CAUSE_NON_GREEN_STREAK ? scheduleCauses(monitor) : [], trackedBy })
   }
-  return { escalated, unmeasured, blocking: escalated.filter((item) => Array.isArray(item.trackedBy) && !item.trackedBy.length).map((item) => item.file) }
+  return { escalated, unmeasured, notices, blocking: escalated.filter((item) => Array.isArray(item.trackedBy) && !item.trackedBy.length).map((item) => item.file) }
 }
 
 /**
@@ -1967,6 +2002,7 @@ export function formatDefenseHealthLines(health) {
         : item.trackedBy.length ? `處理中:${item.trackedBy.join('、')}` : '沒有任何未結待辦點名它 —— release:auto 不合併,在未結待辦的 evidence 寫一條整條等於它的鍵(見下方)或修好'
       lines.push(`   ${item.trackedBy && !item.trackedBy.length ? '🚫' : '🔴'} 排程 ${item.file} 連續${item.lowerBound ? '至少' : ''} ${item.streak} 次沒綠(必處理):${tracked}`)
     }
+    for (const item of schedule.notices || []) lines.push(`   🔴 排程 ${item.file} 的 ${item.job} 連續${item.lowerBound ? '至少' : ''} ${item.streak} 次沒綠(只列出,不擋合併):最近一次紅在 ${item.causes.map((cause, index) => `${cause}(${!item.takers ? '待辦讀不到' : item.takers[index].length ? `接手:${item.takers[index].join('、')}` : '還沒有待辦接手'})`).join('、')}${item.url ? `;${item.url}` : ''}`)
     for (const item of schedule.unmeasured) lines.push(`   ⚠️ 排程 ${item.file}:量不到(${item.reason})`)
   }
   for (const item of health?.shouldFire || []) {
@@ -2369,7 +2405,8 @@ export function readDefenseHealth({ repository, monitors, ciWorkflowFile = 'ci.y
     let offset = rerunGreen.length + failed.length
     const scheduled = scheduleLists.map(({ file, picked }) => {
       if (!picked) return { file, runs: null }
-      for (const run of picked.fetch) { const jobs = jobsOf(offset, run.id); offset += 1; if (jobs) jobsByRun.set(String(run.id), jobs) }
+      // 「只列、不停」的那個 job 也不進重疊:同一支檢查在兩台上一起紅,會變成候選、擋合併
+      for (const run of picked.fetch) { const jobs = jobsOf(offset, run.id); offset += 1; if (jobs) jobsByRun.set(String(run.id), jobs.filter((job) => !noticeOnly(file, job))) }
       return { file, runs: picked.keep }
     })
     // 重疊讀同一窗(被取代的 run 裡 job 自己跑完才紅的也算一次抓到,判法同 stepOutcomes)

@@ -26,7 +26,7 @@ import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleSto
 import { readReuseEvidence, readReusePlan } from '../lib/ci-round-reuse-github.mjs'
 import { classifyFullSuite, expectedCiJobNames, readBaseCiEvidence as readBaseCiEvidenceVia, readRunJobs, runIsFullSuiteGreen, skippableJobs } from '../lib/ci-full-suite.mjs'
 import { fullOutputRequested, summarizeReleaseReport, writeFullOutput } from '../lib/output-summary.mjs'
-import { DEFENSE_MERGE_STOP, adapterFailureGitDir, defenseMergeStop, mainFolderGitDir, formatDefenseHealthLines, lastSkillRunAcross, newestDeepAuditEvidenceAcross, remoteRepositoryKey, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readLocalHookLatency, readTimingRecords, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage, readHandinFolders, readJobPages, parseCandidateRecord } from '../lib/defense-health.mjs'
+import { DEFENSE_MERGE_STOP, SCHEDULE_NOTICE_ONLY_JOBS, adapterFailureGitDir, defenseMergeStop, mainFolderGitDir, formatDefenseHealthLines, lastSkillRunAcross, newestDeepAuditEvidenceAcross, remoteRepositoryKey, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readLocalHookLatency, readTimingRecords, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage, readHandinFolders, readJobPages, parseCandidateRecord } from '../lib/defense-health.mjs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, resolve, join } from 'node:path'
@@ -3596,6 +3596,7 @@ function summarizeMonitorRun(run, now) {
  *   meta         workflow 本身:{ code, state, created_at };只在 0 筆 / 404 / 逾期時才讀
  *   cronAdded    每條 cron 加進預設分支的時間 `{ [cron]: ISO | false | null }`(cronAddedOnDefaultBranch);只在 0 筆時才讀
  *   jobs         最新跑完那次的 job 清單;只在不是綠時才讀,讀不到 = null
+ *   earlierJobs  最新那次之前、連續沒綠的那幾次各自的 job 清單(新 → 舊);只給有「只列、不停」job 的那一支(SCHEDULE_NOTICE_ONLY_JOBS)讀
  *   沒讀的一律 undefined。
  *
  * 一支 workflow 掛好幾個監看 job 時(a11y-and-size:a11y 與 bundle),run 的結論是「任一個 job 沒綠,整支就沒綠」——
@@ -3607,7 +3608,7 @@ function summarizeMonitorRun(run, now) {
  * 先問查詢有沒有能力看到,再問 workflow 在不在、有沒有被停用、是不是還沒到第一次排程時間,講出是哪一種。
  * 「連幾次沒綠」也一樣:只有查得到、而且與最近幾次對得上才講確數,否則講「至少」。
  */
-export function classifyScheduledMonitor({ workflow, runs, queryProven = null, greens, streak, meta, cronAdded, jobs, now = new Date() } = {}) {
+export function classifyScheduledMonitor({ workflow, runs, queryProven = null, greens, streak, meta, cronAdded, jobs, earlierJobs, now = new Date() } = {}) {
   const crons = Array.isArray(workflow?.crons) ? workflow.crons : []
   const base = {
     verdict: 'unknown', kind: null, detail: '', url: null, latest: null, inProgress: null, lastGreen: null,
@@ -3741,21 +3742,20 @@ export function classifyScheduledMonitor({ workflow, runs, queryProven = null, g
     detail += `;排程應在 ${formatUtc(timing.nextDue)} 再跑,超過一天還沒有新的排程 run` +
       `${meta?.state ? `(workflow state=${meta.state})` : ''} —— 這個結論可能已不是現況`
   }
-  let failedJobs = null
-  if (ranJobs) {
-    failedJobs = ranJobs
-      .filter(job => lower(job.conclusion) !== 'success')
-      .map(job => ({
-        name: job.name || '?', conclusion: job.conclusion || job.status || '?', url: job.html_url || null,
-        failedStep: (job.steps || []).find(step => ['failure', 'cancelled', 'timed_out'].includes(lower(step?.conclusion)))?.name || null,
-      }))
-  } else if (outcome.verdict !== 'green' && jobs === null) detail += ';讀不到 job 明細'
+  const failedOf = list => (Array.isArray(list) ? list
+    .filter(job => job && !['success', 'skipped'].includes(lower(job.conclusion)))
+    .map(job => ({
+      name: job.name || '?', conclusion: job.conclusion || job.status || '?', url: job.html_url || null,
+      failedStep: (job.steps || []).find(step => ['failure', 'cancelled', 'timed_out'].includes(lower(step?.conclusion)))?.name || null,
+    })) : null)
+  const failedJobs = failedOf(ranJobs)
+  if (!ranJobs && outcome.verdict !== 'green' && jobs === null) detail += ';讀不到 job 明細'
   return {
     ...base, ...shared, verdict, kind, detail, url: latest.html_url || null,
     latest: summarizeMonitorRun(latest, now),
     lastGreen: lastGreen ? summarizeMonitorRun(lastGreen, now) : null,
     nonGreenStreak, nonGreenStreakIsLowerBound: lowerBound,
-    failedJobs,
+    failedJobs, ...(earlierJobs ? { redRuns: [failedJobs, ...earlierJobs.map(failedOf)] } : {}),
     jobs: ranJobs ? ranJobs.map(job => ({ name: job.name || '?', conclusion: job.conclusion || job.status || '?', url: job.html_url || null })) : null,
   }
 }
@@ -3796,7 +3796,7 @@ const transientFailure = response => !response.ok && (response.code === 0 || res
  * 讀全部排程監看。**只讀**:每一個請求都是 GET。分兩批、每批平行送(`githubBatch(paths)` 回與 paths 同序的
  * `{ ok, code, text }`;預設 curlGitHubParallel)。測試可只注入單筆的 `github(path)`。
  *   第一批(每支 2 個):最近 5 次排程 run;最後一次綠(status=success 的第 1 筆)。收得到補跑的(standIn)多一個:main 上最近 5 次補跑(withStandInRuns)。
- *   第二批(依第一批而定):不是綠 → 那次的 job 清單;最近 5 次沒綠又查得到最後一次綠 → 之後跑完幾次;
+ *   第二批(依第一批而定):不是綠 → 那次的 job 清單(有「只列、不停」job 的那一支,連續沒綠的每一次都讀);最近 5 次沒綠又查得到最後一次綠 → 之後跑完幾次;
  *     0 筆 / 404 / 逾期 → workflow 狀態;這一輪沒有任何一支拿到資料 → repo 層對照組(同一個 event=schedule 篩選)。
  *   0 筆的那幾支另讀本地 git:每條 cron 何時加進預設分支(`cronAdded`,預設 cronAddedOnDefaultBranch)。
  *
@@ -3910,16 +3910,24 @@ export function readScheduledMonitors(repository, { github = null, githubBatch =
       try { item.cronAdded = cronAdded(workflow) } catch { item.cronAdded = null }
     }
     if (latest && lower(latest.conclusion) !== 'success') {
-      if (/^\d+$/.test(`${latest.id}`)) {
+      const readJobs = (run, use) => {
+        use(null)
+        if (!/^\d+$/.test(`${run.id}`)) return
         // job 也要對:每一個都屬於這一次 run(`filter=latest` 沒生效時會混進較早那一輪的 job)
-        const attempt = Number.isInteger(latest.run_attempt) ? latest.run_attempt : null
-        ask(`repos/${repository}/actions/runs/${latest.id}/jobs?filter=latest&per_page=50`, response => {
+        const attempt = Number.isInteger(run.run_attempt) ? run.run_attempt : null
+        ask(`repos/${repository}/actions/runs/${run.id}/jobs?filter=latest&per_page=50`, response => {
           const jobs = response.ok && Array.isArray(response.body?.jobs) ? response.body.jobs : null
           // 只讀第 1 頁(排程 workflow 最多約 20 個 job):total_count 比讀到的多 = 不完整,照讀不到處理,不拿半份當全份
           const complete = jobs && (!Number.isInteger(response.body?.total_count) || jobs.length >= response.body.total_count)
-          item.jobs = complete && jobs.every(job => job && job.run_id === latest.id && (attempt === null || job.run_attempt === attempt)) ? jobs : null
+          use(complete && jobs.every(job => job && job.run_id === run.id && (attempt === null || job.run_attempt === attempt)) ? jobs : null)
         })
-      } else item.jobs = null
+      }
+      readJobs(latest, jobs => { item.jobs = jobs })
+      if (Object.hasOwn(SCHEDULE_NOTICE_ONLY_JOBS, workflow.file)) {
+        const green = completed.findIndex(run => lower(run.conclusion) === 'success')
+        item.earlierJobs = []
+        completed.slice(1, green < 0 ? undefined : green).forEach((run, index) => readJobs(run, jobs => { item.earlierJobs[index] = jobs }))
+      }
       const sawAll = Number.isInteger(runs.totalCount) && list.length >= runs.totalCount
       const pageGreen = completed.some(run => lower(run.conclusion) === 'success')
       const since = greens.ok ? greens.run?.created_at : null
@@ -3935,8 +3943,8 @@ export function readScheduledMonitors(repository, { github = null, githubBatch =
   const second = fetchAll(plan.map(step => step.path))
   plan.forEach((step, index) => step.use(second[index]))
 
-  for (const { workflow, runs, greens, streak, meta, cronAdded: added, jobs } of observed) {
-    record(workflow, classifyScheduledMonitor({ workflow, runs, queryProven, greens, streak, meta, cronAdded: added, jobs, now }))
+  for (const { workflow, runs, greens, streak, meta, cronAdded: added, jobs, earlierJobs } of observed) {
+    record(workflow, classifyScheduledMonitor({ workflow, runs, queryProven, greens, streak, meta, cronAdded: added, jobs, earlierJobs, now }))
   }
   return readout
 }
