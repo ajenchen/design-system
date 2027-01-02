@@ -142,14 +142,17 @@
 //   也算進 covers(packageTrailerCommits → mergePointCoverage),並另記 coversByTrailer = [{ sha, packages }](讀者據此分得出哪幾個
 //   不是 merge commit、合回的是哪幾包;尾行點名的包不在 --packages → 不寫)。讀者那一半(lib/defense-health.mjs classifyMergePoints
 //   與寫入者共用 branchMergeCommits / packageTrailerCommits,帶尾行的 commit 也要被涵蓋)。
-//   別台機器做的包(G-04 / G-14 / G-31):交件前在那一台跑 node scripts/tools/agent-token-readback.mjs --usage-for=<草稿.json> [--since=<ISO>] [--dry-run]
+//   別台機器做的包(G-04 / G-14 / G-31):交件前在那一台跑 node scripts/tools/agent-token-readback.mjs --usage-for=<草稿.json> [--since=<ISO>] [--until=<ISO>] [--agents=<代理識別>[,<代理識別>]] [--dry-run]
 //   —— 自動找這個工作階段的對話紀錄,把花費、牆鐘、實作與核對各幾支寫進草稿 usage(讀不到寫 { unmeasured: 理由 });merge-point --apply 存進
 //   alignments 那一包的列,--record 在這台沒有那一包的對話紀錄時用它(兩邊都沒有 → usageUnmeasured 寫理由)。
+//   這一包是某幾支子代理做的(協調者同時還在做別的事)→ 加 --agents=<代理識別>:只算它們與它們再派出去的,主 session 與別包的代理不算。
 //   核對者在別的工作階段(G-14):交報告前在核對那一台對報告檔跑同一支 --usage-for=<報告.md> --since=<開工> --until=<交件>,在報告留一行
 //   REVIEW_USAGE_MARK 註解(重跑就換掉那一行)。merge-point --apply 讀進同一列的 review.usage;--record 併進那一包的 roles / perRole.review /
 //   tokens(addReviewUsage)。報告沒帶 → 那一包寫 reviewUnmeasured 理由,roles.review 與 perRole.review 是 null,不記 0。
 //   同一個工作階段連做好幾包:給了時間窗的,識別後面帶那一段(windowedId),讀者照那一段比:不重疊各算各的、包住就取代、只重疊一部分記量不到。
 //   預算先記帳、後進草稿的包:下一次 --record 自動補,或 --fill-budgets --version=<版號> [--dry-run](fillDraftBudgets)。
+//   花費先記帳、後進草稿的包(BL-338):下一次 --record 自動補,或 --fill-usage --version=<版號> [--session=<主 session>] [--dry-run](fillDraftUsage;
+//   帶 --session 另把那個 session 記的、只有分類量不到的包重讀補分類,token 逐字相同才補 —— fillSplits)。
 //   事後補不回的花費 → --usage-unmeasured=<合回點>/<包>,…:<理由>(可重複)[--dry-run]:只寫那幾包的 usageUnmeasured,不碰數字;實作量到的不收。
 //   技能一次執行的花費:node scripts/tools/agent-token-readback.mjs --session=<…> --skills
 //   工作階段識別(BL-706):--record 把讀的主 session 的 id(檔名去掉 .jsonl,不記路徑)寫進 coordinator.session;讀者
@@ -178,12 +181,13 @@ import { createReadStream, existsSync, readdirSync, readFileSync, realpathSync, 
 import { basename, dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
-import { MERGE_PACKAGE_TRAILER, formatPromiseNotice, promiseReadings, REPO_HOOK_ENTRY, idWindow, spansApart, spansOf, currentSessionFile, sessionStartFolder, startLoadsHooks, packageTrailersOf, branchIntegrations, hookLoadState, ciCostDelta, ciCostSnapshot, compactCiCost, jobListProblem, localVsCiSteps, mergePointCovers, readCiCost, readCiDocsAtSha, readJobPages, readRunJobCost } from '../lib/defense-health.mjs'
+import { MERGE_PACKAGE_TRAILER, implementUnread, formatPromiseNotice, promiseReadings, REPO_HOOK_ENTRY, idWindow, spansApart, spansOf, currentSessionFile, sessionStartFolder, startLoadsHooks, packageTrailersOf, branchIntegrations, hookLoadState, ciCostDelta, ciCostSnapshot, compactCiCost, jobListProblem, localVsCiSteps, mergePointCovers, readCiCost, readCiDocsAtSha, readJobPages, readRunJobCost } from '../lib/defense-health.mjs'
 import { ciJobKeys } from '../lib/defense-overlap.mjs'
-import { localSamples, localSecondsProblems, measuredReceiptStep, placementMedian, readReceiptTiming, receiptSeconds } from '../lib/check-placement.mjs'
+import { isNarrowStep, localSamples, localSecondsProblems, measuredReceiptStep, placementMedian, readReceiptTiming, receiptSeconds } from '../lib/check-placement.mjs'
 import { registeredHookNames } from '../lib/hook-fire-observability.mjs'
 import { detectConsentRequest } from './release-self-audit.mjs'
 import { draftProblems, readAskRouteSsot } from '../../packages/design-system/ds-canonical/hooks/lib/ask-route.mjs'
+import { bashWritesOutsideScratch } from '../lib/bash-writes.mjs'
 import { maskComments } from '../lib/source-comments.mjs'
 import { promptRecordOrigin } from '../../packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs'
 
@@ -425,16 +429,12 @@ export function toolWorkOf(name, input) {
   return typeof input.new_string === 'string' ? `${input.old_string ?? ''}\u0000${input.new_string}` : null
 }
 /**
- * 這段 Bash 指令有沒有改到檔(純函式):git 寫入、就地改寫、導向或 tee 到檔、行內腳本寫檔。寫到暫存處(/tmp、/dev、變數開頭的路徑)的不算 ——
- * 核對者存 log 不是改檔。只回有沒有,不猜檔名。
+ * 這段 Bash 指令有沒有改到檔(純函式):行內腳本寫檔(字樣,整段都看),其餘(git 寫入、就地改寫、導向、tee、搬檔,含包在 bash -c、heredoc 腳本裡的)照
+ * scripts/lib/bash-writes.mjs。寫到暫存處(/tmp、/dev)的不算 —— 核對者存 log 不是改檔。只回有沒有,不猜檔名。
  */
 export function bashWritesFiles(command) {
   const text = String(command ?? '')
-  if (/\bgit\b(?:\s+-[cC]\s+\S+)*\s+(?:commit|apply|am|cherry-pick|revert)\b/.test(text)) return true
-  if (/\b(?:sed|perl)\s+(?:-\S+\s+)*-\w*i\b/.test(text)) return true
-  if (/\b(?:writeFile(?:Sync)?|write_text)\(|\bopen\([^)\n]*,\s*['"][wa]/.test(text)) return true
-  return [...text.matchAll(/(?:(?<![=<>-])>>?|\btee\s+(?:-a\s+)?)\s*["']?((?:[\w~-]|\.{0,2}\/|\.(?=\w))[\w./~-]*)/g)]
-    .some(([, target]) => /[./]/.test(target) && !/^\/(?:tmp|dev)\//.test(target))
+  return /\b(?:writeFile(?:Sync)?\s*(?:\(|as\b)|(?:write_text|appendFile(?:Sync)?|cpSync|shutil\.(?:copy\w*|move|rmtree))\()|\bopen\([^)\n]*,\s*(?:mode\s*=\s*)?['"][wa]/.test(text) || bashWritesOutsideScratch(text)
 }
 /** 改檔工具送的是「舊\0新」成對字串時只取新內容(judgePreToolBlock 比的是要寫進去的東西)。 */
 const writtenOf = (work) => (typeof work === 'string' && work.includes('\u0000') ? work.split('\u0000').filter((_, i) => i % 2 === 1).join('\u0000') : work)
@@ -737,7 +737,8 @@ export function draftBudgetsOf(ledger, version) {
 /**
  * 交件草稿帶進來的實際花費(G-04 / G-14 / G-31;純函式):別台機器做的包,對話紀錄不在協調者這台 —— 那一台交件前跑 --usage-for=<草稿>
  * 自動算好寫進草稿 usage,merge-point --apply 原樣存進帳本 alignments 那一包的列。識別沒帶時間段的(從頭累計)補上「到套草稿那一刻為止」
- * (那一列的 at):記帳比交件晚很多,拿記帳時間當窗尾會跟後面幾包的時間段假交錯。回 { groups(形狀同 groupByPackage), reasons(包 → 量不到的理由) }。
+ * (那一列的 at):記帳比交件晚很多,拿記帳時間當窗尾會跟後面幾包的時間段假交錯。待辦編號只認包名裡寫明的(草稿 usage 不帶編號;治理佔比靠它分 user 點名)。
+ * 回 { groups(形狀同 groupByPackage), reasons(包 → 量不到的理由) }。
  */
 export function draftUsageOf(ledger, version, budgets = draftBudgetsOf(ledger, version)) {
   const groups = []
@@ -748,7 +749,7 @@ export function draftUsageOf(ledger, version, budgets = draftBudgetsOf(ledger, v
     else if (usage.unmeasured) reasons[pkg] = usage.unmeasured
     else {
       const budget = budgets.get(pkg) ?? null
-      groups.push({ name: pkg, agents: usage.agents.map((id) => (idWindow(id).own ? id : windowedId(id, { until: at }))), tokens: usage.tokens, wallMinutes: usage.wallMinutes, roles: usage.roles, perRole: usage.perRole, split: usage.split, backlog: [], models: [], stops: usage.stops, preToolStops: usage.preToolStops, preToolNotRun: usage.preToolNotRun ?? null, errors: [], budget, judgement: judgeBudget({ budget, tokens: usage.tokens, wallMinutes: usage.wallMinutes }) })
+      groups.push({ name: pkg, agents: usage.agents.map((id) => (idWindow(id).own ? id : windowedId(id, { until: at }))), tokens: usage.tokens, wallMinutes: usage.wallMinutes, roles: usage.roles, perRole: usage.perRole, split: usage.split, backlog: pkg.match(/\bBL-\d+/g) ?? [], models: [], stops: usage.stops, preToolStops: usage.preToolStops, preToolNotRun: usage.preToolNotRun ?? null, errors: [], budget, judgement: judgeBudget({ budget, tokens: usage.tokens, wallMinutes: usage.wallMinutes }) })
     }
   }
   return { groups, reasons }
@@ -759,9 +760,16 @@ export function draftUsageOf(ledger, version, budgets = draftBudgetsOf(ledger, v
  */
 export const windowedId = (id, { since = null, until = null } = {}) => (since || until ? `${id}#${since ?? ''}..${until ?? ''}` : id)
 const bareId = (id) => idWindow(id).base
-/** 這台的對話紀錄(主 session + 子代理)→ 草稿 usage(純函式)。主 session 算實作;子代理照 roleOf 分實作 / 核對。模型名稱不寫(公開內容不寫),核對者只記是不是另一支代理。 */
-export function usageForDraft({ session, main, mainCategory, agents, window = {} }) {
-  const all = groupByPackage([{ id: session, package: 'draft', role: 'implement', tokens: main.tokens, category: mainCategory, models: [], stops: main.stops, preToolStops: main.preToolStops, preToolNotRun: main.preToolNotRun, firstAt: main.firstAt, lastAt: main.lastAt, backlog: [] }, ...agents.map((agent) => ({ ...agent, models: [], package: 'draft', role: agent.role ?? 'implement' }))])[0]
+/** 點名的代理加上它們(一路往下)派出去的(純函式)。 */
+export function withDescendants(ids, agents) {
+  const bare = (id) => String(id ?? '').replace(/^agent-/, '')
+  const mine = new Set(ids)
+  for (let size = 0; size !== mine.size;) { size = mine.size; for (const agent of agents) if (mine.has(bare(agent.parentId))) mine.add(agent.id) }
+  return agents.filter((agent) => mine.has(agent.id))
+}
+/** 這台的對話紀錄(主 session + 子代理)→ 草稿 usage(純函式)。主 session 算實作(沒給 = 這一包是代理做的,不算);子代理照 roleOf 分實作 / 核對。模型名稱不寫(公開內容不寫),核對者只記是不是另一支代理。 */
+export function usageForDraft({ session, main = null, mainCategory, agents, window = {} }) {
+  const all = groupByPackage([...(main ? [{ id: session, package: 'draft', role: 'implement', tokens: main.tokens, category: mainCategory, models: [], stops: main.stops, preToolStops: main.preToolStops, preToolNotRun: main.preToolNotRun, firstAt: main.firstAt, lastAt: main.lastAt, backlog: [] }] : []), ...agents.map((agent) => ({ ...agent, models: [], package: 'draft', role: agent.role ?? 'implement' }))])[0]
   const plain = ({ fresh, total }) => ({ fresh, total })
   return { agents: all.agents.map((id) => windowedId(id, window)), tokens: all.tokens, wallMinutes: all.wallMinutes, roles: all.roles, perRole: { implement: plain(all.perRole.implement), review: plain(all.perRole.review) }, split: all.split, stops: all.stops ?? {}, preToolStops: all.preToolStops ?? {}, preToolNotRun: all.preToolNotRun ?? null }
 }
@@ -832,7 +840,7 @@ export function addReviewUsage({ groups, ledger, version, packageNames, coordina
     const known = new Set([...(group?.agents ?? []), ...(coordinatorSession ? [coordinatorSession] : [])].map(bareId))
     const shared = !usage.unmeasured && usage.agents.some((id) => known.has(bareId(id)))
     if (usage.unmeasured || shared) {
-      if (!(group?.roles?.review > 0)) reasons[name] = usage.unmeasured ?? '報告記的是實作者或協調者那個工作階段,分不出核對花多少'
+      if (!(group?.roles?.review > 0)) reasons[name] = usage.unmeasured?.replace(/(?:[\w.~-]*\/)+(?=[\w.-]+\.md:)/g, '') ?? '報告記的是實作者或協調者那個工作階段,分不出核對花多少' // 報告只留檔名:帳本公開,資料夾是交接夾
       continue
     }
     const { agents, tokens } = usage
@@ -862,6 +870,49 @@ export function fillDraftBudgets(ledger, version, since = DRAFT_BUDGET_FILL_FROM
     filled.push(`${merge.id}/${pkg.name}`)
     const judged = pkg.tokens ? judgeBudget({ budget, tokens: { ...pkg.tokens, fresh: pkg.tokens.fresh ?? pkg.tokens.input + pkg.tokens.output + pkg.tokens.cacheWrite, total: pkg.tokens.total ?? TOKEN_FIELDS.reduce((sum, field) => sum + pkg.tokens[field], 0) }, wallMinutes: pkg.wallMinutes }) : null
     return { ...pkg, budget, over: judged?.over ?? pkg.over, unmeasured: judged ? [...judged.unmeasured, ...pkg.unmeasured.filter((item) => item !== 'budget' && !judged.unmeasured.includes(item))] : pkg.unmeasured.filter((item) => item !== 'budget') }
+  }) }))
+  return { next: { ...ledger, merges }, filled }
+}
+
+/**
+ * 帳本裡先記帳、草稿花費後來才進 alignments 的包,用那一份補花費(純函式;BL-338:先 --record 後 --apply 時整包記成量不到,治理佔比整版跟著量不到)。
+ * 只補沒有花費的(寫過補不回、草稿後來卻帶來的,以量到的為準、拿掉理由);同一版同名的包只補第一筆(同一份花費不記兩次),已經有一筆量到的就不補。補的欄與 buildMergeEntry 同一支算,
+ * 核對花費也一樣(addReviewUsage),必修數、退回重做不動;草稿寫明沒帶的,把那個理由寫進去、不留空。回 { next, filled, left(alignments 有花費、卻不在這一版任何一筆合回點裡的包名 —— 那段花費沒有算進去) }。
+ */
+export function fillDraftUsage(ledger, version) {
+  const budgets = draftBudgetsOf(ledger, version)
+  const { groups, reasons } = draftUsageOf(ledger, version, budgets)
+  const own = (ledger?.merges ?? []).filter((merge) => version && merge?.version === version)
+  const done = new Set(own.flatMap((merge) => merge.packages.filter((pkg) => pkg.tokens && pkg.roles?.implement !== 0).map((pkg) => pkg.name)))
+  const filled = []
+  const merges = (ledger?.merges ?? []).map((merge) => (!own.includes(merge) || merge.unmeasured?.transcript ? merge : { ...merge, packages: merge.packages.map((pkg) => {
+    const group = pkg.tokens || done.has(pkg.name) ? null : groups.find((item) => item.name === pkg.name)
+    if (!group) return !pkg.tokens && !pkg.usageUnmeasured && reasons[pkg.name] ? { ...pkg, usageUnmeasured: reasons[pkg.name] } : pkg
+    done.add(pkg.name)
+    filled.push(`${merge.id}/${pkg.name}`)
+    // 核對花費跟 --record 走同一支:報告沒帶 → 核對那一格寫量不到,不記 0
+    const reviewed = addReviewUsage({ groups: [group], ledger, version, packageNames: [pkg.name], coordinatorSession: merge.coordinator?.session ?? null, budgets })
+    const [row] = buildMergeEntry({ groups: reviewed.groups, reviewReasons: reviewed.reasons, packageNames: [pkg.name], requiredFixes: {} }).entry.packages
+    const { requiredFixes: _fixes, ...usage } = row
+    const { usageUnmeasured: _reason, reviewUnmeasured: _review, ...kept } = pkg
+    return { ...kept, ...usage, budget: pkg.budget ?? usage.budget }
+  }) }))
+  const names = new Set(own.flatMap((merge) => merge.packages.map((pkg) => pkg.name)))
+  return { next: { ...ledger, merges }, filled, left: groups.map((group) => group.name).filter((name) => !names.has(name)) }
+}
+
+/**
+ * 花費量到、只有分類量不到的包,用同一份對話紀錄重讀的分類補(純函式;分類的判法修好之後用)。groupsOf(merge) = 那一筆的時間窗重讀出來的各包。
+ * 四項 token 與代理逐字相同才補 —— 不同 = 不是同一份讀數,不拿來湊。只讀到核對那一支的包不補(defense-health implementUnread):補出來的「產品類 0」是沒讀到實作,不是沒做產品。回 { next, filled }。
+ */
+export function fillSplits(ledger, groupsOf) {
+  const filled = []
+  const merges = (ledger?.merges ?? []).map((merge) => ({ ...merge, packages: merge.packages.map((pkg) => {
+    if (!pkg.tokens || pkg.split || implementUnread(pkg)) return pkg
+    const group = groupsOf(merge)?.find((item) => item.name === pkg.name)
+    if (!group?.split || group.errors.length || !TOKEN_FIELDS.every((field) => group.tokens[field] === pkg.tokens[field]) || [...group.agents].sort().join() !== [...pkg.agents].sort().join()) return pkg
+    filled.push(`${merge.id}/${pkg.name}`)
+    return { ...pkg, split: group.split }
   }) }))
   return { next: { ...ledger, merges }, filled }
 }
@@ -1010,6 +1061,8 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
   const hooks = []
   const toolCalls = new Set()
   let stopRuns = 0
+  // 紀錄檔把結束前檢查的指令寫成「command hook」、不寫是哪一支(stop_hook_summary 認不出本 repo 的),所以另認本 repo 的標籤:擋下帶 [stop:<id>] = 那一次真的跑了
+  let taggedStops = 0
   const sinceMs = since ? Date.parse(since) : null
   const untilMs = until ? Date.parse(until) : null
   const inWindow = (at) => !at || ((sinceMs === null || Date.parse(at) >= sinceMs) && (untilMs === null || Date.parse(at) <= untilMs))
@@ -1040,6 +1093,7 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
         if (claimed?.has(`stop:${entry.uuid}`) && !stopUuids.has(entry.uuid)) { openStop = null; return }
         if (stopUuids.has(entry.uuid)) return
         stopUuids.add(entry.uuid)
+        if (entry.ids.length) taggedStops += 1
         openStop = { ids: entry.ids.length ? entry.ids : [UNTAGGED_STOP], at: entry.at, replies: new Set(), wrote: false, tooled: false, reads: [],
           preBlock: { ...turnSay, delivered: [...turnSay.delivered], options: [...turnSay.options] },
           preReply: { ...replySay, delivered: [...replySay.delivered], options: [...replySay.options] },
@@ -1141,7 +1195,7 @@ export function createUsageAccumulator({ since = null, until = null, claimed = n
         fresh: [...event.replies].reduce((sum, id) => { const usage = byId.get(id)?.usage; return usage ? sum + usage.input + usage.output + usage.cacheWrite : sum }, 0),
         judged: judgePreToolBlock(event, event.later.map((call) => ({ ...call, ok: callResults.get(call.id) }))),
       }))
-      return { replies: byId.size, inherited, outside, beforeSince, tokens, models: [...models].sort(), firstAt: from, lastAt: to, wallMinutes, prompt, touched: [...touched].sort(), bashWrote, skillRuns: skillRuns.map(({ closed, ...run }) => finishTokens(run)), stops: summarizeStops(stopEvents), preToolStops: summarizePreToolStops(preToolEvents), contextParts: { contexts, fixedLoad: { ...fixedLoad }, hooks, toolCalls: toolCalls.size, stopRuns, guarded: matchers ? guardedCalls.size : null, hookFailed: failedHookCalls.size } }
+      return { replies: byId.size, inherited, outside, beforeSince, tokens, models: [...models].sort(), firstAt: from, lastAt: to, wallMinutes, prompt, touched: [...touched].sort(), bashWrote, skillRuns: skillRuns.map(({ closed, ...run }) => finishTokens(run)), stops: summarizeStops(stopEvents), preToolStops: summarizePreToolStops(preToolEvents), contextParts: { contexts, fixedLoad: { ...fixedLoad }, hooks, toolCalls: toolCalls.size, stopRuns: Math.max(stopRuns, taggedStops), guarded: matchers ? guardedCalls.size : null, hookFailed: failedHookCalls.size } }
     },
   }
 }
@@ -1658,11 +1712,11 @@ export function readMergePointCiCost({ ledger, runId, receipts = [], repository,
     else usable.push(lc)
   })
   if (usable.length) {
-    // vsCi 的本機秒數:每張收據同一個 job + 步驟名先加總(拆成幾筆的那一步合回一步,對 CI 那一整步),幾張取中位數
+    // vsCi 的本機秒數:每張收據同一個 job + 步驟名先加總(拆成幾筆的那一步合回一步,對 CI 那一整步;只跑窄版的不算),幾張取中位數
     const perPair = new Map()
     for (const lc of usable) {
       const sums = new Map()
-      for (const row of lc.stepSeconds) if (measuredReceiptStep(row)) sums.set(JSON.stringify([row.job, row.step]), (sums.get(JSON.stringify([row.job, row.step])) ?? 0) + row.seconds)
+      for (const row of lc.stepSeconds) if (measuredReceiptStep(row) && !isNarrowStep(row)) sums.set(JSON.stringify([row.job, row.step]), (sums.get(JSON.stringify([row.job, row.step])) ?? 0) + row.seconds)
       for (const [pair, seconds] of sums) perPair.set(pair, [...(perPair.get(pair) ?? []), seconds])
     }
     const merged = [...perPair].map(([pair, list]) => { const [job, step] = JSON.parse(pair); return { job, step, seconds: placementMedian(list), status: 'OK' } })
@@ -1902,7 +1956,8 @@ export function buildMergeEntry({ id, at, version, head = null, covers = [], cov
       // 有核對報告、花費量不到(addReviewUsage)→ 核對那一格是 null 加理由,不記 0
       roles: group?.roles ? { ...group.roles, ...(reviewReasons[name] ? { review: null } : {}) } : null,
       perRole: group?.perRole ? { ...group.perRole, ...(reviewReasons[name] ? { review: null } : {}) } : null,
-      split: group?.split ?? null,
+      // 只讀到核對那一支:實作花在哪一類不知道,不寫「產品類 0」
+      split: implementUnread(group) ? null : group?.split ?? null,
       backlog: group?.backlog ?? [],
       models: group?.models ?? [],
       stops: group?.stops ?? {},
@@ -2445,6 +2500,48 @@ function fillBudgetsCli(args) {
   return 0
 }
 
+/** --fill-usage:這一版先記帳、草稿花費後來才到的包補花費(fillDraftUsage);帶 --session 另把那個主 session 記的筆重讀一次補分類(fillSplits)。 */
+async function fillUsageCli(args) {
+  const ledgerFile = resolve(args.ledger || LEDGER_PATH)
+  if (typeof args.version !== 'string') { console.error('✗ --fill-usage 要帶 --version=<版號>'); return 2 }
+  let ledger
+  try { ledger = readLedger(args) } catch (error) { console.error(`✗ 讀不到合回點帳本 ${ledgerFile}(${error.message})`); return 1 }
+  const usage = fillDraftUsage(ledger, args.version)
+  let split = { next: usage.next, filled: [] }
+  if (typeof args.session === 'string') {
+    const { PRODUCT_VISIBLE } = await import('./release-orchestrator.mjs')
+    const read = new Map()
+    for (const merge of usage.next.merges) {
+      if (merge.version !== args.version || merge.coordinator?.session !== sessionIdOf(args.session) || !merge.packages.some((pkg) => pkg.tokens && !pkg.split)) continue
+      // 窗 = 那一筆的 since 到 until(沒有 = 記帳時間);主 session 先讀,fork 抄到的歷史才不會重算(同 --record)
+      const window = { since: merge.coordinator.since ?? null, until: merge.coordinator.until ?? merge.at }
+      const claimed = new Set()
+      const parents = new Map()
+      await readTranscript(resolve(args.session), window, claimed)
+      const agents = []
+      for (const file of subagentFiles(resolve(args.session))) {
+        const agent = await readAgent(file, window, PRODUCT_VISIBLE, { claimed, parents })
+        if (agent.id) parents.set(agent.id, { package: agent.package, role: agent.role, backlog: agent.backlog })
+        // 包名照帳本那一筆記的代理,不重新猜
+        const pkg = merge.packages.find((item) => item.agents.includes(agent.id))
+        if (pkg && !agent.outsideWindow) agents.push({ ...agent, package: pkg.name })
+      }
+      read.set(merge.id, groupByPackage(agents))
+    }
+    split = fillSplits(usage.next, (merge) => read.get(merge.id))
+  }
+  const errors = validateLedger(split.next)
+  if (errors.length) { console.error(`✗ 不寫:\n  ${errors.join('\n  ')}`); return 1 }
+  if (!args['dry-run']) writeFileSync(ledgerFile, ledgerText(split.next))
+  console.log(`${args['dry-run'] ? '(--dry-run,不寫)' : '✓'} 花費從交件草稿補 ${usage.filled.length} 包次、分類重讀補 ${split.filled.length} 包次`)
+  for (const item of usage.filled) console.log(`  補花費 ${item}`)
+  for (const item of split.filled) console.log(`  補分類 ${item}`)
+  const blank = split.next.merges.filter((merge) => merge.version === args.version).flatMap((merge) => merge.packages.filter((pkg) => !pkg.split).map((pkg) => `${merge.id}/${pkg.name}(${pkg.usageUnmeasured ?? (pkg.tokens ? '有花費、分類量不到' : '沒有花費')})`))
+  if (blank.length) console.log(`  ⚠️ 仍量不到:${blank.join('、')}`)
+  if (usage.left.length) console.log(`  ⚠️ 草稿有花費、卻不在這一版任何一筆合回點裡(沒算進去):${usage.left.join('、')};下一次 --record 的 --packages 帶上它們`)
+  return 0
+}
+
 /** --promise=<代號>(檔頭「說好的時間」):withPromise 寫回帳本;格式不對不寫、結束碼 1。 */
 function promiseCli(args) {
   const ledgerFile = resolve(args.ledger || LEDGER_PATH)
@@ -2478,7 +2575,8 @@ async function usageForCli(args) {
   const isReport = /\.md$/i.test(draftFile)
   let text
   try { text = readFileSync(draftFile, 'utf8') } catch (error) { console.error(`✗ 讀不到${isReport ? '核對報告' : '草稿'} ${draftFile}(${error.message})`); return 2 }
-  const window = { since: args.since || null, until: args.until || null }
+  // 給了開頭沒給結尾 = 算到現在:識別不留空的窗尾 —— 同一個工作階段接著做下一包時,兩段會被當成重疊、兩包都量不到(0.1.0-beta.170 實例)
+  const window = { since: args.since || null, until: args.until || (args.since ? new Date().toISOString() : null) }
   const badWindow = windowProblem(window)
   if (badWindow) { console.error(`✗ ${badWindow}`); return 2 }
   const sessionFile = typeof args.session === 'string' ? resolve(args.session) : currentSessionFile()
@@ -2495,6 +2593,10 @@ async function usageForCli(args) {
       if (agent.id) parents.set(agent.id, { package: agent.package, role: agent.role, backlog: agent.backlog })
       if (!agent.outsideWindow && !agent.error) agents.push(agent)
     }
+    // --agents:這一包是這個工作階段裡某幾支代理做的 → 只算它們(與它們再派出去的),主 session 與別包的代理不算
+    const only = typeof args.agents === 'string' ? args.agents.split(',').map((id) => id.trim()).filter(Boolean) : null
+    const lost = (only ?? []).filter((id) => !agents.some((agent) => agent.id === id))
+    if (only && (!only.length || lost.length)) { console.error(`✗ --agents 指名的代理,這個工作階段這段時間的紀錄裡沒有:${lost.join('、') || '(空的)'}`); return 2 }
     const hookState = hookLoadState({ start: startLoadsHooks(sessionStartFolder(sessionFile)), stopRuns: main.contextParts.stopRuns })
     main.preToolNotRun = preToolNotRunOf(hookState, main.contextParts)
     for (const agent of agents) agent.preToolNotRun = preToolNotRunOf(hookState, agent.contextParts)
@@ -2504,7 +2606,8 @@ async function usageForCli(args) {
     const changed = diff?.status === 0 ? diff.stdout.split('\n').filter(Boolean) : []
     const mainCategory = categoryOf(main.bashWrote ? [...main.touched, ...changed] : main.touched, PRODUCT_VISIBLE, main.bashWrote)
     if (changed.length && categoryOf(changed, PRODUCT_VISIBLE) === 'tool') for (const agent of agents) if (agent.category === 'unknown') agent.category = 'tool'
-    usage = main.replies ? usageForDraft({ session: sessionIdOf(sessionFile), main, mainCategory, agents, window }) : { unmeasured: '對話紀錄裡 0 則回覆帶 usage,證明不了讀得到花費' }
+    const mine = only ? withDescendants(only, agents) : agents
+    usage = only ? usageForDraft({ agents: mine, window }) : main.replies ? usageForDraft({ session: sessionIdOf(sessionFile), main, mainCategory, agents, window }) : { unmeasured: '對話紀錄裡 0 則回覆帶 usage,證明不了讀得到花費' }
   }
   if (isReport) {
     if (!args['dry-run']) writeFileSync(draftFile, withReviewUsageLine(text, usage))
@@ -2524,6 +2627,7 @@ async function main() {
   if (args['fill-rounds'] || args['backfill-rounds']) process.exit(await fillRoundsCli(args))
   if (args.promise !== undefined) process.exit(promiseCli(args))
   if (args['fill-budgets']) process.exit(fillBudgetsCli(args))
+  if (args['fill-usage']) process.exit(await fillUsageCli(args))
   if (args['usage-for']) process.exit(await usageForCli(args))
   if (args.usageUnmeasured.length) process.exit(noteUsageCli(args))
   if (args['no-transcript'] !== undefined) {
@@ -2658,13 +2762,16 @@ async function main() {
     })
     // 前面的筆裡,草稿後來才進 alignments 的預算一起補(fillDraftBudgets)
     const budgetFill = fillDraftBudgets(pendingFill?.next ?? ledger, args.version || null)
-    const next = { ...budgetFill.next, merges: [...budgetFill.next.merges, entry] }
+    // 花費同理(fillDraftUsage):先記帳、後套草稿的包
+    const usageFill = fillDraftUsage(budgetFill.next, args.version || null)
+    const next = { ...usageFill.next, merges: [...usageFill.next.merges, entry] }
     const errors = validateLedger(next)
     if (errors.length) { console.error(`✗ 合回點紀錄不寫:\n  ${errors.join('\n  ')}`); process.exit(1) }
     writeFileSync(ledgerFile, ledgerText(next))
     if (ciCost) console.log(formatMergePointCiCost(ciCost))
     console.log(`  CI 到綠的輪數:${formatRounds(entry.ci.roundsRead ?? null)}${entry.ci.roundsRead ? '' : (Number.isInteger(entry.ci.rounds) ? `(--ci-rounds 手填 ${entry.ci.rounds})` : '')}`)
     if (budgetFill.filled.length) console.log(`  前面沒對到預算的包,從草稿補上:${budgetFill.filled.join('、')}`)
+    if (usageFill.filled.length) console.log(`  前面沒有花費的包,從草稿補上:${usageFill.filled.join('、')}`)
     for (const id of pendingFill?.filled ?? []) console.log(`  前面還沒收的「${id}」補上:${formatRounds(next.merges.find((m) => m.id === id).ci.roundsRead)}`)
     console.log(`✓ 已記一筆合回點「${entry.id}」(head ${headSha.slice(0, 8)},涵蓋 ${covers.length} 個合回 commit)到 ${ledgerFile}${entry.unmeasured ? `(⚠️ 沒有對話紀錄,花費全部記量不到:${entry.unmeasured.transcript};拿回來後 --fill=${entry.id} 補)` : missing.length ? `(⚠️ 找不到這幾包的對話紀錄,token 記成量不到:${missing.join('、')})` : ''}`)
     const gap = usageGapText(entry, next.merges)

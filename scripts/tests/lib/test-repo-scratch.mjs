@@ -124,10 +124,10 @@ test('指定要 React 19 的打包(bundleDsHarness 的 resolveFrom 寫了 major)
 
 // ── 同族由原始碼算(不寫死名單)────────────────────────────────────────────────────────────
 // 「打包或解析探針的閘」= 同一支檔裡開暫存資料夾(mkdtempSync / repoScratchDir),又打包(esbuild)或解析(TypeScript program、
-// 收一棵樹去打包 / 解析的 lib 入口 bundleDsHarness / measureSurface / measureExports)。只看檔案自己(不看它 import 的 lib):
+// 收一棵樹去打包 / 解析的 lib 入口 bundleDsHarness / measureSurface)。只看檔案自己(不看它 import 的 lib):
 // 只是 import 了一支內部用 TypeScript 的 lib、暫存放的是別的東西,不算 —— 那種一抓四十幾支,判不出東西。
 // Node 執行期 import 暫存裡的檔(previous-release-upgrade-compat、button-variant R6)不在這一類:那些檔沒有裸模組的執行期匯入(0.1.0-beta.167 逐支判過)。
-const PROBE_RE = /from\s+['"]esbuild['"]|import\(\s*['"]esbuild['"]\s*\)|['"]\.bin['"],\s*['"]esbuild['"]|\.bin\/esbuild|\.createProgram\(|\bresolveModuleName\(|\bbundleDsHarness\(|\bmeasureSurface\(|\bmeasureExports\(/
+const PROBE_RE = /from\s+['"]esbuild['"]|import\(\s*['"]esbuild['"]\s*\)|['"]\.bin['"],\s*['"]esbuild['"]|\.bin\/esbuild|\.createProgram\(|\bresolveModuleName\(|\bbundleDsHarness\(|\bmeasureSurface\(/
 const TEMP_RE = /\bmkdtempSync\(|\brepoScratchDir\(/
 const TMPDIR_MKDTEMP_RE = /mkdtempSync\([^)]*tmpdir\(\)/
 const PREMISE_RE = /\bforeignModuleFiles\(|\bforeignModulesInMeta(?:file)?\(/

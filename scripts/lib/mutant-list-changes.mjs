@@ -30,6 +30,49 @@ function readList(ts, text) {
   return { byId, fixed: JSON.stringify([source.statements.filter((node) => !isList(node)).map((node) => plain(ts, node, source)), spreads]) }
 }
 
+/** JSX 內文畫出來的字:換行兩邊的空白(含空行)不畫,同一行裡的照畫 —— 標籤前換行會少掉一個空白,那算改 */
+function jsxWords(raw) {
+  const lines = raw.split(/\r\n|\n|\r/)
+  return lines.map((line, i) => { const head = i ? line.replace(/^[ \t]+/, '') : line; return i < lines.length - 1 ? head.replace(/[ \t]+$/, '') : head }).filter(Boolean).join(' ')
+}
+
+/** 語法樹:每個節點的種類與層次 + 字詞。只比字詞會漏掉換行改變意思的寫法(return 後面換行就變成沒有回傳值)。註解不在樹上(JSDoc 節點略過) */
+function shape(ts, node, source) {
+  if (node.kind === ts.SyntaxKind.JsxText) { const words = jsxWords(node.getFullText(source)); return words && `${node.kind}:${words}` }
+  const children = node.getChildren(source).filter((child) => !ts.isJSDoc(child))
+  return children.length ? `${node.kind}(${children.map((child) => shape(ts, child, source)).filter(Boolean).join('\n')})` : `${node.kind}:${node.getText(source)}`
+}
+
+const CSS_STRING_OR_SPACE = /"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'|\s+/g
+/** 樣式檔:註解拿掉、字串以外的空白併成一格;字串沒關好 → null */
+function cssShape(text) {
+  const masked = maskComments(text, { kind: 'css' })
+  if (/["']/.test(masked.replace(CSS_STRING_OR_SPACE, ''))) return null
+  return masked.replace(CSS_STRING_OR_SPACE, (word) => (/^\s/.test(word) ? ' ' : word)).trim()
+}
+
+const SCRIPT_KINDS = { ts: 'TS', mts: 'TS', cts: 'TS', tsx: 'TSX', jsx: 'JSX', js: 'JS', mjs: 'JS', cjs: 'JS' }
+/**
+ * 程式本身有沒有變(「只改註解與空白」的唯一判法):字詞與語法樹一起比,註解與不改變意思的空白不算,字串與畫面上的字裡的空白算。
+ * 一樣 → [];不一樣 → ['code'];任一版讀不懂、或不是程式也不是樣式檔 → null,呼叫端一律當成有改。
+ * @returns {string[] | null}
+ */
+export function changedCode(before, after, path = 'gate.mjs') {
+  const extension = /\.([a-z]+)$/i.exec(path)?.[1]?.toLowerCase()
+  const read = () => {
+    if (extension === 'css') return cssShape
+    if (!SCRIPT_KINDS[extension]) return () => null
+    const ts = createRequire(import.meta.url)('typescript')
+    return (text) => {
+      const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, ts.ScriptKind[SCRIPT_KINDS[extension]])
+      return source.parseDiagnostics.length ? null : shape(ts, source, source)
+    }
+  }
+  const [was, now] = [before, after].map(read())
+  if (was === null || now === null) return null
+  return was === now ? [] : ['code']
+}
+
 /** @returns {string[] | null} 新版裡新增或定義變了的突變 id;說不出 → null */
 export function changedMutants(before, after) {
   const ts = createRequire(import.meta.url)('typescript')

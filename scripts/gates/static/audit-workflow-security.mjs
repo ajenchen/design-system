@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // @implements packages/design-system/ds-canonical/references/engineering-check-rules.md#供應鏈與安裝 「workflow 引用外部 action 要釘完整 commit SHA、簽出不留憑證、`npm ci` 關掉安裝腳本,必過的 workflow 不得設成失敗也放行。」
-// Dependency-free, fail-closed GitHub Actions policy. Provider hooks are advisory;
+// Fail-closed GitHub Actions policy. Provider hooks are advisory;
 // this repository check keeps workflow trust boundaries enforceable in CI.
 //
 // @gate-contract
@@ -12,6 +12,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { CONSUMER_RECEIVER_WORKFLOW, REBUILDS_RELEASE, auditWorkflowValues, dynamicNodeCodeKind, executableSource, omittedReleaseSteps, runnerAllowed } from '../../lib/workflow-values.mjs'
 import { compareUtf8Bytes } from '../../lib/provider-lifecycle.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import {
@@ -22,7 +23,6 @@ import {
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const WORKFLOW_DIRS = ['.github/workflows', 'template/ds-product-template/.github/workflows']
-const CONSUMER_RECEIVER_WORKFLOW = 'template/ds-product-template/.github/workflows/sync-design-system.yml'
 const REQUIRED_PR_WORKFLOWS = [
   '.github/workflows/ci.yml',
   'template/ds-product-template/.github/workflows/audit.yml',
@@ -96,37 +96,6 @@ function stepRunSource(block) {
   return body.length > 0 ? body.join('\n') : null
 }
 
-function dynamicNodeCodeKind(runSource) {
-  if (typeof runSource !== 'string' || runSource.length === 0) return null
-  const source = executableSource(runSource).replace(/\\\r?\n/g, ' ')
-  const commandBoundary = '(?:^|[\\n;&|])\\s*'
-  const assignments = String.raw`(?:(?:[A-Za-z_][A-Za-z0-9_]*=(?:"[^"\n]*"|'[^'\n]*'|[^\s;&|]+))\s+)*`
-  const wrappers = '(?:(?:if|then|do|!)\\s+)?(?:(?:env(?:\\s+-i)?|sudo(?:\\s+-u\\s+[^\\s;&|]+)?)\\s+)?'
-  const node = String.raw`(?:(?:"[^"\n]+"|'[^'\n]+'|[^\s;&|]+)/)?node`
-  const runtimeFlags = '(?:(?:--[A-Za-z0-9-]+(?:=[^\\s;&|]+)?|-{1}[A-Za-z])\\s+)*'
-  const dynamicFlag = new RegExp(
-    `${commandBoundary}${assignments}${wrappers}${node}\\s+${runtimeFlags}(?:-e|-p|--eval|--print)(?=\\s|=|$)`,
-    'm',
-  )
-  if (dynamicFlag.test(source)) return 'dynamic flag'
-
-  const stdinCommand = new RegExp(
-    `${commandBoundary}${assignments}${wrappers}${node}(?:\\s+(?:--[A-Za-z0-9-]+(?:=[^\\s;&|]+)?))*\\s*(?:-\\s*)?(?:<<|<\\s*\\/dev\\/stdin|\\/dev\\/stdin(?=\\s|$))`,
-    'm',
-  )
-  if (stdinCommand.test(source)) return 'stdin code'
-  const pipedStdin = new RegExp(
-    `\\|\\s*${assignments}${wrappers}${node}(?:\\s+-|\\s+\\/dev\\/stdin)?\\s*(?=$|[;&|\\n])`,
-    'm',
-  )
-  if (pipedStdin.test(source)) return 'piped stdin code'
-  const bareNode = new RegExp(
-    `${commandBoundary}${assignments}${wrappers}${node}(?:\\s+-)?\\s*(?=$|[;&|\\n])`,
-    'm',
-  )
-  return bareNode.test(source) ? 'bare stdin code' : null
-}
-
 function eventBlock(preJobs, event) {
   const lines = preJobs.split(/\r?\n/)
   const start = lines.findIndex((line) => new RegExp(`^  ${event}:\\s*(?:#.*)?$`).test(line))
@@ -150,10 +119,6 @@ function workflowEventNames(preJobs) {
     if (match) events.push(match[1])
   }
   return events
-}
-
-function executableSource(source) {
-  return source.split(/\r?\n/).filter((line) => !line.trimStart().startsWith('#')).join('\n')
 }
 
 function needsJob(block, job) {
@@ -184,10 +149,6 @@ function hasMirrorHandoff(steps) {
       && /^\s+RELEASE_COMMIT:\s*\$\{\{\s*needs\.[A-Za-z0-9_-]+\.outputs\.release_commit\s*\}\}\s*$/m.test(source)
       && /gh api --method POST "repos\/\$\{GITHUB_REPOSITORY\}\/dispatches" --input -/.test(source)
   })
-}
-// Recover 不該有的 Release 步驟:在 release-recover.yml 寫 `# release-step-omitted: <步驟名> — <理由>`(理由不得空白)
-function omittedReleaseSteps(source) {
-  return new Map([...source.matchAll(/^[ \t]*# release-step-omitted:[ \t]*(\S.*?)[ \t]+—[ \t]+(\S.*?)[ \t]*$/gm)].map(match => [match[1], match[2]]))
 }
 
 function jobPermissionMap(block) {
@@ -229,12 +190,46 @@ function workflowPermissionMap(source) {
  * null = 這個 job 沒有 runs-on(呼叫可重用 workflow)。runs-on 只准寫死的字:變數、矩陣、清單、群組一律 false ——
  * 看不出實際開哪一台的寫法不能當成沒事(2026-12-30:`${{ matrix.os }}` 讓一台 macOS 繞過這條)。
  */
-function exactRunnerLabel(block) {
+function exactRunnerLabel(block, file, job) {
   const value = block.match(/^    runs-on:(.*)$/m)?.[1]
   if (value === undefined) return null
-  return value.replace(/(^|\s)#.*$/, '').trim().replace(/^(['"])(.*)\1$/, '$2') === 'ubuntu-24.04'
+  return runnerAllowed(file, job, value.replace(/(^|\s)#.*$/, '').trim().replace(/^(['"])(.*)\1$/, '$2'))
 }
 
+/** 原始碼一行一行看:動作釘版、checkout 憑證、安裝腳本、npx、失敗也放行、跳過條件 */
+function auditRawLines(file, source, add) {
+  const lines = source.split(/\r?\n/)
+  lines.forEach((line, index) => {
+    const uses = line.match(/^\s*(?:-\s*)?uses:\s*([^\s#]+)/)
+    if (uses && !uses[1].startsWith('./') && !uses[1].startsWith('docker://')) {
+      const ref = uses[1].split('@').at(-1)
+      if (!/^[a-f0-9]{40}$/.test(ref || '')) add(file, 'WF-ACTION-PIN', `line ${index + 1}: external action must use a full commit SHA`)
+      if (uses[1].startsWith('actions/checkout@') && !hasNearbyPersistFalse(lines, index)) {
+        add(file, 'WF-CHECKOUT-CREDS', `line ${index + 1}: checkout must set persist-credentials: false`)
+      }
+    }
+
+    const executable = line.trim() && !line.trimStart().startsWith('#')
+    if (executable && /\bnpm\s+ci\b/.test(line) && !line.includes('--ignore-scripts')) {
+      add(file, 'WF-LIFECYCLE', `line ${index + 1}: npm ci must explicitly disable lifecycle scripts`)
+    }
+    if (executable && /\bnpx\s+/.test(line) && !/\bnpx\s+--no-install\b/.test(line)) {
+      add(file, 'WF-NPX', `line ${index + 1}: npx must use --no-install`)
+    }
+    if (/^\s*continue-on-error:\s*true\b/.test(line)
+      && (REQUIRED_PR_WORKFLOWS.includes(file) || file === '.github/workflows/release.yml')) {
+      add(file, 'WF-FAIL-OPEN', `line ${index + 1}: required workflows may not fail open`)
+    }
+    if (/^\s*if:.*(?:\[skip-|skip[_-](?:visual|composition|governance))/i.test(line)) {
+      add(file, 'WF-BYPASS', `line ${index + 1}: user-controlled skip conditions are forbidden`)
+    }
+  })
+}
+
+/**
+ * 判兩次,紅的合在一起:這裡照舊逐行比原始碼,workflow-values.mjs 判解析後的值。
+ * 逐行這一半不能拿掉 —— 只判解析後的值,註解與 run 內容裡的字樣會比以前少紅。
+ */
 export function auditWorkflowSources(sources, {
   rootNpmrc = '',
   releaseNpmPublisher = '',
@@ -244,37 +239,12 @@ export function auditWorkflowSources(sources, {
   // previous = 退場第一階段放上一版模式表的地方;沒有退場在進行時等於現行表(0.1.0-beta.168 BL-565 第二階段做完)
   installModes = { current: INSTALL_MODE_IDS, previous: INSTALL_MODE_IDS, retired: RETIRED_INSTALL_MODE_IDS },
 } = {}) {
-  const findings = []
-  const add = (file, rule, message) => findings.push({ file, rule, message })
+  const findings = auditWorkflowValues(sources, { requiredPullRequest: REQUIRED_PR_WORKFLOWS, installModes, rounds: INSTALL_ROUNDS })
+  const seen = new Set(findings.map(({ file, rule, message }) => `${file}:${rule}:${message}`))
+  const add = (file, rule, message) => { if (!seen.has(`${file}:${rule}:${message}`)) findings.push({ file, rule, message }) }
 
   for (const [file, source] of Object.entries(sources).sort(([a], [b]) => compareUtf8Bytes(a, b))) {
-    const lines = source.split(/\r?\n/)
-    lines.forEach((line, index) => {
-      const uses = line.match(/^\s*(?:-\s*)?uses:\s*([^\s#]+)/)
-      if (uses && !uses[1].startsWith('./') && !uses[1].startsWith('docker://')) {
-        const ref = uses[1].split('@').at(-1)
-        if (!/^[a-f0-9]{40}$/.test(ref || '')) add(file, 'WF-ACTION-PIN', `line ${index + 1}: external action must use a full commit SHA`)
-        if (uses[1].startsWith('actions/checkout@') && !hasNearbyPersistFalse(lines, index)) {
-          add(file, 'WF-CHECKOUT-CREDS', `line ${index + 1}: checkout must set persist-credentials: false`)
-        }
-      }
-
-      const executable = line.trim() && !line.trimStart().startsWith('#')
-      if (executable && /\bnpm\s+ci\b/.test(line) && !line.includes('--ignore-scripts')) {
-        add(file, 'WF-LIFECYCLE', `line ${index + 1}: npm ci must explicitly disable lifecycle scripts`)
-      }
-      if (executable && /\bnpx\s+/.test(line) && !/\bnpx\s+--no-install\b/.test(line)) {
-        add(file, 'WF-NPX', `line ${index + 1}: npx must use --no-install`)
-      }
-      if (/^\s*continue-on-error:\s*true\b/.test(line)
-        && (REQUIRED_PR_WORKFLOWS.includes(file) || file === '.github/workflows/release.yml')) {
-        add(file, 'WF-FAIL-OPEN', `line ${index + 1}: required workflows may not fail open`)
-      }
-      if (/^\s*if:.*(?:\[skip-|skip[_-](?:visual|composition|governance))/i.test(line)) {
-        add(file, 'WF-BYPASS', `line ${index + 1}: user-controlled skip conditions are forbidden`)
-      }
-    })
-
+    auditRawLines(file, source, add)
     for (const [job, block] of workflowJobBlocks(source)) {
       for (const [index, step] of workflowStepBlocks(block).entries()) {
         const kind = dynamicNodeCodeKind(stepRunSource(step))
@@ -362,7 +332,7 @@ export function auditWorkflowSources(sources, {
     }
 
     for (const [job, block] of workflowJobBlocks(source)) {
-      const runnerIsExact = exactRunnerLabel(block)
+      const runnerIsExact = exactRunnerLabel(block, file, job)
       if (runnerIsExact === false) {
         add(file, 'WF-RUNNER-PIN', `job ${job}: runs-on must be the literal ubuntu-24.04 image (variables, matrix, lists and other labels are rejected)`)
       }
@@ -428,7 +398,6 @@ export function auditWorkflowSources(sources, {
   const packDigestCheck = /release-set\.mjs[\s\S]*--expected "\$\{\{ needs\.pack-release\.outputs\.release_set_sha256 \}\}"/
   const packArtifact = /^\s+name:\s*\$\{\{ needs\.pack-release\.outputs\.artifact \}\}\s*$/m
   // 下游 job 自己重建 / 重新打包 / 重綁 release set = 發出去的不再是驗過的那一份
-  const rebuildsRelease = /run-verified-npm\.mjs\s+--\s+pack\b|\b(?:npm|pnpm|yarn)\s+pack\b|--pack-only\b|\bbuild:lib\b|release-sbom\.mjs|product-template-scaffold-lock\.mjs|build-published-template-mirror\.mjs|build-release-bom\.mjs(?!\s+--verify)|--github-output\b|actions\/upload-artifact@/
   // 第一個符合 pattern 的步驟位置(找不到 = -1)
   const stepAt = (block, pattern) => workflowStepBlocks(block).findIndex(step => pattern.test(step))
   if (
@@ -501,7 +470,7 @@ export function auditWorkflowSources(sources, {
         && verifyRun.indexOf('release-set.mjs --artifacts "$artifacts" --expected "$RELEASE_SET_SHA256"') < verifyRun.indexOf('verify-registry-install.mjs'))
         && 'each cell must re-verify the pack-release digest before it verifies the install',
       !(stepAt(directVerify, packArtifact) >= 0 && stepAt(directVerify, packArtifact) < verifyStepAt) && 'each cell must download the pack-release artifact before it verifies',
-      rebuildsRelease.test(executableSource(directVerify)) && 'the verification job may not build, pack, or re-bind the release set',
+      REBUILDS_RELEASE.test(executableSource(directVerify)) && 'the verification job may not build, pack, or re-bind the release set',
       !needsJob(directNpm, 'verify-release-install') && 'publish-npm must need verify-release-install',
     ].filter(Boolean)
     if (failures.length) add(releaseFile, 'WF-RELEASE-VERIFY', `the shared install verification must gate npm publish across every mode × round: ${failures.join('; ')}`)
@@ -532,11 +501,11 @@ export function auditWorkflowSources(sources, {
     || !/^\s{6}artifact:\s*release-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}\s*$/m.test(directPack)
     || !/actions\/upload-artifact@[a-f0-9]{40}[^\n]*\n\s+with:\s*\n\s+name:\s*release-\$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}\s*\n\s+path:\s*release-artifacts\/\s*$/m.test(directPack)
     // 發布 job 不建置、不打包:只下載 pack-release 那一份,以它的 digest 重驗,才交給發布器
-    || rebuildsRelease.test(executableSource(directNpm))
+    || REBUILDS_RELEASE.test(executableSource(directNpm))
     || !(stepAt(directNpm, packArtifact) >= 0
       && stepAt(directNpm, packArtifact) < stepAt(directNpm, packDigestCheck)
       && stepAt(directNpm, packDigestCheck) < stepAt(directNpm, /node scripts\/tools\/release-npm-publish\.mjs/))
-    || rebuildsRelease.test(executableSource(directGithub))
+    || REBUILDS_RELEASE.test(executableSource(directGithub))
     || !packArtifact.test(directGithub)
     || !packDigestCheck.test(directGithub)
     || !/node scripts\/tools\/release-github-release\.mjs/.test(directGithub)

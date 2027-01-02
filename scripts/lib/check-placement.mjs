@@ -57,7 +57,10 @@ export const GITHUB = 'github'
 export const NO_CI_REASON = '沒有可讀回的 CI，改由本機跑完整檢查'
 export const PLACE_LABEL = Object.freeze({ [LOCAL]: '本機', [GITHUB]: 'GitHub' })
 
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { prepareRuntimeEvidenceFile, resolveRuntimeEvidencePath } from './governance-runtime-evidence.mjs'
 import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB } from './ci-job-names.mjs'
 
@@ -75,6 +78,10 @@ const PART_SUFFIX = Object.freeze({ cross: '(跨包)', full: '(全套)' })
  * 跨包那幾行與 hook 測試全套另成一鍵 —— 全套與只跑幾支的秒數差一個量級,不混進同一個中位數;跨包那幾行 --package 交 CI,不看秒數。
  */
 export const mergePointPart = (line) => `全庫行 ${line}`
+/** 首紅紀錄的 localCommand 那一筆的標記:本機只跑窄版,跟整條那一行的鍵分開;拿它的秒數跟雲端整步比會偏低,所以對照不算它 */
+export const NARROW_LABEL = '窄版'
+export const narrowPart = (line) => `${mergePointPart(line)}(${NARROW_LABEL})`
+export const isNarrowStep = (row) => String(row?.part ?? '').endsWith(`(${NARROW_LABEL})`)
 /** 前置建置(ci-steps-for-changes AUTO_PREP:build:lib、build-storybook)在本機秒數裡的鍵;不是檢查,不參加本機 / GitHub 分工,只當花費 */
 const PREP_KEY_PREFIX = '前置 › '
 export const prepKey = (command) => `${PREP_KEY_PREFIX}${command}`
@@ -144,6 +151,50 @@ export function readReceiptTiming(repoRoot, head) {
   const timing = JSON.parse(readFileSync(resolveRuntimeEvidencePath(timingPath(repoRoot, head)), 'utf8'))
   if (timing?.head !== head || !Array.isArray(timing.stepSeconds) || !timing.stepSeconds.length || !timing.stepSeconds.every(measuredReceiptStep)) throw new Error('快取的收據識別或秒數不符')
   return timing
+}
+
+/** 首紅紀錄:推前要先跑哪幾行、各幾秒,都由它決定(下面 firstRedLines 讀) */
+export const FIRST_RED_DATA = 'scripts/data/first-red-lines.json'
+
+// 推送前先跑的那份名單(BL-1021)全過 → 留一筆在這個工作樹自己的 git 目錄(不進版控);推送時下面六樣都跟那一筆相同就不重跑。
+// 比的是:驗的內容(commit,而且沒有別的改動)、跟哪一版比(主線、發布標籤:公開介面那一支從最近的標籤比起)、拿什麼跑(裝好的套件)、跑哪幾支(名單)。少比一樣就會把別份內容的綠當成這一份的。
+const passPath = (repoRoot) => ({ repoRoot, relativePath: 'check-placement/first-red-pass.json' })
+const PASS_FACTS = { head: 'commit', clean: '工作樹', main: '主線', tags: '發布標籤', packages: '裝好的套件', list: '名單' }
+
+/**
+ * 那六樣現在的值;讀不到就丟例外或留空(呼叫端當成不能沿用)。main = 主線現在的 sha、tags = 全部標籤的清單(`git for-each-ref`),
+ * 都由呼叫端讀:淺簽出的 job 也會載入這支,這裡不讀 git 歷史。
+ */
+export function firstRedState(repoRoot, { main, tags }) {
+  const git = (...args) => execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+  const sha256 = (body) => createHash('sha256').update(body).digest('hex')
+  let installed = null // 沒裝、讀不到 → 不知道拿什麼跑的,不沿用
+  try { installed = sha256(readFileSync(join(repoRoot, 'node_modules/.package-lock.json'))) } catch { /* 留空 */ }
+  return {
+    head: git('rev-parse', 'HEAD^{commit}'),
+    clean: git('status', '--porcelain', '--untracked-files=normal') === '',
+    main,
+    tags: sha256(tags.trim()), // 兩個呼叫端讀法不同,結尾換行不算
+    packages: installed,
+    list: sha256(readFileSync(join(repoRoot, FIRST_RED_DATA))),
+  }
+}
+
+/** 哪幾樣對不上(純函式;空 = 六樣都讀得到、都相同,而且工作樹乾淨) */
+export const firstRedDrift = (pass, now) => Object.keys(PASS_FACTS).filter((key) => !pass?.[key] || pass[key] !== now?.[key]).map((key) => PASS_FACTS[key])
+
+/** 全過的那一趟留一筆。before / after = 開跑前、跑完後的六樣;中途變了或工作樹不乾淨就不留,回對不上的那幾樣 */
+export function saveFirstRedPass(repoRoot, before, after, at = new Date().toISOString()) {
+  const drift = firstRedDrift(before, after)
+  if (!drift.length) writeFileSync(prepareRuntimeEvidenceFile(passPath(repoRoot)), JSON.stringify({ ...before, at }), { mode: 0o600 })
+  return drift
+}
+
+/** 推送時:上一筆全過的能不能沿用(now = 現在的六樣)。回 { at, drift };沒有紀錄、讀不懂 = at null */
+export function priorFirstRedPass(repoRoot, now) {
+  let pass = null
+  try { pass = JSON.parse(readFileSync(resolveRuntimeEvidencePath(passPath(repoRoot)), 'utf8')) } catch { return { at: null, drift: [] } }
+  return { at: pass?.at ?? null, drift: firstRedDrift(pass, now) }
 }
 
 /**
@@ -402,13 +453,13 @@ export function mergePointSelection(lines, measurements, budget, { measure = fal
  * 回 { state, why, savedSeconds, costSeconds, prepSeconds, placement: Map(key → { place, why, seconds }) }。state:
  *   worth 有值得先跑的;none 沒有(不用先在本機跑);unmeasured 省多少或花多少量不到(沒量到 ≠ 不值得);no-ci 沒有可讀回的 CI → 全部本機。
  */
-/** 純函式:首紅紀錄(scripts/data/first-red-lines.json)→ 要推前先跑的行 Map(原文行 → { count, seconds, noStorybook, scriptHash });寫了 notFixed 理由的不收,其餘不看秒數 */
+/** 純函式:首紅紀錄(scripts/data/first-red-lines.json)→ 要推前先跑的行 Map(原文行 → { count, seconds, noStorybook, scriptHash, localCommand });寫了 notFixed 理由的不收,其餘不看秒數。localCommand = 本機改跑的窄版(整條太久,或要 Storybook / 瀏覽器),在紅的那個頭單獨跑過、也紅 */
 export function firstRedLines(data) {
   const out = new Map()
-  for (const { line, localSeconds, notFixed, readsStorybook, scriptHash } of data?.reds ?? []) {
+  for (const { line, localSeconds, notFixed, readsStorybook, scriptHash, localCommand, localPrep } of data?.reds ?? []) {
     if (notFixed) continue
     const prior = out.get(line)
-    out.set(line, { count: (prior?.count ?? 0) + 1, seconds: localSeconds, noStorybook: readsStorybook === false && prior?.noStorybook !== false, scriptHash: scriptHash ?? prior?.scriptHash ?? null })
+    out.set(line, { count: (prior?.count ?? 0) + 1, seconds: localSeconds, noStorybook: readsStorybook === false && prior?.noStorybook !== false, scriptHash: scriptHash ?? prior?.scriptHash ?? null, localCommand: localCommand ?? prior?.localCommand ?? null, localPrep: localPrep ?? prior?.localPrep ?? [] })
   }
   return out
 }

@@ -19,11 +19,13 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test, { after } from 'node:test'
+import yaml from 'js-yaml'
 import {
   runGovernanceAnchorVersionProjection,
   withGovernanceAnchorVersionProjection,
 } from '../../infra/governance/lib/governance-anchor-version-projection.mjs'
 import { auditRepository, auditWorkflowSources } from '../gates/static/audit-workflow-security.mjs'
+import { auditWorkflowValues, readWorkflow, shellCommands } from '../lib/workflow-values.mjs'
 import { MODE_IDS, RETIRED_MODE_IDS } from '../lib/registry-install-verification.mjs'
 import {
   compareExactSemver,
@@ -35,10 +37,10 @@ const trustedPublisher = readFileSync('scripts/tools/release-npm-publish.mjs', '
 const trustedGithubPublisher = readFileSync('scripts/tools/release-github-release.mjs', 'utf8')
 const trustedOrchestrator = readFileSync('scripts/tools/release-orchestrator.mjs', 'utf8')
 const base = {
-  '.github/workflows/ci.yml': 'on:\n  pull_request:\njobs:\n  test:\n    steps:\n      - uses: actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n        with:\n          persist-credentials: false\n      - run: npm ci --ignore-scripts\n      - run: npm audit signatures\n      - run: npm audit --audit-level=high\n      - run: npm run --silent test:governance-harnesses\n      - run: |\n          node scripts/gates/browser/composition-fidelity-visual-diff.mjs --selftest\n          node scripts/gates/browser/composition-fidelity-visual-diff.mjs \\\n            --consumer-root=apps/template \\\n            --require-mappings\n',
+  '.github/workflows/ci.yml': 'on:\n  pull_request:\njobs:\n  test:\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n        with:\n          persist-credentials: false\n      - run: npm ci --ignore-scripts\n      - run: npm audit signatures\n      - run: npm audit --audit-level=high\n      - run: npm run --silent test:governance-harnesses\n      - run: |\n          node scripts/gates/browser/composition-fidelity-visual-diff.mjs --selftest\n          node scripts/gates/browser/composition-fidelity-visual-diff.mjs \\\n            --consumer-root=apps/template \\\n            --require-mappings\n',
   '.github/workflows/a11y-and-size.yml': 'on:\n  pull_request:\njobs: {}\n',
   '.github/workflows/visual-regression.yml': 'on:\n  pull_request:\njobs: {}\n',
-  '.github/workflows/packaging-canary.yml': 'on:\n  pull_request:\njobs:\n  packaging:\n    steps:\n      - run: node scripts/tests/test-fork-governance.mjs\n',
+  '.github/workflows/packaging-canary.yml': 'on:\n  pull_request:\njobs:\n  packaging:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: node scripts/tests/test-fork-governance.mjs\n',
   'template/ds-product-template/.github/workflows/audit.yml': 'on:\n  pull_request:\n    branches: [main]\njobs:\n  audit:\n    name: Verify consumer\n    runs-on: ubuntu-24.04\n    steps:\n      - run: npm ci --ignore-scripts\n      - run: npm run typecheck\n      - run: npm run lint:imports\n      - run: npm run build\n',
 }
 
@@ -80,6 +82,7 @@ base['.github/workflows/deploy-storybook.yml'] = `on:
 jobs:
   build-pages:
     if: github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
@@ -87,6 +90,7 @@ jobs:
       - uses: actions/upload-pages-artifact@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
   deploy-pages:
     needs: build-pages
+    runs-on: ubuntu-24.04
     permissions:
       pages: write
       id-token: write
@@ -522,7 +526,7 @@ for (const [name, mutate, rule] of [
   ['checkout credential persistence', (s) => s.replace('persist-credentials: false\n', ''), 'WF-CHECKOUT-CREDS'],
   ['lifecycle install', (s) => s.replace('npm ci --ignore-scripts', 'npm ci'), 'WF-LIFECYCLE'],
   ['npx registry fallback', (s) => `${s}      - run: npx playwright install\n`, 'WF-NPX'],
-  ['title bypass', (s) => `${s}    if: contains(github.event.pull_request.title, '[skip-visual]')\n`, 'WF-BYPASS'],
+  ['title bypass', (s) => s.replace('  test:\n', "  test:\n    if: contains(github.event.pull_request.title, '[skip-visual]')\n"), 'WF-BYPASS'],
 ]) {
   test(`rejects ${name}`, () => {
     const sources = { ...base, '.github/workflows/ci.yml': mutate(base['.github/workflows/ci.yml']) }
@@ -1252,6 +1256,8 @@ ${publishJob}    runs-on: ubuntu-24.04
 test('GOV-NPM-PUBLISH-001 counts a call only when its failure stops the publish', (t) => {
   const publish = '- name: Publish\n  run: npm publish dist/app.tgz'
   const call = 'node scripts/verify-registry-install.mjs --candidate=dist/app.tgz'
+  const shellsThatSkip = ['bash -n {0}', 'bash -en {0}', 'bash -o noexec {0}', 'true {0}', 'cat {0}', 'bash -c true {0}', 'bash -s {0}', '/bin/bash', 'python', '${{ matrix.shell }}']
+  const files = { 'scripts/verify.sh': `#!/bin/sh\nset -e\n${call}\n` }
   const red = {
     '|| true': [`- run: ${call} || true`],
     'continue-on-error': [`- run: ${call}\n  continue-on-error: true`],
@@ -1263,10 +1269,27 @@ test('GOV-NPM-PUBLISH-001 counts a call only when its failure stops the publish'
     'never runs': [`- run: ${call}\n  if: false`],
     'no candidate': ['- run: node scripts/verify-registry-install.mjs'],
     'pwsh not last': [`- shell: pwsh\n  run: |\n    ${call}\n    Write-Output done`],
+    // 那個 shell 根本不跑這段:只查語法、什麼都不做、跑別的東西、讀不出會不會跑 —— 步驟自己寫的
+    ...Object.fromEntries(shellsThatSkip.map((shell) => [`shell ${shell}`, [`- shell: '${shell}'\n  run: ${call}`]])),
+    'set -n': [`- run: |\n    set -n\n    ${call}`],
+    'set -o noexec': [`- run: |\n    set -o noexec\n    ${call}`],
+    'after exit': [`- run: |\n    exit 0\n    ${call}`],
+    'nested bash -n file': ['- run: bash -n scripts/verify.sh'],
+    'nested bash -nc': [`- run: bash -nc '${call}'`],
   }
   for (const [label, steps] of Object.entries(red)) {
-    const report = judgePublishes(publishRepository(t, { '.github/workflows/r.yml': oneJob([...steps, publish]) }))
+    const report = judgePublishes(publishRepository(t, { ...files, '.github/workflows/r.yml': oneJob([...steps, publish]) }))
     assert.equal(report.ok, false, `${label}: ${JSON.stringify(report.publishes)}`)
+  }
+  // 同一個 shell 寫在 job 或整份的預設也一樣;步驟寫空字串 = 沒寫,退回預設
+  for (const shell of shellsThatSkip) for (const [where, text] of [
+    ['job defaults', oneJob([`- run: ${call}`, publish], { jobExtra: `    defaults:\n      run:\n        shell: '${shell}'\n` })],
+    ['workflow defaults', `defaults:\n  run:\n    shell: '${shell}'\n${oneJob([`- run: ${call}`, publish])}`],
+    ['job defaults under an empty step shell', oneJob([`- shell: ''\n  run: ${call}`, publish], { jobExtra: `    defaults:\n      run:\n        shell: '${shell}'\n` })],
+  ]) {
+    const report = judgePublishes(publishRepository(t, { '.github/workflows/r.yml': text }))
+    assert.equal(report.ok, false, `${where} ${shell}: ${JSON.stringify(report.publishes)}`)
+    assert.ok(report.diagnostics[0].evidence.includes(shell), `${where} ${shell}: ${JSON.stringify(report.diagnostics)}`)
   }
   const missing = judgePublishes(publishRepository(t, { '.github/workflows/r.yml': oneJob([red['no candidate'][0], publish]) }))
   assert.ok(missing.diagnostics[0].evidence.includes('without --candidate'), JSON.stringify(missing.diagnostics))
@@ -1277,9 +1300,15 @@ test('GOV-NPM-PUBLISH-001 counts a call only when its failure stops the publish'
     'env -u wrapper': [`- run: env -u ACTIONS_ID_TOKEN_REQUEST_TOKEN ${call}`],
     'quoted candidate': ['- run: node ./scripts/verify-registry-install.mjs --candidate "$TARBALL"'],
     'working-directory': ['- working-directory: apps/app\n  run: node ../../scripts/verify-registry-install.mjs --candidate=app.tgz'],
+    // 會照跑整段的 shell 不誤擋
+    ...Object.fromEntries(['bash', 'sh', 'pwsh', 'bash -eo pipefail {0}', 'bash --noprofile --norc -euo pipefail {0}', '/bin/bash -e {0}', 'bash -el {0}', 'bash -Eeuo pipefail {0}'].map((shell) => [`shell ${shell}`, [`- shell: '${shell}'\n  run: ${call}`]])),
+    'conditional exit before it': [`- run: |\n    if [ -z "$TARBALL" ]; then exit 1; fi\n    test -f dist/app.tgz || exit 1\n    ${call}`],
+    'empty shell': [`- shell: ''\n  run: ${call}`],
+    'nested bash file': ['- run: bash scripts/verify.sh -n'],
+    'nested bash -c': [`- run: bash -ec '${call}'`],
   }
   for (const [label, steps] of Object.entries(green)) {
-    const report = judgePublishes(publishRepository(t, { '.github/workflows/r.yml': oneJob([...steps, publish]) }))
+    const report = judgePublishes(publishRepository(t, { ...files, '.github/workflows/r.yml': oneJob([...steps, publish]) }))
     assert.equal(report.ok, true, `${label}: ${JSON.stringify(report.diagnostics)}`)
   }
 })
@@ -1398,9 +1427,30 @@ test('GOV-NPM-PUBLISH-001 mutants: removing any part of the judgment turns these
     },
     {
       id: 'blocking-ignored',
-      from: 'verifies: countable && analysis.failsScript }',
+      from: 'verifies: runsScript && countable && analysis.failsScript }',
       to: "verifies: analysis.events.some((event) => event.kind === 'verify') }",
       files: { '.github/workflows/r.yml': oneJob(['- run: node scripts/verify-registry-install.mjs --candidate=dist/app.tgz || true', '- name: Publish\n  run: npm publish dist/app.tgz']) },
+      expect: (report) => expectUnverified(report, ['Publish']),
+    },
+    {
+      id: 'shell-that-does-not-run-ignored',
+      from: 'verifies: runsScript && countable && analysis.failsScript }',
+      to: 'verifies: countable && analysis.failsScript }',
+      files: { '.github/workflows/r.yml': oneJob(["- shell: 'true {0}'\n  run: node scripts/verify-registry-install.mjs --candidate=dist/app.tgz", '- name: Publish\n  run: npm publish dist/app.tgz']) },
+      expect: (report) => expectUnverified(report, ['Publish']),
+    },
+    {
+      id: 'empty-step-shell-hides-the-default',
+      from: 'const declaredShell = step.shell || jobDefaults.shell || workflowDefaults.shell',
+      to: "const declaredShell = (step.shell === '' ? 'bash' : step.shell) || jobDefaults.shell || workflowDefaults.shell",
+      files: { '.github/workflows/r.yml': oneJob(["- shell: ''\n  run: node scripts/verify-registry-install.mjs --candidate=dist/app.tgz", '- name: Publish\n  shell: bash\n  run: npm publish dist/app.tgz'], { jobExtra: "    defaults:\n      run:\n        shell: 'true {0}'\n" }) },
+      expect: (report) => expectUnverified(report, ['Publish']),
+    },
+    {
+      id: 'syntax-only-shell-ignored',
+      from: 'const syntaxOnly = shellArgsSkipCommands(args)',
+      to: 'const syntaxOnly = false',
+      files: { 'scripts/verify.sh': 'set -e\nnode scripts/verify-registry-install.mjs --candidate=dist/app.tgz\n', '.github/workflows/r.yml': oneJob(['- run: bash -n scripts/verify.sh', '- name: Publish\n  run: npm publish dist/app.tgz']) },
       expect: (report) => expectUnverified(report, ['Publish']),
     },
     {
@@ -1491,4 +1541,379 @@ test('WF-RUNNER-PIN:runs-on 只准寫死的 ubuntu-24.04,看不出開哪一台�
     '    runs-on:\n      - ubuntu-24.04',
     '    runs-on:\n      group: big',
   ]) assert.equal(pin(other).length, 1, other)
+})
+
+// 規則判解析後的值:同一份不該過的 workflow 換任何合法寫法,該紅的都紅;讀不出唯一意思的一律 WF-SHAPE。
+// 平常的寫法(yaml.dump)紅的恰好是這幾條;別的寫法可以多紅(原始碼照舊另外逐行比),不准少紅
+const spellings = (doc) => [
+  JSON.stringify(doc),
+  yaml.dump(doc),
+  yaml.dump(doc, { indent: 6, noArrayIndent: true }),
+  yaml.dump(doc, { forceQuotes: true, quotingType: '"' }),
+  yaml.dump(doc, { flowLevel: 1 }),
+  yaml.dump(doc, { flowLevel: 3 }),
+  yaml.dump(doc).replace(/^/gm, '  '),
+  yaml.dump(doc).replace(/^( *(?:- )?)([\w-]+):/gm, '$1"$2" :'),
+  yaml.dump(doc).replace(/\n/g, '\r\n'),
+]
+const rulesOf = (text, file = '.github/workflows/visual-regression.yml') => [...new Set(auditWorkflowSources({ [file]: text }).filter((finding) => finding.file === file).map((finding) => finding.rule))].sort()
+
+test('同一份 workflow 換 YAML 寫法,該紅的一條都不少', () => {
+  const job = (extra) => ({ 'runs-on': 'ubuntu-24.04', steps: [{ run: 'true' }], ...extra })
+  const one = (extra, on = { push: null }) => ({ on, permissions: {}, jobs: { one: job(extra), two: job() } })
+  const sha = 'a'.repeat(40)
+  for (const [rules, doc] of [
+    [[], one()],
+    [[], one({ strategy: { matrix: { include: [{ shard: 1, only: '^[a-c]' }] } }, steps: [{ name: 'a: b # c', uses: `actions/checkout@${sha}`, with: { 'persist-credentials': false } }, { run: 'echo "x: y"\n  runs-on: macos-15\n' }] })],
+    [['WF-RUNNER-PIN'], one({ 'runs-on': 'macos-15' })],
+    [['WF-RUNNER-PIN'], one({ 'runs-on': 'ubuntu-24.04 -arm' })],
+    [['WF-RUNNER-PIN'], one({ 'runs-on': 'macos-15', env: { X: 'a\nruns-on: ubuntu-24.04\n    runs-on: ubuntu-24.04\n' } })],
+    [['WF-RUNNER-PIN'], { on: { push: null }, jobs: { one: { steps: [{ run: 'true' }] } } }],
+    [['WF-RUNNER-PIN'], { on: { push: null }, jobs: { one: { uses: `a/b/.github/workflows/x.yml@${sha}` } }, env: { X: 'runs-on: ubuntu-24.04\n' } }],
+    [['WF-ACTION-PIN', 'WF-RUNNER-PIN'], { on: { push: null }, jobs: { one: { uses: 'a/b/.github/workflows/x.yml@main' } } }],
+    [['WF-PR-PERMISSION'], { jobs: { one: job({ permissions: { contents: 'write' } }) }, on: { pull_request: null } }],
+    [[], { on: { push: null }, jobs: { one: { uses: './.github/workflows/x.yml' } } }],
+    [['WF-ACTION-PIN', 'WF-CHECKOUT-CREDS'], one({ steps: [{ uses: 'actions/checkout@v4' }] })],
+    [['WF-CHECKOUT-CREDS'], one({ steps: [{ uses: `actions/checkout@${sha}`, env: { 'persist-credentials': false } }] })],
+    [['WF-PRIVILEGED-TRIGGER', 'WF-REGISTRY-OIDC-SEPARATION'], one({ permissions: { packages: 'write', 'id-token': 'write' } })],
+    [['WF-PRIVILEGED-TRIGGER', 'WF-REGISTRY-OIDC-SEPARATION'], one({ permissions: 'write-all' })],
+    [['WF-PR-PERMISSION'], one({ permissions: { contents: 'write' } }, { pull_request: null })],
+    [['WF-PR-PERMISSION'], one({ permissions: { contents: 'write' } }, { pull_request: {} })],
+    [['WF-PR-PERMISSION'], one({ permissions: { contents: 'write' } }, ['push', 'pull_request'])],
+    [['WF-PR-PERMISSION'], one({ permissions: { contents: 'write' } }, { pull_request: ['opened'] })],
+    [['WF-PR-PERMISSION'], one({ permissions: { contents: 'write' } }, 'pull_request')],
+    [['WF-PR-SECRET'], one({ env: { X: 'a\n${{ secrets.TOKEN }}' } }, ['pull_request'])],
+    [['WF-BYPASS'], one({ if: "a &&\n!contains(github.event.head_commit.message, '[skip-visual]')" })],
+    [['WF-LIFECYCLE', 'WF-NPX', 'WF-SIGNATURE-AUDIT', 'WF-VULNERABILITY-AUDIT'], one({ steps: [{ run: 'echo a\nnpm ci\nnpx tool\n' }] })],
+    [['WF-LIFECYCLE', 'WF-SIGNATURE-AUDIT', 'WF-VULNERABILITY-AUDIT'], one({ steps: [{ uses: `a/script@${sha}`, with: { script: 'x\nnpm ci\nnpm ci --ignore-scripts\n' } }] })],
+  ]) for (const [index, text] of spellings(doc).entries()) {
+    const found = rulesOf(text)
+    assert.deepEqual(index === 1 ? found : rules.filter((rule) => found.includes(rule)), rules, `寫法 ${index}\n${text}`)
+  }
+  for (const text of spellings(one({ 'continue-on-error': 'true' }))) assert.ok(rulesOf(text, '.github/workflows/ci.yml').includes('WF-FAIL-OPEN'), text)
+})
+
+test('原始碼照舊逐行比:註解、run 內容與排列順序不會因為改判解析後的值而少紅', () => {
+  const sha = 'a'.repeat(40)
+  const plain = (steps, tail = '') => `on:\n  push:\njobs:\n  one:\n    runs-on: ubuntu-24.04\n    steps:\n${steps}${tail}`
+  assert.deepEqual(rulesOf(plain('      - run: true\n')), [])
+  for (const [rule, text] of [
+    ['WF-ACTION-PIN', plain('      - run: |\n          uses: a/b@v1\n')],
+    ['WF-CHECKOUT-CREDS', plain(`      - with:\n          persist-credentials: false\n        uses: actions/checkout@${sha}\n`)],
+    ['WF-PRIVILEGED-TRIGGER', plain('      - run: true\n', '# id-token: write\n')],
+    ['WF-RUNNER-PIN', plain('      - run: true\n').replace('ubuntu-24.04', '>-\n      ubuntu-24.04')],
+  ]) assert.ok(rulesOf(text).includes(rule), `${rule}\n${text}`)
+})
+
+test('WF-SHAPE:讀不出唯一意思的 workflow 一律紅', () => {
+  const good = 'on:\n  push:\njobs:\n  one:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: true\n'
+  assert.deepEqual(rulesOf(good), [])
+  for (const [label, text] of Object.entries({
+    '解析不了': good.replace('steps:', 'steps: ['),
+    '鍵寫兩次': good.replace('    steps:', '    runs-on: macos-15\n    steps:'),
+    'job 寫兩次': `${good}  one:\n    runs-on: macos-15\n`,
+    '錨點與別名': good.replace('ubuntu-24.04', '&x ubuntu-24.04'),
+    '合併鍵': good.replace('    runs-on: ubuntu-24.04', '    <<: { runs-on: macos-15 }'),
+    '兩份文件': `${good}---\n${good}`,
+    '不認得的標記': good.replace('ubuntu-24.04', '!x ubuntu-24.04'),
+    '有的解析器才當換行的字': good.replace('ubuntu-24.04', 'ubuntu-24.04 # x\u0085    runs-on: macos-15'),
+    '鍵裡藏換行': good.replace('    steps:', '    "a\\n    runs-on": x\n    steps:'),
+    '空檔': '',
+    '沒有 jobs': 'on:\n  push:\n',
+    'job 是空的': 'on:\n  push:\njobs:\n  one:\n',
+    'job 是空的對照表': 'on:\n  push:\njobs:\n  one: {}\n',
+    'job 名不是一般的名字': good.replace('  one:', '  one.two:').replace('ubuntu-24.04', 'macos-15'),
+    '步驟不是清單': good.replace('      - run: true', '      run: true'),
+    '步驟是一個字': good.replace('- run: true', '- x'),
+  })) assert.ok(rulesOf(text).includes('WF-SHAPE'), label)
+})
+
+// 「一定要有」的規則逐條:把真的那一處改壞,再把原來那一行字放到別的地方。讀的是欄位的值,所以放哪裡都要紅。
+// 四個假地方:頂層 env 裡叫 run 的變數、同一步的 env、同一步 run 的 heredoc、同一步 run 裡跨行引號的字。
+const repositoryWorkflows = () => Object.fromEntries(['.github/workflows', 'template/ds-product-template/.github/workflows']
+  .flatMap((directory) => readdirSync(directory).filter((name) => /\.ya?ml$/.test(name)).map((name) => [`${directory}/${name}`, readFileSync(`${directory}/${name}`, 'utf8')])))
+const valueRules = (sources, file) => new Set(auditWorkflowValues(sources, {
+  requiredPullRequest: ['.github/workflows/ci.yml', 'template/ds-product-template/.github/workflows/audit.yml'], installModes: { current: MODE_IDS }, rounds: ['fresh', 'upgrade'],
+}).filter((finding) => finding.file === file).map((finding) => finding.rule))
+
+test('一定要有的設定改壞後,在別處放一行一樣的字救不回來', () => {
+  const workflows = repositoryWorkflows()
+  const read = (file) => readWorkflow(workflows[file]).doc
+  for (const file of Object.keys(workflows)) assert.deepEqual([...valueRules(workflows, file)], [], file)
+  const step = (doc, job, part) => doc.jobs[job].steps.find((entry) => JSON.stringify(entry).includes(part))
+  const drop = (entry, line) => { assert.ok(entry.run.includes(line), line); entry.run = entry.run.replace(line, () => 'true') }
+  const command = (rule, name, job, line) => [rule, name, `run: ${line}`, line, (doc) => { const entry = step(doc, job, JSON.stringify(line).slice(1, -1)); drop(entry, line); return entry }]
+  const field = (rule, name, label, line, change) => [rule, name, label, line, change]
+  const [release, mirror, ci, pages, recover] = ['release', 'mirror-to-published-template', 'ci', 'deploy-storybook', 'release-recover']
+  const handoff = `{event_type:"mirror-published-release",client_payload:{tag:$tag,commit:$commit}}`
+  const digest = '--expected "${{ needs.pack-release.outputs.release_set_sha256 }}"'
+  const cases = [
+    field('WF-RELEASE-TRIGGER', release, 'types', '    types: [stage-protected-release]', (doc) => { doc.on.repository_dispatch.types = ['other'] }),
+    field('WF-RELEASE-IDENTITY', release, 'if', "    if: github.ref == 'refs/heads/main'", (doc) => { doc.jobs['resolve-release-request'].if = 'true' }),
+    command('WF-RELEASE-IDENTITY', release, 'resolve-release-request', 'test "$event_commit" = "$main_commit"'),
+    command('WF-RELEASE-IDENTITY', release, 'resolve-release-request', 'test "$tag_commit" = "$main_commit"'),
+    field('WF-RELEASE-PRIVILEGE', release, 'pack needs', '    needs: resolve-release-request', (doc) => { delete doc.jobs['pack-release'].needs }),
+    field('WF-RELEASE-PRIVILEGE', release, 'verify needs', '    needs: [resolve-release-request, pack-release]', (doc) => { doc.jobs['verify-release-install'].needs = ['pack-release'] }),
+    field('WF-RELEASE-PRIVILEGE', release, 'environment', '    environment:\n      name: npm-release', (doc) => { delete doc.jobs['publish-npm'].environment }),
+    field('WF-RELEASE-PRIVILEGE', release, 'npm id-token', '      id-token: write', (doc) => { doc.jobs['publish-npm'].permissions = { contents: 'read' } }),
+    field('WF-RELEASE-PRIVILEGE', release, 'github contents', '      contents: write', (doc) => { doc.jobs['publish-github-release'].permissions = { actions: 'read' } }),
+    field('WF-RELEASE-VERIFY', release, 'publish needs', '    needs: [resolve-release-request, pack-release, verify-release-install]', (doc) => { doc.jobs['publish-npm'].needs = ['resolve-release-request', 'pack-release'] }),
+    field('WF-RELEASE-VERIFY', release, 'matrix.mode', '        mode: [https-open, http-closed]', (doc) => { doc.jobs['verify-release-install'].strategy.matrix.mode = ['https-open'] }),
+    field('WF-RELEASE-VERIFY', release, 'matrix.round', '        round: [fresh, upgrade]', (doc) => { doc.jobs['verify-release-install'].strategy.matrix.round = ['fresh'] }),
+    field('WF-RELEASE-VERIFY', release, 'self-check MODE', '          MODE: ${{ matrix.mode }}', (doc) => { const entry = step(doc, 'verify-release-install', '--isolation-self-check'); entry.env.MODE = 'https-open'; return entry }),
+    ...['MODE: ${{ matrix.mode }}', 'ROUND: ${{ matrix.round }}', 'RELEASE_SET_SHA256: ${{ needs.pack-release.outputs.release_set_sha256 }}'].map((line) => field('WF-RELEASE-VERIFY', release, `env ${line}`, `          ${line}`,
+      (doc) => { const entry = step(doc, 'verify-release-install', 'verify-registry-install.mjs'); entry.env[line.split(':')[0]] = 'fixed'; return entry })),
+    field('WF-RELEASE-VERIFY', release, 'verify artifact', '          name: ${{ needs.pack-release.outputs.artifact }}', (doc) => { const entry = step(doc, 'verify-release-install', 'actions/download-artifact'); entry.with.name = 'other'; return entry }),
+    command('WF-RELEASE-VERIFY', release, 'verify-release-install', 'node scripts/lib/registry-install-runner.mjs --isolation-self-check --mode="$MODE"'),
+    command('WF-RELEASE-VERIFY', release, 'verify-release-install', 'node scripts/verify-registry-install.mjs --candidate="$candidates" --mode="$MODE" --round="$ROUND"'),
+    command('WF-RELEASE-VERIFY', release, 'verify-release-install', 'node scripts/tools/release-set.mjs --artifacts "$artifacts" --expected "$RELEASE_SET_SHA256"'),
+    command('WF-TRUSTED-PUBLISH', release, 'publish-npm', 'node scripts/tools/release-npm-publish.mjs'),
+    command('WF-RELEASE-EVIDENCE', release, 'pack-release', 'node scripts/tools/run-verified-npm.mjs -- pack ./packages/governance --pack-destination release-artifacts --json --ignore-scripts'),
+    command('WF-RELEASE-EVIDENCE', release, 'pack-release', 'node scripts/tools/release-sbom.mjs'),
+    command('WF-RELEASE-EVIDENCE', release, 'pack-release', 'node scripts/product-template-scaffold-lock.mjs'),
+    field('WF-RELEASE-EVIDENCE', release, 'outputs digest', '      release_set_sha256: ${{ steps.release_set.outputs.sha256 }}', (doc) => { doc.jobs['pack-release'].outputs.release_set_sha256 = 'x' }),
+    field('WF-RELEASE-EVIDENCE', release, 'outputs artifact', '      artifact: release-${{ github.run_id }}-${{ github.run_attempt }}', (doc) => { doc.jobs['pack-release'].outputs.artifact = 'x' }),
+    field('WF-RELEASE-EVIDENCE', release, 'upload path', '          path: release-artifacts/', (doc) => { const entry = step(doc, 'pack-release', 'actions/upload-artifact'); entry.with.path = 'other/'; return entry }),
+    ...['publish-npm', 'publish-github-release'].flatMap((job) => [
+      field('WF-RELEASE-EVIDENCE', release, `${job} digest`, `node scripts/tools/release-set.mjs --artifacts x ${digest}`, (doc) => { const entry = step(doc, job, 'release-set.mjs'); entry.run = entry.run.replace(digest, () => ''); return entry }),
+      field('WF-RELEASE-EVIDENCE', release, `${job} artifact`, '          name: ${{ needs.pack-release.outputs.artifact }}', (doc) => { const entry = step(doc, job, 'actions/download-artifact'); entry.with.name = 'other'; return entry }),
+    ]),
+    command('WF-RELEASE-EVIDENCE', release, 'publish-github-release', 'node scripts/tools/release-github-release.mjs'),
+    ...[[release, 'publish-github-release'], [recover, null]].flatMap(([name, job]) => [
+      field('WF-RELEASE-MIRROR', name, 'handoff payload', handoff, (doc) => { const id = job ?? Object.keys(doc.jobs).find((key) => JSON.stringify(doc.jobs[key]).includes('event_type:')); const entry = step(doc, id, 'event_type:'); drop(entry, handoff); return entry }),
+      ...['RELEASE_TAG', 'RELEASE_COMMIT'].map((key) => field('WF-RELEASE-MIRROR', name, `handoff ${key}`, `          ${key}: \${{ needs.resolve-release-request.outputs.${key === 'RELEASE_TAG' ? 'tag' : 'release_commit'} }}`,
+        (doc) => { const id = job ?? Object.keys(doc.jobs).find((other) => JSON.stringify(doc.jobs[other]).includes('event_type:')); const entry = step(doc, id, 'event_type:'); entry.env[key] = 'fixed'; return entry })),
+    ]),
+    field('WF-RECOVER-PARITY', recover, 'step name', '      - name: Trigger exact published-template mirror', (doc) => { const id = Object.keys(doc.jobs).find((key) => JSON.stringify(doc.jobs[key]).includes('event_type:')); const entry = step(doc, id, 'event_type:'); entry.name = 'Other'; return entry }),
+    field('WF-MIRROR-TRIGGER', mirror, 'types', '    types: [mirror-published-release]', (doc) => { doc.on.repository_dispatch.types = ['other'] }),
+    field('WF-MIRROR-RELEASE', mirror, 'if', "    if: github.ref == 'refs/heads/main'", (doc) => { doc.jobs['mirror-published-release'].if = 'true' }),
+    field('WF-MIRROR-RELEASE', mirror, 'contents', '      contents: read', (doc) => { doc.jobs['mirror-published-release'].permissions = {} }),
+    ...['RELEASE_TAG: ${{ github.event.client_payload.tag }}', 'RELEASE_COMMIT: ${{ github.event.client_payload.commit }}'].map((line) => field('WF-MIRROR-RELEASE', mirror, line, `          ${line}`,
+      (doc) => { const entry = step(doc, 'mirror-published-release', 'main_commit'); entry.env[line.split(':')[0]] = 'fixed'; return entry })),
+    ...['test "$event_commit" = "$main_commit"', 'test "$release_commit" = "$RELEASE_COMMIT"', '.isDraft == false', '(.publishedAt | type == "string" and length > 0)', 'gh release download "$RELEASE_TAG"',
+      'node source/scripts/tools/release-set.mjs', 'node source/scripts/tools/build-release-bom.mjs --verify', 'node source/scripts/tools/release-npm-readback.mjs'].map((line) => command('WF-MIRROR-RELEASE', mirror, 'mirror-published-release', line)),
+    field('WF-MIRROR-RELEASE', mirror, 'release view', 'release_json="$(gh release view "$RELEASE_TAG")"', (doc) => { const entry = step(doc, 'mirror-published-release', 'gh release view'); entry.run = entry.run.replace('gh release view', 'true'); return entry }),
+    field('WF-MIRROR-RELEASE', mirror, 'scaffold lock', 'node source/scripts/product-template-scaffold-lock.mjs --verify', (doc) => { const entry = step(doc, 'mirror-published-release', 'scaffold-lock.mjs --verify'); entry.run = entry.run.replaceAll('--verify', ''); return entry }),
+    field('WF-MIRROR-CREDENTIAL', mirror, '憑證早於驗證', 'node source/scripts/tools/release-set.mjs', (doc) => { const entry = doc.jobs['mirror-published-release'].steps[0]; entry.env = { T: '${{ secrets.CROSS_REPO_TOKEN }}' }; return entry }),
+    field('WF-BASE-VERIFIER', ci, 'if', "    if: github.event_name == 'pull_request'", (doc) => { doc.jobs['verify-authority-candidate'].if = 'true' }),
+    ...[['trusted', 'base'], ['candidate', 'head']].flatMap(([path, side]) => [
+      field('WF-BASE-VERIFIER', ci, `${path} ref`, `          ref: \${{ github.event.pull_request.${side}.sha }}`, (doc) => { const entry = doc.jobs['verify-authority-candidate'].steps.find((each) => each.with?.path === path); entry.with.ref = 'dev'; return entry }),
+      field('WF-BASE-VERIFIER', ci, `${path} path`, `          path: ${path}`, (doc) => { const entry = doc.jobs['verify-authority-candidate'].steps.find((each) => each.with?.path === path); entry.with.path = 'x'; return entry }),
+      field('WF-BASE-VERIFIER', ci, `${path} persist`, '          persist-credentials: false', (doc) => { const entry = doc.jobs['verify-authority-candidate'].steps.find((each) => each.with?.path === path); entry.with['persist-credentials'] = true; return entry }),
+    ]),
+    field('WF-BASE-VERIFIER', ci, 'node version', '          node-version-file: trusted/.node-version', (doc) => { const entry = step(doc, 'verify-authority-candidate', 'actions/setup-node'); entry.with = { 'node-version': 22 }; return entry }),
+    field('WF-BASE-VERIFIER', ci, 'working-directory', '        working-directory: trusted', (doc) => { const entry = step(doc, 'verify-authority-candidate', 'report-protected-base-verifier'); delete entry['working-directory']; return entry }),
+    ...['npm run --silent setup:dependencies -- --vulnerability-policy=report-protected-base-verifier', 'node trusted/scripts/gates/static/verify-privileged-change.mjs', 'node trusted/scripts/gates/static/install-candidate-dependencies.mjs --candidate candidate',
+      'node trusted/infra/governance/lib/governance-anchor-version-projection.mjs', 'node trusted/scripts/gates/static/audit-workflow-security.mjs --root candidate'].map((line) => command('WF-BASE-VERIFIER', ci, 'verify-authority-candidate', line)),
+    field('WF-NONVACUOUS', ci, '--require-mappings', 'node scripts/gates/browser/composition-fidelity-visual-diff.mjs --require-mappings', (doc) => { const id = Object.keys(doc.jobs).find((key) => JSON.stringify(doc.jobs[key]).includes('--require-mappings')); const entry = step(doc, id, '--require-mappings'); entry.run = entry.run.replace('--require-mappings', ''); return entry }),
+    field('WF-REQUIRED-TRIGGER', ci, 'pull_request', '  pull_request:', (doc) => { delete doc.on.pull_request }),
+    field('WF-PAGES-PRIVILEGE', pages, 'workflows', '    workflows: [CI]', (doc) => { doc.on.workflow_run.workflows = ['Other'] }),
+    ...["event == 'push'", "head_branch == 'main'", "conclusion == 'success'"].map((clause) => field('WF-PAGES-PRIVILEGE', pages, clause, `github.event.workflow_run.${clause}`,
+      (doc) => { const job = doc.jobs['build-pages']; assert.ok(job.if.includes(clause)); job.if = job.if.replace(`github.event.workflow_run.${clause}`, 'true'); return job.steps[1] })),
+    command('WF-PAGES-PRIVILEGE', pages, 'build-pages', 'test "$source_sha" = "$main_sha"'),
+    field('WF-PAGES-PRIVILEGE', pages, 'needs', '    needs: build-pages', (doc) => { delete doc.jobs['deploy-pages'].needs }),
+    ...['pages', 'id-token'].map((name) => field('WF-PAGES-PRIVILEGE', pages, name, `      ${name}: write`, (doc) => { delete doc.jobs['deploy-pages'].permissions[name] })),
+    field('WF-PAGES-PRIVILEGE', pages, 'environment', '    environment:\n      name: github-pages', (doc) => { delete doc.jobs['deploy-pages'].environment }),
+    field('WF-PAGES-PRIVILEGE', pages, 'deploy action', `        uses: actions/deploy-pages@${'a'.repeat(40)}`, (doc) => { const entry = step(doc, 'deploy-pages', 'actions/deploy-pages'); entry.uses = `a/b@${'a'.repeat(40)}`; return entry }),
+  ]
+  const places = {
+    '頂層 env 的 run': (doc, entry, line) => { doc.env = { ...doc.env, run: `x\n${line}\n` } },
+    '同一步的 env': (doc, entry, line) => { const [, key, value] = /^\s*(?:- )?([\w-]+): (.*)$/.exec(line) ?? [null, 'NOTE', line]; entry.env = { [key]: value, ...entry.env, FAKE: `x\n${line}\n` } },
+    heredoc: (doc, entry, line) => { entry.run = `cat > /dev/null <<'EOF'\n${line}\nEOF\n${entry.run ?? ''}` },
+    '跨行引號': (doc, entry, line) => { entry.run = `NOTE='\n${line}\n'\n${entry.run ?? ''}` },
+    '註解': (doc, entry, line) => { entry.run = `${line.replace(/^/gm, '# ')}\n${entry.run ?? ''}` },
+    'echo': (doc, entry, line) => { entry.run = `echo ${JSON.stringify(line)}\n${entry.run ?? ''}` },
+  }
+  for (const [rule, name, label, line, change] of cases) {
+    const file = `.github/workflows/${name}.yml`
+    for (const [place, put] of Object.entries(places)) {
+      const doc = read(file)
+      const entry = change(doc) ?? Object.values(doc.jobs)[0].steps[0]
+      put(doc, entry, line)
+      assert.ok(valueRules({ ...workflows, [file]: yaml.dump(doc, { lineWidth: -1 }) }, file).has(rule), `${rule} ${label}:假的一行放在「${place}」就放行`)
+    }
+  }
+})
+
+test('解析後的值:每一個條件單獨改壞都要紅', () => {
+  const workflows = repositoryWorkflows()
+  const step = (job, part) => job.steps.find((entry) => JSON.stringify(entry).includes(part))
+  const grant = (name, value = 'write') => (job) => { job.permissions = { ...job.permissions, [name]: value } }
+  const lose = (id) => (job) => { job.needs = [job.needs].flat().filter((entry) => entry !== id) }
+  const say = (line, at) => (job) => { job.steps.splice(at ?? job.steps.length, 0, { run: line }) }
+  const move = (part, to) => (job) => { const entry = step(job, part); job.steps.splice(job.steps.indexOf(entry), 1); job.steps.splice(to, 0, entry) }
+  const at = (part, change) => (job) => change(step(job, part))
+  // uses 那種步驟(簽出、上傳、下載)被關掉或准許失敗,跟沒有那一步一樣
+  const off = (rule, part) => [[rule, at(part, (entry) => { entry.if = false })], [rule, at(part, (entry) => { entry['continue-on-error'] = true })]]
+  // 換成不會真的跑的 shell:步驟自己、job 預設、整份預設三層都要看(BL-1576 核對)
+  const numb = (rule, part) => ['bash -n {0}', 'bash -c true {0}', 'true {0}', 'cat {0}'].flatMap((shell) => [
+    [rule, at(part, (entry) => { entry.shell = shell })],
+    [rule, (job) => { delete step(job, part).shell; job.defaults = { run: { ...job.defaults?.run, shell } } }],
+    [rule, (job, doc) => { delete step(job, part).shell; delete job.defaults; doc.defaults = { run: { shell } } }],
+  ])
+  const table = {
+    release: {
+      'pack-release': [
+        ['WF-RELEASE-PRIVILEGE', grant('packages')], ['WF-RELEASE-PRIVILEGE', (job) => { job.environment = 'x' }], ['WF-RELEASE-PRIVILEGE', grant('contents', 'none')],
+        ['WF-RELEASE-EVIDENCE', at('release-set.mjs', (entry) => { entry.id = 'other' })], ['WF-RELEASE-EVIDENCE', at('release-sbom.mjs', (entry) => { entry['continue-on-error'] = '${{ true }}' })],
+        ...off('WF-RELEASE-EVIDENCE', 'actions/upload-artifact'),
+      ],
+      'resolve-release-request': [
+        ['WF-RELEASE-PRIVILEGE', grant('id-token')], ['WF-TRUSTED-PUBLISH', say('true && node scripts/tools/release-npm-publish.mjs')], ['WF-TRUSTED-PUBLISH', (job) => { job.env = { NPM_TOKEN: 'x' } }],
+        ['WF-RELEASE-EVIDENCE', say('true && node scripts/tools/release-sbom.mjs')], ['WF-RELEASE-EVIDENCE', say('true && node scripts/tools/run-verified-npm.mjs -- pack ./packages/x')],
+        ['WF-RELEASE-LEGACY', say('npm run build-storybook')], ['WF-FAIL-OPEN', (job) => { job['continue-on-error'] = '${{ true }}' }],
+      ],
+      'verify-release-install': [
+        ['WF-RELEASE-PRIVILEGE', grant('packages')], ['WF-RELEASE-PRIVILEGE', lose('pack-release')],
+        ['WF-RELEASE-VERIFY', (job) => { job.strategy.matrix.exclude = [{ mode: 'https-open' }] }], ['WF-RELEASE-VERIFY', (job) => { job.if = 'false' }], ['WF-RELEASE-VERIFY', (job) => { job['continue-on-error'] = false }],
+        ['WF-RELEASE-VERIFY', move('actions/download-artifact', 0)], ['WF-RELEASE-VERIFY', move('setup:dependencies', 0)], ['WF-RELEASE-VERIFY', move('actions/download-artifact', 99)], ['WF-RELEASE-VERIFY', say('npm pack')],
+        ...numb('WF-RELEASE-VERIFY', 'verify-registry-install.mjs'),
+      ],
+      'publish-npm': [
+        ...['always()', '${{ !cancelled() }}'].map((when) => ['WF-RELEASE-VERIFY', (job) => { job.if = when }]), ...numb('WF-TRUSTED-PUBLISH', 'release-npm-publish.mjs'),
+        ['WF-RELEASE-PRIVILEGE', lose('resolve-release-request')], ['WF-RELEASE-PRIVILEGE', lose('pack-release')], ['WF-RELEASE-PRIVILEGE', grant('contents', 'none')], ['WF-RELEASE-PRIVILEGE', grant('attestations')],
+        ['WF-RELEASE-EVIDENCE', say('npm pack')], ['WF-RELEASE-EVIDENCE', move('actions/download-artifact', 99)],
+        ...off('WF-RELEASE-EVIDENCE', 'actions/download-artifact'),
+      ],
+      'publish-github-release': [
+        ...['resolve-release-request', 'pack-release', 'publish-npm'].map((id) => ['WF-RELEASE-PRIVILEGE', lose(id)]), ['WF-RELEASE-PRIVILEGE', grant('actions', 'none')], ['WF-RELEASE-PRIVILEGE', grant('attestations')],
+        ['WF-RELEASE-EVIDENCE', say('npm pack', 0)], ['WF-RELEASE-VERIFY', (job) => { job.if = 'always()' }], ...numb('WF-RELEASE-EVIDENCE', 'release-github-release.mjs'),
+      ],
+    },
+    'mirror-to-published-template': {
+      'mirror-published-release': [
+        ['WF-MIRROR-TRIGGER', (job) => { job.env = { X: 'release-finalize' } }], ['WF-MIRROR-RELEASE', grant('contents')], ['WF-MIRROR-CREDENTIAL', (job) => { job.env = { X: '${{ secrets.OTHER }}' } }],
+        ['WF-MIRROR-CREDENTIAL', (job, doc) => { doc.env = { X: '${{ secrets.OTHER }}' } }], ['WF-MIRROR-CREDENTIAL', (job) => { job.env = { X: 'GOVERNANCE_WRITER_APP' } }],
+      ],
+    },
+    ci: {
+      'verify-authority-candidate': [
+        ['WF-BASE-VERIFIER', (job) => { job['continue-on-error'] = 'true' }], ['WF-BASE-VERIFIER', move('report-protected-base-verifier', 99)], ['WF-BASE-VERIFIER', say('node trusted/packages/governance/bin/governance.mjs check')],
+        ['WF-BASE-VERIFIER', grant('packages')], ['WF-BASE-VERIFIER', (job) => { job.env = { X: '${{ github.token }}' } }], ['WF-BASE-VERIFIER', say('node candidate/x.mjs')], ['WF-BASE-VERIFIER', say('npm run x')],
+        ...off('WF-BASE-VERIFIER', 'actions/checkout'), ...off('WF-BASE-VERIFIER', 'actions/setup-node'),
+        ...numb('WF-BASE-VERIFIER', 'verify-privileged-change.mjs'),
+        // 帶 matrix 條件的那一步也要看得到壞的預設;空字串 = 沒寫,蓋不掉壞的預設(BL-1576 複驗)
+        ...['job', 'doc'].flatMap((level) => ['', undefined].map((own) => ['WF-NONVACUOUS', (job, doc) => {
+          for (const other of Object.values(doc.jobs)) for (const entry of other.steps ?? []) if (String(entry.run).includes('--require-mappings')) {
+            if (own === undefined) delete entry.shell; else entry.shell = own
+            if (level === 'job') other.defaults = { run: { shell: 'true {0}' } }; else { delete other.defaults; doc.defaults = { run: { shell: 'true {0}' } } }
+          }
+        }])),
+        ['WF-CI-PRIVILEGE', grant('pages')], ['WF-CI-PRIVILEGE', (job) => { job.steps.push({ uses: `Actions/deploy-pages@${'a'.repeat(40)}` }) }], ['WF-DEPLOY-ON-FAILURE', (job) => { job.env = { X: 'always() &&\npages_ready' } }],
+        ['WF-NONVACUOUS', say('true && node scripts/gates/browser/composition-fidelity-visual-diff.mjs')],
+        ['WF-NONVACUOUS', (job, doc) => { for (const other of Object.values(doc.jobs)) for (const entry of other.steps ?? []) if (String(entry.run).includes('--require-mappings')) entry.if = "matrix.part == 'zz'" }],
+      ],
+    },
+    'deploy-storybook': {
+      'build-pages': [
+        ['WF-PAGES-PRIVILEGE', (job) => { job.steps.push({ uses: `actions/deploy-pages@${'a'.repeat(40)}` }) }], ['WF-PAGES-PRIVILEGE', grant('pages')], ['WF-PAGES-PRIVILEGE', (job, doc) => { doc.on.push = { branches: ['main'] } }],
+      ],
+    },
+  }
+  for (const [name, jobs] of Object.entries(table)) for (const [id, changes] of Object.entries(jobs)) for (const [rule, change] of changes) {
+    const file = `.github/workflows/${name}.yml`
+    const { doc } = readWorkflow(workflows[file])
+    change(doc.jobs[id], doc)
+    assert.ok(valueRules({ ...workflows, [file]: yaml.dump(doc, { lineWidth: -1 }) }, file).has(rule), `${name} ${id} ${rule}: ${change}`)
+  }
+})
+
+test('不准有的設定,放在別處的字蓋不掉,換大小寫或換行也躲不掉', () => {
+  const file = '.github/workflows/x.yml'
+  const sha = 'a'.repeat(40)
+  const job = (extra) => ({ 'runs-on': 'ubuntu-24.04', steps: [{ run: 'true' }], ...extra })
+  const of = (doc) => valueRules({ [file]: yaml.dump({ jobs: { one: job() }, ...doc }) }, file)
+  assert.deepEqual([...of({ on: { push: { branches: ['main'] } }, permissions: { 'id-token': 'write' } })], [])
+  // 該放行的:同樣的字,配上合規的觸發與位置
+  const headSha = { steps: [{ uses: `actions/checkout@${sha}`, with: { ref: '${{ github.event.pull_request.head.sha }}', 'persist-credentials': false } }] }
+  const verdict = (extra) => ({ on: ['pull_request_target'], jobs: { 'verify-candidate': job(headSha), 'publish-app-verdict': job({ needs: 'verify-candidate', if: 'always()', env: { X: '${{ secrets.A }}' }, ...extra }) } })
+  const templateRules = (doc) => [...valueRules({ 'template/x.yml': yaml.dump(doc) }, 'template/x.yml')]
+  assert.deepEqual(templateRules(verdict()), [])
+  assert.deepEqual(templateRules({ on: ['pull_request_target'], jobs: { one: job(headSha) } }), [])
+  assert.deepEqual(templateRules(verdict({ if: 'true' })), ['WF-PR-TARGET-SECRET'])
+  assert.deepEqual(templateRules(verdict({ needs: [] })), ['WF-PR-TARGET-SECRET'])
+  assert.deepEqual(templateRules({ ...verdict(), env: { Y: '${{ secrets.B }}' } }), ['WF-PR-TARGET-SECRET'])
+  const writer = { X: '${{ vars.GOVERNANCE_WRITER_APP_ID }}' }
+  const checker = { X: '${{ vars.GOVERNANCE_CHECK_APP_ID }}' }
+  const asking = (name, key, value = 'write') => ({ on: ['repository_dispatch'], jobs: { one: job({ steps: [{ uses: `a/b@${sha}`, with: { key: name, [key]: value } }] }) } })
+  for (const doc of [
+    { on: { push: { branches: ['main'] } }, env: writer }, { on: ['repository_dispatch'], env: checker },
+    asking('GOVERNANCE_WRITER_APP', 'permission-contents'), asking('GOVERNANCE_CHECK_APP', 'permission-checks'), asking('x', 'permission-checks'), asking('x', 'permission-contents'), asking('GOVERNANCE_WRITER_APP', 'permission-checks', 'read'), asking('GOVERNANCE_CHECK_APP', 'permission-contents', 'read'),
+    { on: ['push'], jobs: { one: job({ permissions: { packages: 'write' } }) } }, { on: ['push'], jobs: { one: job({ 'continue-on-error': true, steps: [{ run: '# npm ci\ntrue' }] }) } },
+  ]) assert.deepEqual([...of(doc)], [], yaml.dump(doc))
+  for (const [rule, doc] of [
+    ['WF-PRIVILEGED-TRIGGER', { on: { push: { branches: ['main'], tags: ['v*'] } }, permissions: { 'id-token': 'write' } }],
+    ['WF-PRIVILEGED-TRIGGER', { on: { push: { branches: ['main'], 'branches-ignore': ['x'] } }, permissions: { 'id-token': 'write' } }],
+    ['WF-PRIVILEGED-TRIGGER', { on: ['workflow_dispatch'], permissions: { 'id-token': 'write' } }],
+    ['WF-PRIVILEGED-TRIGGER', { on: ['workflow_dispatch'], env: writer }],
+    ['WF-PRIVILEGED-TRIGGER', { on: ['workflow_call'], env: { ...writer, Y: '${{ inputs.x }}' } }],
+    ['WF-PRIVILEGED-TRIGGER', { on: ['workflow_call'], env: { ...checker, Y: '${{ inputs.x }}' } }],
+    ['WF-PRIVILEGED-TRIGGER', { on: { push: { branches: ['dev'] } }, permissions: { 'id-token': 'write' }, env: { run: 'x\nbranches: [main]\n    branches: [main]\n' } }],
+    ['WF-PRIVILEGED-TRIGGER', { on: { workflow_call: { inputs: { x: { type: 'string' } } } }, permissions: { 'id-token': 'write' }, 'run-name': '${{\ninputs.x }}' }],
+    ['WF-PRIVILEGED-TRIGGER', { on: { push: { branches: ['dev'] } }, env: { X: '${{ secrets.GOVERNANCE_WRITER_APP_ID }}' } }],
+    ['WF-PRIVILEGED-TRIGGER', { on: ['push'], env: { X: '${{ secrets.GOVERNANCE_CHECK_APP_ID }}' } }],
+    ['WF-APP-LEGACY-SECRET', { on: ['push'], env: { X: '${{ secrets.GOVERNANCE_APP_ID }}' } }],
+    ['WF-APP-SEPARATION', { on: ['push'], env: { X: 'GOVERNANCE_CHECK_APP', Y: 'GOVERNANCE_WRITER_APP' } }],
+    ['WF-APP-SEPARATION', { on: ['push'], jobs: { one: job({ steps: [{ uses: `a/b@${sha}`, with: { key: 'GOVERNANCE_WRITER_APP', 'permission-checks': 'write' } }] }) } }],
+    ['WF-APP-SEPARATION', { on: ['push'], jobs: { one: job({ steps: [{ uses: `a/b@${sha}`, with: { key: 'GOVERNANCE_CHECK_APP', 'permission-contents': 'write' } }] }) } }],
+    ['WF-CHECKOUT-CREDS', { on: ['push'], jobs: { one: job({ steps: [{ uses: `Actions/Checkout@${sha}` }] }) } }],
+    ['WF-SIGNATURE-AUDIT', { on: ['push'], jobs: { one: job({ steps: [{ run: "npm ci --ignore-scripts\ncat <<'X'\nnpm audit signatures\nX\n" }] }) } }],
+    ['WF-VULNERABILITY-AUDIT', { on: ['push'], jobs: { one: job({ steps: [{ run: 'npm ci --ignore-scripts', env: { X: 'npm audit --audit-level=high' } }] }) } }],
+    ['WF-SIGNATURE-AUDIT', { on: ['push'], jobs: { one: job({ steps: [{ run: 'npm ci --ignore-scripts' }, { if: 'false', run: 'npm audit signatures' }] }) } }],
+    ['WF-SIGNATURE-AUDIT', { on: ['push'], jobs: { one: job({ steps: [{ run: 'npm ci --ignore-scripts' }, { shell: 'cat {0}', run: 'npm audit signatures' }] }) } }],
+    ['WF-NODE-DYNAMIC-CODE', { on: ['push'], jobs: { one: job({ steps: [{ run: 'node -e "1"' }] }) } }],
+    ['WF-PR-TARGET-BLOCKED', { on: ['pull_request_target'] }],
+    ['WF-PR-TARGET-WRITE', { on: ['pull_request_target'], permissions: { contents: 'write' } }],
+    ['WF-PR-TARGET-REF', { on: ['pull_request_target'], env: { run: 'x\nref: ${{ github.event.pull_request.head.sha }}\n' } }],
+    ['WF-PR-TARGET-SECRET', { on: ['pull_request_target'], env: { X: '${{ secrets.A }}' } }],
+    ['WF-PR-TARGET-SHELL-INTERPOLATION', { on: ['pull_request_target'], jobs: { one: job({ steps: [{ run: 'echo ${{ github.event.pull_request.title }}' }] }) } }],
+  ]) assert.ok(of(doc).has(rule), `${rule}\n${yaml.dump(doc)}`)
+})
+
+test('shellCommands:註解、heredoc 與跨行引號裡的字不是指令,續行接成一行', () => {
+  for (const [run, commands] of [
+    ['a \\\n  b\n# c\nd # e\n', ['a b', 'd']],
+    ["cat <<'X'\nnode x\nX\nnode y\n", ["cat <<'X'", 'node y']],
+    ['cat <<A <<-B\n1\nA\n2\n\tB\nnode y\n', ['cat <<A <<-B', 'node y']],
+    ['jq . <<<"$x"\nnode y\n', ['jq . <<<"$x"', 'node y']],
+    ["X='\nnode x\n'\nnode y\n", ["X=' node x '", 'node y']],
+    ['echo "a\\"\nnode x\n"\nnode y', ['echo "a\\" node x "', 'node y']],
+    ["echo it\\'s\nnode y", ["echo it\\'s", 'node y']],
+    ["cat <<A\nit's\nA\nnode y", ['cat <<A', 'node y']],
+    ["echo '<<A'\nnode y", ["echo '<<A'", 'node y']],
+    ["X='a |\n'\nnode y", ["X='a | '", 'node y']],
+    ["echo '\\'\nnode y", ["echo '\\'", 'node y']],
+    ["echo '\na |'\nnode y", ["echo ' a |'", 'node y']],
+    ['jq . <<<A\nnode y\nA', ['jq . <<<A', 'node y', 'A']],
+    ['a |\n\n  b\nc &&\nd', ['a | b', 'c && d']],
+    ['echo "#x" ${v#v}\nnode y', ['echo "#x" ${v#v}', 'node y']],
+  ]) assert.deepEqual(shellCommands(run).map((command) => command.replace(/\s+/g, ' ').trim()), commands, run)
+})
+
+test('WF-RUNNER-PIN 例外只有 a11y-and-size.yml 的 platform-chrome 用寫死的 macos-15、platform-windows 用寫死的 windows-2025', () => {
+  const pin = (path, job, runsOn) => auditWorkflowSources({ [path]: `on:\n  pull_request:\njobs:\n  ${job}:\n    runs-on: ${runsOn}\n    steps:\n      - run: true\n` })
+    .filter((finding) => finding.rule === 'WF-RUNNER-PIN').length
+  const own = '.github/workflows/a11y-and-size.yml'
+  for (const literal of ['macos-15', "'macos-15'", 'macos-15 # 固定版本', 'ubuntu-24.04']) assert.equal(pin(own, 'platform-chrome', literal), 0, literal)
+  for (const literal of ['windows-2025', "'windows-2025'", 'ubuntu-24.04']) assert.equal(pin(own, 'platform-windows', literal), 0, literal)
+  for (const [path, job, runsOn] of [
+    [own, 'size-limit', 'macos-15'],
+    [own, 'platform-chrome', 'macos-14'],
+    [own, 'platform-chrome', 'macos-latest'],
+    [own, 'platform-chrome', 'windows-2025'],
+    [own, 'platform-chrome', '${{ matrix.os }}'],
+    [own, 'platform-chrome', '[macos-15]'],
+    [own, 'platform-chrome', '{ group: macos-15 }'],
+    [own, 'constructor', 'macos-15'],
+    [own, 'size-limit', 'windows-2025'],
+    [own, 'platform-windows', 'macos-15'],
+    [own, 'platform-windows', 'windows-2022'],
+    [own, 'platform-windows', 'windows-latest'],
+    [own, 'platform-windows', 'windows-2025-vs2026'],
+    [own, 'platform-windows', '${{ matrix.os }}'],
+    [own, 'platform-windows', '[windows-2025]'],
+    ['.github/workflows/ci.yml', 'platform-windows', 'windows-2025'],
+    ['.github/workflows/visual-regression.yml', 'platform-chrome', 'macos-15'],
+    ['template/ds-product-template/.github/workflows/a11y-and-size.yml', 'platform-chrome', 'macos-15'],
+  ]) assert.equal(pin(path, job, runsOn), 1, `${path} ${job} ${runsOn}`)
 })

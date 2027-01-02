@@ -48,6 +48,7 @@ benchmark:
   onValueChange={(next) => …}   // 拖拉中每次移動 + 鍵盤每步(live)
   onValueCommit={(final) => …}  // 放開(pointerup / pointercancel)一次,按下到放開有位移才發(按 Esc 取消的不發);鍵盤每步亦算 commit
   onDraggingChange?={(dragging) => …}  // 拖拉開始 / 結束(結束一定發)
+  pointerOnly?: boolean     // default false;true = 同一條邊界另外畫的一段:只接滑鼠,不進 Tab、讀屏不念
   isolatePointerDown?: boolean  // default false;true = 按下的那一下不冒泡給祖先(只給祖先另有 pointerdown 手勢的 consumer)
 />
 ```
@@ -85,6 +86,7 @@ benchmark:
 - 鍵盤:←/→(horizontal)或 ↑/↓(vertical)每步 `step`、Home = min、End = max(有上限才);命中的鍵 preventDefault + stopPropagation(不冒泡到排序 / 欄位拖曳)。
 - 拖到一半按 `Esc` = 取消:回到開始拖的尺寸、不發 `onValueCommit`,外層浮層不關;放開前再移也不動(`ds-canonical/references/drag-canonical.md`「共同 invariant」第 8 點;【AI 推導】)。
 - `disabled` = 只畫線:無 role / tabIndex / cursor,`aria-hidden`。
+- `pointerOnly` = 同一條邊界另外畫的一段:滑鼠一樣拖得動,但不進 Tab、`aria-hidden` —— 鍵盤與讀屏已經有主要那一顆,同一件事不念兩次。主要那一顆不在就不能用。例:DataTable 標頭分組裡上面留空的那一格(`../../components/DataTable/data-table-header.spec.md`「標頭分組」)。
 - 對照 [APG Window Splitter](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/):Left/Right Arrow 移動垂直 splitter、Home/End 到極限。
 
 ## 何時用 / 何時不用

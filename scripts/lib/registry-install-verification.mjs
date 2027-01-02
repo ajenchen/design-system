@@ -17,6 +17,7 @@
 import { CANONICAL_NPM_REGISTRY, DECLARED_UNMEASURED_MARKER, replaceRegistryHost } from './npm-registry-mirror.mjs'
 import { compareReleaseVersions, withdrawnRelease } from './consumer-control-plane-policy.mjs'
 import { PLAYWRIGHT_BROWSER_NOTICE_CODE } from './playwright-runtime.mjs'
+import { summarizeOutput } from './failure-lines.mjs'
 
 export { PLAYWRIGHT_BROWSER_NOTICE_CODE }
 export const DEFAULT_CI_WORKFLOW = '.github/workflows/audit.yml'
@@ -1090,6 +1091,11 @@ export function closedUpgradeProvenanceProblems(provenance, { version, registry,
   return problems
 }
 
+/** 失敗的一步要印的:每一條失敗行與它底下的原因 + 最後 40 行。只印最後幾行時,標準錯誤裡的打包提醒會把真正的錯整段擠掉(產品 repo 發布後檢查,2026-12-31)。 */
+/** 印出來的失敗行上限,不參與判定 @value-role: output-cap */
+const EXCERPT_LINES = 240
+export const failureExcerpt = (text) => summarizeOutput(text, { tailLines: 40, maxLines: EXCERPT_LINES }).lines.join('\n')
+
 /**
  * 上一版建的產品跑它自己的 `npm run sync-all -- --apply --to <候選> --json`(BL-1508)的結論。
  * step = 那一步的 { status, stdout, output };紅的時候帶出 sync-all 自己指名的擋下原因。回 [問題字串]。
@@ -1100,7 +1106,7 @@ export function productUpgradeProblems(step, { from, ...expected }) {
   try { report = JSON.parse(step.stdout) } catch { report = null }
   if (step.status !== 0 || report?.ready !== true) {
     const reasons = (report?.diagnostics ?? []).filter((item) => item?.severity === 'BLOCKER').map((item) => `${item.ruleId} ${item.message}`)
-    return [`${command} 沒有升上去(結束碼 ${step.status}):${reasons.join(';') || String(step.output || '').split('\n').slice(-40).join('\n')}`]
+    return [`${command} 沒有升上去(結束碼 ${step.status}):${reasons.join(';') || failureExcerpt(step.output)}`]
   }
   return closedUpgradeProvenanceProblems(report.provenance, expected).map((problem) => `${command}:${problem}`)
 }

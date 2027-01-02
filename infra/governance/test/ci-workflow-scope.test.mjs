@@ -15,13 +15,14 @@ import { checkUiFlow } from '../../../scripts/lib/ui-flow-deploy-check.mjs'
 import { PINNED as CJK_FONT, decide as cjkFontDecide, download as downloadCjkFont, fcListHasFamily, verifyDeb } from '../../../scripts/gates/static/ci-install-cjk-font.mjs'
 import { CJK_EM_RANGE, expectedCjkFamily, judgeCjkFont } from '../../../scripts/lib/cjk-font-probe.mjs'
 import { browserJobsToScope, commandLines, FAN_IN_JOB, FULL_SUITE_BASE_WAIT_MS, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition, scriptsOfCommand, selectableJobs } from '../../../scripts/gates/static/ci-steps-for-changes.mjs'
-import { managedScriptPathsOnDisk } from '../../../scripts/lib/script-placement.mjs'
-import { runParallelScript } from '../../../scripts/lib/ci-parallel-lines.mjs'
-import { onlyNotMeasured, PASSED_SO_FAR_LINE, TAIL_LINES } from '../../../scripts/lib/product-red-lines.mjs'
+import { SELFTEST_BASELINE_MARK, managedScriptPathsOnDisk } from '../../../scripts/lib/script-placement.mjs'
+import { runParallelScript, shardFactor } from '../../../scripts/lib/ci-parallel-lines.mjs'
+import { onlyNotMeasured, PASSED_SO_FAR_LINE, redsSoFar, reportNotMeasured, TAIL_LINES } from '../../../scripts/lib/product-red-lines.mjs'
 import { laneFailureSummary, laneLine, redLines } from '../../../scripts/gates/static/ds-range-latest-root.mjs'
 import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, GITHUB_JOB_NAME_MAX_BYTES, JOBS_PER_PAGE, expectedCiJobNames, fullSuiteNameExpression } from '../../../scripts/lib/ci-full-suite.mjs'
 import { MODE_IDS as REGISTRY_INSTALL_MODES, ROUNDS as REGISTRY_INSTALL_ROUNDS } from '../../../scripts/lib/registry-install-verification.mjs'
 import { maskComments } from '../../../scripts/lib/source-comments.mjs'
+import { anchorShard } from '../../../scripts/lib/overlay-anchor-rows.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 // 裝 Chromium 的那一步:Chromium + 固定版本中文字型(BL-276;scripts/gates/static/ci-install-cjk-font.mjs 檔頭)。拆格 job 兩格共用這一步。
@@ -36,6 +37,11 @@ const BROWSER_BUILD_RESTORE_RUN = 'node scripts/lib/browser-build-artifact.mjs -
 // 依改動選、但本來就不建置的瀏覽器 job(原始碼直接打包進空白頁的 harness 閘、照範圍重新解依賴的原始碼閘、影片實拍):照舊只等 ci-scope
 const BROWSER_JOBS_WITHOUT_BUILD = new Set(['verify-browser-nested-dismiss', 'verify-browser-nested-dismiss-parts', 'verify-browser-overlay-placement', 'verify-browser-escape-focus-control', 'verify-browser-range-latest', 'verify-browser-film'])
 const readWorkflow = name => readFileSync(resolve(ROOT, `.github/workflows/${name}`), 'utf8')
+
+/** 步驟裡真的會跑的每一行(不含註解) */
+const linesRun = (run) => run.split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#'))
+/** 步驟同時最多跑幾支(沒標 = 1) */
+const parallelLimit = (run) => Number(/^\s*# ci-parallel: (\d+)$/m.exec(run)?.[1] ?? 1)
 
 test('CI is the only PR/push gate and stays within the fast deterministic scope', () => {
   const source = readWorkflow('ci.yml')
@@ -123,12 +129,13 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   //(前一次綠 21.6 分),版面間距 / 密度 / 浮層標題區十支合計 515 秒 + 從 interaction 搬來的水平溢出閘。
   // 2026-11-14:verify-browser-horizontal-overflow(自 verify-browser-layout)沿用原 job 的 25(不是調高):水平溢出閘加了夾具那一段(A7 ②),
   // 原 job 在 1859b728 那一輪 19 分 45 秒 / 上限 25;本機 146 秒。
-  // 2026-12-27(BL-1450)拆三格(不調高上限):一格跑 20 分還沒完。對照組每格跑自己那一片,本體只在第 0 格;少一片、每格都跑本體、改回不分片都紅在這裡。
+  // 2026-12-27(BL-1450)對照組分三片(依序跑一格 20 分還沒完);2027-01-01 三片收成一格、跟本體同時跑。少一片、本體跑兩次、改回不分片都紅在這裡。
   {
     const raw = loadYaml(source).jobs['verify-browser-horizontal-overflow'], gate = 'node scripts/gates/browser/overflow-reveal-selected-invariant.mjs'
-    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/3', '1/3', '2/3'] } })
-    assert.deepEqual(raw.steps.flatMap((s) => (s.run ?? '').split('\n').map((line) => line.trim()).filter((line) => line.startsWith(gate)).map((line) => [s.if, s.env?.SHARD, line])),
-      [[undefined, '${{ matrix.shard }}', `${gate} --selftest --shard="$SHARD"`], ["always() && matrix.shard == '0/3'", undefined, gate]])
+    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/1'] } })
+    const steps = raw.steps.filter((s) => (s.run ?? '').includes(gate))
+    assert.deepEqual(steps.map((s) => [s.if, s.env?.SHARD, parallelLimit(s.run), shardFactor(s.run), linesRun(s.run).filter((line) => line.startsWith(gate))]),
+      [[undefined, '${{ matrix.shard }}', 4, 3, [`${gate} --selftest --shard="$SHARD"`, gate]]])
     assert.equal(source.split('\n').filter((line) => !line.trimStart().startsWith('#') && /overflow-reveal-selected/.test(line)).length, 2, 'ci.yml 只准這兩行跑水平溢出那支(三片合起來 = 每一個對照組各一次)')
   }
   // 2026-11-14:verify-browser-doc-headings(新 job,A7 ⑤ 說明頁標題全站盤點)25:同 sweeps 的全 story 掃描等級(一趟半再加重畫),
@@ -240,9 +247,9 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       'npm run test:data-table-header-scroll-sync',
     ], 'verify-browser-datatable-handles 第 b 格:依序跑的四條')
     assert.deepEqual(handles.commands.c, [
-      ...['handle-clip-invariant.mjs', 'scroll-perception.mjs --frames', 'handle-layer-invariant.mjs', 'pinned-resize-invariant.mjs'].flatMap((line) => [`${gate}${line} --selftest`, `${gate}${line}`]),
+      ...['handle-clip-invariant.mjs', 'scroll-perception.mjs --frames', 'handle-layer-invariant.mjs', 'pinned-resize-invariant.mjs', 'column-group.mjs'].flatMap((line) => [`${gate}${line} --selftest`, `${gate}${line}`]),
       'npm run test:data-table-column-sorting', 'npm run test:modifier-click-focus', 'npm run test:data-table-row-estimate-density',
-    ], 'verify-browser-datatable-handles 第 c 格:同時跑的十一條')
+    ], 'verify-browser-datatable-handles 第 c 格:同時跑的十三條')
     for (const step of handles.raw.steps.filter((s) => s.run && /^matrix\.part/.test(s.if ?? ''))) {
       assert.equal(/^\s*# ci-parallel: \d+$/m.test(step.run), step.if === "matrix.part == 'c'", `verify-browser-datatable-handles:只有第 c 格同時跑(${step.name})`)
     }
@@ -283,7 +290,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       [["always() && matrix.part == 'a'", 'datatable-scroll-perception-controls']],
       'verify-browser-datatable-perception:證據只由 a 格上傳(兩格同名,第二個會失敗)',
     )
-    const fieldDialogSteps = splitJob('verify-browser-field-dialog-steps', ['a', 'b', 'c', 'd'])
+    const fieldDialogSteps = splitJob('verify-browser-field-dialog-steps', ['a', 'b', 'c'])
     fieldDialogSteps.onlyIn(/^node scripts\/gates\/browser\/visual-audit\.mjs /, 'b')
     for (const alias of ['tag-field-inset', 'open-story', 'static-route-fallback', 'field-view-font-size', 'control-value', 'no-change-no-notify', 'command-highlight-gone', 'picker-open', 'field-group-columns']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
     for (const alias of ['radio-group-tab-stop', 'dialog-coexistence', 'dialog-coexist-scroll-lock']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'c')
@@ -293,27 +300,32 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       ['', ' --selftest'].map((args) => `node scripts/gates/browser/radio-group-tab-stop-invariant.mjs${args}`).join(' && '),
       'test:radio-group-tab-stop:判定與整份對照組都要跑',
     )
-    // 快捷鍵作用域的對照組分四片(2026-12-28;兩片時 a、c 兩格 CI 21.1、21.4 分,離 25 分上限太近):判定與第 0 片在 c、第 1 片在 a、第 2、3 片在 d;五行各剛好一次,少一片 = 有對照組沒人跑。
+    // 快捷鍵作用域的對照組分四片(2026-12-28;兩片時 a、c 兩格 CI 21.1、21.4 分,離 25 分上限太近):判定與第 0、3 片在 c、第 1、2 片在 a(2026-12-31 由四格併成三格);五行各剛好一次,少一片 = 有對照組沒人跑。
     const shortcutScope = 'node scripts/gates/browser/overlay-shortcut-scope-invariant.mjs'
     assert.deepEqual(
       Object.entries(fieldDialogSteps.commands).flatMap(([part, lines]) => lines.filter((line) => line.includes('overlay-shortcut-scope')).map((line) => `${part} ${line}`)).sort(),
-      [`a ${shortcutScope} --selftest --shard=1/4`, `c ${shortcutScope}`, `c ${shortcutScope} --selftest --shard=0/4`, `d ${shortcutScope} --selftest --shard=2/4`, `d ${shortcutScope} --selftest --shard=3/4`],
-      'verify-browser-field-dialog-steps:快捷鍵作用域的判定、第 0 片在 c 格,第 1 片在 a 格,第 2、3 片在 d 格,各剛好一次',
+      [`a ${shortcutScope} --selftest --shard=1/4`, `a ${shortcutScope} --selftest --shard=2/4`, `c ${shortcutScope}`, `c ${shortcutScope} --selftest --shard=0/4`, `c ${shortcutScope} --selftest --shard=3/4`],
+      'verify-browser-field-dialog-steps:快捷鍵作用域的判定、第 0、3 片在 c 格,第 1、2 片在 a 格,各剛好一次',
     )
     for (const alias of ['virtual-scroll-stress', 'devmode-geometry', 'header-tabs-slot-invariants', 'menu-message-row', 'steps-connector-geometry', 'steps-content-follows-current']) fieldDialogSteps.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     fieldDialogSteps.onlyIn(/^node scripts\/gates\/browser\/header-tabs-slot-invariants\.mjs --selftest$/, 'b')
     // 2026-12-01(BL-046):verify-browser-field-edges 同一做法拆兩格(PR #185 452f9ddd 那一輪 15.1 分撞上限被取消;逐步實測記在 ci.yml 該 job 檔頭)。
-    const fieldEdges = splitJob('verify-browser-field-edges')
-    for (const alias of ['field-text-left-edge', 'combobox-single-path']) fieldEdges.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
-    for (const alias of ['field-open-border', 'reading-context']) fieldEdges.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
-    fieldEdges.onlyIn(/^node scripts\/gates\/browser\/reading-context-invariant\.mjs --selftest$/, 'b')
+    // 2027-01-01 收成一格的 job:不分格、幾支同時跑,每一支剛好一次(少一支 = 沒人跑,多一支 = 一次 CI 跑兩次)
+    const oneCell = (id, limit, gates) => {
+      const raw = loadYaml(source).jobs[id]
+      assert.equal(raw.strategy, undefined, `${id} 只有一格`)
+      const steps = raw.steps.filter((s) => s.run && !['npm run --silent setup:dependencies', BROWSER_BUILD_RESTORE_RUN, CHROMIUM_INSTALL_RUN].includes(s.run.trim()))
+      assert.deepEqual(steps.map((s) => [s.if, parallelLimit(s.run), linesRun(s.run)]), [[undefined, limit, gates]], `${id}:一步、同時最多 ${limit} 支、每支一次`)
+    }
+    oneCell('verify-browser-field-edges', 3, ['npm run test:field-text-left-edge', 'npm run test:field-open-border', 'npm run test:reading-context',
+      'node scripts/gates/browser/reading-context-invariant.mjs --selftest', 'npm run test:combobox-single-path'])
     // 2026-12-05:verify-browser-datatable 同一做法拆兩格(PR #187 ab585208 那一輪 25.5 分撞上限被取消)。
     // 2026-12-26:跟 main 比的三支捲動閘全在 verify-browser-datatable-pinned(a = 釘選區滾輪、b = 合成手勢 / 真滾輪 / 錯位),證據 artifact 跟著閘走。
     // 2026-12-24:捲動成本(要單獨跑)從 a 移到 c —— 疊在一起到 21.6 分。
     {
       // 2026-12-27(BL-1450):data-table-invariants 那一步 20.7 分 → 前後兩半(a = 0/2、d = 1/2);少一半、兩格跑同一半、改回不分片都紅在這裡
-      const dt = splitJob('verify-browser-datatable', ['a', 'c', 'd'])
-      for (const [k, part] of ['a', 'd'].entries()) dt.onlyIn(new RegExp(`^node scripts/gates/browser/data-table-invariants\\.mjs --shard=${k}/2$`), part)
+      const dt = splitJob('verify-browser-datatable', ['a', 'c'])
+      for (const [k, part] of ['a', 'a'].entries()) dt.onlyIn(new RegExp(`^node scripts/gates/browser/data-table-invariants\\.mjs --shard=${k}/2$`), part)
       assert.equal(source.split('\n').filter((line) => !line.trimStart().startsWith('#') && /\/data-table-invariants\.mjs/.test(line)).length, 2, 'ci.yml 只准這兩行跑 data-table-invariants(兩半合起來 = 每一條各一次)')
       dt.onlyIn(/^node scripts\/gates\/browser\/data-table-scroll-cost\.mjs$/, 'c')
       for (const pattern of [/^npm run test:datatable-column-divider$/, /^node scripts\/gates\/browser\/data-table-scrollbar-visibility\.mjs --quick$/]) dt.onlyIn(pattern, 'a')
@@ -344,64 +356,49 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     for (const alias of ['i18n-labels-override', 'overlay-story-contract']) controlGroups.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     // Tag 列逐格閘在 b 跑整趟 + --selftest(分過片,時間與收回的理由記在 ci.yml 該 job 檔頭)。
     // 對照:放錯格、只跑一片、少了 --selftest、另有別的步驟再跑一次,各自紅在這裡。
-    const searchable = splitJob('verify-browser-searchable-fields', ['a', 'b', 'c', 'd', 'e', 'f', 'g'])
+    const searchable = splitJob('verify-browser-searchable-fields', ['a', 'b', 'c'])
     searchable.onlyIn(/^npm run test:searchable-field-keys$/, 'a')
     // 2026-12-26:PeoplePicker 單人那支一格跑滿 25 分被取消 → 對照組分四片(第 0 片含整趟判定),同一天再分五片(四片時估最長 20.3 分);少一片、兩格跑同一片、改回不分片、另有別的步驟再跑一次,各自紅在這裡
-    for (const [k, part] of ['c', 'd', 'e', 'f', 'g'].entries()) searchable.onlyIn(new RegExp(`^node scripts/gates/browser/people-picker-sole-person-parity-invariant\\.mjs --selftest --shard=${k}/5$`), part)
+    for (const [k, part] of ['a', 'a', 'a', 'a', 'a'].entries()) searchable.onlyIn(new RegExp(`^node scripts/gates/browser/people-picker-sole-person-parity-invariant\\.mjs --selftest --shard=${k}/5$`), part)
     assert.deepEqual(source.split('\n').map((line) => line.trim()).filter((line) => !line.startsWith('#') && /people-picker-sole-person-parity/.test(line)),
       ['0/5', '1/5', '2/5', '3/5', '4/5'].map((shard) => `node scripts/gates/browser/people-picker-sole-person-parity-invariant.mjs --selftest --shard=${shard}`),
       'ci.yml 只准這五行跑 PeoplePicker 單人那支(五片合起來 = 每一個對照組各一次)')
-    searchable.onlyIn(/^npm run test:tag-overflow-room$/, 'b')
+    searchable.onlyIn(/^node scripts\/gates\/browser\/tag-overflow-room-invariant\.mjs$/, 'b')
+    searchable.onlyIn(/^node scripts\/gates\/browser\/tag-overflow-room-invariant\.mjs --selftest$/, 'c')
     assert.deepEqual(source.split('\n').map((line) => line.trim()).filter((line) => !line.startsWith('#') && /tag-overflow-room/.test(line)),
-      ['npm run test:tag-overflow-room'], 'ci.yml 只准這一行跑 Tag 列逐格閘(別名 = 整趟 + --selftest)')
+      ['', ' --selftest'].map((args) => `node scripts/gates/browser/tag-overflow-room-invariant.mjs${args}`), 'ci.yml 只准這兩行跑 Tag 列逐格閘(判定、對照組各一次)')
     assert.equal(JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts['test:tag-overflow-room'], 'node scripts/gates/browser/tag-overflow-room-invariant.mjs && node scripts/gates/browser/tag-overflow-room-invariant.mjs --selftest',
       'test:tag-overflow-room 必須是整趟 + --selftest')
     // 2026-12-22:可搜尋選單焦點閘 15.1 分一格 → 判定(a)與對照組(b)各一格;任一半不見、放錯格都紅在這裡
     // 2026-12-22:全選頁尾(14.9 分)與影片實拍(14.2 分)各拆兩格;任一半不見、放錯格都紅
-    const selectAll = splitJob('verify-browser-select-all')
-    selectAll.onlyIn(/^node scripts\/gates\/browser\/select-all-footer-invariant\.mjs$/, 'a')
-    selectAll.onlyIn(/^node scripts\/gates\/browser\/select-all-footer-invariant\.mjs --selftest$/, 'b')
-    selectAll.onlyIn(/^node scripts\/gates\/browser\/select-all-footer-invariant\.mjs --selftest-unrestricted$/, 'b')
-    for (const alias of ['select-tab-leave', 'unrestricted-option']) selectAll.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
+    oneCell('verify-browser-select-all', 3, ['node scripts/gates/browser/select-all-footer-invariant.mjs', 'node scripts/gates/browser/select-all-footer-invariant.mjs --selftest',
+      'npm run test:select-tab-leave', 'npm run test:unrestricted-option', 'node scripts/gates/browser/select-all-footer-invariant.mjs --selftest-unrestricted'])
     const filmJob = splitJob('verify-browser-film')
     filmJob.onlyIn(/^bash packages\/design-system\/ds-canonical\/skills\/product-story-film\/scripts\/tests\/self_clocked\.sh /, 'a')
     filmJob.onlyIn(/^bash packages\/design-system\/ds-canonical\/skills\/product-story-film\/scripts\/tests\/golden_check\.sh /, 'b')
     filmJob.onlyIn(/^node packages\/design-system\/ds-canonical\/skills\/product-story-film\/scripts\/tests\/test_story_engine\.mjs /, 'b')
-    const searchableMenu = splitJob('verify-browser-searchable-menu-focus')
-    searchableMenu.onlyIn(/^node scripts\/gates\/browser\/searchable-menu-focus-invariant\.mjs$/, 'a')
-    searchableMenu.onlyIn(/^node scripts\/gates\/browser\/searchable-menu-focus-invariant\.mjs --selftest$/, 'b')
-    // 2026-12-03(BL-046 第三輪):verify-browser-agent(最近四輪 74–98%)與 verify-browser-doc-headings(64–94%)同一做法拆兩格
-    // 2026-12-05:verify-browser-agent 第 b 格 15 分撞上限(資料工具列一支 13 分 19 秒,對照組佔 9 分 32 秒)→ 照實測改四格:
-    // 資料工具列的正常量測在 b、對照組在 c 起(本機 test:action-bar-toolbar 必須仍是正常量測 + 對照組整趟)
-    // 2026-12-27(BL-1450):對照組第 2 半跑滿 15 分被取消 → 照實測秒數分四片(c = 0/4 … f = 3/4);少一片、兩格跑同一片、改回不分片都紅在這裡
-    const agent = splitJob('verify-browser-agent', ['a', 'b', 'c', 'd', 'e', 'f'])
+    oneCell('verify-browser-searchable-menu-focus', 2, [' --selftest', ''].map((args) => `node scripts/gates/browser/searchable-menu-focus-invariant.mjs${args}`))
+    const agent = splitJob('verify-browser-agent', ['a', 'b'])
     agent.onlyIn(/^node scripts\/gates\/browser\/agent-url-registry-demo-invariant\.mjs --selftest$/, 'a')
     agent.onlyIn(/^npm run test:agent-url-registry-demo$/, 'a')
-    for (const alias of ['action-bar-toolbar-scan', 'overlay-detached-anchor']) agent.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
-    for (const [k, part] of ['c', 'd', 'e', 'f'].entries()) agent.onlyIn(new RegExp(`^node scripts/gates/browser/action-bar-toolbar-invariant\\.mjs --selftest --shard=${k}/4$`), part)
+    for (const alias of ['action-bar-toolbar-scan', 'overlay-detached-anchor']) agent.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
+    for (const [k, part] of ['b', 'b', 'b', 'b'].entries()) agent.onlyIn(new RegExp(`^node scripts/gates/browser/action-bar-toolbar-invariant\\.mjs --selftest --shard=${k}/4$`), part)
     assert.equal(source.split('\n').filter((line) => !line.trimStart().startsWith('#') && /action-bar-toolbar/.test(line)).length, 5, 'ci.yml 只准這五行跑資料工具列那支(正常量測一次、四片合起來 = 每一個對照組各一次)')
     assert.ok(Object.values(agent.commands).every((lines) => !lines.some((line) => /^npm run test:action-bar-toolbar$/.test(line))),
       'verify-browser-agent:不得再跑整支 test:action-bar-toolbar(已分格,再跑一次 = 同一支 CI 跑兩次)')
     // 2026-12-22:標題盤點一格 25.2 分撞上限被取消 → 分三片(a = 0/3 + 對照組、c、d);少一片、兩格跑同一片、改回不分片的整趟都紅在這裡
-    const docHeadings = splitJob('verify-browser-doc-headings', ['a', 'b', 'c', 'd'])
-    for (const [k, part] of ['a', 'c', 'd'].entries()) docHeadings.onlyIn(new RegExp(`^node scripts/gates/browser/doc-heading-inventory-invariant\\.mjs --shard=${k}/3$`), part)
-    docHeadings.onlyIn(/^node scripts\/gates\/browser\/doc-heading-inventory-invariant\.mjs --selftest$/, 'a')
+    const headings = ['--shard=0/3', '--selftest', '--shard=1/3', '--shard=2/3'].map((arg) => `node scripts/gates/browser/doc-heading-inventory-invariant.mjs ${arg}`)
+    oneCell('verify-browser-doc-headings', 2, ['npm run test:radius-usage', ...headings])
     assert.deepEqual(source.split('\n').map((line) => line.trim().replace(/^run: /, '')).filter((line) => !line.startsWith('#') && /doc-heading-inventory/.test(line)),
-      ['--shard=0/3', '--selftest', '--shard=1/3', '--shard=2/3'].map((arg) => `node scripts/gates/browser/doc-heading-inventory-invariant.mjs ${arg}`),
+      headings,
       'ci.yml 只准這四行跑標題盤點(三片判定的聯集 = 整趟、對照組一次)')
-    docHeadings.onlyIn(/^npm run test:radius-usage$/, 'b')
     // verify-browser-footer-gutter(最近四輪 64–87%):package.json 的 test:overlay-footer-gutter 拆成 -scan / -breaks 兩段,兩格各跑一段
-    const footerGutter = splitJob('verify-browser-footer-gutter')
-    // 2026-12-07(BL-046,0.1.0-beta.161):照 -scan / -breaks 切兩格一重一輕(a 582 秒、b 78 秒),a 撞上限被取消 → 主跑分兩片(--shard),
-    // 第 a 格 0/2 + 兩個對照組、第 b 格 1/2 + -breaks(實測記在 ci.yml 該 job 檔頭)。對照:任一片放錯格、兩格跑同一片、某一格改回不分片的整趟,各自紅在這裡。
-    footerGutter.onlyIn(/^node scripts\/gates\/browser\/overlay-footer-gutter-invariant\.mjs --shard=0\/2$/, 'a')
-    footerGutter.onlyIn(/^node scripts\/gates\/browser\/overlay-footer-gutter-invariant\.mjs --selftest$/, 'a')
-    footerGutter.onlyIn(/^node scripts\/gates\/browser\/overlay-footer-gutter-invariant\.mjs --selftest --story=\S+ --expect-ref=無角色列$/, 'a')
-    footerGutter.onlyIn(/^node scripts\/gates\/browser\/overlay-footer-gutter-invariant\.mjs --shard=1\/2$/, 'b')
-    footerGutter.onlyIn(/^npm run test:overlay-footer-gutter-breaks$/, 'b')
+    const gutter = 'node scripts/gates/browser/overlay-footer-gutter-invariant.mjs'
+    oneCell('verify-browser-footer-gutter', 2, [`${gutter} --shard=0/2`, `${gutter} --shard=1/2`, `${gutter} --selftest`,
+      `${gutter} --selftest --story=design-system-components-datatable-展示--column-visibility-panel-states --expect-ref=無角色列`, 'npm run test:overlay-footer-gutter-breaks'])
     assert.deepEqual(source.split('\n').map((line) => line.trim()).filter((line) => !line.startsWith('#') && /overlay-footer-gutter/.test(line)).map((line) => line.replace(/ --story=\S+/, ' --story=…')),
-      ['node scripts/gates/browser/overlay-footer-gutter-invariant.mjs --shard=0/2', 'node scripts/gates/browser/overlay-footer-gutter-invariant.mjs --selftest',
-        'node scripts/gates/browser/overlay-footer-gutter-invariant.mjs --selftest --story=… --expect-ref=無角色列', 'node scripts/gates/browser/overlay-footer-gutter-invariant.mjs --shard=1/2',
+      ['node scripts/gates/browser/overlay-footer-gutter-invariant.mjs --shard=0/2', 'node scripts/gates/browser/overlay-footer-gutter-invariant.mjs --shard=1/2',
+        'node scripts/gates/browser/overlay-footer-gutter-invariant.mjs --selftest', 'node scripts/gates/browser/overlay-footer-gutter-invariant.mjs --selftest --story=… --expect-ref=無角色列',
         'npm run test:overlay-footer-gutter-breaks'],
       'ci.yml 只准這五行跑浮層 footer 內距閘(兩片判定的聯集 = 整趟、兩個對照組與 -breaks 各一次;不准另有不分片的整趟或 npm run test:overlay-footer-gutter / -scan)')
     const pkgScripts = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts
@@ -415,25 +412,26 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       '本機的 test:action-bar-toolbar 必須仍是正常量測 + 對照組整趟(CI 分五格跑)')
     // 2026-12-06(BL-046,0.1.0-beta.161):verify-browser-tree-navigation(七輪 65–93% / 上限 15,PR #189 47627429168 15.3 分撞上限被取消)同一做法拆兩格,切法照 job 日誌逐支時間戳:
     // 第 a 格 TreeView 三支 + Toast 落點、第 b 格疊放順序 + Coachmark 角落 + 樣板複製品比對。對照:任一支放錯格或兩格都跑,onlyIn 指名那一支紅。
-    const treeNavigation = splitJob('verify-browser-tree-navigation')
-    for (const alias of ['tree-view-keyboard-route', 'tree-view-move-menu', 'tree-view-step-navigation', 'toast-viewport-placement']) treeNavigation.onlyIn(new RegExp(`^npm run test:${alias}$`), 'a')
-    for (const alias of ['layer-order', 'coachmark-corner']) treeNavigation.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
-    treeNavigation.onlyIn(/^node scripts\/gates\/browser\/composition-fidelity-visual-diff\.mjs --selftest$/, 'b')
-    treeNavigation.onlyIn(/^node scripts\/gates\/browser\/composition-fidelity-visual-diff\.mjs \\$/, 'b')
-    // 圖放在 .git/ 底下(隱藏路徑):少了 include-hidden-files 會靜靜傳出空的
-    assert.deepEqual(treeNavigation.raw.steps.filter((s) => /^actions\/upload-artifact@/.test(s.uses ?? '')).map((s) => [s.if, s.with?.name, s.with?.['include-hidden-files']]),
-      [["failure() && matrix.part == 'b'", 'composition-fidelity-artifacts', true]], 'verify-browser-tree-navigation:樣板複製品比對失敗時,第 b 格要上傳兩邊的圖與差異圖')
-    // 2026-12-10(BL-046,0.1.0-beta.162 合回點 2):verify-browser-focus-inputs(CI 48469919164 瀏覽器閘那一步跑到第 17 支撞 25 分上限被取消)拆三格,
-    // 切法照第一次讀回 CI 48482228311 的逐支秒數(記在 ci.yml 該 job 檔頭):a 拖曳 + DatePicker 打字開啟(CI 788 秒那一支)、b 焦點指示 + 區間預覽 + LinkInput 兩支 + Textarea、c 選單 / 滑過後綴 / 殼層等十一支。
-    // 2026-12-27(BL-1450):DatePicker 打字開啟那一步 21.3 分 → 對照組分兩片(a = 0/2、d = 1/2,現行原始碼那一趟每片都跑);少一片、兩格跑同一片、改回不分片都紅在這裡
-    const focusInputs = splitJob('verify-browser-focus-inputs', ['a', 'b', 'c', 'd'])
+    {
+      const raw = loadYaml(source).jobs['verify-browser-tree-navigation']
+      assert.equal(raw.strategy, undefined, 'verify-browser-tree-navigation 只有一格')
+      const [gates, fidelity] = raw.steps.filter((s) => s.run && !['npm run --silent setup:dependencies', BROWSER_BUILD_RESTORE_RUN, CHROMIUM_INSTALL_RUN].includes(s.run.trim()))
+      assert.deepEqual([gates.if, parallelLimit(gates.run), linesRun(gates.run)],
+        [undefined, 3, ['tree-view-keyboard-route', 'tree-view-move-menu', 'tree-view-step-navigation', 'toast-viewport-placement', 'layer-order', 'coachmark-corner'].map((alias) => `npm run test:${alias}`)])
+      assert.deepEqual([fidelity.if, linesRun(fidelity.run).slice(0, 2)], [undefined, [' --selftest', ' \\'].map((args) => `node scripts/gates/browser/composition-fidelity-visual-diff.mjs${args}`)])
+      assert.deepEqual(raw.steps.filter((s) => /^actions\/upload-artifact@/.test(s.uses ?? '')).map((s) => [s.if, s.with?.name, s.with?.['include-hidden-files']]),
+        [['failure()', 'composition-fidelity-artifacts', true]], 'verify-browser-tree-navigation:樣板複製品比對失敗時要上傳兩邊的圖與差異圖')
+    }
+    const focusInputs = splitJob('verify-browser-focus-inputs')
     focusInputs.onlyIn(/^npm run test:drag-runtime$/, 'a')
-    for (const [k, part] of ['a', 'd'].entries()) focusInputs.onlyIn(new RegExp(`^node scripts/gates/browser/datepicker-typeable-open\\.mjs --selftest --shard=${k}/2$`), part)
+    assert.deepEqual(linesRun(focusInputs.raw.steps.find((s) => s.if === "matrix.part == 'a'").run.split(/^\s*# ci-parallel: \d+$/m)[0]), ['npm run test:drag-runtime'],
+      'verify-browser-focus-inputs:拖曳那支有一條對照組照毫秒按鍵,要單獨跑完才開始別支')
+    for (const [k, part] of ['a', 'a'].entries()) focusInputs.onlyIn(new RegExp(`^node scripts/gates/browser/datepicker-typeable-open\\.mjs --selftest --shard=${k}/2$`), part)
     assert.equal(source.split('\n').filter((line) => !line.trimStart().startsWith('#') && /datepicker-typeable-open/.test(line)).length, 2, 'ci.yml 只准這兩行跑 DatePicker 打字開啟那支(兩片合起來 = 每一個對照組各一次)')
     for (const alias of ['focus-indicator-invariants', 'datepicker-range-preview', 'link-input-clear', 'link-input-error-text', 'textarea-fill-height']) focusInputs.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
-    for (const alias of ['scroll-area-tab-stop', 'inline-edit-empty-delegated', 'context-menu', 'hover-reveal-open-menu', 'hover-reveal-no-reserve', 'pointer-focus-ring', 'app-shell-first-mount-width', 'board-scroll-edge', 'tabs-reorder', 'agent-message-overflow', 'app-shell-aside-footer']) focusInputs.onlyIn(new RegExp(`^npm run test:${alias}$`), 'c')
+    for (const alias of ['scroll-area-tab-stop', 'inline-edit-empty-delegated', 'context-menu', 'hover-reveal-open-menu', 'hover-reveal-no-reserve', 'pointer-focus-ring', 'app-shell-first-mount-width', 'board-scroll-edge', 'tabs-reorder', 'agent-message-overflow', 'app-shell-aside-footer']) focusInputs.onlyIn(new RegExp(`^npm run test:${alias}$`), 'b')
     // 三個 job 拆完不得留下不帶 if 的閘步驟(只有 Chromium 安裝與準備步驟兩格共用):帶 run 又沒有 if 的步驟只准是準備 / 安裝
-    for (const id of ['verify-browser-interaction', 'verify-browser-datatable-perception', 'verify-browser-control-groups', 'verify-browser-searchable-fields', 'verify-browser-agent', 'verify-browser-doc-headings', 'verify-browser-footer-gutter', 'verify-browser-tree-navigation', 'verify-browser-focus-inputs']) {
+    for (const id of ['verify-browser-interaction', 'verify-browser-datatable-perception', 'verify-browser-control-groups', 'verify-browser-searchable-fields', 'verify-browser-agent', 'verify-browser-focus-inputs']) {
       const shared = loadYaml(source).jobs[id].steps.filter((s) => s.run && !s.if).map((s) => s.run.trim())
       assert.deepEqual(shared, ['npm run --silent setup:dependencies', BROWSER_BUILD_RESTORE_RUN, CHROMIUM_INSTALL_RUN], `${id}:兩格共用的步驟只有準備(安裝、還原共用建置)與 Chromium 安裝(閘步驟一律帶 matrix.part 的 if)`)
     }
@@ -457,6 +455,23 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     for (const command of ['node scripts/gates/static/gen-component-indexes.mjs', 'node scripts/gates/static/gen-design-system-barrel.mjs', 'npm run test:categorical-color', 'node scripts/tests/gates/static/test-item-content-leading-coherence.mjs']) {
       assert.ok(staticPrelude.split('\n').includes(command) && !staticParallel.split('\n').includes(command), `${command} 會改工作樹裡的檔,要放在 ci-parallel 標記前面依序跑`)
     }
+    // 只在夜間跑過的那一步也一樣,而且不靠名單:每一支自己的原始碼直接寫工作樹(writeFileSync 而沒有暫存夾)的,都不准排在標記後面
+    for (const [name, prelude] of [
+      ['Static gates that used to run only nightly', ['node scripts/tests/gates/static/test-check-field-cascade-resolve.mjs', 'node scripts/tests/gates/static/test-audit-spec-deadlinks.mjs', 'node scripts/tests/gates/static/test-status-color-invariant.mjs', 'node scripts/tests/gates/static/test-repository-hygiene-invariant.mjs']],
+      ['Registered test scripts nothing was running', ['npm run test:launch-browser', 'node scripts/tests/test-close-browsers-at-exit.mjs', 'npm run --silent build:size', 'npx --no-install size-limit']],
+      ['Focused governance and release SSOT checks', []],
+    ]) {
+      const [before, after] = verifyStatic.raw.steps.find((s) => s.name === name).run.split(/^# ci-parallel: \d+$/m)
+      assert.ok(after, `${name}:要有 ci-parallel 標記(依序跑,第 d 格曾到上限的 85%)`)
+      for (const command of prelude) assert.ok(before.split('\n').includes(command) && !after.split('\n').includes(command), `${command} 要放在 ci-parallel 標記前面依序跑`)
+      const writesTree = (line) => {
+        if (/^\s*#/.test(line)) return false
+        const text = [...line.matchAll(/scripts\/tests\/[\w/.-]+\.mjs/g)].map(([file]) => readFileSync(resolve(ROOT, file), 'utf8')).join('\n')
+        return /\bwriteFileSync\(/.test(text) && !/\b(?:mkdtempSync|repoScratchDir)\(/.test(text)
+      }
+      if (name.startsWith('Static')) assert.ok(before.split('\n').some(writesTree), '對照組:標記前面要認得出直接寫工作樹的那幾支')
+      assert.deepEqual(after.split('\n').filter(writesTree), [], `${name}:這幾支直接寫工作樹,跟別支同時跑會讓別支讀到改壞的原始碼`)
+    }
     for (const command of [
       'node scripts/tests/gates/static/test-validate-knowledge-prune-run.mjs',
       'node scripts/gates/static/backlog-reconcile.mjs auto',
@@ -464,7 +479,6 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       'node scripts/gates/static/merge-point.mjs --resolutions auto',
       'node scripts/generators/backlog.mjs --selftest',
       'npm run test:public-surface',
-      'npm run test:release-notes-coverage',
       'npm run test:review-page',
     ]) verifyStatic.onlyIn(new RegExp(`^${command.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`), 'c')
     verifyStatic.onlyIn(/^npx --no-install tsc -b$/, 'a')
@@ -523,7 +537,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 2026-12-29 八十四格 → 十九格:PR 上每個突變只量自己該紅的列,連鄰居一起量的那一種每週跑一次(escape-focus-neighbours.yml);估法記在 ci.yml 該 job 檔頭。
   {
     const raw = loadYaml(source).jobs['verify-browser-escape-focus-control']
-    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: Array.from({ length: 19 }, (_, k) => `${k}/19`) } })
+    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: Array.from({ length: 10 }, (_, k) => `${k}/10`) } })
     assert.match(raw.steps.map((s) => s.run ?? '').join('\n'), /^\s*node scripts\/gates\/browser\/escape-and-focus-contract-invariant\.mjs --selftest --shard="\$SHARD"\s*$/m)
     assert.ok(raw.steps.some((s) => s.env?.SHARD === '${{ matrix.shard }}'))
     const weekly = loadYaml(readWorkflow('escape-focus-neighbours.yml'))
@@ -603,8 +617,13 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     // BL-340:瀏覽器 job 依改動選 —— needs ci-scope、if 逐字是 scopeCondition(自己);其餘(治理類)每次都跑、不接 ci-scope
     // (verify-fresh-consumer 等打包那一個 job:它的每一格都下載同一份候選)
     assert.equal(workflow.jobs[upstream].if, browserScoped.has(upstream) ? scopeCondition(upstream) : null, `${upstream} 的 if`)
-    // BL-499:要 Storybook / build:lib 的瀏覽器 job 另外等 build-browser-artifact(下載它建的那一份);不用建置的四個照舊只等 ci-scope
+    // BL-499:要 Storybook / build:lib 的瀏覽器 job 另外等 build-browser-artifact(下載它建的那一份);不用建置的(BROWSER_JOBS_WITHOUT_BUILD)照舊只等 ci-scope
+    // BL-1538:焦點與 Esc 的對照組不下載建置,卻刻意等參考建置 —— 只為排隊順序(三個都提早,模擬比只提早兩個慢),不是吃它的產出。
+    // 巢狀關閉與浮層內部零件原本也等;2026-12-31 兩輪實測它們都是最晚做完的,改成範圍算完就排(理由與數字在 ci.yml 那兩個 job 的註解)。
+    // 原本 needs 擋的(依改動選 job:ci-scope + if)不變。參考建置沒選到時照樣 success,不會連帶略過;它自己紅的那一輪這一個略過,fan-in 與全套把「點名要跑卻 skipped」判紅,不會假綠。
+    const QUEUED_AFTER_REFERENCE = new Set(['verify-browser-escape-focus-control'])
     const expectedNeeds = !browserScoped.has(upstream) ? (upstream === 'verify-fresh-consumer' ? 'pack-release-candidate' : null)
+      : QUEUED_AFTER_REFERENCE.has(upstream) ? [SCOPE_JOB, REFERENCE_BUILD_JOB].sort()
       : BROWSER_JOBS_WITHOUT_BUILD.has(upstream) ? SCOPE_JOB : [SCOPE_JOB, BROWSER_BUILD_JOB, ...(REFERENCE_CONSUMERS.includes(upstream) ? [REFERENCE_BUILD_JOB] : [])].sort()
     const actualNeeds = workflow.jobs[upstream].needs
     assert.deepEqual(Array.isArray(actualNeeds) ? [...actualNeeds].sort() : actualNeeds, expectedNeeds, `${upstream} 的 needs`)
@@ -689,13 +708,13 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 先前這段寫「stays out of verify」與同檔斷言矛盾。hook 失敗仍以自己的 job 名稱呈現,可讀性不變。)
   assert.equal(workflow.jobs['hooks-linux'].name, 'Governance hooks(Linux portability)')
   assert.equal(workflow.jobs['hooks-linux'].timeoutMinutes, 15)
-  // 2026-12-18(BL-639):拆三片 matrix(切法同 DataTable 像素基線的輪流分,旗標與 SHARD env 同其他 matrix job;不調高上限、名字不變 —— GitHub 在名字後面自己接「 (0/3)」)。
-  // 三片合起來 = 全套:run-all.sh --shard=i/n 把排序後第 k 支給第 k mod n 片(切法只住 run-all.sh)。
+  // 2026-12-18(BL-639)拆片;0.1.0-beta.170 起 2 格、每格 9 小片同時跑 3 片(格數、小片數、同時幾支在下方那張表;不調高上限、名字不變 —— GitHub 在名字後面自己接「 (0/2)」)。
+  // 合起來 = 全套:run-all.sh --shard=i/n 把排序後第 k 支給第 k mod n 片(切法只住 run-all.sh),小片的片號由 ci-parallel-lines.mjs 算。
   {
     const raw = loadYaml(source).jobs['hooks-linux']
-    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/3', '1/3', '2/3'] } })
+    assert.equal(raw.strategy['fail-fast'], false)
     const suite = raw.steps.find((s) => s.name === 'Run the canonical hook test suite')
-    assert.equal(suite?.run?.trim(), 'npm run hooks:test -- --shard="$SHARD"', 'hook 測試那一步每格跑自己那一片')
+    assert.deepEqual(suite?.run?.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')), ['npm run hooks:test -- --shard="$SHARD"'], 'hook 測試那一步每格跑自己那幾片')
     assert.equal(suite?.env?.SHARD, '${{ matrix.shard }}')
   }
   // 2026-09-21:governance-control-plane 進 fan-in。這四支治理套件從 2026-09-08 起就被
@@ -995,21 +1014,33 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     const gatesOf = (step) => [...(step.run ?? '').matchAll(/^\s*(?:node scripts\/gates\/browser\/([\w-]+)-invariant\.mjs|npm run test:([\w-]+)) .*--shard="\$SHARD"/gm)].map((m) => m[1] ?? m[2])
     for (const [id, gates] of [
       ['verify-browser-nested-dismiss', ['overlay-nested-dismiss', 'overlay-cover-anchor', 'overlay-follow-anchor']],
-      ['verify-browser-nested-dismiss-parts', ['calendar-outside-dismiss', 'data-table-click-outside', 'inner-click-outside-dismiss', 'data-table-panel-reset-clear']],
+      ['verify-browser-nested-dismiss-parts', ['data-table-click-outside', 'inner-click-outside-dismiss', 'data-table-panel-reset-clear', 'calendar-outside-dismiss']],
     ]) {
       const steps = loadYaml(source).jobs[id].steps.filter((s) => /--shard=/.test(s.run ?? ''))
       assert.deepEqual(steps.map((s) => [s.if, s.env?.SHARD, gatesOf(s)]), [[undefined, '${{ matrix.shard }}', gates]], `${id}:哪幾支在這裡跑`)
     }
-    for (const alias of ['test:overlay-cover-anchor', 'test:overlay-follow-anchor']) {
-      assert.match(run, new RegExp(`npm run ${alias} -- --shard="\\$SHARD"`), `${alias} 在分片 matrix 裡必須帶 --shard(閘自己只在第 0 格跑;不帶 = 每格都跑同一趟)`)
+    // 一格再切幾小片(scripts/lib/ci-parallel-lines.mjs):小片數 × 格數 = 真的跑幾片。少了標記 = 一格跑一大片,沒有漏跑、但會撞上限
+    for (const [id, cells, slices, limit] of [['verify-browser-nested-dismiss', 5, 6, 6], ['verify-browser-nested-dismiss-parts', 7, 2, 3], ['verify-browser-escape-focus-control', 10, 2, 2], ['hooks-linux', 2, 9, 3]]) {
+      const job = loadYaml(source).jobs[id]
+      const step = job.steps.find((s) => /--shard="\$SHARD"/.test(s.run ?? ''))
+      assert.deepEqual([job.strategy.matrix.shard.length, shardFactor(step.run), parallelLimit(step.run)], [cells, slices, limit], `${id}:格數、一格幾小片、同時幾支`)
     }
+    for (const alias of ['test:overlay-cover-anchor', 'test:overlay-follow-anchor']) {
+      assert.match(run, new RegExp(`npm run ${alias} -- --shard="\\$SHARD"`), `${alias} 在分片 matrix 裡必須帶 --shard(閘自己只在一格跑;不帶 = 每格都跑同一趟)`)
+    }
+    // 兩支各自剛好有一格會跑,不跟第 0 格的基準排在一起;格數改了也一樣(片數不夠就往前靠,不會沒人跑)
+    const cells = loadYaml(source).jobs['verify-browser-nested-dismiss'].strategy.matrix.shard.length * shardFactor(run)
+    assert.deepEqual([anchorShard('cover', cells), anchorShard('follow', cells)], [cells - 1, cells - 2])
+    // 閘真的照它判:改成寫死的片號、或每一片都略過,每一格會全綠卻沒有人跑
+    assert.match(readFileSync(resolve(ROOT, 'scripts/lib/overlay-anchor-rows.mjs'), 'utf8'), /\n  if \(shard && shard\.k !== anchorShard\(part, shard\.n\)\) \{[^\n]*return \}\n/)
+    for (const n of [1, 2, 3]) for (const part of ['cover', 'follow']) assert.ok(anchorShard(part, n) >= 0 && anchorShard(part, n) < n, `${part} 切 ${n} 片時沒有一片會跑`)
   }
   // 2026-11-26(閘普查 A#5–#7 / B-C4、C8、C9):印「現行原始碼(selftest 基準」的閘,--selftest 開頭就是一趟完整判定
   // (同一個 runVariant、同一組瀏覽器設定;基準紅會印判定那一行並 exit 1)。同一次 CI 再跑判定模式 = 同一趟判定跑兩次。
   // 從腳本的標記反推名單(不寫死):ci.yml 的指令行與 package.json 的別名都只准出現 --selftest 那一種形狀。
   {
     // scripts/ 第一層與分類子資料夾的每支程式(scripts/lib/script-placement.mjs);file = repo 相對路徑
-    const baselineGates = managedScriptPathsOnDisk(ROOT).filter((f) => f.endsWith('.mjs') && readFileSync(resolve(ROOT, f), 'utf8').includes('現行原始碼(selftest 基準'))
+    const baselineGates = managedScriptPathsOnDisk(ROOT).filter((f) => f.endsWith('.mjs') && readFileSync(resolve(ROOT, f), 'utf8').includes(SELFTEST_BASELINE_MARK))
     assert.ok(baselineGates.length >= 8, `「selftest 基準 = 一趟完整判定」的閘應至少 8 支,實得 ${baselineGates.length}(標記字樣改了就跟著改這裡)`)
     const pkgScripts = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts
     const ciCommands = source.split('\n').filter((line) => !/^\s*#/.test(line))
@@ -1187,6 +1218,31 @@ test('visual-regression 的渲染器釘死在與 lock 相同版本的 Playwright
   // BL-1033:「只有說明字變」要兩份建置各量一次的範例框;少接任何一份,歸因每一張都寫「證不出來」,說明字的圖又回去問 user
   assert.ok(referenceRecapture.indexOf('cp .git/governance-runtime/evidence/visual/visual-audit/example-blocks.json "$RUNNER_TEMP/reference-example-blocks.json"') > refRecapture, '參考樹重拍後要留下它量的範例框')
   assert.match(attribute, /--old-blocks "\$RUNNER_TEMP\/reference-example-blocks\.json" \\\n\s+--new-blocks \.git\/governance-runtime\/evidence\/visual\/visual-audit\/example-blocks\.json/, '歸因要帶兩份範例框')
+  // BL-1199:說明字把範例推到別的小數位置時,直接比證不出來;兩棵樹各重拍一次、兩份都帶回歸因,少一份就又回去問 user
+  const reshoot = source.slice(source.indexOf("name: Reshoot shifted examples at both versions' positions"), attributeIdx)
+  assert.ok(source.indexOf("name: Reshoot shifted examples at both versions' positions") > stabilityIdx, '對齊重拍在穩定性之後、歸因之前')
+  assert.match(reshoot, /--write-align-plan "\$RUNNER_TEMP\/align-plan\.json"/, '先列出哪幾塊要對齊重拍')
+  assert.match(reshoot, /\(cd reference && node scripts\/gates\/browser\/visual-audit\.mjs --static --align-plan="\$RUNNER_TEMP\/align-plan\.json" --align-side=old && cp [^\n]*example-aligned\.json "\$RUNNER_TEMP\/reference-example-aligned\.json"\)/, '參考樹重拍 old 那一邊並留下結果')
+  assert.match(reshoot, /\n\s+node scripts\/gates\/browser\/visual-audit\.mjs --static --align-plan="\$RUNNER_TEMP\/align-plan\.json" --align-side=new/, '這一版重拍 new 那一邊')
+  // 對齊重拍沒拍成不能擋掉歸因與審核包(user 連要看哪幾張都看不到),也不能帶半套去證「沒變」。真的跑那一段 shell:拍成 → shot=true;任一個指令失敗 → 結束碼 0、沒有 shot
+  const reshootRun = Object.values(loadYaml(source).jobs).flatMap((job) => job.steps ?? []).find((step) => step.id === 'reshoot').run
+  const runReshoot = (failing) => {
+    const dir = mkdtempSync(join(tmpdir(), 'reshoot-'))
+    try {
+      mkdirSync(join(dir, 'reference/.git/governance-runtime/evidence/visual/visual-audit'), { recursive: true })
+      mkdirSync(join(dir, 'bin'))
+      writeFileSync(join(dir, 'reference/.git/governance-runtime/evidence/visual/visual-audit/example-aligned.json'), '{}')
+      writeFileSync(join(dir, 'bin/node'), `#!/bin/sh\necho "$*" >> "${dir}/calls"\ncase "$*" in *"${failing}"*) exit 1;; esac\n`, { mode: 0o755 })
+      writeFileSync(join(dir, 'out'), '')
+      writeFileSync(join(dir, 'run.sh'), reshootRun)
+      const { status } = spawnSync('bash', ['-eo', 'pipefail', '--', join(dir, 'run.sh')], { cwd: dir, encoding: 'utf8', env: { PATH: `${join(dir, 'bin')}:${process.env.PATH}`, RUNNER_TEMP: dir, GITHUB_OUTPUT: join(dir, 'out') } })
+      return [status, readFileSync(join(dir, 'out'), 'utf8').trim(), readFileSync(join(dir, 'calls'), 'utf8').trim().split('\n').length]
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  }
+  assert.deepEqual([runReshoot('沒有這個參數'), runReshoot('--write-align-plan'), runReshoot('--align-side=old'), runReshoot('--align-side=new')], [[0, 'shot=true', 3], [0, '', 1], [0, '', 2], [0, '', 3]])
+  assert.match(attribute, /RESHOT: \$\{\{ steps\.reshoot\.outputs\.shot \}\}/)
+  assert.match(attribute, /aligned=\(\)\n\s*if \[ "\$RESHOT" = true \]; then\n\s*aligned=\(--old-aligned "\$RUNNER_TEMP\/reference-example-aligned\.json" --new-aligned \.git\/governance-runtime\/evidence\/visual\/visual-audit\/example-aligned\.json\)\n\s*fi/, '兩份對齊重拍都拍成了才帶')
+  assert.match(attribute, /\$\{aligned\[@\]\+"\$\{aligned\[@\]\}"\} \\\n/, '歸因要帶上那兩份')
   assert.match(attribute, /--since-ref "\$REFERENCE_REF"/, '歸因區間必須是 REFERENCE_REF..HEAD(引號包住的 shell 變數,不直接內插)')
   // 2026-10-14(R3):artifact 的根目錄 = 審核包(新圖全部 + 相對已提交基準的 before / after / diff + 歸因報告原樣),
   // 審核包由歸因的輸出建出 —— 沒有歸因就沒有審核包(版面與判定見 scripts/gates/static/visual-baseline-review-package.mjs)。
@@ -2102,6 +2158,7 @@ test('CI instrument-fail rerun:只在 PR 或 main push 的第 1 次嘗試、每�
     const controls = ['✗ 表頭 一般點擊 / 降冪 → 升冪(兩態:點不回沒排序):期望 title↑ 實得 (無)', '✗ 播報 一欄 / 翻方向:期望 已依 標題 降冪排序 實得 ', '✓ 多重排序:狀態轉移、數字與 9+、長相']
     const gapFail = '✗ INSTRUMENT-FAIL:5 次都碰到擷取送幀缺口:這台機器目前擷取不完整(不是表格);各次最長漏看 157 / 128 / 128 / 126 / 105ms'
     const tail = (code, lines) => [`##[error]結束碼 ${code};以下是這一步輸出的最後 ${lines.length} 行(ci-tail-keep-annotations --shell 代印,全文在該步驟日誌)`, ...lines]
+    const mutantTrip = (id, reds, exact) => ['', `── 突變 ${id}:還原成修前 ──`, '  ✓ M-close-at-load 焦點回觸發鈕', ...reds.map((row) => `  ✗ ${row} 弄壞之後不對`), ...(exact ? [`  → 剛好紅了該紅的 ${reds.length} 列`] : [])]
     const mixedTable = [
       ['範圍內最新依賴:一趟沒量到、別趟是產品紅', laneOut(lanePass, laneUnmeasured, laneProduct), false],
       ['範圍內最新依賴:次序對調', laneOut(laneProduct, laneUnmeasured), false],
@@ -2123,6 +2180,20 @@ test('CI instrument-fail rerun:只在 PR 或 main push 的第 1 次嘗試、每�
       ['那一行之前宣告過沒量到、後面是產品紅', [gapFail, PASSED_SO_FAR_LINE, '✗ 殼 12 幀'], false],
       ['同時跑:過了的那支印 ✗、紅的那支只有沒量到、結尾代印', ['▶ npm run test:data-table-link-cell', '✗ A1 緩衝不低於 consumer 的 overscan(5) | 得 0 / 99', '⏱ 423 秒,結束碼 0:npm run test:data-table-link-cell', '▶ node scripts/gates/browser/x.mjs', '✗ INSTRUMENT-FAIL 3 趟取樣都不夠', '⏱ 93 秒,結束碼 1:node scripts/gates/browser/x.mjs', '✗ 結束碼 1:node scripts/gates/browser/x.mjs', '✗ INSTRUMENT-FAIL 3 趟取樣都不夠', ...tail(1, ['✗ A1 緩衝不低於 consumer 的 overscan(5) | 得 0 / 99', '✗ 結束碼 1:node scripts/gates/browser/x.mjs'])], true],
       ['同時跑:紅的那一支自己兩種都有', ['▶ node a.mjs', '✗ 底 48,應 16', '✗ INSTRUMENT-FAIL story 開不起來', '⏱ 9 秒,結束碼 1:node a.mjs'], false],
+      // BL-1628:故意弄壞的那一趟印的 ✗,工具逐列對過、不多不少(印得出「→ 剛好紅了該紅的」)才放掉;形狀照執行 53132918929 的日誌與 ds-source-rows.mjs 的函式
+      ['對照組剛好紅、後面沒量到', [...mutantTrip('closed-viewer-asks-twice', ['M-close-asks-once'], true), ...mutantTrip('drag-scroll-column-vertical', ['D-column-sideways-only', 'D-pinned-order'], true), '✗ 突變 x 停在 M-y,儀器失效、沒有裁決(沒收到頁面換過或關掉的通知):不在收起途中', '✗ INSTRUMENT-FAIL:按 Shift+Tab 時不在收起途中'], true],
+      ['對照組剛好紅,但現行原始碼那一趟有產品紅', ['── 原始碼段:現行原始碼 ──', '  ✗ M-close-asks-once 關一次問了 2 次', ...mutantTrip('a', ['A-row'], true), '✗ INSTRUMENT-FAIL:打不開'], false],
+      ['整段對照組都剛好紅(只在最後印一行)、後面沒量到', [...mutantTrip('a', ['A-row'], false), ...mutantTrip('b', ['B-row', 'C-row'], false), '', '✓ selftest 第 5/14 片:2 個根因突變各自剛好紅了該紅的列(契約覆蓋由第 0 片驗)', '✗ INSTRUMENT-FAIL:打不開'], true],
+      ['現行原始碼那一趟有產品紅、整段對照組都剛好紅', ['── 現行 storybook ──', '  ✗ A-row 壞了', ...mutantTrip('a', ['A-row'], false), '✓ selftest:1 個根因突變各自剛好紅了該紅的列', '✗ INSTRUMENT-FAIL:打不開'], false],
+      ['前一段對照組對不上、後一段都剛好紅', [...mutantTrip('a', ['A-row', 'B-row'], false), '✗ 表格 原始碼段 selftest:', '  - a:多紅 B-row', ...mutantTrip('c', ['C-row'], false), '✓ selftest:1 個根因突變各自剛好紅了該紅的列', '✗ INSTRUMENT-FAIL:打不開'], false],
+      ['有一個突變多紅了(沒有那一行)', [...mutantTrip('a', ['A-row', 'B-row'], false), ...mutantTrip('b', ['C-row'], true), '✗ INSTRUMENT-FAIL:打不開'], false],
+      ['那一行不是跟在突變後面的', ['── 原始碼段:現行原始碼 ──', '  ✗ A-row 壞了', '  → 剛好紅了該紅的 1 列', '✗ INSTRUMENT-FAIL:打不開'], false],
+      ['對照組剛好紅之後才印的產品紅', [...mutantTrip('a', ['A-row'], true), '✗ dialog @md 底 48,應 16', '✗ INSTRUMENT-FAIL:打不開'], false],
+      ['停在半路的不是沒量到(程式錯)', [...mutantTrip('a', ['A-row'], true), '✗ 突變 x 停在 M-y,沒有裁決(沒收到頁面換過或關掉的通知):x is not a function', '✗ INSTRUMENT-FAIL:打不開'], false],
+      ['同時跑:過了的那支有對照組、紅的那支只有沒量到', ['▶ node a.mjs', ...mutantTrip('a', ['A-row'], false), ...mutantTrip('b', ['B-row'], true), '⏱ 9 秒,結束碼 0:node a.mjs', '▶ node b.mjs', ...mutantTrip('c', ['C-row'], true), '✗ INSTRUMENT-FAIL:打不開', '⏱ 9 秒,結束碼 1:node b.mjs'], true],
+      ['同時跑:結尾代印從對照組中間截斷', ['▶ node b.mjs', ...mutantTrip('c', ['C-row'], true), '✗ INSTRUMENT-FAIL:打不開', '⏱ 9 秒,結束碼 1:node b.mjs', '', '✗ 結束碼 1:node b.mjs', '  ✗ C-row 弄壞之後不對', '  → 剛好紅了該紅的 1 列', '✗ INSTRUMENT-FAIL:打不開'], true],
+      ['同時跑:某一支自己印了「結束碼」那種行,之後是產品紅', ['▶ node b.mjs', '✗ 結束碼 1:node c.mjs', '✗ dialog @md 底 48,應 16', '✗ INSTRUMENT-FAIL:打不開', '⏱ 9 秒,結束碼 1:node b.mjs'], false],
+      ['同時跑:沒量到的那支對照組多紅', ['▶ node b.mjs', ...mutantTrip('c', ['C-row'], false), ...mutantTrip('d', ['D-row'], true), '✗ INSTRUMENT-FAIL:打不開', '⏱ 9 秒,結束碼 1:node b.mjs'], false],
       ['同時跑:標記之前依序跑的指令印的對照組 ✗(走到這裡 = 過了)', ['✗ 弄壞的那一版', '▶ node a.mjs', '✗ INSTRUMENT-FAIL story 開不起來', '⏱ 9 秒,結束碼 1:node a.mjs'], true],
     ]
     const mixedLog = (lines) => ({ 2: logOf(step(gate, lines, 1)) })
@@ -2133,17 +2204,27 @@ test('CI instrument-fail rerun:只在 PR 或 main push 的第 1 次嘗試、每�
       assert.equal(onlyNotMeasured(body.join('\n')), want, `product-red-lines.mjs 要跟 awk 同一個結論:${label}`)
     }
     // 對照組:拿掉「還有別的紅」那一段,上面每一列不該重跑的混合紅都會被判成重跑(= 修前)
-    const redClause = 'if (!hit || stale || unmarked || red + open) bare++'
+    const redClause = 'if (!hit || stale || unmarked || red + open + mut + muts) bare++'
     assert.ok(judgeRun.includes(redClause), '對照組失效:「判」裡找不到「還有別的紅」那一段')
     const beforeFix = judgeRun.replace(redClause, 'if (!hit || stale || unmarked) bare++')
     for (const [label, lines, want] of mixedTable.filter(([label]) => !label.startsWith('那一行之前'))) {
       if (!want) assert.equal(verdict(runStep(beforeFix, { tsv: tsvOf(...oneRed), logs: mixedLog(lines) })), 'rerun=true', `對照組:修前 ${label} 會被整格重跑`)
     }
+    // BL-1628 的兩面:拿掉放掉的那一行 = 修前,有對照組的那幾格永遠不重跑;不分是哪一趟,現行原始碼的產品紅就被後面的對照組洗掉
+    const exactClause = "trip && body ~ /^ *→ 剛好紅了該紅的 [0-9]+ 列[ \\r]*$/ { mut = 0; trip = 0 }"
+    const tripClause = 'body ~ /^── / { muts += mut; mut = 0; trip = (body ~ /^── 突變 /) }'
+    assert.ok(judgeRun.includes(exactClause) && judgeRun.includes(tripClause), '對照組失效:「判」裡找不到認對照組的那兩行')
+    const rowOf = (label) => mixedTable.find(([name]) => name === label)[1]
+    assert.equal(verdict(runStep(judgeRun.replace(exactClause, ''), { tsv: tsvOf(...oneRed), logs: mixedLog(rowOf('對照組剛好紅、後面沒量到')) })), 'rerun=false', '對照組:修前,對照組印的 ✗ 被當成產品紅')
+    assert.equal(verdict(runStep(judgeRun.replace(tripClause, tripClause.replace('(body ~ /^── 突變 /)', '1')), { tsv: tsvOf(...oneRed), logs: mixedLog(rowOf('現行原始碼那一趟有產品紅、整段對照組都剛好紅')) })), 'rerun=true', '對照組:不分哪一趟,現行原始碼的產品紅會被後面的對照組洗掉、整格重跑')
+    // 上面的形狀是這支工具印的;它改了寫法,這裡要跟著改
+    const printer = readFileSync(new URL('../../../scripts/lib/ds-source-rows.mjs', import.meta.url), 'utf8')
+    for (const shape of ['`\\n── ${label} ──`', '`突變 ${m.id}:${m.what}`', '`  → 剛好紅了該紅的 ${m.red.length} 列`', "error instanceof InstrumentError ? '儀器失效、' : ''"]) assert.ok(printer.includes(shape), `ds-source-rows.mjs 印的寫法變了:${shape}`)
     // 「▶▶」那一行只放掉前面印過的 ✗ 與標記:突變錨點對不上、同時跑的某一支紅了卻沒宣告,都是真的有一支沒過 —— 走到那一行也不放掉。
     // 對照:把兩個歸零放回去,同一份日誌就變成重跑(= 複查抓到的樣子)
-    const keepsRed = 'body == "▶▶ 前面的指令都過了" { hit = 0; part = 0; red = 0; open = 0; next }'
+    const keepsRed = 'body == "▶▶ 前面的指令都過了" { hit = 0; part = 0; red = 0; open = 0; mut = 0; muts = 0; trip = 0; next }'
     assert.ok(judgeRun.includes(keepsRed), '對照組失效:「判」裡找不到「▶▶」那一行')
-    const clearsAll = judgeRun.replace(keepsRed, 'body == "▶▶ 前面的指令都過了" { hit = 0; stale = 0; part = 0; unmarked = 0; red = 0; open = 0; next }')
+    const clearsAll = judgeRun.replace(keepsRed, 'body == "▶▶ 前面的指令都過了" { hit = 0; stale = 0; part = 0; unmarked = 0; red = 0; open = 0; mut = 0; muts = 0; trip = 0; next }')
     for (const [label, lines] of [
       ['突變錨點對不上', ['✗ INSTRUMENT-FAIL:SELFTEST-STALE 突變錨點命中 0 次(應為 1)', PASSED_SO_FAR_LINE, gapFail]],
       ['同時跑的某一支紅了卻沒宣告', ['▶ node a.mjs', 'TypeError: x is not a function', '⏱ 9 秒,結束碼 1:node a.mjs', PASSED_SO_FAR_LINE, gapFail]],
@@ -2180,9 +2261,9 @@ test('CI instrument-fail rerun:只在 PR 或 main push 的第 1 次嘗試、每�
     // 前一步(通過的那一步)印過 SELFTEST-STALE 不影響後一步:每一步各自判
     assert.equal(verdict(judge([job(2, 'failure', 'A'), fanInFail], { 2: logOf(step('node scripts/a.mjs', ['✗ SELFTEST-STALE 只是警告']), step(gate, instrumentOut, 2)) })), 'rerun=true', 'SELFTEST-STALE 要在失敗的那一步自己的輸出裡')
     // 對照組:拿掉認 SELFTEST-STALE 的那一段,同一份日誌就判成該重跑 —— 證明是那一段在起作用
-    const staleClause = 'if (!hit || stale || unmarked || red + open) bare++'
+    const staleClause = 'if (!hit || stale || unmarked || red + open + mut + muts) bare++'
     assert.ok(judgeRun.includes(staleClause), '對照組失效:「判」裡找不到認 SELFTEST-STALE 的那一段')
-    assert.equal(verdict(runStep(judgeRun.replace(staleClause, 'if (!hit || unmarked || red + open) bare++'), { tsv: tsvOf(...staleJobs), logs: staleLogs })), 'rerun=true', '對照組:不認 SELFTEST-STALE 時,突變錨點對不上也會被重跑(BL-403 修前)')
+    assert.equal(verdict(runStep(judgeRun.replace(staleClause, 'if (!hit || unmarked || red + open + mut + muts) bare++'), { tsv: tsvOf(...staleJobs), logs: staleLogs })), 'rerun=true', '對照組:不認 SELFTEST-STALE 時,突變錨點對不上也會被重跑(BL-403 修前)')
     // 不該重跑:只有 fan-in 紅;日誌讀到 0 位元組
     assert.equal(verdict(judge([ok(1, 'A'), fanInFail])), 'rerun=false', '只有 fan-in 紅不重跑')
     assert.equal(verdict(judge([job(2, 'failure', 'A'), fanInFail], {})), 'rerun=false', '日誌讀不到 = 判不了,不重跑')
@@ -2421,6 +2502,8 @@ const SCHEDULED_RUN_NOT_APPLICABLE = {
   'verify-published-consumer.yml': '驗的是已發布到 registry 的套件,合併前沒有新的已發布版本可驗;合併後讀回已有 repository_dispatch',
 }
 
+/** 不開在 Linux 上的 job:每天的平台檢查,等建置那一格、不自己接排程請求閘 */
+const PLATFORM_JOBS = { 'a11y-and-size.yml': ['platform-chrome', 'platform-windows'] }
 test('排程監看在分支上合併前就跑、合併後立刻讀回:push 只看自己的請求檔 + repository_dispatch、request-gate 逐字相同、名單雙向、其他 job 照閘輸出、--selftest 實跑', () => {
   const workflowFiles = readdirSync(resolve(ROOT, '.github/workflows')).filter((name) => /\.ya?ml$/.test(name)).sort()
   // (1) 名單雙向:有 schedule 的 workflow = 名單 ∪ 寫明不適用;有請求檔觸發或 request-gate 的 workflow = 名單
@@ -2464,8 +2547,22 @@ test('排程監看在分支上合併前就跑、合併後立刻讀回:push 只�
     // (4) 其他每個 job:needs 閘,push 只在閘判「跑」才跑;其他事件照舊(pull_request 那一面維持原本的行為)
     for (const [id, job] of Object.entries(document.jobs)) {
       if (id === REQUEST_GATE_JOB) continue
-      assert.deepEqual([job.needs].flat(), [REQUEST_GATE_JOB], `${file} ${id}:必須 needs ${REQUEST_GATE_JOB}`)
-      const runs = (event_name, run = '') => Boolean(evaluateExpression(job.if, { github: { event_name }, needs: { [REQUEST_GATE_JOB]: { outputs: { run } } }, cancelled: false }))
+      // 夜間整套另等 PR 的 CI(wait-for-ci):那一格照閘判、只有排程不等;整套照那一格的結果判
+      const waits = file === 'governance-harnesses.yml' ? document.jobs['wait-for-ci'] : null, isWait = job === waits
+      // 每天的 Mac 與 Windows 檢查不自己接閘:它等那一格建置,建置那一格照閘判(下面「平台格」那一條逐格驗)
+      if (PLATFORM_JOBS[file]?.includes(id)) continue
+      assert.deepEqual([job.needs].flat(), waits && !isWait ? [REQUEST_GATE_JOB, 'wait-for-ci'] : [REQUEST_GATE_JOB], `${file} ${id}:必須 needs ${REQUEST_GATE_JOB}`)
+      const evaluate = (job, event_name, run, waited) => Boolean(evaluateExpression(job.if, { github: { event_name }, needs: { [REQUEST_GATE_JOB]: { outputs: { run } }, 'wait-for-ci': { result: waited } }, cancelled: false }))
+      const runs = (event_name, run = '') => evaluate(job, event_name, run, waits && evaluate(waits, event_name, run) ? 'success' : 'skipped')
+      if (isWait) {
+        assert.equal(runs('schedule'), false, '排程不等 PR 的 CI')
+        for (const event_name of ['workflow_dispatch', 'repository_dispatch']) assert.equal(runs(event_name), true, `${event_name} 先等`)
+        assert.equal(job.steps.at(-1).run, 'node scripts/gates/static/scheduled-run-request.mjs --wait-for-ci')
+        assert.equal(job.permissions, undefined, '等的那一格不得加權限')
+        assert.equal(runs('push', 'true'), true); assert.equal(runs('push', 'false'), false)
+        continue
+      }
+      if (waits) for (const event_name of ['push', 'workflow_dispatch', 'repository_dispatch']) assert.equal(evaluate(job, event_name, 'true', 'failure'), false, `${id}:等太久被拒絕 → ${event_name} 不跑`)
       assert.equal(runs('push', 'true'), true, `${file} ${id}:閘判跑 → 跑`)
       assert.equal(runs('push', 'false'), false, `${file} ${id}:閘判略過 → 不跑`)
       assert.equal(runs('push', ''), false, `${file} ${id}:閘紅了(沒有輸出)→ 不跑`)
@@ -2487,16 +2584,21 @@ test('排程監看在分支上合併前就跑、合併後立刻讀回:push 只�
   assert.notEqual(groupOf({ event_name: 'push', ref: 'refs/heads/pkg/a' }), groupOf({ event_name: 'push', ref: 'refs/heads/pkg/b' }), '不同分支的 push 互不影響')
   assert.equal(groupOf({ event_name: 'push', ref: 'refs/heads/pkg/a' }), groupOf({ event_name: 'push', ref: 'refs/heads/pkg/a' }))
   assert.equal(harness.concurrency['cancel-in-progress'], false, '不取消執行中的那一輪(數小時的結果不得被下一次推送丟掉)')
-  // (5b) 分支請求的比較基準:快照(git clone --local)只帶得走本機分支,分支 push 時本機沒有 main → 要跟 main 比的閘全部儀器失效紅
-  //(2026-12-19 第二輪 run 50446253409 core)。harness 那一步之前必須有一步、只在 push 建「指向 origin/main 的本機 main」;排程 / 手動 / dispatch 不走
+  // (5b) 不在 main 上跑時的比較基準:快照(git clone --local)只帶得走本機分支,對別條分支跑時本機沒有 main → 要跟 main 比的閘全部儀器失效紅
+  //(2026-12-19 第二輪 run 50446253409 core;手動對分支跑 run 53246399004 browser-7)。harness 那一步之前必須有一步建「指向 origin/main 的本機 main」,
+  // 並在 browser 段建合併基底那一份 Storybook。兩步都看簽出的是不是 main,不看怎麼觸發的
   const harnessSteps = loadYaml(readWorkflow('governance-harnesses.yml')).jobs['all-harness'].steps
   const mainRefIndex = harnessSteps.findIndex((step) => /^git branch --no-track main refs\/remotes\/origin\/main\s*$/u.test(String(step.run ?? '')))
   const harnessRunIndex = harnessSteps.findIndex((step) => /test:governance-harnesses/u.test(String(step.run ?? '')))
   assert.ok(mainRefIndex >= 0, 'governance-harnesses all-harness:分支請求要先建指向 origin/main 的本機 main(快照才帶得走比較基準)')
   assert.ok(harnessRunIndex > mainRefIndex, '建本機 main 那一步要在跑 harness 之前')
-  const mainRefRuns = (event_name) => Boolean(evaluateExpression(harnessSteps[mainRefIndex].if, { github: { event_name } }))
-  assert.equal(mainRefRuns('push'), true, '分支 push 要建本機 main')
-  for (const event_name of ['schedule', 'workflow_dispatch', 'repository_dispatch']) assert.equal(mainRefRuns(event_name), false, `${event_name} 簽出的就是 main,不再建一次`)
+  const refBuild = harnessSteps.find((step) => /git worktree add tmp\/ref-src/u.test(String(step.run ?? '')))
+  assert.ok(refBuild && harnessSteps.indexOf(refBuild) < harnessRunIndex, '跑 harness 之前要有建合併基底 Storybook 的那一步')
+  for (const [name, step] of [['本機 main', harnessSteps[mainRefIndex]], ['合併基底的 Storybook', refBuild]]) {
+    const runsAt = (event_name, ref, part = 'browser-1') => Boolean(evaluateExpression(step.if, { github: { event_name, ref }, matrix: { part } }))
+    for (const event_name of ['push', 'workflow_dispatch']) assert.equal(runsAt(event_name, 'refs/heads/claude/170-land'), true, `${event_name} 對別條分支跑要有${name}`)
+    for (const event_name of ['schedule', 'workflow_dispatch', 'repository_dispatch']) assert.equal(runsAt(event_name, 'refs/heads/main'), false, `${event_name} 簽出的就是 main,不再建${name}`)
+  }
 
   // (6) 判定本身:四格判定表(同 scripts/gates/static/scheduled-run-request.mjs --selftest,這裡由 PR CI 直接走一次)+ 實跑 --selftest
   const request = (branch) => parseScheduledRunRequest(JSON.stringify({ schemaVersion: 1, branch, reason: '在整合鏈 head 上跑一輪夜間 harness', requestedAt: '2026-12-19T11:30:00+08:00' }))
@@ -2516,6 +2618,50 @@ test('排程監看在分支上合併前就跑、合併後立刻讀回:push 只�
     const parsed = parseScheduledRunRequest(readFileSync(resolve(ROOT, path), 'utf8'))
     assert.ok(parsed.ok, `${path} 形狀不合格:${parsed.errors?.join(' / ')}`)
   }
+})
+
+test('量到一半打不開:先印已經量到的不對,那份輸出就不會被當成「只是沒量到」去重跑(BL-1554)', () => {
+  const printed = (reds) => {
+    const lines = [], real = console.error
+    console.error = (line) => lines.push(line)
+    try { assert.equal(reportNotMeasured('story 打不開', reds), 1) } finally { console.error = real }
+    return lines.join('\n')
+  }
+  assert.equal(onlyNotMeasured(printed([])), true, '前面都對 → 只有沒量到,可以重跑')
+  assert.equal(onlyNotMeasured(printed(['選單左緣 218 ≠ 158'])), false, '前面已經量到不對 → 產品紅')
+  // 名字要跟落點一樣、兩格高度各有上限;落點還沒量到時,不得拿好樣本的落點去比別的名字
+  const judge = (m) => [...(m.focus?.landed !== m.focus?.name ? [`焦點 ${m.focus?.landed} ≠ ${m.focus?.name}`] : []), ...['甲', '乙'].filter((key) => !(m.heights?.[key]?.at(0) <= 10)).map((key) => `${key} ${m.heights?.[key]}`)]
+  const good = { focus: { name: 'n', landed: 'n' }, heights: { 甲: [1], 乙: [1] } }
+  assert.deepEqual(redsSoFar(judge, good, {}), [])
+  assert.deepEqual(redsSoFar(judge, good, { focus: { name: '別的' } }), [], '沒量到的不亂紅')
+  assert.deepEqual(redsSoFar(judge, good, { heights: { 甲: [99] } }), ['甲 99'], '量到的照印,陣列的格也算')
+  assert.deepEqual(redsSoFar(judge, good, { focus: { name: 'n', landed: undefined } }), ['焦點 undefined ≠ n'], '量了、量到 undefined 也是不對')
+})
+
+test('焦點深度檢查的 PR 範圍:元件檔搬出元件目錄也算改到那個元件(BL-1552)', () => {
+  const step = loadYaml(readWorkflow('focus-deep-gates.yml')).jobs['focus-deep-gates'].steps.find((entry) => String(entry.name).startsWith('Resolve scope'))
+  const repo = realpathSync(mkdtempSync(join(tmpdir(), 'focus-deep-scope-')))
+  const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_AUTHOR_NAME: 'f', GIT_AUTHOR_EMAIL: 'f@example.invalid', GIT_COMMITTER_NAME: 'f', GIT_COMMITTER_EMAIL: 'f@example.invalid', GITHUB_EVENT_NAME: 'pull_request', PR_BASE_REF: 'main', MATRIX_PART: '', GITHUB_ENV: join(repo, '.git/env'), GITHUB_OUTPUT: join(repo, '.git/out'), GITHUB_STEP_SUMMARY: join(repo, '.git/summary') }
+  const git = (...args) => { const r = spawnSync('git', args, { cwd: repo, encoding: 'utf8', env }); assert.equal(r.status, 0, r.stderr) }
+  const put = (path, text) => { mkdirSync(dirname(join(repo, path)), { recursive: true }); writeFileSync(join(repo, path), text) }
+  const scopeOf = (script) => {
+    for (const file of [env.GITHUB_ENV, env.GITHUB_OUTPUT, env.GITHUB_STEP_SUMMARY]) writeFileSync(file, '')
+    writeFileSync(join(repo, '.git/step.sh'), script)
+    const r = spawnSync('bash', ['-eo', 'pipefail', '--', join(repo, '.git/step.sh')], { cwd: repo, encoding: 'utf8', env })
+    assert.equal(r.status, 0, r.stderr)
+    return `${r.stdout}\n${readFileSync(env.GITHUB_ENV, 'utf8')}\n${readFileSync(env.GITHUB_OUTPUT, 'utf8')}`
+  }
+  try {
+    git('init', '-q')
+    put('packages/design-system/src/components/Chip/chip.tsx', 'export const chip = 1\n'.repeat(20))
+    put('packages/design-system/src/components/Tabs/tabs.tsx', "import { OverflowIndicator } from '../OverflowIndicator/overflow-indicator'\n")
+    git('add', '-A'); git('commit', '-q', '-m', 'base'); git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+    mkdirSync(join(repo, 'apps'))
+    git('mv', 'packages/design-system/src/components/Chip/chip.tsx', 'apps/chip.tsx'); git('commit', '-q', '-m', 'move')
+    assert.match(scopeOf(step.run), /--component Chip/)
+    assert.ok(step.run.includes('--no-renames'))
+    assert.doesNotMatch(scopeOf(step.run.replace(' --no-renames', '')), /--component Chip/, '對照組:拿掉 --no-renames,搬出去的檔看不到')
+  } finally { rmSync(repo, { recursive: true, force: true }) }
 })
 
 test('滑鼠點出框的全 DS 掃描拆成四格:--only 正規式恰好分完所有 story、同一 title 落同一格、對照組只跑一次', () => {
@@ -3063,11 +3209,11 @@ const ANNOTATE_SHELL = `node ${ANNOTATE_SCRIPT} --shell {0}`
 const PLAIN_SHELL = 'bash -eo pipefail {0}'
 // 前 6 支原本就是 bash -eo pipefail {0}(換成註解 shell 語意不變);第 7、8 支原本沒寫 shell(bash -e),每一步都是單一指令、沒有管線
 // 發布後的兩個驗證 job 都簽出根目錄。只有不簽出程式碼的回報 job 使用 bash。
-const ANNOTATED_WORKFLOWS = ['ci.yml', 'escape-focus-neighbours.yml', 'focus-deep-gates.yml', 'story-screenshots.yml', 'a11y-and-size.yml', 'visual-regression.yml', 'governance-harnesses.yml', 'packaging-canary.yml', 'verify-published-consumer.yml']
+const ANNOTATED_WORKFLOWS = ['ci.yml', 'ci-red-cell-watch.yml', 'escape-focus-neighbours.yml', 'focus-deep-gates.yml', 'story-screenshots.yml', 'a11y-and-size.yml', 'visual-regression.yml', 'governance-harnesses.yml', 'packaging-canary.yml', 'verify-published-consumer.yml']
 // 退回 bash 的 job(理由寫在各 job 的註解;下面的判定也驗「理由仍成立」—— 簽到完整 repo 根了就得拿掉)
 // BL-340(2026-12-09):verify 改成簽出 repo 跑 --fan-in,不再退回 bash(走預設的註解 shell)
 // 2026-12-19(0.1.0-beta.168 sched 包):四支排程 workflow 的 request-gate 同 rebake-gate,只稀疏簽出請求檔與判定腳本
-const PLAIN_SHELL_JOBS = { 'verify-published-consumer.yml': ['report-scheduled-failure'], 'ci.yml': ['verify-authority-candidate'], 'visual-regression.yml': ['rebake-gate'], ...Object.fromEntries(SCHEDULED_RUN_WORKFLOWS.map((file) => [file, [REQUEST_GATE_JOB]])) }
+const PLAIN_SHELL_JOBS = { 'verify-published-consumer.yml': ['report-scheduled-failure'], 'ci.yml': ['verify-authority-candidate'], 'visual-regression.yml': ['rebake-gate'], ...Object.fromEntries(SCHEDULED_RUN_WORKFLOWS.map((file) => [file, file === 'governance-harnesses.yml' ? [REQUEST_GATE_JOB, 'wait-for-ci'] : [REQUEST_GATE_JOB]])) }
 
 function annotateShellProblems(file, doc, plainJobs = []) {
   const problems = []
@@ -3130,6 +3276,9 @@ test('任何 CI 步驟失敗都留下 check-run 註解:預設 shell 是 ci-tail-
   // 其他 workflow 用到註解 shell 就得進上面的逐 job 判定(否則半套:有的 job 簽不到腳本也不會紅)
   for (const file of readdirSync(resolve(ROOT, '.github/workflows')).filter((name) => name.endsWith('.yml'))) {
     if (!ANNOTATED_WORKFLOWS.includes(file)) assert.ok(!readWorkflow(file).includes(`${ANNOTATE_SCRIPT} --shell`), `${file} 用了註解 shell,要加進 ANNOTATED_WORKFLOWS`)
+    // 錯誤常印在前面:步驟把輸出接到 tail,真正的錯就不在紀錄裡,註解 shell 也看不到(取值的 $(… | tail -1) 不算)
+    const cut = readWorkflow(file).split('\n').filter((line) => /\|&?\s*tail\b/.test(line) && !/^\s*#|\$\(/.test(line))
+    assert.deepEqual(cut, [], `${file} 只留最後幾行輸出,紅了看不到真正的錯 —— 拿掉 | tail`)
   }
 
   // 照 runner 的呼叫方式實跑 workflow 裡寫的 shell 字串(ScriptHandler.cs:第一個空白前是指令、`string.Format(argFormat, 腳本路徑)`),
@@ -3192,7 +3341,8 @@ test('每個 workflow 的 run 步驟都在 pipefail 下跑:管線不准接會提
   assert.ok(!PREMATURE_READER.test("grep -E '^FAIL' check.log | sed -n 1,9p"))
 })
 
-test('沒裝套件的 job 只跑不需要套件的腳本:node 叫的 .mjs 順著靜態 import 走到底,不得碰到任何套件', () => {
+test('沒裝套件的 job 只跑不需要套件的腳本:node 叫的 .mjs 順著靜態 import 走到底,不得碰到任何套件', async () => {
+  const { PACKAGES } = await import('../../../scripts/lib/platform-checks.mjs')
   // 0.1.0-beta.162(2026-12-07 排程 packaging-canary run 47904799887):一個沒有安裝步驟的 job(168 已退場)
   // 跑 scripts/lib/implements-trace.mjs → direct-run.mjs → launch-browser.mjs → import 'playwright' → 起不來。
   // PR CI 每個 job 都先裝套件,所以 161 的 CI 全綠、第一次排程才紅。標記值搬到 browser-gate-markers.mjs(不 import 任何東西)。
@@ -3219,7 +3369,9 @@ test('沒裝套件的 job 只跑不需要套件的腳本:node 叫的 .mjs 順著
       if (INSTALLS.test(runs)) continue
       for (const [, script] of runs.matchAll(/\bnode\s+(?:--?\S+\s+)*(scripts\/\S+?\.mjs)\b/g)) {
         scripts += 1
-        for (const hit of packagesReached(resolve(ROOT, script))) offenders.push(`${name} ${jobId}:${script} 載入 ${hit}`)
+        // 平台格的套件由 Linux 那一格傳過來,只有 PACKAGES 那幾個;`react`、`@/design-system/` 寫在要打包的測試頁裡,不是這支程式自己載入的。其餘一樣起不來
+        const given = (hit) => /platform-checks\.mjs --unpack=/.test(runs) && (PACKAGES.includes(hit.split('(')[0]) || /^(?:react\(|react-dom\/client\(|@\/design-system\/)/.test(hit))
+        for (const hit of packagesReached(resolve(ROOT, script))) if (!given(hit)) offenders.push(`${name} ${jobId}:${script} 載入 ${hit}`)
       }
     }
   }
@@ -3641,9 +3793,73 @@ test('公開站建置會產生流程畫布的縮圖,而且線上少了會被讀�
   assert.match(check({ 'index.json': '{"entries":{}}' }).problems[0], /一則都沒驗到/)
 })
 
-test('非 Linux runner 不帶 --single-process;Linux 與本機照舊', async () => {
+test('平台格:用那台裝好的瀏覽器、不安裝任何東西、Linux 建一次共用、沒變不跑、紅了只列不停', async () => {
   const { launchArgsFor, SANDBOX_ARGS, SYSTEM_BROWSER_ARGS } = await import('../../../scripts/lib/launch-browser.mjs')
   assert.deepEqual(launchArgsFor('linux', { GITHUB_ACTIONS: 'true' }), SANDBOX_ARGS)
   assert.deepEqual(launchArgsFor('darwin', {}), SANDBOX_ARGS)
   assert.deepEqual(launchArgsFor('win32', { GITHUB_ACTIONS: 'true' }), SYSTEM_BROWSER_ARGS)
+  assert.deepEqual(launchArgsFor('linux', { GITHUB_ACTIONS: 'true', GOVERNANCE_BROWSER_CHANNEL: 'chrome' }), SYSTEM_BROWSER_ARGS)
+  // 這一格不在 PR 上跑:所在的 workflow 沒有 pull_request;也不搶 PR 那一輪的名額超過一個
+  const { on, jobs } = loadYaml(readWorkflow('a11y-and-size.yml'))
+  const mac = jobs['platform-chrome']
+  assert.ok(jobs['platform-windows']['timeout-minutes'] <= mac['timeout-minutes'], 'Windows 跟 Mac 同時跑,不把整支拖得更久')
+  assert.equal(mac.strategy['max-parallel'], 1)
+  assert.doesNotMatch(readWorkflow('a11y-and-size.yml'), /^\s{2}pull_request/m)
+  // 從排定的時間起,到兩條線都跑滿上限為止,別支排程不得開跑
+  const minuteOf = (cron) => { const [minute, hour] = cron.split(' '); assert.match(`${minute} ${hour}`, /^\d+ \d+$/, cron); return Number(hour) * 60 + Number(minute) }
+  const start = minuteOf(on.schedule[0].cron), longest = jobs['platform-build']['timeout-minutes'] + mac['timeout-minutes'] * mac.strategy.matrix.lane.length
+  for (const file of readdirSync(join(ROOT, '.github/workflows')).filter((name) => /\.ya?ml$/.test(name) && name !== 'a11y-and-size.yml')) {
+    for (const { cron } of loadYaml(readWorkflow(file)).on?.schedule ?? []) assert.ok((minuteOf(cron) - start + 1440) % 1440 >= longest, `${file} 的 ${cron} 會跟 Mac 那一格撞`)
+  }
+  // 紅了只列、不擋合併的就是這一個 job:名字對不上,排程升級就認不出它(也不得有第二個 job 叫這個名字)
+  const { SCHEDULE_NOTICE_ONLY_JOBS } = await import('../../../scripts/lib/defense-health.mjs')
+  const platform = PLATFORM_JOBS['a11y-and-size.yml']
+  assert.deepEqual(SCHEDULE_NOTICE_ONLY_JOBS, { 'a11y-and-size.yml': platform.map((id) => jobs[id].name.replace(' (${{ matrix.lane }})', '')) })
+  for (const name of SCHEDULE_NOTICE_ONLY_JOBS['a11y-and-size.yml']) assert.equal(Object.values(jobs).filter((job) => String(job.name).startsWith(name)).length, 1, name)
+  assert.deepEqual(Object.keys(jobs).filter((id) => !/^ubuntu-/.test(jobs[id]['runs-on'])), platform, '不是 Linux 的 job 就是這幾格')
+  // 真的量 Safari(不是 --selftest):桌面與 iPhone 模擬器各一步、各在自己那條線上,而且都要有建好的 Storybook
+  const safari = mac.steps.filter((step) => /safari-row-shell-invariant\.mjs/.test(step.run ?? ''))
+  assert.deepEqual(safari.map((step) => [step.run.match(/--target=(\w+)/)?.[1], step.if.match(/matrix\.lane == '(\w+)'/)?.[1]]), [['macos', 'desktop'], ['ios', 'iphone']])
+  for (const step of safari) { assert.doesNotMatch(step.run, /--selftest/); assert.match(step.if, /steps\.ready\.outcome == 'success'/) }
+  assert.deepEqual(mac.strategy.matrix.lane, ['desktop', 'iphone'])
+  const { PACKAGES, decide, checkSources } = await import('../../../scripts/lib/platform-checks.mjs')
+  // 那幾台不安裝任何東西:套件、建置、測試頁都從 Linux 那一格來(受管安裝的簽章與弱點稽核在那裡跑);瀏覽器用那台裝好的
+  const build = jobs['platform-build']
+  assert.deepEqual([build['runs-on'], build.steps.filter((step) => step.run === 'npm run --silent setup:dependencies').length], ['ubuntu-24.04', 1])
+  const upload = build.steps.find((step) => /^actions\/upload-artifact@/.test(step.uses ?? ''))
+  for (const id of platform) {
+    const { steps, needs, env } = jobs[id], ready = steps.findIndex((step) => step.id === 'ready')
+    assert.doesNotMatch(steps.map((step) => step.run ?? '').join('\n'), /\b(?:npm|npx|yarn|pnpm|brew|choco|winget|pip3?|apt-get|curl|wget)\b/, `${id} 不得安裝或下載`)
+    assert.deepEqual([needs, env.GOVERNANCE_BROWSER_CHANNEL, env.GOVERNANCE_BROWSER_REQUIRED], [['platform-build'], 'chrome', '1'])
+    assert.equal(steps.find((step) => /^actions\/download-artifact@/.test(step.uses ?? '')).with.name, upload.with.name)
+    for (const step of steps.slice(ready + 1)) if (step.run) { assert.match(step.if, /^\$\{\{ !cancelled\(\) && .*steps\.ready\.outcome == 'success' \}\}$/, `${id}「${step.name}」:前一支紅了也要跑`) }
+    // 檢查自己用 createRequire 載套件時,靜態 import 看不到:載了傳過去以外的(TypeScript)就要帶 --browser-only 跳過那一段
+    for (const { run = '', name } of steps) for (const file of run.match(/scripts\/gates\/[\w./-]+\.mjs/g) ?? []) {
+      const absent = [...readFileSync(join(ROOT, file), 'utf8').matchAll(/createRequire\([^\n]*?\)\('([^'.][^']*)'\)/g)].map((match) => match[1]).filter((pack) => !PACKAGES.includes(pack))
+      if (absent.length) assert.match(run, /--browser-only\b/, `${id}「${name}」載 ${absent.join('、')},那一台沒有`)
+    }
+    // 建置那一格照排程請求閘判;它說不用跑、它紅了、它被略過 → 這一格都不開
+    const opens = (result, run) => Boolean(evaluateExpression(jobs[id].if, { github: { event_name: 'schedule' }, needs: { 'platform-build': { result, outputs: { run } } }, cancelled: false }))
+    assert.deepEqual([opens('success', 'true'), opens('success', 'false'), opens('success', ''), opens('failure', 'true'), opens('skipped', '')], [true, false, false, false, false], id)
+  }
+  // 沒變就不跑:只有排程會略過;上次每一格都綠、而且從那次到現在沒改到相關的檔才略過。讀不到、上次紅、從沒開過、commit 拿不到 → 照跑
+  const job = (conclusion, label = 'macos-15') => ({ name: label, conclusion, labels: [label] })
+  const ask = async (runs, { event = 'schedule', changed = [], jobsOf = (run) => run.jobs } = {}) => {
+    const list = runs.map((run, index) => ({ id: index + 2, head_branch: 'main', head_sha: `${index}`.repeat(40), html_url: 'u', ...run })), compared = []
+    const { run } = await decide({ event, repository: 'o/r', runId: 1, read: async (path) => (/\/runs\?/.test(path) ? { workflow_runs: list } : { jobs: jobsOf(list.find((one) => path.includes(`/runs/${one.id}/`))) }), changedSince: async (sha) => { compared.push(sha[0]); if (changed === null) throw new Error('not our ref'); return changed } })
+    return [run, compared.join()]
+  }
+  const green = { jobs: [job('success'), job('success'), job('failure', 'ubuntu-24.04')] }, idle = { jobs: [job('skipped'), job('success', 'ubuntu-24.04')] }
+  assert.deepEqual(await ask([green]), [false, '0'], '上次全綠、沒改 → 不跑(別的 job 紅不算)')
+  assert.deepEqual(await ask([green], { changed: ['x.tsx'] }), [true, '0'], '改了 → 跑')
+  assert.deepEqual(await ask([idle, idle, green]), [false, '2'], '中間略過的那幾天不算,拿真的跑過的那一次比')
+  assert.deepEqual(await ask([{ jobs: [job('success'), job('failure')] }, green]), [true, ''], '上次有一格紅 → 跑,不往回找更早的綠')
+  assert.deepEqual(await ask([{ jobs: [job('success'), job('cancelled')] }, green]), [true, ''], '上次有一格沒跑完 → 跑')
+  for (const [runs, options, why] of [[[green], { changed: null }, 'commit 拿不到'], [[green], { jobsOf: () => undefined }, 'job 讀不到'], [[idle], {}, '從沒開過'], [[], {}, '沒有任何紀錄'], [[{ ...green, head_branch: 'x' }], {}, '別條分支的綠'], [[{ ...green, id: 1 }], {}, '自己這一次']]) assert.equal((await ask(runs, options))[0], true, `${why} → 照跑`)
+  for (const event of ['push', 'workflow_dispatch', 'repository_dispatch']) assert.deepEqual(await ask([green], { event }), [true, ''], `${event} 照跑`)
+  // 「這幾支檢查」= workflow 叫到的每一支,連同它們 import 的;註解提到的不算
+  const sources = checkSources()
+  for (const step of platform.flatMap((id) => jobs[id].steps)) for (const script of step.run?.match(/scripts\/[\w./-]+\.mjs/g) ?? []) assert.ok(sources.includes(script), script)
+  for (const file of ['scripts/lib/launch-browser.mjs', 'scripts/lib/playwright-runtime.mjs']) assert.ok(sources.includes(file), file)
+  assert.ok(!sources.includes('scripts/lib/defense-health.mjs'))
 })

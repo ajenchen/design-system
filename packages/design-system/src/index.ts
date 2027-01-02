@@ -278,6 +278,7 @@ export {
   MIN_COLUMN_WIDTH,
   createDataTableColumnHelper,
   createEmptyFilterTree,
+  dataTableColumnGroup,
   dataTableStandardRowHeight,
   dataTableVariants,
   distributeColumnWidths,
@@ -289,6 +290,8 @@ export type {
   DataTableApi,
   DataTableCellContentProps,
   DataTableColumnDef,
+  DataTableColumnGroupDef,
+  DataTableColumnGroupOptions,
   DataTableColumnVisibilityPanelLabels,
   DataTableColumnVisibilityPanelProps,
   DataTableFeatures,
@@ -850,6 +853,8 @@ export type {
 //   - components/Avatar:presenceDotSizeOnAvatar
 //   - components/Button:ButtonGroupContext
 //   - components/Combobox:findInlineSearchMirror
+//   - components/DataTable:ColumnGroupRowsProps
+//   - components/DataTable:DataTableColumnGroupParts
 //   - components/DatePicker:SingleDatePicker
 //   - components/Dialog:PlainDialogContent
 //   - components/DropdownMenu:DROPDOWN_MENU_MIN_WIDTH_PX
@@ -916,6 +921,7 @@ export type {
 //   - lib/composite-field-focus.ts:isWithinCompositeField(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:useCompositeFieldBlur(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/composite-field-focus.ts:useOwnTreeEvents(lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/drag-sortable-list.ts:sortableListCollision(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/i18n/i18n-context.tsx:resolveI18nLabels(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/i18n/i18n-context.tsx:useI18nLabels(lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/overlay-coexistence.ts:focusInLaterFloat(lib 沒有 subpath,只供 DS 內部相對 import)
@@ -973,6 +979,7 @@ export type {
 //   - lib/file-type-icon.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/fixed-layer-origin.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/flatten-children.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/flush-soon.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/focus-after-trigger.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/focus-landing.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/focusable-disabled.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
@@ -986,6 +993,7 @@ export type {
 //   - lib/inert.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/landing-claims.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/layout-box.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
+//   - lib/listen.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/max-lines-class.ts(每個出口都標 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/modal-parts.tsx(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
 //   - lib/modifier-keys.ts(檔頭標模組層 @internal;lib 沒有 subpath,只供 DS 內部相對 import)
@@ -1059,7 +1067,8 @@ export { COLLECTION_REMOVE_SELECTOR, focusAfterCollectionRemoval } from './lib/c
 export type { CollectionRemovalFocusOptions } from './lib/collection-removal-focus'
 export { fieldOpenProps } from './lib/composite-field-focus'
 export * from './lib/drag-announcements'
-export * from './lib/drag-sortable-list'
+export { useSortableListItem, useSortableListSensors } from './lib/drag-sortable-list'
+export type { UseSortableListItemResult, UseSortableListSensorsOptions } from './lib/drag-sortable-list'
 export * from './lib/drag-visual'
 export * from './lib/i18n/en-us'
 export { I18nProvider, useI18n } from './lib/i18n/i18n-context'

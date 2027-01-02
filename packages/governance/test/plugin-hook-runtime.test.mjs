@@ -818,7 +818,7 @@ test('BL-750: Agent effort reaches the dispatch hook through the entry point (no
   await mkdir(resolve(data.target, 'tmp/notes/bl750/state'), { recursive: true })
   await writeFile(resolve(data.target, 'tmp/notes/bl750/state/schedule.json'), `${JSON.stringify({ settings: { dispatchOnlyIfNoLock: { load1Below: 1e9, freeMemGBAtLeast: 0 } } })}\n`)
   // 每次派工都要有四項齊全的預算行(BL-606 + BL-760)與共用規則一行(BL-782 (4)),寫在派工單裡
-  await writeFile(resolve(data.target, 'tmp/notes/bl750/brief.md'), '# 派工\n\n派工預算:代理 1 個、花費 10 萬 token、牆鐘 30 分鐘、治理佔比 0%\n共用規則:work-process.md「派工單」\n\n回報用白話中文。\n')
+  await writeFile(resolve(data.target, 'tmp/notes/bl750/brief.md'), '# 派工\n\n派工預算:代理 1 個、花費 10 萬 token、牆鐘 30 分鐘、治理佔比 0%\n共用規則:work-process.md「派工單」\n規格 = `node scripts/generators/backlog.mjs --brief BL-750` 的全文\n\n回報用白話中文。\n')
   const prompt = '先讀 tmp/notes/bl750/brief.md;請用「超高算力」核對 BL-750 的規格,回報用白話中文。'
   const payload = (toolInput) => ({ hook_event_name: 'PreToolUse', tool_name: 'Agent', session_id: 'bl750-entry', cwd: data.target, tool_input: toolInput })
   // 欄位照平台實際送的(協調者 2026-12-20T02:06:00Z 派工的工具輸入:description / effort / model / prompt / run_in_background)

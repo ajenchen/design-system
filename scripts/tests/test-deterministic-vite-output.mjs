@@ -12,8 +12,8 @@ import {
   orderedModuleGraphPlugin,
 } from '../../packages/design-system/vite-deterministic-output.mjs'
 import { devDisplayNamesPlugin, displayNamesReadAtRuntime, guardOnce } from '../../packages/design-system/vite-dev-display-names.mjs'
-import { stripComments, stripCssComments } from '../../packages/design-system/vite-strip-comments.mjs'
-import { listedNames, reexportAll, reexportOnce, reexportOncePlugin } from '../../packages/design-system/vite-reexport-once.mjs'
+import { dropInnerPureMarks, stripComments, stripCssComments } from '../../packages/design-system/vite-strip-comments.mjs'
+import { dropUnreachedExports, listedNames, publicFileTest, reexportAll, reexportOnce, reexportOncePlugin, takenNames } from '../../packages/design-system/vite-reexport-once.mjs'
 
 test('empty CSS placeholders are independent of checkout-path length', () => {
   const short = 'export const value = 1\n/* empty css     */\n'
@@ -185,6 +185,28 @@ test('出貨的 JS 不帶註解:程式、字串、行號不變,打包工具要�
   assert.ok(files.some(([, code]) => code.includes('/* @__PURE__ */')))
 })
 
+test('「沒用到可以丟」的標記只留最外層:函式裡的拿掉,字串裡寫的、別的註解照舊,行數不變', () => {
+  const code = [
+    'const A = /* @__PURE__ */ React.forwardRef((props, ref) => {',
+    '  const seen = /* @__PURE__ */ new Set(), text = "/* @__PURE__ */ new Set()";',
+    '  return () => /* @__PURE__ */ new Map();',
+    '});',
+    'const B = Object.assign(A, {',
+    '  Bar: /* @__PURE__ */ React.memo(A) /* kept */',
+    '});',
+    '',
+  ].join('\n')
+  const out = dropInnerPureMarks(code, parseAst)
+  assert.equal(out, code.replace('seen = /* @__PURE__ */ new', 'seen = new').replace('=> /* @__PURE__ */ new', '=> new'))
+  assert.equal(out.split('\n').length, code.split('\n').length)
+  // 出貨檔:函式裡一個都不剩;最外層的 forwardRef 還帶著,沒用到的元件產品打包時才丟得掉
+  for (const file of ['components/DataTable/data-table.js', 'components/Tooltip/tooltip.js']) {
+    const built = readFileSync(path.join(root, 'dist', file), 'utf8')
+    assert.equal(dropInnerPureMarks(built, parseAst), built, file)
+    assert.match(built, /^const \w+ = .*\/\* @__PURE__ \*\/ /m, file)
+  }
+})
+
 test('出貨的樣式檔不帶註解:規則一條都不變,授權聲明留著', () => {
   const source = '/* 說明 */\n.a {\n  /* 為什麼 */\n  color: red; /* 紅 */\n\n  background: url("/*x*/.png");\n}\n/*! @license MIT */\n'
   assert.equal(stripCssComments(source, 'x.css'), '.a {\n  color: red;\n  background: url("/*x*/.png");\n}\n/*! @license MIT */\n')
@@ -312,16 +334,62 @@ test('真的打包一次:有沒有這一步,對外的名字與值都一樣', asy
   assert.deepEqual(valuesAfter, valuesBefore)
 })
 
+// 使用端進不去的檔:對外名單只留有人來拿的名字(規則住 vite-reexport-once.mjs dropUnreachedExports)。
+test('沒人拿的名字從名單拿掉,專為轉手引進的那一行清空但行號不動;檔內還在用的、有人拿的、唯一的來源都照留', () => {
+  const drop = (code, ...reached) => dropUnreachedExports(code, parseAst, new Set(reached))
+  const code = 'import { use } from "./x.js";\nimport { hand, seen } from "./x.js";\nimport { solo } from "./only.js";\nimport { $a } from "./a.js";\nconst b = use($a);\nexport {\n  $a,\n  b,\n  hand,\n  solo,\n  seen as shown\n};\n'
+  assert.equal(drop(code, 'b', 'shown'), 'import { use } from "./x.js";\nimport { seen } from "./x.js";\nimport "./only.js";\nimport { $a } from "./a.js";\nconst b = use($a);\nexport {\n  b,\n  seen as shown\n};\n')
+  assert.equal(drop(code, 'b').split('\n').indexOf('const b = use($a);'), code.split('\n').indexOf('const b = use($a);'))
+  assert.equal(drop(code), 'import { use } from "./x.js";\n\nimport "./only.js";\nimport { $a } from "./a.js";\nconst b = use($a);\nexport {};\n')
+  assert.equal(drop(code, '$a', 'b', 'hand', 'solo', 'shown'), code)
+  const twice = 'import { A } from "./x.js";\nexport {\n  A,\n  A as B\n};\n' // 同一個名字轉兩次、只有一個有人拿
+  assert.equal(drop(twice, 'B'), 'import { A } from "./x.js";\nexport {\n  A as B\n};\n')
+  assert.deepEqual(takenNames('import D, { a as b } from "./x.js";\nimport * as N from "./n.js";\nexport { c as d } from "./c.js";\nexport * from "./all.js";\nimport "./side.js";\nconst z = 1;\nexport { z };\n', parseAst),
+    [['./x.js', 'default'], ['./x.js', 'a'], ['./n.js', '*'], ['./c.js', 'c'], ['./all.js', '*']])
+  const isPublic = publicFileTest({ '.': { import: './dist/index.js' }, './hooks/*': { import: './dist/hooks/*.js' }, './components/*': { import: './dist/components/*/index.js' }, './package.json': './package.json' })
+  assert.deepEqual(['index.js', 'hooks/a.js', 'hooks/a/b.js', 'components/Tag/index.js', 'components/Tag/tag.js', 'lib/x.js', 'components/index.js'].map(isPublic), [true, true, true, true, false, false, false])
+})
+
+test('真的打包一次:進不去的檔只留有人拿的名字,對外的與 import() 進來的一個不少', async () => {
+  const files = { entry: "export { kept } from 'inner'\nexport const lazy = () => import('late')\n", inner: "import { base } from 'base'\nexport { extra } from 'base'\nexport const kept = base + 1\nexport const spare = kept + 1\n", base: 'export const base = 1\nexport const extra = 2\n', late: 'export const a = 1\nexport const b = 2\n' }
+  const { output } = await build({
+    configFile: false, logLevel: 'silent',
+    build: { write: false, minify: false, modulePreload: false, rollupOptions: { input: { entry: 'entry', inner: 'inner' }, preserveEntrySignatures: 'strict', output: { preserveModules: true, entryFileNames: '[name].js' } } },
+    plugins: [reexportOncePlugin({ isPublic: (file) => file === 'entry.js' }), { name: 'virtual-reexports', enforce: 'pre', resolveId: (id) => (files[id] ? id : null), load: (id) => files[id] }],
+  })
+  const namesOf = (name) => exportedNames(output.find(({ fileName }) => path.basename(fileName) === `${name}.js`).code, () => ['', () => []])
+  assert.deepEqual(Object.fromEntries(['entry', 'inner', 'base', 'late'].map((name) => [name, namesOf(name)])), { entry: ['kept', 'lazy'], inner: ['kept'], base: ['base'], late: ['a', 'b'] })
+})
+
+test('出貨檔:使用端進不去的那些,名單上每個名字都有另一支來拿;使用端的檢查要讀的提醒清單還在', () => {
+  const dist = path.join(root, 'dist')
+  const isPublic = publicFileTest(JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).exports)
+  const files = new Map(globSync('**/*.js', { cwd: dist }).map((file) => [file, readFileSync(path.join(dist, file), 'utf8')]))
+  const taken = new Map([...files.keys()].map((file) => [file, new Set()]))
+  const at = (file, from) => path.posix.join(path.posix.dirname(file), from)
+  for (const [file, code] of files) {
+    for (const [from, name] of takenNames(code, parseAst)) taken.get(at(file, from))?.add(name)
+    for (const [, from] of code.matchAll(/\bimport\("(\.[^"]+)"\)/g)) taken.get(at(file, from)).add('*')
+  }
+  for (const [file, code] of files) {
+    if (isPublic(file) || file === 'lib/dev-warnings.js' || taken.get(file).has('*')) continue
+    assert.deepEqual((listedNames(code, parseAst) ?? []).filter((name) => !taken.get(file).has(name)), [], `${file} 還列著沒人拿的名字`)
+  }
+  for (const name of ['DS_DEV_WARNINGS', 'DS_DEV_WARNING_COLLECTOR_KEY']) assert.ok(listedNames(files.get('lib/dev-warnings.js'), parseAst).includes(name), name)
+})
+
 test('出貨檔:沒有一支還把名字寫兩次;每一支元件入口對外的名字,來源那一支都真的有', () => {
   const dist = path.join(root, 'dist')
   const names = new Map(globSync('**/*.js', { cwd: dist }).map((file) => [path.join(dist, file), readFileSync(path.join(dist, file), 'utf8')]))
   const namesOf = (file) => exportedNames(names.get(file), (from) => [names.get(path.resolve(path.dirname(file), from)), () => assert.fail('來源那一支不該再整支轉出')])
   let single = 0
+  let whole = 0 // 名單跟來源一樣、寫成 `export *` 的那幾行(上面 `namesOf` 已照來源檔算過)
   for (const [file, code] of names) {
     assert.equal(once(code), code, `${path.relative(dist, file)} 還把名字寫兩次`)
     const listed = namesOf(file) // 兩個 `export *` 帶同一個名字時兩個都不算,產品就引不到
     assert.equal(new Set(listed).size, listed.length, `${path.relative(dist, file)} 有名字從兩支來`)
     for (const node of parseAst(code).body) {
+      if (node.type === 'ExportAllDeclaration') whole += 1
       if (node.type !== 'ExportNamedDeclaration' || !node.source) continue
       single += 1
       const source = exportedNames(names.get(path.resolve(path.dirname(file), node.source.value)))
@@ -329,7 +397,7 @@ test('出貨檔:沒有一支還把名字寫兩次;每一支元件入口對外的
       for (const { local } of node.specifiers) assert.ok(source.includes(local.name ?? local.value), `${path.relative(dist, file)}:${node.source.value} 沒有 ${local.name}`)
     }
   }
-  assert.ok(single > 100)
+  assert.ok(single > 50 && single + whole > 200, `單列 ${single} 行、整支 ${whole} 行`)
   // 整包的入口要跟原始碼那份名單一個不少、一個不多(`export *` 那幾行照來源檔算)
   const barrel = stripComments(readFileSync(path.join(root, 'src/index.ts'), 'utf8'))
   const listed = [...barrel.matchAll(/^export \{([^}]*)\} from /gm)].flatMap(([, list]) => list.split(',').map((name) => name.trim().split(' as ').at(-1)).filter(Boolean))

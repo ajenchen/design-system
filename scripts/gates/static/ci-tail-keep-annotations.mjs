@@ -87,7 +87,7 @@ import { join } from 'node:path'
 import { StringDecoder } from 'node:string_decoder'
 import { fileURLToPath } from 'node:url'
 import { readPackageScripts, rewriteControls, scopeFromEnv } from '../../lib/ci-control-scope.mjs'
-import { hasParallelMarker } from '../../lib/ci-parallel-lines.mjs'
+import { hasParallelMarker, parseParallelScript } from '../../lib/ci-parallel-lines.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 
 export const WORKFLOW_COMMAND = /^::(error|warning|notice)( [^:]*)?::/
@@ -174,8 +174,11 @@ export function failureAnnotation({ exitCode, lines, title, sawError, measure = 
   return `::error title=${escapeProperty(title)}::${escapeData(message)}`
 }
 
+/** Windows 上要指名 Git 附的那一個(GitHub 的 `shell: bash` 開的也是它);只寫 bash 會先找到系統的 WSL 入口,看不到這台的檔案。 */
+export const bashFor = (platform = process.platform, env = process.env) => (platform === 'win32' ? `${env.ProgramFiles ?? 'C:\\Program Files'}\\Git\\bin\\bash.exe` : 'bash')
+
 /** 跑一個步驟腳本;回傳結束碼(Promise)。輸出原樣轉出,失敗時在 stdout 補一行註解。 */
-export function runShell(scriptPath, { env = process.env, bash = 'bash' } = {}) {
+export function runShell(scriptPath, { env = process.env, bash = bashFor() } = {}) {
   let script = ''
   try { script = readFileSync(scriptPath, 'utf8') } catch { /* 讀不到就由 bash 自己報錯 */ }
   const title = stepTitle({ job: env.GITHUB_JOB, action: env.GITHUB_ACTION, script })
@@ -407,6 +410,28 @@ process.exit(Number(code ?? 0))
     }
     const badCount = run('bad-count', '# ci-parallel: 兩支\nnode a.mjs\nnode b.mjs\n')
     check('並行:N 不是整數 → 紅', badCount.status === 2, badCount.status)
+    // ── `# ci-shards: <M>`:第 1/3 格切兩小片 = 1/6 與 4/6,兩片真的同時在跑;沒用到 $SHARD 的行只跑一次
+    const says = join(dir, 'says.mjs')
+    writeFileSync(says, `const shard = process.argv.find((a) => a.startsWith('--shard='))?.slice(8) ?? 'none'
+console.log('ran ' + shard + ' env ' + (process.env.SHARD ?? 'none'))
+process.exit(shard === process.env.RED_SHARD ? 5 : 0)
+`)
+    const shardScript = `# ci-parallel: 2\n# ci-shards: 2\nnode "${says}" --shard="$SHARD"\nnode "${says}"\n`
+    const ranIn = (out) => [...out.matchAll(/^ran (\S+) env (\S+)$/gm)].map((m) => m[1])
+    const cell = run('shards', shardScript, { SHARD: '1/3' })
+    check('切片:第 1/3 格切兩小片 → 剛好跑 1/6、4/6,沒用到 $SHARD 的行只跑一次', cell.status === 0 && ranIn(cell.stdout).join() === '1/6,4/6,none' && cell.stdout.includes('ran 4/6 env 4/6'), cell.stdout)
+    const union = ['0/3', '1/3', '2/3'].flatMap((shard) => ranIn(run('shards', shardScript, { SHARD: shard }).stdout)).filter((one) => one !== 'none').sort()
+    check('切片:各格聯集 = 每一小片剛好一次', union.join() === '0/6,1/6,2/6,3/6,4/6,5/6', union.join())
+    const redShard = run('shards-red', shardScript, { SHARD: '1/3', RED_SHARD: '4/6' })
+    check('切片:只有一小片紅 → 整步紅、註解點得出是哪一小片', redShard.status === 5 && parse(redShard.notes[0])?.message.includes('--shard="4/6"') && !parse(redShard.notes[0]).message.includes('✗ 結束碼 5:node "' + says + '" --shard="1/6"'), `${redShard.status} ${redShard.stdout}`)
+    // 依改動那一輪改寫過的行:對照組照樣每一小片各跑一次;正式判定(judge)只在整輪的第 0 小片跑
+    const packedScript = rewriteControls(`# ci-parallel: 2\n# ci-shards: 2\nnode scripts/gates/browser/says.mjs --selftest --shard="$SHARD"\nnode "${says}"\n`, { 'scripts/gates/browser/says.mjs': 'judge' }, {})
+    const packedRuns = ['0/3', '1/3'].map((shard) => parseParallelScript(packedScript, { shard }).runs)
+    check('切片:改寫過的行也切,帶得出片號', packedRuns[0].length === 3 && packedRuns[0][0].shard === '0/6' && packedRuns[1][1].shard === '4/6' && packedRuns[1][1].command.endsWith(' # SHARD=4/6'), JSON.stringify(packedRuns))
+    for (const [why, body, shard] of [['沒有 SHARD', shardScript, ''], ['忘了 ci-parallel', shardScript.replace('# ci-parallel: 2\n', ''), '0/3'], ['片號超出', shardScript, '3/3'], ['M 不是整數', shardScript.replace('shards: 2', 'shards: 兩片'), '0/3'], ['沒有一行用到 $SHARD', `# ci-parallel: 2\n# ci-shards: 2\nnode "${says}"\nnode "${says}"\n`, '0/3']]) {
+      const bad = run('shards-bad', body, { SHARD: shard })
+      check(`切片:寫法不合規則(${why})→ 整步紅、什麼都不跑`, bad.status === 2 && !bad.stdout.includes('ran '), `${bad.status} ${bad.stdout}`)
+    }
     const usage = spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--shell'], { encoding: 'utf8' })
     check('--shell 沒給檔案:exit 2', usage.status === 2, usage.status)
   } finally {

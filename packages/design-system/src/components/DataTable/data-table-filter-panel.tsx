@@ -14,7 +14,7 @@ import { resolveWeekStartsOn } from '@/design-system/lib/date-locale'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
 import type { ColumnType } from './column-types'
 import { columnAllowsFilter } from './lib/column-menu'
-import { getColumnId, getColumnLabel, getColumnMeta, getTableColumnId } from './lib/column-meta'
+import { getColumnId, getColumnLabel, getColumnMeta, getTableColumnId, leafColumnDefs } from './lib/column-meta'
 import { dateFilterFormat } from './lib/date-format'
 import {
   canPickColumn,
@@ -86,7 +86,7 @@ const newId = () => `f${++_idSeed}-${Date.now().toString(36)}`
 
 function extractColumns<TData extends RowData>(columns: ColumnDef<DataTableFeatures, TData, any>[]): FilterColumn[] {
   const out: FilterColumn[] = []
-  for (const col of columns) {
+  for (const col of leafColumnDefs(columns)) {
     const id = getColumnId(col)
     if (!id || id === '__select__') continue
     const meta = getColumnMeta(col)

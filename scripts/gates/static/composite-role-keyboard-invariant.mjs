@@ -33,6 +33,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { realMarkers } from '../../lib/real-marker.mjs'
 import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
+import { requireSubjects } from '../../lib/source-files.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
@@ -207,6 +208,7 @@ if (process.argv.includes('--selftest')) {
   selftest()
 } else {
   const files = trackedSourceFiles()
+  requireSubjects(['components', 'patterns'].map((name) => [`packages/design-system/src/${name}`, files.filter(({ path }) => path.startsWith(`packages/design-system/src/${name}/`)).length]))
   const problems = findEmptyCompositePromises(files)
   if (!problems.length) {
     console.log(`composite 角色鍵盤承諾: ${files.length} 個檔全部拿得出證據或已明文 escape`)

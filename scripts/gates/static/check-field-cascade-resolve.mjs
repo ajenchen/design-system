@@ -76,26 +76,19 @@
 //   綠: 現行原始碼 0 筆、判定表全符合時 exit 0,印出檢查了幾個 fieldWrapperStyles 控件與幾格;只讀檔、正規表示式與靜態渲染,
 //       不讀時間、不開瀏覽器,重複跑結果相同
 
-import { readFileSync, readdirSync, rmSync, statSync, mkdtempSync, writeFileSync, existsSync } from 'node:fs'
+import { readFileSync, rmSync, mkdtempSync, writeFileSync, existsSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
-import { join, dirname } from 'node:path'
+import { join, dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { InstrumentError, REPO_ROOT, bundleDsHarness } from '../../lib/ds-source-harness.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
+import { sourceFiles } from '../../lib/source-files.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const COMPONENTS = join(__dirname, '../../../packages/design-system/src/components')
 
-function walk(dir) {
-  const out = []
-  for (const e of readdirSync(dir)) {
-    const fp = join(dir, e)
-    if (statSync(fp).isDirectory()) out.push(...walk(fp))
-    else if (e.endsWith('.tsx') && !e.includes('.stories.') && !e.endsWith('.test.tsx')) out.push(fp)
-  }
-  return out
-}
+const isComponentCode = (path) => path.endsWith('.tsx') && !path.includes('.stories.') && !path.endsWith('.test.tsx')
 
 // 註解換成等長空白後的 code-only 文本(避免 SSOT 註解 prose 的 'fieldCtx.mode' 誤判)
 const codeOnly = (src) => maskComments(src, { kind: 'tsx' })
@@ -108,7 +101,8 @@ const scatteredSize = []     // Check 2a:散落直讀 fieldCtx.size
 const scatteredCascade = []  // Check 2b:散落直讀 fieldCtx.mode/disabled
 let checked = 0
 
-for (const f of walk(COMPONENTS)) {
+for (const path of sourceFiles('packages/design-system/src/components', isComponentCode)) {
+  const f = join(REPO_ROOT, path)
   if (f.includes('/Field/')) continue // Field 基建本身豁免
   const raw = readFileSync(f, 'utf8')
   const code = codeOnly(raw)
@@ -679,6 +673,27 @@ for (const [key, el] of Object.entries(valueCases)) {
 process.stdout.write(JSON.stringify(out))
 `
 
+/** 浮層內容的根(Radix 的 Content;不浮起來的三種不算)、不必掛邊界的檔與理由 */
+const OVERLAY_ROOT = /<(?!Tabs|Collapsible|Accordion)\w+Primitive\.(?:Sub)?Content\b/
+const NO_BOUNDARY = {
+  'Tooltip/tooltip.tsx': '只放文字,沒有控件',
+  'HoverCard/hover-card.tsx': '內容自己是一塊區域(REGION_SITES)',
+  'DropdownMenu/dropdown-menu.tsx': '主選單與子選單的內容都經 dropdown-menu-rows.tsx 的 MenuBody',
+}
+/** 純函式:[相對 components 的路徑, 去註解的程式] → 沒登記的浮層 / 區域與過期的例外。新浮層不用先列名單就會被點名 */
+export function judgeUnlistedSites(files) {
+  const failures = []
+  const roots = new Set()
+  for (const [file, code] of files) {
+    if (OVERLAY_ROOT.test(code)) roots.add(file)
+    if (OVERLAY_ROOT.test(code) && !(file in BOUNDARY_SITES) && !(file in NO_BOUNDARY)) failures.push(`${file}: 畫了浮層內容的根,卻沒登記 —— 內容包 <FieldSurfaceSizeBoundary> 並列進 BOUNDARY_SITES(不必包的寫進 NO_BOUNDARY)`)
+    if (code.includes('<FieldSurfaceSizeBoundary>') && !(file in BOUNDARY_SITES)) failures.push(`${file}: 用了 <FieldSurfaceSizeBoundary>,BOUNDARY_SITES 沒列`)
+    if (/<HeaderSizeRegion>|<FieldSurfaceSizeProvider\b[^>]*kind="region"/.test(code) && !(file in REGION_SITES)) failures.push(`${file}: 給了區域預設尺寸,REGION_SITES 沒列`)
+  }
+  for (const file of Object.keys(NO_BOUNDARY)) if (!roots.has(file)) failures.push(`${file}: NO_BOUNDARY 過期(已經不畫浮層內容的根)`)
+  return failures
+}
+
 /** 各浮層檔(行註解與 JSX / 區塊註解剝掉)裡 `<FieldSurfaceSizeBoundary>` 開頭標籤的處數;讀不到的檔不放(判定記成儀器) */
 function countBoundarySites() {
   const counts = {}
@@ -724,7 +739,9 @@ let modeFailures = []
 let modeInstrument = null
 try {
   const measured = await measureModeTable()
-  const judged = [...judgeModeTable(measured), ...judgeSizeTable(measured), ...judgeBoundarySites(countBoundarySites()), ...judgeRegionSites(countRegionSites()), ...judgeOrientationTable(measured), ...judgeLabelWidthTable(measured), ...judgeValueTable(measured)]
+  const unitCode = sourceFiles(['packages/design-system/src/components', 'packages/design-system/src/patterns'], isComponentCode)
+    .map((path) => [relative(COMPONENTS, join(REPO_ROOT, path)), codeOnly(readFileSync(join(REPO_ROOT, path), 'utf8'))])
+  const judged = [...judgeUnlistedSites(unitCode), ...judgeModeTable(measured), ...judgeSizeTable(measured), ...judgeBoundarySites(countBoundarySites()), ...judgeRegionSites(countRegionSites()), ...judgeOrientationTable(measured), ...judgeLabelWidthTable(measured), ...judgeValueTable(measured)]
   const gaps = judged.filter((f) => f.endsWith('(儀器)'))
   if (gaps.length) modeInstrument = `有格沒量到:${gaps.join(';')}`
   else modeFailures = judged

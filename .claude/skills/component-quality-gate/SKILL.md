@@ -17,7 +17,7 @@ description: Pre-merge gate for a new or heavily refactored design-system compon
 - `/design-system-audit` 查到某個元件不合清單,修完要驗。
 - 送 code review 之前自己先審一次。
 
-改錯字、修單一 bug 不跑這一關。
+改錯字、修單一 bug 不跑這一關。整個 DS 的稽核走 `/design-system-audit`。
 
 ## Preconditions
 
@@ -77,8 +77,3 @@ description: Pre-merge gate for a new or heavily refactored design-system compon
 回報使用者,格式照 `references/checklist.md`「簽結報告格式」:四段各幾項過、6 維各有什麼發現、第一層視覺稽核的違規數、規格寫明的例外。
 
 任一項沒過都不放行,第一層視覺稽核有違規更不放行。工程與治理的失敗自己查清楚、修掉;照既定重試仍收不了,就回報卡在哪,不把工程選擇丟給使用者。
-
-## 相關
-
-- 從零做元件 → `/new-component`,做完由它叫這一關。
-- 整個 DS 的稽核 → `/design-system-audit`。

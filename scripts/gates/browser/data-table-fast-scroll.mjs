@@ -945,8 +945,8 @@ const runOnce = async ({ build, mode, base, server = null, sabotage, profile, bu
       g = { ...analyzeGesture(shotsG, raw.frames, endFallback, gesture.windowEndTs), gestureWallMs: ticks.wallMs, castClock: gesture.castClock, stillWhy: gesture.stillWhy }
     }
     const tickTs = raw.wheelTs.map((w) => w.t); const gaps = tickTs.slice(1).map((t, i) => t - tickTs[i])
-    // 這台機器畫一個視窗要多久 = 視窗列數 × 每列成本 + commit 固定成本(全部取自元件自己量的 `data-shell-state`)。
-    // 長工的絕對門檻照這個值放寬(lib longTaskLimit)。
+    // 這台機器畫一個視窗要多久 = 視窗列數 × 每列成本 + commit 固定成本(取自元件自己量的 `data-shell-state`;這幾個欄位 0.1.0-beta.170 起元件不再回報,只剩參考建置是舊版時讀得到)。
+    // 長工的絕對門檻照這個值放寬(lib longTaskLimit);一份都讀不到就用原本的絕對門檻,不放寬。
     //
     // **旗標只在量完之後才開(2026-09-11 踩過)**:`__DT_DEBUG_SHELL` 會讓元件每次 commit 都往捲動容器寫一個長字串屬性,
     // 而 `data-table.css` 有 `[data-datatable-hscroll]` 的屬性選擇器 —— 等於每次 commit 多一輪樣式重算。

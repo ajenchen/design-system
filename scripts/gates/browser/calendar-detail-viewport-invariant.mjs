@@ -45,6 +45,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, openStory, requireFreshStorybookBuild, settleAfterInteraction, StoryRenderInstrumentError } from '../../lib/launch-browser.mjs'
+import { PageException, freshPage, pageExceptionControl, productLine, watchPage } from '../../lib/page-exceptions.mjs'
 import { InstrumentError, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, replaceOnce } from '../../lib/ds-source-harness.mjs'
 
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -322,14 +323,14 @@ createRoot(document.getElementById('root')).render(<TooltipProvider><main id="re
 async function runSelftest() {
   const STYLE = await compileDsCss({ root: REPO_ROOT, extraSources: [HARNESS] })
   const browser = await launchBrowserOrSkip({}, { hint: 'calendar-detail-viewport-invariant --selftest 不需要 storybook 建置,只需要 Chromium' })
-  const page = await browser.newPage({ deviceScaleFactor: 1 })
+  const shared = await browser.newPage({ deviceScaleFactor: 1 })
   let key = 0
 
-  async function runVariant(label, mutate) {
+  async function runVariant(label, mutate, page = shared, steps = null) {
     const code = await bundleDsHarness({ root: REPO_ROOT, harness: HARNESS, harnessName: 'calendar-detail-viewport-harness.tsx', mutate })
     mutate?.assertApplied?.()
-    const { pageErrors, dispose } = await mountHarness(page, code, '#ready')
-    try {
+    const { pageErrors, dispose } = await mountHarness(page, code, '#ready'), watch = watchPage(page, pageErrors)
+    return watch.judge(steps ? () => steps(page) : async () => {
       await page.addStyleTag({ content: STYLE })
       const checks = []
       for (const row of [...SELFTEST_ROWS, ...LANGUAGE_ROWS]) {
@@ -361,11 +362,8 @@ async function runSelftest() {
         }
         await closeDetail(page)
       }
-      if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
       return { label, checks }
-    } finally {
-      dispose()
-    }
+    }).finally(() => { watch.dispose(); dispose() })
   }
 
   const report = ({ label, checks }) => {
@@ -382,7 +380,8 @@ async function runSelftest() {
     // 本閘的基準是原始碼打包的範例頁,判定模式量的是 storybook-static,兩趟都要跑
     const baseline = await runVariant('對照組基準 = 現行原始碼打包的範例頁(必須全綠;與判定模式量的 storybook 不是同一趟)', null)
     report(baseline)
-    const problems = []
+    // 頁面丟例外判產品紅:走這支自己的那一趟驗
+    const problems = await pageExceptionControl({ open: freshPage(() => launchBrowserOrSkip({}, { hint: 'calendar-detail-viewport-invariant --selftest 不需要 storybook 建置,只需要 Chromium' })), go: (p, steps) => runVariant('對照', null, p, steps) })
     if (redIds(baseline.checks).length) problems.push(`現行原始碼本身就紅(${redIds(baseline.checks).join(' / ')}),突變的紅燈無法歸因`)
     const covered = new Set()
     for (const m of MUTANTS) {
@@ -404,7 +403,10 @@ async function runSelftest() {
       console.log(`\n✓ selftest:${MUTANTS.length} 個根因突變各自剛好紅了該紅的列(契約 ${baseline.checks.length} 條全被覆蓋)—— 量具會紅`)
     }
   } catch (error) {
-    if (error instanceof InstrumentError) {
+    if (error instanceof PageException) {
+      console.error(productLine(error))
+      process.exitCode = 1
+    } else if (error instanceof InstrumentError) {
       console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
       process.exitCode = 1
     } else throw error

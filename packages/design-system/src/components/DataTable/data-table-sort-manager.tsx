@@ -12,7 +12,7 @@ import { Select, type SelectOption } from '@/design-system/components/Select/sel
 import { SurfaceHeader, COMPACT_HEADER_SLOT } from '@/design-system/patterns/overlay-surface/overlay-surface'
 import { PopoverTitle, PopoverClose, PopoverBody } from '@/design-system/components/Popover/popover'
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
-import { getColumnHeader, getColumnId, getColumnLabel, getColumnMeta, getTableColumnId, resolveColumnName } from './lib/column-meta'
+import { getColumnHeader, getColumnId, getColumnLabel, getColumnMeta, getTableColumnId, resolveColumnName, leafColumnDefs } from './lib/column-meta'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { usePanelRemovalRelay } from './lib/panel-row-removal'
 import { usePanelBulkAction } from './lib/panel-bulk-action'
@@ -99,7 +99,7 @@ function isSortingEqual(a: SortingState, b: SortingState): boolean {
 
 function extractColumns<TData extends RowData>(columns: ColumnDef<DataTableFeatures, TData, any>[]): SortColumn[] {
   const out: SortColumn[] = []
-  for (const col of columns) {
+  for (const col of leafColumnDefs(columns)) {
     const key = getColumnId(col)
     const id = getTableColumnId(col)
     if (!key || !id || id === '__select__') continue

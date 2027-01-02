@@ -74,6 +74,7 @@ import { join } from 'node:path'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { DEFAULT_BROWSER_LANES, lanesFromArgs, runLanes } from '../../lib/browser-lanes.mjs'
 import { closeBrowserBetweenRounds, openStory, StoryRenderInstrumentError, launchBrowser, launchBrowserOrSkip, requireStorybookBuild, settleAfterInteraction } from '../../lib/launch-browser.mjs'
+import { PageException, freezeNow, pageExceptionControl, productLine, watchPage } from '../../lib/page-exceptions.mjs'
 import { InstrumentError, REACT19_STRICT, bundleDsHarness, compileDsCss, makeDriver, mountHarness, mutantFor, replaceOnce, resolveSourceRoot, shardFromArgs } from '../../lib/ds-source-harness.mjs'
 import { ciShardCount } from '../../lib/ci-shard-count.mjs'
 
@@ -631,7 +632,7 @@ const inLanes=(items,run,nameOf)=>runLanes({items,lanes:LANES,openLane:async()=>
 let hCss=null,hBase=null
 const bundleH=(mutate)=>bundleDsHarness({root:H_ROOT,harness:H_HARNESS,harnessName:'datepicker-values.tsx',mutate})
 /** 跑指定的列(同一時區共用一個瀏覽器);回 { 列: null | 不符的說明 } */
-async function runH(ids,mutant){
+async function runH(ids,mutant,steps){
   const css=await (hCss??=compileDsCss({root:H_ROOT,extraSources:[H_HARNESS]}))
   const mutate=mutant?mutantFor(H_ROOT,mutant.file,mutant.apply):undefined
   const code=await (mutate?bundleH(mutate):(hBase??=bundleH())); mutate?.assertApplied()
@@ -644,8 +645,8 @@ async function runH(ids,mutant){
       await page.goto('about:blank')
       // 只凍住「現在」,計時器照走(Date.now 固定;動畫與 Radix 的延遲不受影響)
       const offset=await page.evaluate((iso)=>new Date(iso).getTime(),H_ROWS[mine[0]].now??H_NOW)
-      await page.clock.setFixedTime(offset)
-      const {pageErrors}=await mountHarness(page,code,'#before'); await page.addStyleTag({content:css})
+      await freezeNow(page,offset)
+      const {pageErrors}=await mountHarness(page,code,'#before'),watch=watchPage(page,pageErrors); await page.addStyleTag({content:css})
       const seen=await page.evaluate(()=>({tz:Intl.DateTimeFormat().resolvedOptions().timeZone,now:new Date().toString()}))
       if(seen.tz!==tz) throw new InstrumentError(`時區沒套上:要 ${tz},頁面是 ${seen.tz}`)
       const d=makeDriver(page); let key=0
@@ -661,8 +662,8 @@ async function runH(ids,mutant){
           return page.evaluate(()=>[...document.querySelectorAll('[data-radix-popper-content-wrapper] button')].at(-1)?.previousElementSibling?.textContent.trim()??null) },
         expect:async(want,extra=null)=>{ const {calls}=await h.state(); return JSON.stringify(calls)===JSON.stringify(want)?extra:`送出 ${JSON.stringify(calls)},要 ${JSON.stringify(want)}${extra?`;${extra}`:''}` },
       }
-      for(const id of mine){ try { res[id]=await H_ROWS[id].run(h) } catch(e) { if(e instanceof InstrumentError) throw new InstrumentError(`${id}:${e.message}`); throw e } }
-      if(pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors[0]}`)
+      const walk=async()=>{ for(const id of mine){ try { res[id]=await H_ROWS[id].run(h) } catch(e) { if(e instanceof InstrumentError) throw new InstrumentError(`${id}:${e.message}`); throw e } } }
+      await watch.judge(steps?()=>steps(page):walk)
     } finally { await closeBrowserBetweenRounds(b) }
   }
   return res
@@ -680,7 +681,9 @@ async function sourceSection(selftest){
       rows.push([`對照組「${m.title}」剛好紅 ${m.red.join(' / ')}`,JSON.stringify([...red].sort())===JSON.stringify([...m.red].sort()),red.map(id=>`${id}:${res[id]}`).join(' | ')||'(無)'])
     }
     else if(selftest) rows.push(['selftest:不突變的 H 段就紅了(先修產品,對照組才有意義)',false,''])
-  } catch(e) { if(!(e instanceof InstrumentError)) throw e; console.error(`✗ INSTRUMENT-FAIL H 段:${e.message}`); process.exit(1) }
+    // 頁面丟例外判產品紅:走這支自己的那一趟驗(只在第 0 片)
+    if(selftest&&(!SHARD||SHARD.k===0)){ const wrong=await pageExceptionControl({go:(_,steps)=>runH([Object.keys(H_ROWS)[0]],undefined,steps)}); rows.push(['對照:H 段途中頁面丟例外 = 產品紅',!wrong.length,wrong.join(' | ')]) }
+  } catch(e) { if(!(e instanceof InstrumentError)) throw e; console.error(e instanceof PageException?productLine(e):`✗ INSTRUMENT-FAIL H 段:${e.message}`); process.exit(1) }
   return rows
 }
 const hLine=([t,ok,detail])=>`${ok?'✓':'✗'} ${t}${detail?` | ${detail}`:''}`

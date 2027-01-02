@@ -2213,7 +2213,7 @@ elif mode == "repo-markers":
     #(GOVERNANCE_REPLAY_MEMO_DIR,0700、同一使用者),第一個算到的子行程寫入、之後的照讀;鍵 = 掃描根的實際路徑。
     # 只認 CI 重播(GOVERNANCE_STATIC_REPLAY=1):寫入當下的檔每次都在變,不能共用。暫存夾或紀錄不合規格一律丟錯(fail closed)。
     # 兩面:hooks/tests/test_check_escape_marker_abuse.sh 預放一筆不同的紀錄 → 結果跟著紀錄走(證明真的讀它);
-    # scripts/tests/test-consumer-governance.mjs 共用 / 不共用(--replay-reference)兩份報告的診斷逐筆相同。
+    # scripts/tests/test-consumer-content-debt.mjs 共用 / 不共用(--replay-reference)兩份報告的診斷逐筆相同。
     memo_path = None
     memo_dir = os.environ.get("GOVERNANCE_REPLAY_MEMO_DIR", "")
     if memo_dir:

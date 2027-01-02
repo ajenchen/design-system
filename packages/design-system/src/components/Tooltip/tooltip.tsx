@@ -17,6 +17,7 @@ import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { attachOverlayScrollHandoff } from "@/design-system/lib/overlay-scroll-handoff"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
+import { flushSoon } from "@/design-system/lib/flush-soon"
 import { hasSlotContent } from "@/design-system/lib/slot-content"
 import { alreadySaid } from "./tooltip-trigger-name"
 
@@ -181,10 +182,12 @@ function yieldsToOuterTooltip(self: TooltipLayer | null | undefined, el: HTMLEle
 }
 
 /**
- * 取消排著的開啟時交給 Radix onPointerLeave 的假事件:Radix 讀到離開只清計時器(react-tooltip 1.4.4 dist/index.mjs onTriggerLeave)。
- * 不清的話,外層已經開了、裡面的計時器才到期,Radix 會派送 `tooltip.open` 把外層關掉(見上方「壓住不開的提示完全靜默」)。
+ * 只叫 Radix 做、不再跑一次產品處理的假事件。兩個用處:
+ * - 交給 onPointerLeave = 取消排著的開啟:Radix 讀到離開只清計時器(react-tooltip 1.4.4 dist/index.mjs onTriggerLeave)。
+ *   不清的話,外層已經開了、裡面的計時器才到期,Radix 會派送 `tooltip.open` 把外層關掉(見上方「壓住不開的提示完全靜默」)。
+ * - 交給 onFocus = 焦點先到、提示後放開時補開(見 TooltipTrigger 壓住時的 onFocus)
  */
-const CANCEL_PENDING_OPEN = {} as React.PointerEvent<HTMLButtonElement>
+const RADIX_ONLY = {} as React.PointerEvent<HTMLButtonElement> & React.FocusEvent<HTMLButtonElement>
 
 /** 這一次滑過由裡面哪些提示接手(出在哪一側);裡面的 onPointerMove 先跑、外層的後跑,同一顆事件 */
 const hoverClaims = new WeakMap<Event, TooltipLayer["contentSide"][]>()
@@ -381,7 +384,7 @@ const TriggerBridge = /* @__PURE__ */ React.forwardRef<HTMLElement, TriggerBridg
  * 那個 commit 裡送到 span 的事件(例:工具列收成只剩圖示時 Button 換成包 Tooltip 的新元素,hooks/use-overflow-items.ts 在新元素的 ref 掛上當下
  * 把焦點還給它;autoFocus 也是這個時點)Radix 收不到 → 鍵盤焦點在它身上,提示卻沒開。
  * 所以:掛上時提示已經活著(沒壓住,或壓住後放開過)的觸發點,照修前把 Radix Trigger 直接包在 span 外面(`mountedLive`,整個生命週期不換);
- * 轉接只留給掛上時壓住的觸發點 —— 長清單的截斷提示就是這一種,減重照舊。它們放開的那一刻 span 早已掛著,那一個 commit 不會有新的聚焦。
+ * 轉接只留給掛上時壓住的觸發點 —— 長清單的截斷提示就是這一種,減重照舊。它們放開的那一刻 span 早已掛著;因為焦點到了才放開的,由下方壓住時的 onFocus 補開。
  */
 const TooltipTrigger = /* @__PURE__ */ React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Trigger>,
@@ -401,7 +404,7 @@ const TooltipTrigger = /* @__PURE__ */ React.forwardRef<
   const nodeRef = React.useRef<HTMLElement | null>(null)
   const radixRef = React.useRef<{ ref: React.Ref<HTMLElement>; node: HTMLElement | null } | null>(null)
   const radixProps = React.useRef<RelayProps>({})
-  if (layer?.yields) layer.cancelPending = () => (radixProps.current.onPointerLeave as ((event: unknown) => void) | undefined)?.(CANCEL_PENDING_OPEN)
+  if (layer?.yields) layer.cancelPending = () => (radixProps.current.onPointerLeave as ((event: unknown) => void) | undefined)?.(RADIX_ONLY)
   const [relayed, setRelayed] = React.useState<Relayed | null>(null)
   // 最後一次交給 setRelayed 的值(比對用,不從 state 的 prev 讀):見 relay 的註解
   const lastRelayed = React.useRef<Relayed | null>(null)
@@ -457,6 +460,11 @@ const TooltipTrigger = /* @__PURE__ */ React.forwardRef<
     if (guardRef) guardRef.current = null
   }
 
+  /** 這一次聚焦輪不輪得到這個提示開(理由見下方 onFocus) */
+  const opensOnFocus = (event: React.FocusEvent<HTMLElement>) =>
+    (matchesFocusVisible(event.currentTarget) || (isMarkedFocusWithin(event) && !focusOpenedEvents.has(event.nativeEvent)))
+    && !hoverFocusEvents.has(event.nativeEvent) && !yieldsToOuterTooltip(layer, event.currentTarget, "focus")
+
   // Radix Trigger 與本元件的 handler(兩種掛法同一份):直接包 span(mountedLive),或包 TriggerBridge 把 props 轉回 span
   const radixTrigger = (child: React.ReactNode, triggerRef?: React.Ref<React.ElementRef<typeof TooltipPrimitive.Trigger>>) => (
     <TooltipPrimitive.Trigger
@@ -476,11 +484,12 @@ const TooltipTrigger = /* @__PURE__ */ React.forwardRef<
         }
       }}
       onPointerLeave={(event) => {
-        if (event === CANCEL_PENDING_OPEN) return
+        if (event === RADIX_ONLY) return
         onPointerLeave?.(event)
         layer?.waiting.clear()
       }}
       onFocus={(event) => {
+        if (event === RADIX_ONLY) return
         onFocus?.(event)
         // 程式搬來的焦點不開提示(2026-11-26,truncated-text.spec.md「A11y 預設」;tooltip.spec.md「A11y 預設」):
         // 焦點不是 :focus-visible(例:用滑鼠關掉浮層後,焦點由程式還給打開它的元素 lib/overlay-focus-return.ts)= 不是使用者聚焦到它,
@@ -490,8 +499,7 @@ const TooltipTrigger = /* @__PURE__ */ React.forwardRef<
         // 鍵盤 Tab / Esc 關浮層還焦點 = :focus-visible → 照開;滑過由 Radix 的指標事件照開,不受這裡影響。
         // 世界級:React Aria useTooltipTrigger 聚焦時只在 isFocusVisible() 才顯示(https://github.com/adobe/react-spectrum/blob/6dec77beccf0545a04318e6a01b8eb9cbe2dccc6/packages/react-aria/src/tooltip/useTooltipTrigger.ts#L118-L124)。
         // 壓住不開的提示(suppressed)任何聚焦都不進 Radix 的打開流程(見上方「壓住不開的提示完全靜默」)。
-        const focused = matchesFocusVisible(event.currentTarget) || (isMarkedFocusWithin(event) && !focusOpenedEvents.has(event.nativeEvent))
-        if (guardRef && (suppressed || !focused || hoverFocusEvents.has(event.nativeEvent) || yieldsToOuterTooltip(layer, event.currentTarget, "focus"))) hideFromRadixOpen(event)
+        if (guardRef && (suppressed || !opensOnFocus(event))) hideFromRadixOpen(event)
         else focusOpenedEvents.add(event.nativeEvent)
         noteFocus(event.target)
       }}
@@ -525,6 +533,10 @@ const TooltipTrigger = /* @__PURE__ */ React.forwardRef<
       onPointerLeave,
       onFocus: (event: React.FocusEvent<HTMLButtonElement>) => {
         onFocus?.(event)
+        // 字等焦點到了才量的(`TruncatedText`),由程式放上焦點時(表格在按鍵處理裡自己搬、產品自己 focus()):這一下跑完 React 才量出放不下、掛上 Radix
+        // → 掛上再補開、當場畫完(`flushSoon`),趕得上同一格畫面(BL-1617、BL-1627;有框欄位同一個做法,Field/field-value-tip.tsx `relayTip`)。
+        // 按 Tab 的不走這裡:瀏覽器在捕獲與冒泡之間就讓它掛好了。只認這一次:之後字才放不下,提示不會自己跳出來
+        if (opensOnFocus(event)) flushSoon(() => { if (guardRef?.current) (radixProps.current.onFocus as ((event: unknown) => void) | undefined)?.(RADIX_ONLY) })
         noteFocus(event.target)
       },
       onBlur: handleBlur,

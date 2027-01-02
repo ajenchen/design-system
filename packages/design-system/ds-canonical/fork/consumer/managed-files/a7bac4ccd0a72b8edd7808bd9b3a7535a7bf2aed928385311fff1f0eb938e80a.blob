@@ -719,6 +719,7 @@ export function explainMissingPlaywrightBrowser(error, { root, headless = true }
 
 /**
  * 啟動 Chromium,用 setup 裝好的那一份(見 resolveLaunchPlaywrightRuntime);呼叫端給了 executablePath / channel 就照原樣交給 Playwright。
+ * 環境變數 GOVERNANCE_BROWSER_CHANNEL(chrome / msedge)= 改開這台機器自己裝好的那一個:每天的 Mac 與 Windows 檢查量使用者真的在用的瀏覽器,也不必另外下載。
  * @param {{ launch: Function }} browserType playwright 的 chromium
  * @param {object} options 照原樣傳給 browserType.launch(本函式只補 executablePath)
  * @param {{ root?: string|null, environment?: object, resolver?: Function }} [context] 測試注入用;預設 = 載入的 Playwright 所在的 repo 與 process.env
@@ -730,6 +731,7 @@ export async function launchProvisionedChromium(browserType, options = {}, {
 } = {}) {
   if (!browserType || typeof browserType.launch !== 'function') throw new Error('launchProvisionedChromium:browserType.launch is required')
   if (options.executablePath !== undefined || options.channel !== undefined) return browserType.launch(options)
+  if (environment.GOVERNANCE_BROWSER_CHANNEL) return browserType.launch({ ...options, channel: environment.GOVERNANCE_BROWSER_CHANNEL })
   const headless = options.headless !== false
   const { runtime } = resolveLaunchPlaywrightRuntime({ root, environment, resolver })
   if (runtime) {

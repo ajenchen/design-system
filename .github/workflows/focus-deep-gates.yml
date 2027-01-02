@@ -125,7 +125,8 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             base="origin/${PR_BASE_REF}"
             git rev-parse --verify --quiet "${base}^{commit}" >/dev/null || { echo "✗ INSTRUMENT-FAIL:找不到 ${base},算不出改到什麼" >&2; exit 1; }
-            changed="$(git diff --name-only "${base}...HEAD")"
+            # 不把搬檔合成一筆:檔案搬出元件目錄,舊路徑也要算改到(BL-1552)
+            changed="$(git diff --name-only --no-renames "${base}...HEAD")"
             ds_changed="$(printf '%s\n' "$changed" | grep -E '^packages/design-system/src/' || true)"
             shared_changed="$(printf '%s\n' "$ds_changed" | grep -Ev '^packages/design-system/src/components/[^/]+/' || true)"
             components="$(printf '%s\n' "$ds_changed" | sed -n 's#^packages/design-system/src/components/\([^/]*\)/.*#\1#p' | sort -u | tr '\n' ' ' | sed 's/ *$//')"
@@ -193,11 +194,11 @@ jobs:
 
       - name: Build DS lib + types
         if: ${{ env.PART_ACTIVE == '1' }}
-        run: npm run build:lib 2>&1 | tail -10
+        run: npm run build:lib
 
       - name: Build storybook
         if: ${{ env.PART_ACTIVE == '1' }}
-        run: npm run build-storybook 2>&1 | tail -20
+        run: npm run build-storybook
 
       - name: Focus geometry sweep(全 DS 58 元件 × 2 主題,或只掃改到的元件)+ control group
         if: ${{ env.SCOPE != 'none' && matrix.part == 'a' }}
@@ -291,10 +292,10 @@ jobs:
         run: npm run --silent setup:playwright -- --with-deps
 
       - name: Build DS lib + types
-        run: npm run build:lib 2>&1 | tail -10
+        run: npm run build:lib
 
       - name: Build storybook
-        run: npm run build-storybook 2>&1 | tail -20
+        run: npm run build-storybook
 
       - name: Mouse click draws no keyboard focus ring(full DS,第 ${{ matrix.shard }}/4 格)
         env:

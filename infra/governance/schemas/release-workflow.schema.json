@@ -375,6 +375,9 @@
         "priorConsentAssertions",
         "aNotAQuestions",
         "conditionalMarkers",
+        "holdRulingReasonMinCharacters",
+        "releaseHoldCues",
+        "holdCues",
         "mentionPrefixes",
         "directiveEndings",
         "enumerationSeparators",
@@ -456,6 +459,28 @@
           "uniqueItems": true
         },
         "conditionalMarkers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "holdRulingReasonMinCharacters": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "releaseHoldCues": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "holdCues": {
           "type": "array",
           "items": {
             "type": "string",

@@ -195,7 +195,7 @@ A = B 四家、A < B 兩家、A > B 一家;本 DS 取 A = B。**機械閘**:`scr
 
 **規則(一條,全 DS)**:滑過 / 鍵盤焦點 / 裡面選單開著才出現的橫向動作鈕,**沒出現時不佔位,內容用滿整列;出現時內容截斷讓位**。
 
-- **用在**:DataTable 表頭欄位選單 ⌄、側欄列尾 ⋯ / +(`inlineActions` `actionsReveal="hover"`)、樹狀列尾動作、選單項列尾(AgentPanel 對話列改名 / 刪除)。
+- **用在**:DataTable 表頭欄位選單 ⌄(會換行的欄名除外,見「**表頭 ⌄**」那一條)、側欄列尾 ⋯ / +(`inlineActions` `actionsReveal="hover"`)、樹狀列尾動作、選單項列尾(AgentPanel 對話列改名 / 刪除)。
 - **收起的樣子**:收起 = 寬 0 + 透明 + 裁掉,節點留在版面與焦點順序裡(鍵盤 Tab 得到、Tab 到就出現;浮層關掉焦點回得去)。兩態之間不做過渡(`../../tokens/motion/motion.spec.md`「hover 回饋不做過渡」);出現時與內容的距離照上一節。
 - **格內的鈕**(網址格 / 標題格的編輯鉛筆、自訂格的動作):收起一樣不佔位,出現時改成浮在字上,見下一節(BL-251)。
 - **不在此列**:AgentPanel 訊息工具列(縱向、疊在訊息之間的空隙,只切透明度)、FileItem / Notice(沒有用 `hoverReveal`:FileItem 是狀態圖示 ↔ 操作鈕在同一個固定格互換,Notice 一直顯示)。
@@ -220,6 +220,7 @@ A = B 四家、A < B 兩家、A > B 一家;本 DS 取 A = B。**機械閘**:`scr
 **規則(格,全 DS)**:表格格子裡滑過 / 鍵盤焦點 / 裡面選單開著才出現的鈕(`ItemSuffix hoverReveal hoverGroup="cell"`:網址格與標題格的編輯鉛筆 = LinkInput `viewEditAction` `revealGroup: 'cell'`,以及產品自訂格的動作),**收起同上一節(寬 0、不佔位);出現時浮在字上:不讓位、字不重新換行、整列高度不變**。
 
 - **為什麼跟列尾不同**:格的寬是欄寬,讓位會讓換行的格重新換行、整列長高。
+- **表頭 ⌄**:一行的欄名照上一節讓位;會換行的欄名(`../../components/DataTable/data-table-header.spec.md`「標頭標題換行」)讓位一樣會重新折行、把整張表往下推,所以照本節浮在字上【AI 推導,0.1.0-beta.170】;已排序時例外,替 ⌄ 留一格(同那一節)。
 - **位置**:貼著內容右緣、對第一行。
 - **被蓋住的字**:第一行字尾用遮罩淡出 —— 鈕底下透明、往左 16px 漸淡(= Tabs 溢出的淡出寬,`../horizontal-overflow/horizontal-overflow.tsx` `FADE_WIDTH`;用遮罩、不疊底色,理由同 `../horizontal-overflow/horizontal-overflow.spec.md`「`scroll` 與 `menu` 共用的做法」);第二行以後不淡出。
 - **一格最多兩顆**(Button text xs iconOnly,`./inline-action.spec.md` 實例表),第三顆起收進「⋯」選單(那一顆算在兩顆裡;留在外面的是最常用的那一個動作【AI 推導】)。只管格子:列尾幾顆照各元件自己的規格(樹狀列最多 2 顆,`../../components/TreeView/tree-view.spec.md`「Hover-only Inline Actions」),放不下由名字截斷讓位(上一節)。
@@ -227,7 +228,7 @@ A = B 四家、A < B 兩家、A > B 一家;本 DS 取 A = B。**機械閘**:`scr
 - **滑鼠與點擊都落在鈕上**:每顆鈕中心最上層的元素是那顆鈕、游標是手指。被蓋住的那一格掛了遮罩就自成一層、會蓋住沒定位的東西,所以鈕本身要定位(`hover-reveal-overlay` 的 `position: relative`,不設 z-index)。
 - **實作(一份)**:出現條件與兩塊的樣子只住 `../../styles/base.css` 的 `hover-reveal-overlay`(鈕:寬仍 0、不裁、往回挪一個列 gap,從內容右緣往左長)與 `hover-reveal-overlay-content`(鈕前一格內容:遮罩;出現時往外多長 `--stack-gap + 2px` 再用負外距抵回,焦點框不被裁)。`ItemSuffix` 在 `hoverGroup="cell"` 時掛前者,宿主只要在鈕前一個元素(撐滿的內容)掛後者(LinkInput 檢視外殼已掛;自訂格範例 = DataTable 展示「滑過或聚焦時顯示操作」)。
 
-**出處**:user 2026-12-05(逐字)「我不喜歡乙，所以正因此原因才會有其他設計系統做出了cell hover 才出現的按鈕是不佔位置的且會有像是 tab item 溢出的那種淡出漸層讓被按鈕蓋住的文字也有淡出效果？」、「「換行標題格的丙」這個要做成足夠通用吧？例如可以再多一個按鈕，最多兩個按鈕之類的，以及所有hover可以出現按鈕的cell 也都應該ssot,這是這個待辦要研究的吧」(乙 = 預留寬度,丙 = 本節)。單行的格(網址格、沒換行的標題格)也浮在字上、表頭 ⌄ 不算格子:user 2026-12-06(逐字)「可以，DataTable BL-251 照題 1 甲、題 2 甲進 160」(`governance/backlog/items.json` BL-251 evidence)。
+**出處**:user 2026-12-05(逐字)「我不喜歡乙，所以正因此原因才會有其他設計系統做出了cell hover 才出現的按鈕是不佔位置的且會有像是 tab item 溢出的那種淡出漸層讓被按鈕蓋住的文字也有淡出效果？」、「「換行標題格的丙」這個要做成足夠通用吧？例如可以再多一個按鈕，最多兩個按鈕之類的，以及所有hover可以出現按鈕的cell 也都應該ssot,這是這個待辦要研究的吧」(乙 = 預留寬度,丙 = 本節)。單行的格(網址格、沒換行的標題格)也浮在字上、表頭 ⌄ 不算格子:user 2026-12-06(逐字)「可以，DataTable BL-251 照題 1 甲、題 2 甲進 160」(`governance/backlog/items.json` BL-251 evidence);那時還沒有會換行的欄名,會換行的欄名照上面「表頭 ⌄」那一條。
 
 **對照**:Fluent 2 `TableCellActions` 絕對定位貼右、不佔位,官方範例兩顆(<https://github.com/microsoft/fluentui/blob/ca03c4c48574f8704f1c1442599a97fef5a12e68/packages/react-components/react-table/library/src/components/TableCellActions/useTableCellActionsStyles.styles.ts#L14-L28>);Polaris Navigation 動作條絕對定位、左側漸層淡出字尾(<https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Navigation/Navigation.module.css#L615-L653>),`MAX_SECONDARY_ACTIONS = 2`(<https://github.com/Shopify/polaris-react-archive/blob/3f7954ae42fabf26d63cee68c23ceebfd7ef0972/polaris-react/src/components/Navigation/components/Item/Item.tsx#L23>)。其餘各家與定案經過 → `governance/archive/2026-12-23-spec-moved/row-suffix.md`。
 

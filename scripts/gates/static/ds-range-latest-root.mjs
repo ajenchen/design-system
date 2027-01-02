@@ -198,14 +198,24 @@ export function shardProblems(runs, lane = RANGE_LATEST_LANE) {
 export const redLines = (text) => { const lines = text.split('\n'); return lines.filter((line, i) => /^\s*(?:✗|❌)/.test(line) || (/^\s*實得[::]/.test(line) && /^\s*(?:✗|❌)/.test(lines[i - 1] ?? ''))) }
 /** 這一片有沒有真的量到列(每列一行 `  ✓ 列名`)。閘在某一片自己提早結束、結束碼 0 → 那幾列沒人量,不准算綠 */
 export const measuredRows = (text) => /^ {2}[✓✗] \S/m.test(text)
+/** 結束碼 0 卻什麼都沒量:拆片的要有列;不拆片的各支寫法不同,至少要有一行說量到什麼過了 */
+export const ranEmpty = (code, args, text) => code === 0 && !(args.some((a) => a.startsWith('--shard=')) ? measuredRows(text) : /[✓✅]/.test(text))
+
+/** 排到表單驗證後面就開始的:原本排在名單尾端,別支都做完了還剩它一支在跑(run 53015019937:最後 135 到 152 秒),把它提前整格少約 1.7 分。只換順序,一趟都沒少 */
+export const START_EARLIER = { after: 'form-validation-contract-invariant.mjs', gates: ['overlay-shortcut-scope-invariant.mjs', 'datepicker-typeable-open.mjs'] }
+export function startEarlier(runs, { after, gates } = START_EARLIER) {
+  const moved = gates.flatMap((gate) => runs.filter((r) => r.gate === gate)), rest = runs.filter((r) => !gates.includes(r.gate))
+  const at = rest.findLastIndex((r) => r.gate === after) + 1
+  return [...rest.slice(0, at), ...moved, ...rest.slice(at)]
+}
 
 /** 這一格要跑的趟:part = normal(每支一趟)/ strict-1、strict-2(使用端開發模式那幾趟,照順序輪流分:長的不會擠在同一格);沒給 = 全部都跑。認不得回 null,不默默跑全部 */
 export function laneRuns(part = null, lane = RANGE_LATEST_LANE) {
-  if (part === 'react18') return react18Runs(lane)
+  if (part === 'react18') return startEarlier(react18Runs(lane))
   if (part === 'react18-locked') return REACT18_LOCKED_RUNS
   const normal = splitRuns(lane), strict = splitRuns(strictRuns(lane))
   if (part === null) return [...normal, ...strict]
-  const parts = { normal, 'strict-1': strict.filter((_, i) => i % 2 === 0), 'strict-2': strict.filter((_, i) => i % 2 === 1) }
+  const parts = { normal: startEarlier(normal), 'strict-1': strict.filter((_, i) => i % 2 === 0), 'strict-2': strict.filter((_, i) => i % 2 === 1) }
   return Object.hasOwn(parts, part) ? parts[part] : null
 }
 
@@ -575,6 +585,12 @@ function strictColumnSelftest() {
     ...(JSON.stringify(strictCase) === JSON.stringify([['--source', '--react19-strict'], ['--react19-strict']]) ? [] : [`使用端開發模式那一趟要帶選段參數、不帶對照組參數、跳過沒標 true 的,得 ${JSON.stringify(strictCase)}`]),
     ...partProblems(LANE_PARTS.map((p) => laneRuns(p))),
     ...(partProblems(LANE_PARTS.slice(0, -1).map((p) => laneRuns(p))).length ? [] : ['少一份應該紅']),
+    // 長的提前只換順序:每一趟都還在,而且真的排在表單驗證後面;開發模式兩格的順序不動
+    ...['normal', 'react18'].flatMap((part) => {
+      const runs = laneRuns(part), names = runs.map((r) => [r.gate, ...r.args].join(' ')).sort(), at = runs.findLastIndex((r) => r.gate === START_EARLIER.after)
+      const whole = (part === 'normal' ? splitRuns(RANGE_LATEST_LANE) : react18Runs()).map((r) => [r.gate, ...r.args].join(' ')).sort()
+      return JSON.stringify(names) === JSON.stringify(whole) && at >= 0 && START_EARLIER.gates.every((gate, i) => runs[at + 1 + i]?.gate === gate) ? [] : [`--part=${part}:長的要緊接在 ${START_EARLIER.after} 後面,而且每一趟都還在`]
+    }),
     ...(laneRuns('strict') === null ? [] : ['--part=strict 已經分成兩份,舊名字要認不得(回 null),不得只跑其中一份']),
     ...(laneRuns('strcit') === null ? [] : ['--part 寫錯要認得出來(回 null),不得默默跑全部']),
     ...(dropped.length === 1 && dropped[0].startsWith(RANGE_LATEST_LANE[0].gate) ? [] : [`拿掉 ${RANGE_LATEST_LANE[0].gate} 的 strict 應該剛好紅那一支,得 ${JSON.stringify(dropped)}`]),
@@ -606,6 +622,7 @@ function shardSelftest() {
     ...(refused ? [] : ['分列:秒數寫了不存在的列應該丟錯']),
     ...(JSON.stringify(redLines(['── 原始碼 ──', '  ✓ A-row 綠', '  ✗ B-row 紅', '      實得:{"open":1}', '  ✓ C-row 綠', '      實得:不該帶上', '  ✗ D-row 紅 | 開了 2 層', ...Array(60).fill('  ✓ 後面還很長'), '✗ 1 條不符'].join('\n'))) === JSON.stringify(['  ✗ B-row 紅', '      實得:{"open":1}', '  ✗ D-row 紅 | 開了 2 層', '✗ 1 條不符']) ? [] : ['紅的那幾行要原樣挑出來,不管後面還有多長']),
     ...(measuredRows('── 原始碼 ──\n  ✓ A-row   說明') && !measuredRows('· 分片 0/3 不跑\n✓ 沒有列') ? [] : ['一列都沒量的那一片要認得出來']),
+    ...(ranEmpty(0, [], '· 範例改名,提早結束') && ranEmpty(0, ['--shard=0/2'], '✓ 沒有列') && !ranEmpty(0, [], '✓ 3 格都對') && !ranEmpty(1, [], '') ? [] : ['不拆片的那幾支什麼都沒量就結束,也要認得出來']),
   ]
 }
 
@@ -763,8 +780,8 @@ if (isMain) {
       child.on('close', (exitCode) => {
         clearTimeout(timer)
         const code = timedOut ? 124 : exitCode
-        const empty = code === 0 && args.some((a) => a.startsWith('--shard=')) && !measuredRows(text)
-        if (empty) text += '\n✗ 這一片結束碼 0、卻一列都沒量:拆片的閘每一片都要量到列'
+        const empty = ranEmpty(code, args, text)
+        if (empty) text += '\n✗ 結束碼 0、卻一列都沒量到(拆片的每一片都要有列;不拆片的至少要有一行 ✓)'
         if (timedOut) text += `\n✗ 逾時:${GATE_TIMEOUT_S} 秒內沒有結束(已砍掉;--gate-timeout 可調)`
         const label = [gate, ...args].join(' ')
         writeFileSync(join(logDir, `${label.replace(/[^\w.-]+/g, '_')}.log`), text)

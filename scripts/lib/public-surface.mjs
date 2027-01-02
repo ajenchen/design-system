@@ -1,7 +1,7 @@
 // 公開介面量具(2026-11-16):一棵「含 packages/design-system 的樹」→ 消費端看得到的公開介面快照。
 //
-// 呼叫端:scripts/gates/static/public-surface-invariant.mjs(上一個發布 tag 的 git archive vs 工作樹,或兩個 tag 之間;破壞性差異)、
-// scripts/gates/static/release-notes-coverage-invariant.mjs(只量出口 measureExports + exportAdditions;新增的出口要登記)。
+// 呼叫端:scripts/gates/static/public-surface-invariant.mjs(上一個發布 tag 的 git archive vs 工作樹,或兩個 tag 之間;破壞性差異,
+// 與新增的出口要登記 exportAdditions,同一次量測)。
 // 量的五類(與 packages/design-system/ds-changes.json 的 surface / target 同一套鍵):
 //   (a) subpath:package.json exports 的每個子路徑(含 ./components/*、./tokens/*、./hooks/*、./styles/*)與每個子路徑的出口
 //       → subpaths Map<'./components/Button', {file}>、exports Map<名字, Map<子路徑, 'value'|'type'>>
@@ -708,7 +708,7 @@ export function declarationTree(treeRoot, repoRoot, reactTypes = null) {
   return out
 }
 
-/** (a) 子路徑與每個子路徑的出口名(值 / 型別)。measureSurface 與 measureExports 共用 */
+/** (a) 子路徑與每個子路徑的出口名(值 / 型別)。measureSurface 用 */
 function openExports(treeRoot, repoRoot, reactTypes = null) {
   const pkgDir = join(treeRoot, PKG_REL)
   const srcDir = join(pkgDir, 'src')
@@ -741,15 +741,6 @@ function openExports(treeRoot, repoRoot, reactTypes = null) {
     }
   }
   return { pkgDir, srcDir, subpaths, exportsMap, program, checker, entries }
-}
-
-/**
- * 只量 (a):子路徑與出口名,不展開成員 / 預設值 / CSS。唯一呼叫端 = scripts/gates/static/release-notes-coverage-invariant.mjs
- * (找「新增的公開出口」,要對到帳本 added 條目)。回 { subpaths, exports }(與 measureSurface 同一套鍵)。
- */
-export function measureExports(treeRoot, repoRoot) {
-  const { subpaths, exportsMap } = openExports(treeRoot, repoRoot)
-  return { subpaths, exports: exportsMap }
 }
 
 export function measureSurface(treeRoot, repoRoot, { reactTypes = null, viaDeclarations = false } = {}) {
@@ -882,7 +873,7 @@ export function diffSurfaces(before, after) {
 }
 
 /**
- * 純函式:兩份 measureExports() / measureSurface() → 新增的公開出口 [{ surface, target, subpaths?, detail }]。
+ * 純函式:兩份 measureSurface() → 新增的公開出口 [{ surface, target, subpaths?, detail }]。
  * surface = subpath(整個子路徑是新的)/ export(名字是新的,或既有名字多了能 import 它的子路徑;subpaths = 多出來的那些)。
  * 破壞性差異在 diffSurfaces;本函式只看「多了什麼」。
  */

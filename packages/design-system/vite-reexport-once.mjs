@@ -58,6 +58,48 @@ export function listedNames(code, parse) {
   return body.flatMap((node) => (node.type === 'ExportNamedDeclaration' ? node.specifiers.map(({ exported }) => exported.name ?? exported.value) : node.type === 'ExportDefaultDeclaration' ? ['default'] : []))
 }
 
+/**
+ * 使用端進不去的檔(`package.json` 的 `exports` 沒開),對外名單裡「發布的檔沒有一支來拿」的名字拿掉;`reached` = 有人拿的名字。
+ * 專為轉手而引進的那個名字也一起不引:同一個來源還有別行 → 這行清空,沒有 → 留 `import "…"`,載入的先後不變。
+ * 每一行都留在原來的行號上(對照表照樣對得上);名單在檔尾,少幾行不影響前面。
+ */
+export function dropUnreachedExports(code, parse, reached) {
+  const body = parse(code).body
+  const text = (node) => code.slice(node.start, node.end)
+  const list = body.findLast((node) => node.type === 'ExportNamedDeclaration' && !node.source && !node.declaration)
+  const kept = list?.specifiers.filter(({ exported }) => reached.has(exported.name ?? exported.value))
+  if (!list || kept.length === list.specifiers.length) return code
+  const cuts = [[list.start, list.end, kept.length ? `export {\n${kept.map((item) => `  ${text(item)}`).join(',\n')}\n};` : 'export {};']]
+  const gone = new Set(list.specifiers.filter((item) => !kept.includes(item)).map(({ local }) => local.name))
+  for (const { local } of kept) gone.delete(local.name)
+  const imports = body.filter((node) => node.type === 'ImportDeclaration' && node.specifiers.length)
+  // 引進一次、名單一次以外還出現過(連字串、檔名裡的也算)就當作檔內還在用,寧可多留
+  const usedElsewhere = (name) => (code.match(new RegExp(`(?<![\\w$])${name.replaceAll('$', '\\$')}(?![\\w$])`, 'g')) ?? []).length > 2
+  for (const node of imports) {
+    const stay = node.specifiers.filter(({ local }) => !gone.has(local.name) || usedElsewhere(local.name))
+    if (stay.length === node.specifiers.length || node.specifiers.some(({ type }) => type !== 'ImportSpecifier')) continue
+    const twin = imports.some((other) => other !== node && other.source.value === node.source.value)
+    cuts.push([node.start, node.end, stay.length ? `import { ${stay.map(text).join(', ')} } from ${text(node.source)};` : twin ? '' : `import ${text(node.source)};`])
+  }
+  let result = code
+  for (const [start, end, next] of cuts.sort((a, b) => b[0] - a[0])) result = result.slice(0, start) + next + result.slice(end)
+  return result
+}
+
+/** 一支檔從別支拿了哪些名字:`[[來源, 名字], …]`;整支拿(`import * as`、`export *`)的名字記成 `*` */
+export function takenNames(code, parse) {
+  return parse(code).body.filter(({ source }) => source).flatMap(({ type, source, specifiers }) => (type === 'ExportAllDeclaration'
+    ? [[source.value, '*']]
+    : specifiers.map((item) => [source.value, item.type === 'ImportNamespaceSpecifier' ? '*' : item.type === 'ImportDefaultSpecifier' ? 'default' : ((id) => id.name ?? id.value)(item.imported ?? item.local)])))
+}
+
+/** `package.json` 的 `exports` 開給使用端的檔(相對於 dist):`./dist/hooks/*.js` 這種照 `*` 比對 */
+export function publicFileTest(exportsMap) {
+  const targets = Object.values(exportsMap).map((entry) => entry.import ?? entry).filter((target) => typeof target === 'string' && target.startsWith('./dist/'))
+  const patterns = targets.map((target) => new RegExp(`^${target.slice('./dist/'.length).split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.+')}$`))
+  return (fileName) => patterns.some((pattern) => pattern.test(fileName))
+}
+
 /** 只轉出口的檔沒有自己的程式,對照表是空的(一個來源都沒有):檔尾指過去的那一行與那個檔都不出 */
 export function dropEmptyMap(chunk, bundle) {
   if (!chunk.map || chunk.map.sources.length) return
@@ -65,7 +107,8 @@ export function dropEmptyMap(chunk, bundle) {
   delete bundle[chunk.sourcemapFileName]
 }
 
-export function reexportOncePlugin() {
+/** `isPublic`:使用端(或照路徑直接讀的工具)進得去的檔,那幾支的對外名單一個不動。沒給就全部不動 */
+export function reexportOncePlugin({ isPublic = () => true } = {}) {
   return {
     name: 'qijenchen-reexport-once',
     apply: 'build',
@@ -73,13 +116,26 @@ export function reexportOncePlugin() {
       const parse = (code) => this.parse(code)
       const chunks = Object.values(bundle).filter(({ type }) => type === 'chunk')
       for (const chunk of chunks) chunk.code = reexportOnce(chunk.code, parse)
+      const at = (chunk, from) => path.posix.join(path.posix.dirname(chunk.fileName), from)
+      // 拿掉一支的轉手,可能讓它的來源也沒人拿,所以做到不再變。`import()` 進來的整支都算有人拿
+      const lazy = new Set(chunks.flatMap(({ dynamicImports }) => dynamicImports ?? []))
+      for (let changed = true; changed;) {
+        changed = false
+        const reached = new Map(chunks.map(({ fileName }) => [fileName, new Set()]))
+        for (const chunk of chunks) for (const [from, name] of takenNames(chunk.code, parse)) reached.get(at(chunk, from))?.add(name)
+        for (const chunk of chunks) {
+          if (isPublic(chunk.fileName) || lazy.has(chunk.fileName) || reached.get(chunk.fileName).has('*')) continue
+          const next = dropUnreachedExports(chunk.code, parse, reached.get(chunk.fileName))
+          if (next !== chunk.code) { chunk.code = next; changed = true }
+        }
+      }
       const source = new Map(chunks.map(({ fileName, code }) => [fileName, code]))
       const names = new Map()
       const namesOf = (file) => {
         if (!names.has(file)) names.set(file, source.has(file) ? listedNames(source.get(file), parse) : undefined)
         return names.get(file)
       }
-      for (const chunk of chunks) chunk.code = reexportAll(chunk.code, parse, (from) => namesOf(path.posix.join(path.posix.dirname(chunk.fileName), from)))
+      for (const chunk of chunks) chunk.code = reexportAll(chunk.code, parse, (from) => namesOf(at(chunk, from)))
       for (const chunk of chunks) dropEmptyMap(chunk, bundle)
     },
   }

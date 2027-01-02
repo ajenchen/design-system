@@ -19,6 +19,7 @@ description: Generate stakeholder-ready handoff documentation when a product / f
 ## Preconditions
 
 - 功能已定案，有書面或對話裡的確認。
+- 只做網頁；別的平台不走這支，怎麼認照 `/ui-flow`「先認要做哪個平台」。
 - `/product-ui-audit` 沒有 P0。P1 有處理計畫（建議，不擋）。
 - 程式已經合併，或即將合併到 main。
 

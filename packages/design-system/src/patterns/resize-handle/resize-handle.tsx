@@ -82,6 +82,11 @@ export interface ResizeHandleProps
    * 旗標沒歸零,下一次點浮層外會被當成點在裡面 —— Menu 浮層拖過把手之後點外面收不起來(AppShell「版面規則」§3、D:26)。
    */
   isolatePointerDown?: boolean
+  /**
+   * 同一條邊界另外畫的一段:一樣拖得動,但不進 Tab、讀屏不念 —— 鍵盤與讀屏已經有主要那一顆,同一件事不念兩次。
+   * 例:DataTable 標頭分組,沒有分組的欄上面留空那一段(欄名那一列已經有它的欄寬把手)。預設 false。
+   */
+  pointerOnly?: boolean
 }
 
 const DEFAULT_STEP = 16
@@ -107,6 +112,7 @@ export const ResizeHandle = React.forwardRef<HTMLSpanElement, ResizeHandleProps>
       onValueCommit,
       onDraggingChange,
       isolatePointerDown = false,
+      pointerOnly,
       className,
       style: extraStyle,
       onPointerDownCapture,
@@ -260,16 +266,17 @@ export const ResizeHandle = React.forwardRef<HTMLSpanElement, ResizeHandleProps>
       <span
         ref={ref}
         {...restProps}
-        role={disabled ? undefined : 'separator'}
-        aria-orientation={disabled ? undefined : isHorizontal ? 'vertical' : 'horizontal'}
-        aria-label={disabled ? undefined : ariaLabel}
-        aria-controls={disabled ? undefined : ariaControls}
-        aria-valuenow={disabled ? undefined : Math.round(value)}
-        aria-valuemin={disabled ? undefined : min}
-        aria-valuemax={disabled || max == null ? undefined : max}
-        aria-valuetext={disabled ? undefined : `${Math.round(value)}px`}
-        aria-hidden={disabled ? true : undefined}
-        tabIndex={disabled ? undefined : 0}
+        {...(disabled || pointerOnly ? { 'aria-hidden': true } : {
+          role: 'separator',
+          'aria-orientation': isHorizontal ? 'vertical' : 'horizontal',
+          'aria-label': ariaLabel,
+          'aria-controls': ariaControls,
+          'aria-valuenow': Math.round(value),
+          'aria-valuemin': min,
+          'aria-valuemax': max,
+          'aria-valuetext': `${Math.round(value)}px`,
+          tabIndex: 0,
+        })}
         data-resizing={dragging ? '' : undefined}
         onPointerDownCapture={handlePointerDownCapture}
         onKeyDown={onKeyDown}

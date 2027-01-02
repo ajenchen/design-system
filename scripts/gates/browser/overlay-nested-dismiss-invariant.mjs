@@ -177,9 +177,12 @@ import {
 } from '../../lib/ds-source-harness.mjs'
 import { runSourceRows } from '../../lib/ds-source-rows.mjs'
 import { spreadBySeconds } from '../../lib/spread-by-seconds.mjs'
-import { holdForKey, listenNow, mustBeHeld } from '../../lib/key-in-gap.mjs'
+import { holdExit, holdForKey, listenNow, mustBeHeld } from '../../lib/key-in-gap.mjs'
+import { PageException, pageExceptionControl, productLine, watchPage } from '../../lib/page-exceptions.mjs'
 
 const { PNG } = createRequire(import.meta.url)('pngjs')
+/** 正在收起的那幾層與它們的遮罩:要「收到一半」時先停住收起動畫(holdExit),不數格數 */
+const CLOSING_LAYERS = ':is([data-layer], [data-modal-mask], [data-coexistence-mask])[data-state="closed"]'
 const SELFTEST = process.argv.includes('--selftest')
 /** 「應該關掉」的列最多等多久(關了就提早往下;見 runChecks 的 closedWithin) */
 const CLOSE_GRACE_MS = EXPECTED_CHANGE_CAP_MS
@@ -1772,18 +1775,18 @@ const PRESS_TWICE = async ([x, y]) => {
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
 const VIEWPORT = { width: 1280, height: 960 }
 
-async function runVariant(page, label, mutate, depEnv, only = null) {
+async function runVariant(page, label, mutate, depEnv, only = null, steps = runChecks) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'overlay-nested-dismiss-harness.tsx', mutate, depEnv })
   mutate?.assertApplied?.()
-  const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene]')
+  const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene]'), watch = watchPage(page, pageErrors)
   try {
     await page.addStyleTag({ content: STYLE })
-    const checks = await runChecks(page, only)
+    const checks = await watch.judge(() => steps(page, only))
     const unmeasured = only instanceof Set && [...only].filter((id) => !checks.some((c) => c.id === id))
     if (unmeasured && unmeasured.length) throw new InstrumentError(`要量的 ${unmeasured.join(' / ')} 沒有走到(列名改了沒跟著改)`)
-    if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
     return { label, checks }
   } finally {
+    watch.dispose()
     dispose()
   }
 }
@@ -2179,32 +2182,32 @@ const outsideRow = (motion, kind) => ({
     }
     return [!got.length, got.join(';') || '三種關法都對']
   } })
-/** 收起途中再按打開它的那一顆 = 重新打開。普通按鈕才會壞:同一下 click 先打開,Radix 接著才判那一下是點外面、又關掉;元件的觸發鈕它認得。放慢到 3 秒,不靠按得快 */
+/** 收起途中再按打開它的那一顆 = 重新打開。普通按鈕才會壞:同一下 click 先打開,Radix 接著才判那一下是點外面、又關掉;元件的觸發鈕它認得。收起動畫停住,不靠按得快 */
 const reopenRow = { id: 'O-reopen', group: 'reopen', show: 'reopen', motion: 'no-preference', what: '不擋頁面的對話框、側板、小面板,由普通按鈕打開:按 Esc、收起途中再按那顆鈕 → 重新打開、留著開、焦點進去',
   run: async ({ page, d }) => {
     const got = []
     for (const kind of ['對話框', '側板', '小面板']) {
-      const slow = await page.addStyleTag({ content: '[role="dialog"][data-state="closed"] { animation-duration: 3s !important }' }), opener = page.locator(`[data-open="${kind}"]`)
+      const exit = await holdExit(page, '[role="dialog"][data-state="closed"]'), opener = page.locator(`[data-open="${kind}"]`)
       await opener.click(); await page.waitForFunction(() => window.__openCount() === 1, null, { timeout: WAIT_CAP_MS }); await d.settle()
       await page.keyboard.press('Escape'); await page.waitForFunction(() => window.__openCount() === 0 && document.querySelector('[role="dialog"][data-state="closed"]'), null, { timeout: WAIT_CAP_MS })
       await opener.click(); await d.settle()
       const { open, inside } = await page.evaluate(() => ({ open: window.__openCount(), inside: !!document.activeElement.closest('[role="dialog"]') }))
       if (open !== 1 || !inside) got.push(`${kind}:開著 ${open} 層,焦點${inside ? '在裡面' : '不在裡面'}`)
-      await slow.evaluate((el) => el.remove())
+      await exit.go()
       if (open) await page.keyboard.press('Escape')
       await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), null, { timeout: WAIT_CAP_MS })
     }
     return [!got.length, got.join(';') || '三種都重新打開、焦點在裡面']
   } }
-/** 按下的以「按下時」為準。收起動畫放慢到 3 秒:「收起途中」那一下不靠按得快;所以收起時只等兩格,不等版面靜止(那會等到動畫播完) */
+/** 按下的以「按下時」為準。收起動畫停住:「收起途中」那一下不靠按得快;所以收起時只等兩格,不等版面靜止(停住就等不到) */
 const outsidePressRow = { id: 'O-outside-press', group: 'outside', show: 'outside-小面板', motion: 'no-preference', what: '小面板:再按一次觸發鈕關掉 → 照樣叫一次(按下時還開著);收起途中按外面 → 不叫(頁面正忙著重畫、收起動畫還沒開始播也一樣);收到一半又打開、再按外面 → 叫一次、關得掉',
   run: async ({ page, d }) => {
-    const got = [], opener = page.locator('[data-open="開"]'), slow = await page.addStyleTag({ content: '[role="dialog"][data-state="closed"] { animation-duration: 3s !important }' })
+    const got = [], opener = page.locator('[data-open="開"]'), exit = await holdExit(page, '[role="dialog"][data-state="closed"]')
     const isOpen = (n) => page.waitForFunction((n) => window.__openCount() === n, n, { timeout: WAIT_CAP_MS })
     const heard = async (name) => { await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))); got.push(`${name}:${await page.evaluate(() => { const names = window.__outside.map((one) => one.slice(2, -7)).join('、'); window.__outside = []; return names || '沒有' })},剩 ${await page.evaluate(() => window.__openCount())} 層`) }
     await page.evaluate(() => { window.__outside = [] }) // 前一列叫過的不算(拆片時前一列是誰會變)
     await opener.click(); await isOpen(1); await d.settle(); await opener.click(); await isOpen(0); await heard('再按觸發鈕')
-    await page.waitForFunction(() => document.querySelector('[role="dialog"]').getAnimations().pop().currentTime > 50, null, { timeout: WAIT_CAP_MS })
+    await page.waitForFunction(() => { const at = document.querySelector('[role="dialog"]').getAnimations().pop(); if (at) at.currentTime = 60; return !!at }, null, { timeout: WAIT_CAP_MS }) // 停在已經播了一小段的地方(下面「頁面忙的時候」那一格才是還沒開始播)
     await page.mouse.click(20, 580); await heard('收起途中按外面')
     await opener.click(); await isOpen(1); await d.settle(); await page.evaluate(() => { window.__outside = [] }); await page.mouse.click(20, 580); await isOpen(0).catch(() => {}); await heard('又打開再按外面')
     // 滑鼠先停在框外;按 Esc 關掉後頁面忙 250 毫秒,頁面回報開始忙了才按下、放開(等 Esc 那一下按完再按的話,頁面早就忙完了)
@@ -2213,7 +2216,7 @@ const outsidePressRow = { id: 'O-outside-press', group: 'outside', show: 'outsid
     await page.evaluate(() => { window.__outside = []; addEventListener('keydown', () => setTimeout(() => { console.debug('開始忙'); const from = performance.now(); while (performance.now() - from < 250); }), { once: true, capture: true }) })
     const busy = page.waitForEvent('console', { predicate: (one) => one.text() === '開始忙', timeout: WAIT_CAP_MS }), escape = page.keyboard.press('Escape'); await busy
     await Promise.all([escape, page.mouse.down(), page.mouse.up()]); await isOpen(0); await heard('頁面忙的時候按外面')
-    await slow.evaluate((el) => el.remove())
+    await exit.go()
     const want = '再按觸發鈕:PointerDown、Interact,剩 0 層;收起途中按外面:沒有,剩 0 層;又打開再按外面:PointerDown、Interact,剩 0 層;頁面忙的時候按外面:沒有,剩 0 層'
     return [got.join(';') === want, got.join(';')]
   } }
@@ -2422,9 +2425,10 @@ const OPEN_ROWS = [
         for (const [kind, two, which] of KINDS.flatMap((k) => [[k, '', ['上面']], [k, '-two', ['上面']], [k, '-two', ['底下', '上面']]])) {
           await page.evaluate((id) => window.__show(id), `again-${kind}${two}`); await d.settle()
           for (const layer of two ? ['底下', '上面'] : ['上面']) { await page.evaluate((l) => window.__again(true, l), layer); await page.locator(`[data-layer="${layer}"][data-state="open"]`).waitFor({ timeout: WAIT_CAP_MS }); await d.settle() }
+          const exit = motion === 'no-preference' ? await holdExit(page, CLOSING_LAYERS) : null
           const closing = await page.evaluate((layers) => new Promise((done) => { window.__again(false, ...layers); requestAnimationFrame(() => requestAnimationFrame(() => { done(document.querySelector('[data-layer="上面"]')?.dataset.state === 'closed'); window.__again(true, ...layers) })) }), which)
           if (motion === 'no-preference' && !closing) throw new InstrumentError(`${kind}:再打開的那一刻已經拿掉了,量不到收起途中`)
-          await page.locator('[data-layer="上面"][data-state="open"]').waitFor({ timeout: WAIT_CAP_MS }); await d.settle()
+          await page.locator('[data-layer="上面"][data-state="open"]').waitFor({ timeout: WAIT_CAP_MS }); await exit?.go(); await d.settle()
           const wrong = await page.evaluate(() => [...document.querySelectorAll('[data-layer]')].flatMap((el) => {
             const box = el.getBoundingClientRect(), hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2), name = el.dataset.layer
             return [name === '上面' && !el.contains(hit) && '按中間按不到本體', !el.previousElementSibling?.matches('[data-modal-mask], [data-coexistence-mask]') && '遮罩沒有緊排在本體前面'].filter(Boolean).map((why) => `${name}那層${why}`)
@@ -2441,8 +2445,10 @@ const OPEN_ROWS = [
       for (const kind of ['並存對話框', '並存檢視器']) for (const motion of ['no-preference', 'reduce']) {
         await page.emulateMedia({ reducedMotion: motion }); await page.evaluate((id) => window.__show(id), `again-${kind}-two`); await d.settle()
         await page.evaluate(() => window.__again(true, '上面')); await page.locator('[data-layer="上面"][data-state="open"]').waitFor({ timeout: WAIT_CAP_MS }); await d.settle()
-        await page.evaluate(() => new Promise((done) => { const frame = () => new Promise(requestAnimationFrame); window.__again(false, '上面'); frame().then(frame).then(() => { window.__again(true, '底下'); return frame().then(frame) }).then(() => { window.__again(true, '上面'); done() }) }))
-        await page.locator('[data-layer="上面"][data-state="open"]').waitFor({ timeout: WAIT_CAP_MS }); await d.settle(300)
+        const exit = motion === 'no-preference' ? await holdExit(page, CLOSING_LAYERS) : null
+        const closing = await page.evaluate(() => new Promise((done) => { const frame = () => new Promise(requestAnimationFrame); window.__again(false, '上面'); frame().then(frame).then(() => { window.__again(true, '底下'); return frame().then(frame) }).then(() => { done(document.querySelector('[data-layer="上面"]')?.dataset.state === 'closed'); window.__again(true, '上面') }) }))
+        if (exit && !closing) throw new InstrumentError(`${kind}:再打開的那一刻已經拿掉了,量不到收起途中`)
+        await page.locator('[data-layer="上面"][data-state="open"]').waitFor({ timeout: WAIT_CAP_MS }); await exit?.go(); await d.settle(300)
         const look = () => page.evaluate(() => {
           const hit = (el) => { const box = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)) }, layers = [...document.querySelectorAll('[data-layer][data-state="open"]')]
           return `${layers.filter(hit).map((el) => el.dataset.layer).join('、') || '沒有一層'}按得到,共 ${layers.length} 層,助理${document.querySelector('[data-open="助理"], [data-ink="助理"], aside button').closest('[inert], [aria-hidden="true"]') ? '停用了' : '能用'}`
@@ -2801,11 +2807,13 @@ const OPEN_ROWS = [
       return [heard === 'ab', `打 ab,收到「${heard}」`]
     } },
   laterRow('O-late-layer', 'later', '對話框收起途中又按一次 Esc,產品這時打開下一個', '後來的', async ({ page }) => {
+    const exit = await holdExit(page, '[data-layer="先開的"][data-state="closed"]')
     await page.keyboard.press('Escape')
     // 收起動畫還在播(沒在播就造不出「正在收起」);打開排在那一下按鍵之後的下一個工作,一定早於補派(要等舊的那一層卸下)
     const closing = await page.evaluate(() => { window.addEventListener('keydown', () => setTimeout(() => window.__then(), 0), { capture: true, once: true }); return document.querySelector('[data-layer="先開的"]')?.dataset.state === 'closed' })
     if (!closing) throw new InstrumentError('收起動畫已經播完,沒造出「收起途中」')
     await page.keyboard.press('Escape')
+    await exit.go()
   }),
   laterRow('O-late-control', 'later-control', '對話框裡的欄位自己收 Esc、打開確認框', '先開的+後來的', async ({ page }) => { await page.getByLabel('標題').focus(); await page.keyboard.press('Escape') }),
   focusRow('O-dirty-menu', 'dirty-menu', '產品把動畫關掉:改過的對話框裡開著選單,', '選單', '更多', 'reduce', true),
@@ -3149,6 +3157,8 @@ try {
     }
   } else {
     const problems = []
+    // 頁面丟例外判產品紅:走這支自己的那一趟驗(跟基準同一片)
+    if ((!SHARD || SHARD.k === 0) && !LOCKED18 && !VERSION_DEPENDENT && !ONLY) problems.push(...await pageExceptionControl({ open: async () => { const b = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }); return { page: await (await b.newContext({ viewport: VIEWPORT })).newPage(), close: () => b.close() } }, go: (p, steps) => runVariant(p, '對照', null, undefined, null, steps) }))
     // 基準只在不分片或第 0 片跑(見 SHARD 的說明);其他片 contractIds = null,靜態覆蓋也由第 0 片驗
     let contractIds = null
     const withBaseline = !SHARD || SHARD.k === 0
@@ -3243,7 +3253,10 @@ try {
     }
   }
 } catch (error) {
-  if (error instanceof InstrumentError) {
+  if (error instanceof PageException) {
+    console.error(productLine(error))
+    process.exitCode = 1
+  } else if (error instanceof InstrumentError) {
     console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
     process.exitCode = 1
   } else {

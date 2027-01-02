@@ -41,6 +41,7 @@
 import { mkdirSync, readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { closeBrowsersAtExit, INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
+import { PageException, freshPage, pageExceptionControl, productLine, watchPage } from '../../lib/page-exceptions.mjs'
 import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
 import {
@@ -530,15 +531,14 @@ const MEASURE = ({ rows, valueText }) => {
 
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
 
-async function runVariant(page, label, mutate) {
+async function runVariant(page, label, mutate, steps = null) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'field-view-font-size-harness.tsx', mutate })
   mutate?.assertApplied?.()
-  const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene] [data-row]')
-  try {
+  const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene] [data-row]'), watch = watchPage(page, pageErrors)
+  return watch.judge(steps ? () => steps(page) : async () => {
     await page.addStyleTag({ content: STYLE })
     await page.evaluate(() => document.fonts.ready)
     const m = await page.evaluate(MEASURE, { rows: ROWS.map((row) => ({ ...row, cls: specOf(row).cls })), valueText: VALUE_TEXT })
-    if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
     const { raw: tokenRaw, px: pageDefaultPx } = m.bodyToken
     if (!tokenRaw || !Number.isFinite(pageDefaultPx) || pageDefaultPx === SENTINEL_PX) {
       throw new InstrumentError(`--font-body-size 在 harness 頁面上解析不出來(值「${tokenRaw}」、探針量到 ${pageDefaultPx}px)—— 頁面預設的期望值無從推導`)
@@ -564,9 +564,7 @@ async function runVariant(page, label, mutate) {
       console.log(`  (畫面:${file})`)
     }
     return { label, checks, pageDefaultPx }
-  } finally {
-    dispose()
-  }
+  }).finally(() => { watch.dispose(); dispose() })
 }
 
 const groupKey = ({ row }) => `${row.comp} ${row.mode === 'edit' ? '編輯態' : row.host === 'alone' ? '檢視態,單獨用' : `檢視態${COMPONENTS[row.comp].icons ? `,showDisplayEndIcon=${row.icon}` : ''}`}`
@@ -610,7 +608,8 @@ try {
   } else {
     const baseline = await runVariant(page, '現行原始碼(selftest 基準,必須全綠)', null)
     report(baseline)
-    const problems = [...gaps]
+    // 頁面丟例外判產品紅:走這支自己的那一趟驗
+    const problems = [...gaps, ...await pageExceptionControl({ open: freshPage(() => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })), go: (p, steps) => runVariant(p, '對照', null, steps) })]
     // 完整性檢查的對照:名單逐一少一支,必須剛好點名那一支;多一支不存在的,也要點名
     for (const { what, now, listed } of COVERAGE) {
       const named = (list) => coverageProblems(now, list).map((g) => g.file).join(' / ')
@@ -661,7 +660,10 @@ try {
     }
   }
 } catch (error) {
-  if (error instanceof InstrumentError) {
+  if (error instanceof PageException) {
+    console.error(productLine(error))
+    process.exitCode = 1
+  } else if (error instanceof InstrumentError) {
     console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
     process.exitCode = 1
   } else {

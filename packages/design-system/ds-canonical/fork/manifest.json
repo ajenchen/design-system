@@ -104,20 +104,20 @@
   },
   "providerLifecycle": {
     "schemaVersion": 4,
-    "releaseVersion": "0.1.0-beta.169",
+    "releaseVersion": "0.1.0-beta.170",
     "immutableHead": {
       "providerInventorySha256": "86e9d0668cb54ad1bf05c36e78b4aa80417d5f468c929dd3ddcf69c1afbf32e4",
-      "releaseVersion": "0.1.0-beta.168",
-      "snapshotSha256": "5b2441e04961ca8e66fd9c9e3d687faddc2b3502241e25382ae7892440a88c4a"
+      "releaseVersion": "0.1.0-beta.169",
+      "snapshotSha256": "551b0cd551dbd5c6d3419093b7c6ad8fa5c11519b78e6004014ab9a2097cbe76"
     },
-    "ledgerSha256": "ec89409bd7795f48304f7e0a212dd94e81c0a46fa8e71a501efa71ff47a5d353",
-    "previousSnapshotSha256": "5b2441e04961ca8e66fd9c9e3d687faddc2b3502241e25382ae7892440a88c4a",
-    "currentSnapshotSha256": "551b0cd551dbd5c6d3419093b7c6ad8fa5c11519b78e6004014ab9a2097cbe76",
+    "ledgerSha256": "ee14952586f5ba85e043494c367cfea5e577ee3146dd39afc993eb847c514719",
+    "previousSnapshotSha256": "551b0cd551dbd5c6d3419093b7c6ad8fa5c11519b78e6004014ab9a2097cbe76",
+    "currentSnapshotSha256": "76eaaba40d22f857a5825ab30adf711602e6deee7381b29ee963b50ddc832289",
     "currentProviderInventorySha256": "86e9d0668cb54ad1bf05c36e78b4aa80417d5f468c929dd3ddcf69c1afbf32e4",
     "retiredProviders": [],
     "currentSnapshot": {
-      "releaseVersion": "0.1.0-beta.169",
-      "previousSnapshotSha256": "5b2441e04961ca8e66fd9c9e3d687faddc2b3502241e25382ae7892440a88c4a",
+      "releaseVersion": "0.1.0-beta.170",
+      "previousSnapshotSha256": "551b0cd551dbd5c6d3419093b7c6ad8fa5c11519b78e6004014ab9a2097cbe76",
       "providers": [
         {
           "id": "claude",
@@ -193,8 +193,8 @@
       "retiredProviders": []
     },
     "immutableHeadSnapshot": {
-      "releaseVersion": "0.1.0-beta.168",
-      "previousSnapshotSha256": "13b94774b97eae0071aa076ebaad2f1dde310f6bd00fc9a2effe0122ede1de3e",
+      "releaseVersion": "0.1.0-beta.169",
+      "previousSnapshotSha256": "5b2441e04961ca8e66fd9c9e3d687faddc2b3502241e25382ae7892440a88c4a",
       "providers": [
         {
           "id": "claude",
@@ -2011,10 +2011,12 @@
       "scripts/lib/consumer-control-plane-policy.mjs": "consumer/managed-files/145aab4b4fc470fc9ba7679b4a1d87d4f6a6d604940bd40f8d675c8af696498f.blob",
       "scripts/lib/consumer-output-roots.mjs": "consumer/managed-files/566d16c80543409d12c49b0979eb0c882106a4840b948820268b221dd85801ac.blob",
       "scripts/lib/exact-workspace-dependencies.mjs": "consumer/managed-files/5aeda1df235815f40dd755951f2b868d4e02035653d4536a8dde209cdc75b493.blob",
+      "scripts/lib/failure-lines.mjs": "consumer/managed-files/a23b467f2d47e37c3fb84b85590d2389cd37d3e3303e4a8ea57c507c0fb97885.blob",
       "scripts/lib/fake-npm-mirror.mjs": "consumer/managed-files/13de1117d739059852708c4cd6e268b5f740edaa16c95c18ca679a18c3eaf74e.blob",
       "scripts/lib/governance-dependency-bootstrap.mjs": "consumer/managed-files/46f10bc55cdfdf834d0749eebff42ea0bb8576f361b36d2b6ba1851354c50150.blob",
       "scripts/lib/launch-browser.mjs": "consumer/managed-files/5af0a46760af338d51fd0f7950675f8e97f7d2f09386b8818fcd7a58e6654e75.blob",
       "scripts/lib/npm-registry-mirror.mjs": "consumer/managed-files/05f4e899b5ebd0a5c688d686bda68adb842c7556bbdcfb4d8535b1ceb519355b.blob",
+      "scripts/lib/package-skills.mjs": "consumer/managed-files/e60b005f9fa52a398b5a8fd9f5bd9e147d4bce0814befd908688916ee04de001.blob",
       "scripts/lib/playwright-runtime.mjs": "consumer/managed-files/a7bac4ccd0a72b8edd7808bd9b3a7535a7bf2aed928385311fff1f0eb938e80a.blob",
       "scripts/lib/product-workspaces.mjs": "consumer/managed-files/a5c6c26f97dbdf1fc12fdc19ebcef68382f837e008cc838e9a8c28aed9f0ce36.blob",
       "scripts/lib/provider-lifecycle.mjs": "consumer/managed-files/76d485470d30ff014afacf7ce643763de9f4f956d9fc8128dbc1814774cf2e63.blob",
@@ -2100,10 +2102,12 @@
         "scripts/lib/consumer-control-plane-policy.mjs",
         "scripts/lib/consumer-output-roots.mjs",
         "scripts/lib/exact-workspace-dependencies.mjs",
+        "scripts/lib/failure-lines.mjs",
         "scripts/lib/fake-npm-mirror.mjs",
         "scripts/lib/governance-dependency-bootstrap.mjs",
         "scripts/lib/launch-browser.mjs",
         "scripts/lib/npm-registry-mirror.mjs",
+        "scripts/lib/package-skills.mjs",
         "scripts/lib/playwright-runtime.mjs",
         "scripts/lib/product-workspaces.mjs",
         "scripts/lib/provider-lifecycle.mjs",

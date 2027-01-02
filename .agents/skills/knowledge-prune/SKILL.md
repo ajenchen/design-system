@@ -42,12 +42,12 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
   - 判完每一支記一列:`node scripts/lib/defense-health.mjs --record-verdict=<zero-catch|overlap|ci-cost> --key=<鍵> --verdict=<keep|merge|retire|move|remind> --reason=<理由> --prs=<窗的 PR 數> --runs=<窗的 run 數>`(寫進 `governance/defense-verdicts/verdicts.json`,commit 與指令指紋由程式算;BL-490 (1));判 keep 而指令沒變的,下次不再列。
 - **D1、D4,只回報不處置**:`/design-system-audit` 沒帶 `--deep` 時 Phase 4.5 串來的。
 - **只跑對到的那一維**:這次動了 Meta-Pattern → D3;hook 六個月 0 fire → D2(先過「遙測前提」);這次新增稽核項、或 `audit-prompts.md` 沒涵蓋全部維度 → D1;待處理的糾正超過 10 筆 → 先跑 `/codify-corrections`(這是 prune 進行中的門檻;平常開場的門檻見 `codify-corrections` SKILL「When to run」)【觸發條件原本就有,對到哪一維是 AI 推導 2026-12-23】。
-  - **這一版有 user 拍板而改過的規格、規則、範例或檢查** → 推最後一輪前跑 D1、D4,只看那些改動(清單 = 待辦正本裡這一版做完、有 user 原話的項,加 `ds-changes.json` 這一版的條目)。每一處問四件:舊說法有沒有留在別處(規格、範例、註解、檢查訊息、對照表、登記簿;用那件事的詞搜,例:「關閉」「載入失敗」,不用整句舊話搜,別處常換了說法);同一條規則有沒有寫兩份;答不答得出 references/scope-and-proof.md「合併後的規則要答得出四件事」;新加的檢查或範例有沒有既有的可以併。會動到程式行為或範例長相的只列出來,不在這一輪改。【user 2026-12-24 問「所有要我決策包括此次發版前的所有要我決策的部分且又有異動的部分看是否一律也要再針對該部分做 prune knowledge?看你建議」;要做、時間點與這四件是 AI 推導】
+  - **這一版有 user 拍板而改過的規格、規則、範例或檢查** → 推最後一輪前跑 D1、D4,只看那些改動(清單 = 待辦正本裡這一版做完、有 user 原話的項,加 `ds-changes.json` 這一版的條目)。每一處問四件:舊說法有沒有留在別處(規格、範例、註解、檢查訊息、對照表、登記簿;用那件事的詞搜,例:「關閉」「載入失敗」,不用整句舊話搜,別處常換了說法);同一條規則有沒有寫兩份;答不答得出 references/scope-and-proof.md「合併後的規則要答得出四件事」;新加的檢查或範例有沒有既有的可以併。會動到程式行為或範例長相的只列出來,不在這一輪改。做完在收尾 commit 加一行 `Prune-Release: <版號>`:沒有這一行,或之後又有帶原話的項做完,防線健康就列 `defense-health/skill-due/knowledge-prune/release-<版號>`,合併前停。【user 2026-12-24 問「所有要我決策包括此次發版前的所有要我決策的部分且又有異動的部分看是否一律也要再針對該部分做 prune knowledge?看你建議」;要做、時間點與這四件是 AI 推導】
 - **只做「整理 goals」**:防線健康列出 `defense-health/skill-due/knowledge-prune/goals-<句數>`(`governance/backlog/goal-coverage.json` 現行目標句超過 `goalLimit`),照 references/prune-dimensions-d5-d10.md「整理 goals」。
 
 ## Non-goals
 
-- 不動產品 code(`.tsx` / `.css` / `.ts`)— 只動 governance 文件、hook 與檢查腳本
+- 不動產品 code(`.tsx` / `.css` / `.ts`)— 只動 governance 文件、hook 與檢查腳本;DS 元件的 bug 與漂移歸 `/design-system-audit`,它也不管治理文件多長、有沒有重複
 - 不 retire 被 hook / skill 仍引用的 rule(先改 consumer,再 retire)
 - 不刪歷史 commit / git log
 - 不 rewrite spec.md 內容(只刪 duplicate / 提議合併,實質改寫走 `/design-system-audit`)
@@ -172,7 +172,7 @@ Execution receipt:P0/P1/P2E 的分組、evidence、review binding、rollback；P
 
 ### Phase 4 — P2 resolution + apply
 
-- 每 P2 item 一個獨立 commit(animation trail 可回溯);P2H 只在取得產品／UI／UX 決策後執行
+- 每 P2 item 一個獨立 commit(audit trail 可回溯);P2H 只在取得產品／UI／UX 決策後執行
 - 新 meta-pattern 加進 `packages/design-system/ds-canonical/rules/meta-patterns.md`「# Meta-Pattern 預警」(AGENTS.md 沒有這一章,只有指標)→ 同時**必檢討哪些下游條目冗餘**(上游加 = 下游減)
 
 ### Phase Z reference — Cross-repo SSOT propagation
@@ -232,15 +232,4 @@ Update `${GOVERNANCE_STATE_DIR}/metric-snapshots.jsonl`(provider-neutral Git tel
 
 **Hard rule**:retire 前必照 references/scope-and-proof.md 列完整讀者清單,執行與指引的讀者都改完才動;`git grep` 查整個 repo、不截斷。
 
----
-
-## 世界級對照
-
-跟 Python PEP 387(哪些能立刻刪、哪些要過渡期)、Linux kernel 文件的棄用時程、Elasticsearch ILM(冷資料自動降級)同一種分法:先分級、有期限、最後才刪。
-
-## 與其他 skill 的分工
-
-| Skill | Scope | 不重疊點 |
-|-------|-------|---------|
-| `/design-system-audit` | **full-dim DS code + spec audit**(Phase 0 自建 baseline) | 不管治理文件冗贅 — 找 bug / drift,不 prune governance 大小 |
-| `/knowledge-prune` | **治理文件冗贅 + 行數 + 矛盾** | 不 audit DS code 本體 — 管 governance 不管 DS |
+分級的對照:跟 Python PEP 387(哪些能立刻刪、哪些要過渡期)、Linux kernel 文件的棄用時程、Elasticsearch ILM(冷資料自動降級)同一種分法:先分級、有期限、最後才刪。

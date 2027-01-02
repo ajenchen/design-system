@@ -141,6 +141,7 @@ import {
 } from '../../../scripts/tools/release-orchestrator.mjs'
 import { MAIN_CI_FULL_SUITE_STEP, fullSuiteStepStatus, mainCiJobIsFanIn, mainCiWaitVerdict, readBaseCiEvidence, releaseMainCiRedVerdict, readFullSuiteState, readPreMergeSelection } from '../../../scripts/tools/release-orchestrator.mjs'
 import { FULL_SUITE_CHECK_NAME, FULL_SUITE_SELECTIVE_NAME, GITHUB_JOB_NAME_MAX_BYTES, JOBS_PER_PAGE, baseEvidenceVerdict, classifyFullSuite, expectedCiJobNames, fullSuiteNameExpression, readRunJobs, runIsFullSuiteGreen, skippableJobs } from '../../../scripts/lib/ci-full-suite.mjs'
+import { escalateScheduledMonitors } from '../../../scripts/lib/defense-health.mjs'
 import { scopeCondition as ciScopeCondition } from '../../../scripts/gates/static/ci-steps-for-changes.mjs'
 import { loadGovernanceBuildGraph } from '../../../scripts/gates/static/governance-build-graph.mjs'
 import {
@@ -2387,6 +2388,25 @@ test('讀全部排程監看:只讀、兩批平行;0 筆靠「同一條查詢對�
     assert.equal(readScheduledMonitors('o/r', { github: stopped.github, now: MONITOR_NOW, listing, cronAdded: CRON_ADDED }).monitors['nightly.yml'].kind, 'stale')
   }
 
+  // ⑤'' 有「只列、不停」job 的那一支:連續沒綠的每一次都讀 job,最後接到合併前停 —— Mac 連紅 → 不停;別的 job 連紅 → 停;前一次的 job 讀不到 → 停
+  {
+    const own = { ...DAILY, file: 'a11y-and-size.yml' }
+    const reds = [scheduledRun(205, '2026-10-14T07:00:00Z'), scheduledRun(204, '2026-10-13T07:00:00Z'), scheduledRun(203, '2026-10-12T07:00:00Z', 'success'), scheduledRun(202, '2026-10-11T07:00:00Z')]
+    const read = failing => {
+      const { github, calls } = fakeGitHub([[recent, runsBody(reds, 142)], [greens, runsBody([reds[2]], 35)],
+        [jobs, m => (failing[m[1]] === undefined ? { ok: false, code: 404, text: '{}' } : { jobs: ['Platform-dependent browser checks (desktop)', 'Platform-dependent browser checks (iphone)', 'Monitor bundle size drift'].map(name => ({ name, run_id: Number(m[1]), run_attempt: 1, conclusion: failing[m[1]].includes(name) ? 'failure' : 'success', steps: [] })) })]])
+      const out = readScheduledMonitors('o/r', { github, now: MONITOR_NOW, listing: { ...LISTING, workflows: [own] }, cronAdded: CRON_ADDED })
+      assert.deepEqual(calls.filter(path => jobs.test(path)).map(path => jobs.exec(path)[1]), ['205', '204'], '讀到最後一次綠為止,更早的不讀')
+      return escalateScheduledMonitors({ monitors: out.monitors, backlogItems: [] })
+    }
+    const mac = ['Platform-dependent browser checks (iphone)'], size = ['Monitor bundle size drift']
+    const macRed = read({ 205: mac, 204: mac })
+    assert.deepEqual([macRed.blocking, macRed.notices.map(item => item.streak)], [[], [2]])
+    assert.deepEqual(read({ 205: size, 204: size }).blocking, ['a11y-and-size.yml'])
+    assert.deepEqual(read({ 205: [...size, ...mac], 204: mac }).blocking, [])
+    assert.deepEqual(read({ 205: size }).blocking, ['a11y-and-size.yml'])
+  }
+
   // ⑥ 「綠過沒有」對每一支都回 0 筆:讀取端不得自己認定「已證明」—— 只講最近幾次,不講「全部 N 次」
   //   (判定表只驗了 classify 收到 proven 之後怎麼講;這裡驗 proven 是讀取端照實算出來的,M32 參數邊界)
   {
@@ -4135,6 +4155,11 @@ test('BL-340 合併前 exact head 全套綠:job 名展開、全套判定、五�
   const latestOnly = messageOf(tooMany)
   assert.ok(latestOnly.endsWith(`..${headSha}\n\n* prune(knowledge-prune): 最近\nPrune-Items: L1-A1\nPhase0-After: 1/2/3/4`), `只留最近一次整理:${latestOnly.slice(0, 400)}`)
   assert.match(latestOnly, new RegExp(`^這個 PR 有 ${total} 個 commit`), '出處照留')
+  // BL-1510:更早那一次全盤整理也留(算 180 天只認 Prune-Scope: full);中間的局部整理照樣不留,更舊的全盤也不留
+  const fullPrune = (name) => `${pruned(name, 'L1-A1')}\nPrune-Scope: full`
+  const keepsFull = messageOf([...messages.slice(5), fullPrune('更舊的全盤'), fullPrune('全盤'), pruned('局部', 'y'.repeat(SQUASH_MESSAGE_MAX_BYTES)), pruned('最近', 'L1-A2'), 'docs(stories): 照抄'])
+  assert.deepEqual(keepsFull.match(/^\* .*/gm), ['* prune(knowledge-prune): 全盤', '* prune(knowledge-prune): 最近'], `全盤與最近各一:${keepsFull.slice(0, 400)}`)
+  assert.match(keepsFull, /^Prune-Scope: full$/m)
   const tooBig = mergeFor(total, true)
   assert.throws(() => ghShim(mergeArgs, { transport: tooBig.t, readCommitMessages: () => ({ ok: true, messages: [...messages.slice(1), pruned('最近', 'y'.repeat(SQUASH_MESSAGE_MAX_BYTES))] }) }),
     (error) => { const size = Number(error.message.match(/還有 (\d+) 位元組,超過上限 250000 位元組 —— 不合併/)?.[1]); return size > SQUASH_MESSAGE_MAX_BYTES && size < SQUASH_MESSAGE_MAX_BYTES + 1000 }, '只留最近一次還超過:不合併,印出那一份的大小')
@@ -4919,7 +4944,7 @@ if (args.includes('--parallel')) {
 }
 `
 const ORCHESTRATOR = 'scripts/tools/release-orchestrator.mjs'
-const PUSH_CHECK_FILES = ['scripts/tools/public-push-check.mjs', 'scripts/tools/release-self-audit.mjs', 'scripts/lib/defense-health.mjs', 'scripts/lib/settled-github-reads.mjs']
+const PUSH_CHECK_FILES = ['scripts/tools/public-push-check.mjs', 'scripts/tools/release-self-audit.mjs', 'scripts/lib/defense-health.mjs', 'scripts/lib/settled-github-reads.mjs', 'scripts/lib/check-placement.mjs']
 const isWrite = line => !line.startsWith('GET ')
 const isReportHealth = line => /event=schedule|event=workflow_run/.test(line)
 
@@ -4938,6 +4963,9 @@ const FIXED = [
   ["scope = (args) => run(process.execPath, ['scripts/gates/static/ci-steps-for-changes.mjs', ...args], { allowFailure: true })", `scope = () => ({ ok: true, stdout: '{"mode":"pre-merge","skip":{}}', stderr: '' })`],
 ]
 const REAL = new Set(['merged', 'json', 'stopped', 'pushReady', 'notify'])
+
+const FIRST_RED_CALL = "['scripts/gates/static/ci-steps-for-changes.mjs', '--merge-point', '--cheap-static', '--run']"
+const FIRST_RED_FAKE = `['-e', "require('node:fs').appendFileSync(process.env.FAKE_LOG, 'FIRST-RED\\\\n')"]`
 
 /** 一個情境 = 一份複本。edits = [[原文, 換成], …] 改複本裡的發版工具(原文必須剛好出現一次);回 { code, out, requests }。 */
 async function playRelease(base, name, scene, edits = []) {
@@ -4959,8 +4987,16 @@ async function playRelease(base, name, scene, edits = []) {
   writeFileSync(join(repo, ORCHESTRATOR), source)
   // 推送前那一支與它讀的兩支也用工作樹現在的
   for (const file of PUSH_CHECK_FILES) writeFileSync(join(repo, file), readFileSync(resolve(ROOT, file), 'utf8'))
+  // 草稿那一推會先跑首輪紅過的那幾支(好幾分鐘,會建置):這裡只看有沒有走到那一步,換成記一筆就過;真的那一份由 test-ci-steps-for-changes.mjs 守
+  if (scene.push && scene.draft) {
+    const check = readFileSync(join(repo, PUSH_CHECK_FILES[0]), 'utf8')
+    assert.equal(check.split(FIRST_RED_CALL).length, 2, `${name}:推送前那一支叫先跑名單的那一行必須剛好出現一次`)
+    writeFileSync(join(repo, PUSH_CHECK_FILES[0]), check.replace(FIRST_RED_CALL, () => FIRST_RED_FAKE))
+  }
   git('add', ORCHESTRATOR, ...PUSH_CHECK_FILES)
   git('commit', '-q', '--allow-empty', '-m', 'test')
+  // 名單開跑前會抓主線;來源的本機分支叫什麼不一定(CI 是合併用的 ref),改成抓這份複本自己的前一個 commit
+  if (scene.push && scene.draft) { git('branch', '-f', 'main', 'HEAD~1'); git('remote', 'set-url', 'origin', repo) }
   const head = git('rev-parse', 'HEAD')
   const { version } = JSON.parse(readFileSync(join(repo, 'packages/design-system/package.json'), 'utf8'))
   const jobs = expectedCiJobNames(yaml.parse(readFileSync(join(repo, '.github/workflows/ci.yml'), 'utf8'))).names
@@ -5049,9 +5085,10 @@ const EXPECT = {
     ...(play.out.includes('公開前的禁用字檢查') ? ['停下之後還去掃描'] : []),
     ...(play.out.startsWith('⏳ 推送之前先看合併會不會停') ? [] : ['開始讀的時候沒有印在做什麼']),
   ],
-  // 對照組:草稿 → 不判停點,也不多讀那一段;照舊走到禁用字掃描(這裡的 gh 一定失敗)
+  // 對照組:草稿 → 不判停點,也不多讀那一段;首輪紅過的那幾支先跑一次(BL-1021),過了照舊走到禁用字掃描(這裡的 gh 一定失敗)
   pushDraft: play => [
-    ...(play.out.includes('開整輪之前') ? ['草稿也判了停點'] : []),
+    ...(/✗ 開整輪之前|合併會停的事都清了/.test(play.out) ? ['草稿也判了停點'] : []),
+    ...(play.requests.filter(line => line === 'FIRST-RED').length === 1 && play.out.includes('✓ 開整輪之前:首輪紅過的那幾支過了') ? [] : ['草稿沒有先跑首輪紅過的那幾支(或跑了不只一次)']),
     ...(play.requests.some(isReportHealth) ? ['草稿也去讀了那一段'] : []),
     ...(/✗ 公開前的禁用字檢查:連不到/.test(play.out) ? [] : ['沒有走到禁用字掃描']),
   ],

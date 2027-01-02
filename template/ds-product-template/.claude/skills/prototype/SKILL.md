@@ -1,6 +1,6 @@
 ---
 name: prototype
-description: Build UI prototypes / MVPs via a structured UX workflow — benchmark world-class, evaluate against DS + business, produce 2-3 shortlisted candidates as Storybook explorations, self-audit via product-ui-audit, let stakeholders decide. Invoke via /prototype ONLY when user explicitly uses the words「prototype」「MVP」「原型」 in their message (e.g.「做 prototype」「做 MVP」「做原型」「prototype 一個 X」). **DO NOT auto-invoke on casual phrases** like「怎麼做世界級」「給我幾個方案」「比版本」「比幾個版本」「還能怎麼做」「有哪些選項」— these are ambient conversation / thought-partnering, not explicit skill requests; instead ask「要走 prototype skill 正式流程嗎?還是只想先口頭討論?」to confirm before invoking.
+description: Build web UI prototypes / MVPs via a structured UX workflow — benchmark world-class, evaluate against DS + business, produce 2-3 shortlisted candidates as Storybook explorations, self-audit via product-ui-audit, let stakeholders decide. Invoke via /prototype ONLY when user explicitly uses the words「prototype」「MVP」「原型」 in their message (e.g.「做 prototype」「做 MVP」「做原型」「prototype 一個 X」). **DO NOT auto-invoke on casual phrases** like「怎麼做世界級」「給我幾個方案」「比版本」「比幾個版本」「還能怎麼做」「有哪些選項」— these are ambient conversation / thought-partnering, not explicit skill requests; instead ask「要走 prototype skill 正式流程嗎?還是只想先口頭討論?」to confirm before invoking.
 ---
 
 <!-- _generated: canonical provider skill projection; source: skills/prototype/SKILL.md; provider: claude; do not edit this adapter view. -->
@@ -23,7 +23,7 @@ description: Build UI prototypes / MVPs via a structured UX workflow — benchma
 
 ## Preconditions
 
-在專案根目錄執行（共用規則要在根目錄開才會載入）。
+在專案根目錄執行（共用規則要在根目錄開才會載入）。只做網頁的原型；別的平台走那個元件庫附的技能，不走這支，怎麼認照 `/ui-flow`「先認要做哪個平台」。
 
 ## 6-Phase Workflow
 

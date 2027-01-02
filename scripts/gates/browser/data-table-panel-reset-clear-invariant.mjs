@@ -14,6 +14,7 @@
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「**空白的數字格不是 0**:`equals` / `gt` / `gte` / `lt` / `lte` 都不列出它」
  * @implements packages/design-system/src/components/DataTable/filter-operators.spec.md#8. 邊界案例 「條件裡兩種都認得,面板兩種都顯示欄名。排序面板交出來的是表格認的那一個(表格才會排),存過的 `owner.name` 也認得出是哪一欄;兩個都存過 → 只列表格真的在排的 `owner_name`」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「這一列在面板第一次畫出來時就在,打開的焦點落在它的「篩選欄位」」
+ * @implements packages/design-system/src/components/DataTable/data-table.spec.md#四、UI canonical 「搜尋不到欄位時,清單位置放一列「沒有符合的欄位」,讀屏念同一句,搜尋框與底部按鈕照舊」
  * @gate-contract
  *   保證: DataTable 排序面板(`DataTableSortManager`)與篩選面板(`DataTableFilterPanel`)的「恢復預設」與「清除全部」照
  *        `packages/design-system/src/components/DataTable/data-table.spec.md` L4「Header 恢復預設 / 清除全部」:
@@ -32,6 +33,7 @@
  *        (4b) 欄位顯示面板的**固定零件**(2026-11-15,data-table.spec.md L4「欄位顯示面板的固定零件」;M23(f)):搜尋框恆在(2026-11-15 前的開關
  *            參數 `searchable` 已移除,0.x 不留舊名);每一個沒鎖的欄位列都有拖曳把手,鎖定欄沒有把手、有鎖頭;
  *            consumer 的 `columnOrder` 從 `[]` 開始也拖得動(順序改了)、沒寫到的面板欄照 `columns` 接在後面照樣列出來(順序必填之後的配套,【AI 推導】)。
+ *        (4c) 搜尋不到欄位→ 清單位置一列「沒有符合的欄位」、讀屏念同一句,標題列與底部按鈕還在;清掉搜尋字就回到全部的欄。
  *            2026-11-15 前「沒接順序 = 只比顯示」「只給 columnOrder 沒給 onColumnOrderChange」兩列已拿掉:兩個參數必填,那種接法型別層不再允許。
  *        (5) 排序面板 `labels`(2026-11-15 A11 開放;data-table.spec.md「Multi-sort header」列的字串那一句):傳一整份自訂字,每個字畫在
  *            **對的元素 / 屬性**上 —— 標題、RotateCcw 鈕與 × 的讀屏名稱、加排序 / 清除全部的字、每一列拖曳把手 / 欄位下拉 / 方向下拉 / Trash 鈕的
@@ -96,6 +98,7 @@
  */
 import { DEFAULT_BROWSER_LANES, lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
+import { PageException, freshPage, pageExceptionControl, productLine, watchPage } from '../../lib/page-exceptions.mjs'
 import {
   InstrumentError,
   REPO_ROOT,
@@ -142,26 +145,26 @@ const FILTER_CELLS_NARROW = /layout\.narrow && NARROW\[mode\]\.cells/
 const EMPTY_CELL = /return value === null \|\| value === undefined \|\| value === '' \|\| \(Array\.isArray\(value\) && value\.length === 0\)/
 const CELL_NUMBER = /return isEmptyValue\(value\) \|\| \(typeof value === 'string' && value\.trim\(\) === ''\) \? NaN : Number\(value\)/
 const COMPLETE_VALUE = /return !isEmptyValue\(c\.value\)/
-const VIS_RESET = /const showReset = hasDefault && !isPanelResetStateEqual\(columnIds, current, defaults\)/
+const VIS_RESET = /const showReset = hasDefault && !isSameState\(columnIds, current, defaults\)/
 // 播報句 2026-11-26 起由 labels 給(E9:欄位顯示面板 labels);錨點跟著原始碼走,不再找寫死的中文
 const VIS_RUN = /bulk\.run\(e, defaults, labels\.resetToDefaultDone\)/
 // 2026-12-01(BL-087):取值 labels prop → I18nProvider `data-table-column-visibility-panel` → 預設,一支 useI18nLabels
 const VIS_LABELS_RESOLVE = /const labels = useI18nLabels\('data-table-column-visibility-panel', DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS, labelsOverride\)/
 const VIS_TITLE = /<PopoverTitle>\{labels\.title\}<\/PopoverTitle>/
 const VIS_HAS_DEFAULT = /const hasDefault = defaultVisibility !== undefined \|\| defaultColumnOrder !== undefined/
-const VIS_ORDER_APPLY = /onColumnOrderChange\(applyPanelOrder\(fullOrder, next\.order, columnIdSet\)\)/
-const VIS_ORDER_MERGE = /applyPanelOrder\(fullOrder, next\.order, columnIdSet\)/
-const VIS_ORDER_COMPARE = /return isVisibilityEqual\(ids, a\.visibility, b\.visibility\) && isOrderEqual\(a\.order, b\.order\)/
+const VIS_ORDER_APPLY = /onColumnOrderChange\(fullOrder\.map\(\(id\) => \(columnIdSet\.has\(id\) \? queue\.shift\(\)! : id\)\)\)/
+const VIS_ORDER_MERGE = /fullOrder\.map\(\(id\) => \(columnIdSet\.has\(id\) \? queue\.shift\(\)! : id\)\)/
+const VIS_ORDER_COMPARE = / && a\.order\[i\] === b\.order\[i\]\)/
 /** 固定零件(4b):搜尋框那一塊 / 拖曳把手 / 鎖定欄分支 / 完整順序 / 拖曳在哪一份順序上找位置(把手與鎖定欄分支 2026-12-04 起在 SORTABLE) */
 const VIS_SEARCH_BLOCK = /<div className="shrink-0 px-\[var\(--layout-space-loose\)\] pt-\[var\(--layout-space-tight\)\]"[^>]*>[\s\S]*?<\/div>/
 const VIS_SEARCH_BODY_MARK = / data-popover-body=""(>)/
 const PANEL_BODY_OPEN = /<PopoverBody( ref=\{bodyRef\})? className="flex flex-col gap-\[var\(--layout-space-tight\)\]">/
 const VIS_GRIP = /<ItemInlineActionButton\s+icon=\{GripVertical\}[\s\S]*?\/>/
 const VIS_LOCK_BRANCH = /\{locked \? \(/
-const VIS_FULL_ORDER_RETURN = /return \[\.\.\.listed, \.\.\.columnIds\.filter\(\(id\) => !seen\.has\(id\)\)\]/
-const VIS_DRAG_INDEX = /const oldIdx = fullOrder\.indexOf\(id\)\s+const newIdx = fullOrder\.indexOf\(overId\)/
-const VIS_LOCK_FIRST = /return \[\.\.\.columnIds\.filter\(\(id\) => locked\.has\(id\)\), \.\.\.columnIds\.filter\(\(id\) => !locked\.has\(id\)\)\]/
-const VIS_EXPLICIT_ORDER = /if \(defaultColumnOrder\) \{/
+const VIS_FULL_ORDER_RETURN = /const fullOrder = React\.useMemo\(\(\) => mergeOrder\(columnOrder, columnIds\), /
+const VIS_DRAG_INDEX = /const from = fullOrder\.filter\(\(id\) => ids\.includes\(id\)\)\s+const next = fullOrder\.filter\(/
+const VIS_LOCK_FIRST = /defaultColumnOrder \?\? lockedFirst\(columns, lockedSet\)\)/
+const VIS_EXPLICIT_ORDER = /mergeOrder\(\(defaultColumnOrder \?\? lockedFirst\(columns, lockedSet\)/
 /**
  * 欄位顯示面板的順序場景(2026-11-15 B12):面板列出的那幾欄 / 產品存的預設順序 / 面板沒列的系統欄(選取欄,只在 consumer 的 columnOrder 裡)。
  * 同一份值內插進 harness,node 端判定與 harness 場景不會各寫一份。
@@ -176,7 +179,7 @@ const VIS_SYSTEM_COL = '__select__'
 const VIS_IDS_KEY_SECOND = ['summary', 'key', 'status', 'dueDate', 'updatedAt']
 const VIS_LOCKED_FIRST_ORDER = ['key', 'summary', 'status', 'dueDate', 'updatedAt']
 const VIS_FOCUS = /focusTargets: \(\) => \[headerRef\.current\?\.querySelector<HTMLElement>\('button\[data-dismiss\]'\)\]/
-const VIS_EQUAL = /return ids\.every\(\(id\) => \(a\[id\] !== false\) === \(b\[id\] !== false\)\)/
+const VIS_EQUAL = /\(a\.visibility\[id\] !== false\) === \(b\.visibility\[id\] !== false\)/
 const SORT_RESET = /const showReset = defaultSorting !== undefined && !isSortingEqual\(sorting, defaultSorting\)/
 const FILTER_RESET = /const showReset = defaultValue !== undefined && !isFilterTreeEqual\(value, defaultValue\)/
 const SORT_CLEAR = /const showClearAll = clearable && sorting\.length > 0/
@@ -322,7 +325,7 @@ const MUTANTS = [
     file: VIS,
     // 只傳 defaultColumnOrder 的場景:預設顯示 = {}(全部顯示)→ 寫到的欄 = 0 欄 → 收起「到期日」也不出現
     expectRed: ['vis-reset-shown-unlisted', 'vis-order-default-only-shown', 'vis-order-default-only-click'],
-    apply: (src) => replaceOnce(src, VIS_RESET, 'const showReset = hasDefault && !isPanelResetStateEqual(Object.keys(defaults.visibility), current, defaults)'),
+    apply: (src) => replaceOnce(src, VIS_RESET, 'const showReset = hasDefault && !(isSameState(Object.keys(defaults.visibility), current, defaults) && current.order.join() === defaults.order.join())'),
   },
   {
     id: 'vis-reset-when-hidden',
@@ -353,7 +356,7 @@ const MUTANTS = [
     what: '欄位顯示面板「恢復預設」只比也只還原顯示、不管順序(2026-11-15 B12 前的寫法)',
     file: VIS,
     expectRed: ['vis-order-only-shown', 'vis-order-columns-click-order', 'vis-order-click-order', 'vis-order-locked-first'],
-    apply: (src) => replaceOnce(replaceOnce(src, VIS_ORDER_COMPARE, 'return isVisibilityEqual(ids, a.visibility, b.visibility)'), VIS_ORDER_APPLY, 'void columnIdSet'),
+    apply: (src) => replaceOnce(replaceOnce(src, VIS_ORDER_COMPARE, ')'), VIS_ORDER_APPLY, 'void columnIdSet'),
   },
   // ── 固定零件(4b,2026-11-15):把搜尋 / 拖曳改回選配 → 紅 ──
   {
@@ -362,8 +365,29 @@ const MUTANTS = [
     file: VIS,
     // labels 場景(5b):搜尋框該在卻不在 → 它的 placeholder / 讀屏名稱與不傳 labels 那一格都量不到
     // (7):搜尋框不在 → 打開時落到清單第一列的拖曳把手
-    expectRed: ['vis-search-shown', 'vis-labels-search-placeholder', 'vis-labels-search-aria', 'vis-labels-defaults', 'vis-open-landing'],
+    expectRed: ['vis-search-shown', 'vis-search-empty', 'vis-labels-search-placeholder', 'vis-labels-search-aria', 'vis-labels-defaults', 'vis-open-landing'],
     apply: (src) => replaceOnce(src, VIS_SEARCH_BLOCK, '{false && ($&)}'),
+  },
+  {
+    id: 'vis-search-empty-blank',
+    what: '修前:搜尋不到欄位時清單整塊空白,讀屏也不念',
+    file: VIS,
+    expectRed: ['vis-search-empty'],
+    apply: (src) => replaceOnce(src, /const noMatch = !columns\.some\(\(c\) => matches\(c, ''\)\)/, 'const noMatch = false'),
+  },
+  {
+    id: 'vis-search-keeps-spaces',
+    what: '搜尋字沒去掉頭尾空白:多打一個空白就說沒有符合的欄位',
+    file: VIS,
+    expectRed: ['vis-search-empty'],
+    apply: (src) => replaceOnce(src, /search\.trim\(\)\.toLowerCase\(\)/, 'search.toLowerCase()'),
+  },
+  {
+    id: 'vis-search-empty-silent',
+    what: '畫面有那一列、讀屏沒有念',
+    file: VIS,
+    expectRed: ['vis-search-empty'],
+    apply: (src) => replaceOnce(src, /\{noMatch && labels\.emptyText\}/, '{null}'),
   },
   {
     id: 'vis-drag-opt-in',
@@ -388,28 +412,28 @@ const MUTANTS = [
     what: '欄位顯示面板修前:拖曳在 consumer 的 columnOrder 上找位置(從 [] 開始 → 找不到 → 拖了沒反應)',
     file: VIS,
     expectRed: ['vis-order-empty-drag'],
-    apply: (src) => replaceOnce(src, VIS_DRAG_INDEX, 'const oldIdx = columnOrder.indexOf(id)\n    const newIdx = columnOrder.indexOf(overId)'),
+    apply: (src) => replaceOnce(src, VIS_DRAG_INDEX, 'const from = columnOrder.filter((id) => ids.includes(id))\n    const next = columnOrder.filter('),
   },
   {
     id: 'vis-order-drops-unlisted',
     what: '欄位顯示面板修前:consumer 的 columnOrder 沒寫到的面板欄不列出來(只有 [] 時才照 columns)',
     file: VIS,
     expectRed: ['vis-order-partial-listed'],
-    apply: (src) => replaceOnce(src, VIS_FULL_ORDER_RETURN, 'return columnOrder.length > 0 ? listed : [...columnIds]'),
+    apply: (src) => replaceOnce(src, VIS_FULL_ORDER_RETURN, 'const fullOrder = React.useMemo(() => columnOrder.length > 0 ? [...new Set(columnOrder)] : [...columnIds], '),
   },
   {
     id: 'vis-default-order-ignores-lock',
     what: '欄位顯示面板沒傳 defaultColumnOrder 時預設順序照 columns 原樣(鎖定欄沒有排最前)',
     file: VIS,
     expectRed: ['vis-order-locked-first'],
-    apply: (src) => replaceOnce(src, VIS_LOCK_FIRST, 'return [...columnIds]'),
+    apply: (src) => replaceOnce(src, VIS_LOCK_FIRST, 'defaultColumnOrder ?? columnIds)'),
   },
   {
     id: 'vis-default-order-ignores-explicit',
     what: '欄位顯示面板傳了 defaultColumnOrder 也照 columns 排',
     file: VIS,
     expectRed: ['vis-order-click-order', 'vis-order-default-only-click'],
-    apply: (src) => replaceOnce(src, VIS_EXPLICIT_ORDER, 'if (defaultColumnOrder && false) {'),
+    apply: (src) => replaceOnce(src, VIS_EXPLICIT_ORDER, 'mergeOrder((lockedFirst(columns, lockedSet)'),
   },
   {
     id: 'vis-has-default-visibility-only',
@@ -437,7 +461,7 @@ const MUTANTS = [
     what: '欄位顯示面板比對預設時逐字比(沒把「沒寫 = 顯示」當成一樣)',
     file: VIS,
     expectRed: ['vis-reset-hidden-equal'],
-    apply: (src) => replaceOnce(src, VIS_EQUAL, 'return JSON.stringify(a) === JSON.stringify(b)'),
+    apply: (src) => replaceOnce(src, VIS_EQUAL, 'JSON.stringify(a.visibility) === JSON.stringify(b.visibility)'),
   },
   {
     id: 'vis-no-focus-target',
@@ -1420,6 +1444,8 @@ window.__probeLanding = () => {
     active: name(a), firstBody: name(firstBody),
   }
 }
+/** 面板現在列出幾欄(含鎖定的;直接數列,不拿把手或鎖頭代替) */
+window.__visColumns = () => visRows().length
 /** 第一個沒鎖的欄位列的拖曳把手中心與列高(拖曳用);那一列沒有把手 = null(由呼叫端判紅) */
 window.__visHandleBox = () => {
   const first = visRows().find((r) => !r.locked)
@@ -1666,9 +1692,31 @@ async function runChecks(page) {
     unlocked.length === VIS_IDS.length - 1 && unlocked.every((r) => r.handle), { rows: orderOnly.rows })
   check('vis-locked-no-handle', 'contract', '欄位顯示面板:鎖定欄沒有拖曳把手、有鎖頭', locked.length === 1 && locked.every((r) => !r.handle && r.lock), { rows: orderOnly.rows })
   check('vis-search-shown', 'contract', '欄位顯示面板:搜尋框恆在(沒有開關參數)', visModified.search && orderOnly.search, { modified: visModified.search, orderOnly: orderOnly.search })
+  // 搜尋不到欄位(4c):修前整塊空白、一個字都沒有
+  const searchFor = async (text) => {
+    // 沒有搜尋框 = 這一列也紅(元件的錯,不是量不到)
+    const box = page.getByRole('textbox', { name: '搜尋欄位' })
+    if (await box.count() === 0) return { said: '沒有搜尋框' }
+    await box.fill(text)
+    await d.settle()
+    return page.evaluate(() => {
+      const status = document.querySelector('[data-panel-empty-status]')
+      const root = status.parentElement
+      const row = [...root.querySelectorAll('[role="presentation"]')].find((el) => el.textContent === status.textContent && el.getBoundingClientRect().height > 0)
+      return { said: status.textContent, shown: row ? Math.round(row.getBoundingClientRect().height) : 0, columns: window.__visColumns(), buttons: root.querySelectorAll('button').length }
+    })
+  }
+  const hit = await searchFor('狀態')
+  const spaced = await searchFor(' 狀態 ')
+  const miss = await searchFor('沒有這一欄')
+  const back = await searchFor('')
+  check('vis-search-empty', 'contract', '欄位顯示面板:搜尋不到欄位 → 清單位置一列「沒有符合的欄位」(32 高)、讀屏念同一句、標題列與底部按鈕還在;有符合的(頭尾多打空白也算)、清掉搜尋字就沒有這一列',
+    miss.said === '沒有符合的欄位' && miss.shown === 32 && miss.columns === 0 && miss.buttons >= 2 && hit.said === '' && hit.columns === 1 && spaced.said === '' && spaced.columns === 1 && back.said === '' && back.columns === VIS_IDS.length,
+    { hit, spaced, miss, back })
   const orderPartial = await scene('vis-order-partial')
   check('vis-order-partial-listed', 'contract', `欄位顯示面板:consumer 的 columnOrder 只寫到 2 欄 → 面板照樣列出全部 ${VIS_IDS.length} 欄(沒寫到的照 columns 接在後面)`,
-    orderPartial.rows.length === VIS_IDS.length, { rows: orderPartial.rows.map((r) => r.label) })
+    // 比先後不只比列數:沒寫到的欄排到最前面也是 5 列(2026-12-31)
+    orderPartial.rows.map((r) => r.label).join() === '鍵值,摘要,狀態,到期日,更新時間', { rows: orderPartial.rows.map((r) => r.label) })
   await scene('vis-order-empty')
   const box = await page.evaluate(() => window.__visHandleBox())
   if (box) {
@@ -2281,16 +2329,16 @@ async function runChecks(page) {
 const STYLE = await compileDsCss({ root: SOURCE_ROOT, extraSources: [HARNESS] })
 const VIEWPORT = { width: 1280, height: 900 }
 
-async function runVariant(page, label, mutate) {
+async function runVariant(page, label, mutate, steps = runChecks) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'data-table-panel-reset-clear-harness.tsx', mutate })
   mutate?.assertApplied?.()
-  const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene]')
+  const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene]'), watch = watchPage(page, pageErrors)
   try {
     await page.addStyleTag({ content: STYLE })
-    const checks = await runChecks(page)
-    if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
+    const checks = await watch.judge(() => steps(page))
     return { label, checks }
   } finally {
+    watch.dispose()
     dispose()
   }
 }
@@ -2339,6 +2387,8 @@ try {
     }
   } else {
     const problems = []
+    // 頁面丟例外判產品紅:走這支自己的那一趟驗(跟基準同一片)
+    if (!SHARD || SHARD.k === 0) problems.push(...await pageExceptionControl({ open: freshPage(() => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }), { viewport: VIEWPORT }), go: (p, steps) => runVariant(p, '對照', null, steps) }))
     // 基準、錨點對照與靜態覆蓋只在不分片或第 0 片跑(見 SHARD 的說明;各片都跑 = 同一件事一次 CI 跑 n 次);其他片 contractIds = null
     let contractIds = null
     if (!SHARD || SHARD.k === 0) {
@@ -2353,6 +2403,7 @@ try {
       // 不是被 esbuild 包成一般的 Build failed(2026-11-15 前:未捕捉、exit 1、沒有標記)
       const missAnchor = await bundleDsHarness({
         root: SOURCE_ROOT, harness: HARNESS, harnessName: 'data-table-panel-reset-clear-harness.tsx',
+        // 刻意對不上:這一格就是要證明對不上時會丟儀器失效
         mutate: mutantFor(SOURCE_ROOT, SORT, (src) => replaceOnce(src, /這個錨點在原始碼裡不存在_anchor_miss_control/, '')),
       }).then(() => null, (error) => error)
       if (missAnchor instanceof InstrumentError && missAnchor.message.includes('突變錨點命中 0 次')) {
@@ -2402,7 +2453,10 @@ try {
     }
   }
 } catch (error) {
-  if (error instanceof InstrumentError) {
+  if (error instanceof PageException) {
+    console.error(productLine(error))
+    process.exitCode = 1
+  } else if (error instanceof InstrumentError) {
     console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
     process.exitCode = 2
   } else {

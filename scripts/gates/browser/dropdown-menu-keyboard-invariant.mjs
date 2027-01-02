@@ -365,7 +365,7 @@ const PRESS_CASES = [
 ]
 const PRESS_MUTANTS = [
   { id: '下拉選單沒接上(修前)', apply: (src) => replaceOnce(src, /\n {6}ignoreOpeningRelease\(e\.[^\n]*/, ''), red: ['下拉選單,滑鼠按一下 → 沒選到、留著', '下拉選單,手指點一下 → 沒選到、留著', PRESS_OWN] },
-  { id: '只擋滑鼠放開,不擋手指放開後補的 click(修前的右鍵選單)', apply: (src) => replaceOnce(src, /\n {2}doc\.addEventListener\('click', onClick, true\)/, ''), red: ['下拉選單,手指點一下 → 沒選到、留著', PRESS_OWN, '右鍵選單,手指長按 → 沒選到、留著'] },
+  { id: '只擋滑鼠放開,不擋手指放開後補的 click(修前的右鍵選單)', apply: (src) => replaceOnce(src, /, listen\(doc, 'click', onClick\)/, ''), red: ['下拉選單,手指點一下 → 沒選到、留著', PRESS_OWN, '右鍵選單,手指長按 → 沒選到、留著'] },
   { id: '不擋冒泡,只讓 Radix 不選', apply: (src) => replaceOnce(src, /\n {4}event\.stopPropagation\(\)\n {4}doc\.body\.click\(\)/, ''), red: [PRESS_OWN] },
   { id: '擋掉的那一下沒有改送給 body', apply: (src) => replaceOnce(src, /\n {4}doc\.body\.click\(\)/, ''), red: [PRESS_OWN] },
   { id: '只認沒有自己給 id 的選單(拿觸發鈕的 aria-controls 找就是這樣)', apply: (src) => replaceOnce(src, /\[role="menu"\]'\)\n/, `[role="menu"][id^="radix-"]')\n`), red: ['下拉選單,滑鼠按一下 → 沒選到、留著', '下拉選單,手指點一下 → 沒選到、留著'] },

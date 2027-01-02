@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-output-cap.mjs'
-import { HUMAN_ONLY_SCOPES, corpusTextsFrom, coverageTakerProblems, deferralProblems, deferralStatusLines, deferrals, openCoverageProblems, openCoverageUnits, scheduleHealthLines, scheduleRequirementProblems, scheduleRequirements, scheduledVersion, scheduledVersionLabel, userVerbatimQuotes, withScheduledVersion } from '../../lib/schedule-deferral.mjs'
+import { HUMAN_ONLY_SCOPES, bornLaterWithoutReason, corpusTextsFrom, coverageTakerProblems, deferralProblems, deferralStatusLines, deferrals, openCoverageProblems, openCoverageUnits, scheduleHealthLines, scheduleRequirementProblems, scheduleRequirements, scheduledVersion, scheduledVersionLabel, userVerbatimQuotes, withScheduledVersion } from '../../lib/schedule-deferral.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const ITEMS = 'governance/backlog/items.json'
@@ -50,6 +50,7 @@ export function readPair({ root = ROOT, base = 'origin/main' } = {}) {
 const texts = (root, after = null) => {
   const files = new Map()
   const ls = spawnSync('git', ['ls-files', '-z', 'governance/memory'], { cwd: root, encoding: 'utf8' })
+  if (ls.status !== 0) throw new Error(`git 列不出 governance/memory 的檔(${ls.error?.message ?? String(ls.stderr).trim()})—— 原話查不到出處,不是沒有出處`)
   for (const p of splitNulPaths(ls.stdout)) files.set(p, () => { try { return readFileSync(join(root, p), 'utf8') } catch { return '' } })
   const extra = after ? after.items.flatMap((i) => (i.source ?? []).map((q) => q.quote)) : []
   // 套用後正本的 source 也算(這個 PR 才記進正本的 user 原話);新寫進來的 source 本身由 quotes 包的判準(verifyQuotesAgainstTranscripts)把關
@@ -96,6 +97,10 @@ async function selftest() {
   const expect = (cond, label) => { console.log(`${cond ? '✓' : '✗'} ${label}`); if (!cond) fails.push(label) }
   // 合成編號寫成 BL~9xx、進正本前換成 BL-9xx(寫成 BL-9xx 會被 governance:check 當成「指向不存在的待辦」)
   const fx = (x) => String(x).replaceAll('BL~', 'BL-')
+  // BL-1551:git 列不出檔 → 丟錯,不當成沒有出處
+  let listing = ''
+  try { texts('/no-such-root') } catch (error) { listing = error.message }
+  expect(listing.includes('git 列不出 governance/memory'), 'git 列不出記憶檔 → 紅並寫明')
   // scope id 從正本讀(HUMAN_ONLY_SCOPES = approval-evidence.mjs humanOnlyAuthorityScopes()),對照組不寫死
   const [SCOPE_A, SCOPE_B] = HUMAN_ONLY_SCOPES
   const mk = (id, order, extra = {}) => ({ id: fx(id), title: `項 ${fx(id)}`, status: 'open', orderReason: fx(order), source: [], ...extra })
@@ -153,6 +158,37 @@ async function selftest() {
   expect(!gateProblems({ before: base(), after: direct, coverage }).probs.length, '綠:抄寫別項長期目標不算本項原話')
   direct.items[0].source[0].quote = Q.slice(0, 7)
   expect(gateProblems({ before: base(), after: direct, coverage }).probs.some((p) => p.includes('不能判分診不符')), '紅:不到 8 個字的原話不拿去比長期目標句,照樣算本項原話')
+  // 短句原話要附原題與編號;使用者暫緩要有合格 userHold
+  const ASK = '視窗很矮時,要不要整張一起捲?'
+  const OTHER = '年檢視要不要畫外框?'
+  const idOf = (n) => `0000000${n}-0000-4000-8000-000000000000`
+  const refOf = (question, n) => `選題頁留言;原題:「${question}」;留言串 ${idOf(n)}`
+  const answered = { source: [{ date: '2026-12-24', quote: '先照舊', ref: refOf(ASK, 1) }] }
+  const short = (ref) => `排 0.1.0-beta.168。延後理由(user 原話):「先照舊」(出處:${ref})`
+  green(move('BL~900', short(refOf(ASK, 1)), null, answered), '短句附原題與編號,跟本項登記的同一則')
+  red(move('BL~900', short('選題頁留言'), null, answered), '短句沒附原題', '看不出在答哪一題')
+  red(move('BL~900', short(`選題頁;原題:「${ASK}」`), null, answered), '短句附了原題、沒附編號', '看不出在答哪一題')
+  red(move('BL~900', short(refOf(OTHER, 2)), null, answered), '拿別題的短句(原題與編號都是別題的)', '拿別題的短句')
+  red(move('BL~900', short(refOf(OTHER, 1)), null, answered), '編號對、原題換成別題', '拿別題的短句')
+  red(move('BL~900', short(refOf(ASK, 2)), null, answered), '原題對、編號是別則', '拿別題的短句')
+  red(move('BL~900', short(refOf(ASK, 1))), '短句只登記在別項、本項沒有', '拿別題的短句', ['先照舊'])
+  const HELD = '延後理由(使用者暫緩):沒有新事實'
+  const heldBy = (quote, extra = {}) => ({ source: [{ date: '2026-12-20', quote, ref: 'x' }], userHold: { date: '2026-12-20', quote, ref: 'x' }, ...extra })
+  const real = '這題標示暫緩'
+  green(move('BL~900', HELD, null, heldBy(real)), '使用者暫緩:userHold 在本項 source、不排版', [real])
+  green(move('BL~900', `排 0.1.0-beta.168。${HELD}`, null, heldBy(real)), '使用者暫緩:排下一版也收', [real])
+  green(move('BL~900', HELD, null, { ...answered, userHold: answered.source[0] }), '使用者暫緩:短句的 userHold 附原題與編號')
+  red(move('BL~900', HELD), '沒有 userHold 卻寫使用者暫緩', '沒有 userHold')
+  red(move('BL~900', HELD, null, heldBy(real)), '使用者暫緩:userHold 是假原話', '假原話')
+  red(move('BL~900', HELD, null, heldBy(real, { source: [] })), '使用者暫緩:原話不在本項 source', '不在本項自己的 source', [real])
+  red(move('BL~900', HELD, null, heldBy('先照舊')), '使用者暫緩:短句的 userHold 沒附原題', '看不出在答哪一題')
+  red(move('BL~900', HELD, null, { ...answered, userHold: { ...answered.source[0], ref: refOf(OTHER, 2) } }), '使用者暫緩:userHold 是別題的短句', '拿別題的短句')
+  red(move('BL~900', HELD, null, heldBy(real, { source: [{ date: '2026-12-20', quote: real, ref: 'x' }, { date: '2026-12-25', quote: '這題現在可以開始做了', ref: 'y' }] })), '使用者暫緩:之後他又說過話', '更新的 user 原話', [real])
+  red(move('BL~900', HELD, null, { source: [{ date: '2026-12-20', quote: real, ref: 'x' }, { date: '2026-12-25', quote: '這題現在可以開始做了', ref: 'y' }], userHold: { date: '2099-01-01', quote: real, ref: 'x' } }), '使用者暫緩:userHold 的日期填得比後來那句晚', '照 source 的寫', [real])
+  red(move('BL~900', '延後理由(使用者暫緩):之後再做', null, heldBy(real)), '使用者暫緩寫了別的理由', '只收', [real])
+  const holdOld = base(); Object.assign(holdOld.items[0], heldBy(real), { orderReason: `排 0.1.0-beta.167。${HELD}` })
+  const holdNew = structuredClone(holdOld); holdNew.items[0].orderReason = `排 0.1.0-beta.168。${HELD}`
+  expect(deferralProblems({ before: holdOld, after: holdNew }).length === 0, '綠:使用者暫緩每一版不必換字')
   // 預定版本讀法:「原排」不算、「改排」才算(讀法錨點)
   expect(scheduledVersion({ orderReason: '原排 0.1.0-beta.166,改排 0.1.0-beta.168' }) === 168, '讀法:「原排 166,改排 168」讀 168')
   expect(scheduledVersion({ orderReason: '排 0.1.0-beta.166(表格版改為 167)' }) === 166, '讀法:「排 166(表格版改為 167)」讀 166')
@@ -227,11 +263,17 @@ async function selftest() {
   reqRed([mk('BL~920', '未排。延後理由(發布後):要等 0.1.0-beta.168 發布後才裝得到', { valueGate: '②' })], '發布後:本項沒排在那一版之後', '排在它之後')
   reqRed([mk('BL~920', '排 0.1.0-beta.169。延後理由(user 原話):「某句沒有人說過的話」(出處:session x)', { valueGate: '②' })], 'user 原話延後但原話是假的(往後移那一份判法)', '假原話')
   reqRed([mk('BL~920', '排 0.1.0-beta.169。延後理由(AI 判斷):時間不夠', { valueGate: '②' })], '不認得的理由種類', '不是這一題收的例外')
+  reqRed([mk('BL~920', '排 0.1.0-beta.169。延後理由(使用者暫緩):沒有新事實', { valueGate: '②' })], '該做的項沒有 userHold、只寫使用者暫緩', '不是這一題收的例外')
   reqGreen([mk('BL~920', '未排', { kind: 'user-directed', userHold: hold })], 'user 逐字原話叫暫緩(userHold)')
   reqGreen([mk('BL~920', '排 0.1.0-beta.169。延後理由(外部依賴):workspace PR #162 合併;讀回:gh pr view 162 --json state', { valueGate: '②' })], '外部依賴:寫依賴誰與讀回方式')
   reqGreen([mk('BL~920', '排 0.1.0-beta.169。延後理由(發布後):要等 0.1.0-beta.168 發布後才裝得到新版', { valueGate: '②' })], '發布後:等這一版發布、本項排下一版')
   reqGreen([mk('BL~920', `排 0.1.0-beta.169。延後理由(user 原話):「${Q}」(出處:session x)`, { valueGate: '②' })], 'user 原話延後(既有判法,原話在語料)', [Q])
   reqGreen([mk('BL~920', '未排', { valueGate: 'recordOnly' })], '只記的項不用排這一版')
+  // BL-942:新開就排到之後的版本、沒寫理由 → 列出來(只提醒);寫了三條理由、排這一版、舊項、該做的項(由 (b) 擋)→ 不列
+  const born = (order, extra = {}) => bornLaterWithoutReason({ before: base(), after: { items: [...base().items, mk('BL~930', order, { valueGate: 'recordOnly', ...extra })] }, version: '0.1.0-beta.167' }).join()
+  expect(born('排 0.1.0-beta.168') === fx('BL~930'), '列:新開就排下一版、沒寫延後理由')
+  expect(born('排 0.1.0-beta.168。延後理由(分診不符):① 看不到;② 沒有紅;③ 沒人要求') === '' && born('排 0.1.0-beta.167') === '' && born('排 0.1.0-beta.168', { valueGate: '②' }) === '', '不列:寫了理由、排這一版、該做的項')
+  expect(deferralStatusLines({ before: base(), after: { items: [...base().items, mk('BL~930', '排 0.1.0-beta.168', { valueGate: 'recordOnly' })] }, version: '0.1.0-beta.167' }).some((l) => l.includes('🔔') && l.includes(fx('BL~930'))), '列:release:status 那一行點名是哪一項')
   const listed = scheduleRequirements({ doc: reqDoc([mk('BL~920', '未排', { kind: 'user-directed', userHold: hold })]), version: V })
   expect(listed.length === 1 && listed[0].exempt === 'userHold' && listed[0].problems.length === 0, '現況列出合格例外(exempt = userHold,給 release:status 計數)')
   expect(scheduleRequirementProblems({ doc: reqDoc([mk('BL~920', '未排', { valueGate: '②' })]), version: null }).length === 0, '讀不到這一版 → 不判(run 另以儀器失效結束碼 2 擋,不當作通過)')

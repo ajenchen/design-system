@@ -1,6 +1,8 @@
 // 給 user 的檢視頁(決策頁 / 查證頁 / 研究頁 / 基準圖審核頁)的「頁面 ↔ 機器算出的給看集合」判定 —— 唯一實作。
 //
 // 規則正本:packages/design-system/ds-canonical/skills/propose-options/SKILL.md「給 user 的決策頁」(本檔只做判定,不重述)。
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#user 看過的頁要改就出新的成品(原 Sub-rule 10) 「例外:他正在看的那一頁,已定案的題在原頁拿掉(下面「給 user 的決策頁」),只准拿掉題目,留下的題目一字不改(標題裡的件數照改)。」
+// @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#user 看過的頁要改就出新的成品(原 Sub-rule 10) 「拿掉定案的題(DS repo 專用):重跑產生器時加 `--removes-from=<上一份頁檔> --same-url=<那一頁的網址>`,再帶同一個網址發布;多一題、改到內容,或題目以外的字多了(件數除外),產生器不出頁、發布時也擋。」
 // @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「內容只有兩類」
 // @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「只知會、過程紀錄一律不放」
 // @implements packages/design-system/ds-canonical/skills/propose-options/SKILL.md#給 user 的決策頁 「需要 user 用眼睛判斷的東西(前後圖、要說「可以改」的基準圖、預覽站)」
@@ -31,7 +33,7 @@
 //   <meta name="ds-review-page" content="v1;repo=<絕對路徑>;head=<40 碼 sha>;digest=<sha256>">
 //   每一項 <section data-review-item="<id>"> … <!--ai-note:<id>-->(AI 補的說明)<!--/ai-note:<id>--> … </section>
 //   digest = 把每個 ai-note 區塊的內容清空之後整頁的 sha256;manifest(<git-common-dir>/governance-runtime/review-page/manifest.json)
-//   由產生器寫,存同一個 digest、給看的 id 清單與 head。
+//   由產生器寫,存同一個 digest、給看的 id 清單與 head;拿掉定案的題時另存 previous(上一份的網址、每一題與題外說明的指紋)。
 // 本檔只准用 node 內建模組(hook 執行面不保證有 node_modules)。
 
 import { createHash } from 'node:crypto'
@@ -186,6 +188,70 @@ export function pageProblems(html, manifest, { currentHead = null, readImage = n
   }
   problems.push(...unfilledNoteProblems(html), ...themeProblems(html), ...layoutProblems(html), ...decisionAskProblems(html), ...jargonProblems(html), ...figureProblems(html, manifest), ...imageProblems(html, readImage), ...sizeProblems(html))
   return problems
+}
+
+// ── 同一個網址重發:只准「題目只少不多」(SKILL「給 user 的決策頁」:他正在看的那一頁,題目定案當下就拿掉)──────────────────
+// 上一份長什麼樣由產生器寫進 manifest 的 previous(--removes-from / --same-url);這裡只比,不猜。
+// 機器看不出來的:--removes-from 給成更早的一份(不是現在線上那一份)—— 靠做頁的人給對。
+const SECTION = /<section\b[^>]*\bdata-review-item="([^"]+)"[^>]*>[\s\S]*?<\/section>/g
+/** 每一題(整個 <section>,含說明區塊)的內容指紋 { id: sha256 };有題目不在 section 裡或編號重複 = null(量不到,不當成沒變)。 */
+export function sectionDigests(html) {
+  const pairs = [...String(html).matchAll(SECTION)].map(([text, id]) => [id, sha256(text)])
+  const out = Object.fromEntries(pairs)
+  return pairs.length === pageItemIds(html).length && Object.keys(out).length === pairs.length ? out : null
+}
+/** 題目以外的說明區塊 { 區塊編號: sha256 }(頁首「和上一份比改了什麼」那種):題目沒多,問題也不能從這裡多出來。 */
+const looseNoteDigests = (html) => Object.fromEntries([...String(html).replace(SECTION, '').matchAll(NOTE_BODY)].map(([, id, body]) => [id, sha256(body)]))
+/** 題目拿光時產生器自己換上的句子(renderPage / renderCards;user-review-page.mjs 自我測試「全部拿掉」守同步)。 */
+const EMPTY_SENTENCES = new Set(['沒有。', '這次沒有要你決定的。', '這一版沒有要你看或決定的項目;看過預覽站沒問題,說「發版」即可。'])
+/**
+ * 題目以外的字(標題、頁首、怎麼回、要操作的清單、已定案、頁尾、出處)與連結,一段一個 { 原字, 指紋 };只准少、不准多或改。
+ * 拿掉題目必然跟著變的不算:件數(3 題 → 2 題)、「例：「…」」裡的題號、出處的程式版本、「有幾張卡片跟別的畫面比」那個括號、題目拿光的句子。
+ */
+function outsideLines(html) {
+  const text = String(html)
+  const kept = `${/<title>[\s\S]*?<\/title>/i.exec(text)?.[0] ?? ''}${text.slice(Math.max(0, text.search(/<body\b/i)))}`.replace(SECTION, '\n').replace(NOTE_BODY, '\n')
+  const links = [...kept.matchAll(/\b(?:href|src)="([^"]*)"/g)].map((m) => `連結 ${m[1]}`)
+  const lines = textOf(kept.replace(/<\/?(?:title|body|h[1-6]|p|div|ul|ol|li|dl|dt|dd|details|summary|footer|header|main|br|table|tr|td|th)\b[^>]*>/gi, '\n')).split('\n')
+  return [...lines, ...links].map((line) => line.replace(/\s+/g, ' ').trim()).filter((line) => line && !EMPTY_SENTENCES.has(line)).map((line) => ({
+    line,
+    digest: sha256(line.replace('（有幾張卡片跟別的畫面比，那張卡片上會寫明）', '').replace(/例：「[^」]*」/g, (example) => example.replace(/\d+/g, '#')).replace(/(?:\d+|[一二兩三四五六七八九十]+)(?=\s*(?:題|件|組|張|項))/g, '#').replace(/\b[0-9a-f]{12}\b/g, '#')),
+  }))
+}
+/** 產生器寫進 manifest 的上一份;上一份沒有標記、骨架被改過、題目讀不出 → 丟錯(不產生)。 */
+export function previousPage(html, url) {
+  const marker = parseMarker(html)
+  if (!marker?.digest || marker.digest !== skeletonDigest(html)) throw new Error('上一份頁檔沒有機器標記,或骨架跟標記的指紋不同 —— 要給產生器寫出來、發布過的那一個檔')
+  const items = sectionDigests(html)
+  if (!items) throw new Error('上一份頁檔的題目讀不出(不在 section 裡,或編號重複)')
+  if (!addressKey(url)) throw new Error('沒有上一份的網址(--same-url)')
+  return { url, items, notes: looseNoteDigests(html), outside: [...new Set(outsideLines(html).map((entry) => entry.digest))] }
+}
+/** 網址或編號的最後一段(publish_files 給編號、內建 Artifact 給整條網址)。 */
+const addressKey = (address) => String(address ?? '').split(/[?#]/)[0].split('/').filter(Boolean).at(-1) ?? ''
+/** 純函式:這一頁能不能蓋掉 address 那一份(空陣列 = 可以)。 */
+export function removalProblems(html, previous, address) {
+  if (!previous?.items || !previous.notes || !Array.isArray(previous.outside) || !previous.url) return ['manifest 沒記上一份長什麼樣(沒帶 --removes-from、或讀不到)—— 不能證明題目只少不多']
+  if (addressKey(previous.url) !== addressKey(address)) return [`manifest 記的上一份是 ${previous.url},這次要蓋掉的是 ${address} —— 對不上`]
+  const now = sectionDigests(html)
+  if (!now) return ['這一頁的題目讀不出(不在 section 裡,或編號重複)']
+  const ids = Object.keys(now)
+  const added = ids.filter((id) => !Object.hasOwn(previous.items, id))
+  const changed = ids.filter((id) => Object.hasOwn(previous.items, id) && previous.items[id] !== now[id])
+  const notes = Object.entries(looseNoteDigests(html)).filter(([id, digest]) => previous.notes[id] !== digest).map(([id]) => id)
+  const outside = outsideLines(html).filter((entry) => !previous.outside.includes(entry.digest)).map((entry) => `「${entry.line.slice(0, 40)}」`)
+  return [
+    ...(added.length ? [`多了上一份沒有的題目:${added.join('、')}`] : []),
+    ...(changed.length ? [`留下的題目內容變了:${changed.join('、')}`] : []),
+    ...(notes.length ? [`題目以外的說明變了:${notes.join('、')}`] : []),
+    ...(outside.length ? [`題目以外的字多了或改了:${outside.join('、')}`] : []),
+    ...(!added.length && ids.length >= Object.keys(previous.items).length ? ['一題都沒少 —— 同一個網址只准拿掉題目'] : []),
+  ]
+}
+/** 還留著產生器提示的說明區塊,拿上一份同一塊的字填回去(留下的題目要一字不差);已經有字的不動。 */
+export function carryNotes(html, previousHtml) {
+  const before = new Map([...String(previousHtml).matchAll(NOTE_BODY)].map(([, id, body]) => [id, body]))
+  return String(html).replace(NOTE_BODY, (whole, id, body) => (before.has(id) && textOf(body).trim().startsWith(AI_NOTE_PLACEHOLDER) ? `<!--ai-note:${id}-->${before.get(id)}<!--/ai-note:${id}-->` : whole))
 }
 
 const textOf = (fragment) => String(fragment)
@@ -488,8 +554,10 @@ export function guardDecision(toolName, input, deps) {
   }
   const problems = []
   // 新頁 = 新網址(SKILL「給 user 的決策頁」規則那一句;feedback_propose_discipline.md Sub-rule 10):帶 slug(內建 Artifact 是 url)= 蓋掉舊網址那一份
-  const reused = ['slug', 'url'].find((field) => typeof input[field] === 'string' && input[field])
-  if (reused) problems.push(`帶了 ${reused}(蓋掉舊網址那一份)—— 檢視頁 / 決策頁每一份都發成新的 artifact(不帶 slug、base_version、url),頁首用 --follows=<舊網址> 寫接續哪一份`)
+  // 唯一的例外:題目只少不多、留下的一字不差(removalProblems)
+  const reused = ['slug', 'url'].filter((field) => typeof input[field] === 'string' && input[field])
+  const htmlPages = pages.filter((t) => parseMarker(t.text) || /<(?:!doctype|html|body|section|h[1-6]|p)\b/i.test(t.text))
+  if (reused.length && htmlPages.length !== 1) problems.push(`帶了 ${reused.join('、')},一次又發好幾頁 —— 同一個網址只准發那一頁,新的內容不能夾在旁邊的頁`)
   for (const page of marked) {
     const marker = parseMarker(page.text)
     const repo = marker.repo && isAbsolute(marker.repo) ? marker.repo : null
@@ -499,6 +567,9 @@ export function guardDecision(toolName, input, deps) {
     const dir = posix.dirname(posix.normalize(String(page.label)))
     const readImage = (src) => { const local = published?.get(posix.normalize(posix.join(dir, src))); return local ? (deps.readBinary ?? defaultDeps.readBinary)(local) : null }
     for (const p of pageProblems(page.text, manifest, { currentHead: deps.headOf(repo), readImage })) problems.push(`${page.label}:${p}`)
+    for (const field of reused) for (const p of removalProblems(page.text, manifest?.previous, input[field])) {
+      problems.push(`帶了 ${field}(蓋掉舊網址那一份):${p}。只是把定案的題拿掉:重新產生時加 --removes-from=<上一份頁檔> --same-url=<那一頁的網址>;其他改動一律發成新的 artifact(不帶 slug、base_version、url),頁首用 --follows=<舊網址> 寫接續哪一份`)
+    }
   }
   return problems.length
     ? { block: true, message: `檢視頁發布檢查沒過:\n- ${problems.join('\n- ')}` }
@@ -530,6 +601,11 @@ const isMain = (() => { try { return Boolean(process.argv[1]) && realpathSync(pr
 // digest <html>:印出骨架指紋(hook 測試用它組夾具頁,不另抄一份算法)
 if (isMain && process.argv[2] === 'digest') {
   process.stdout.write(`${skeletonDigest(readFileSync(process.argv[3], 'utf8'))}\n`)
+  process.exit(0)
+}
+// previous <上一份頁檔> <網址>:印產生器會寫進 manifest 的上一份(hook 測試組夾具用,同一支算法);不是產生器的頁 → 結束碼 1
+if (isMain && process.argv[2] === 'previous') {
+  try { process.stdout.write(`${JSON.stringify(previousPage(readFileSync(process.argv[3], 'utf8'), process.argv[4]))}\n`) } catch (error) { process.stderr.write(`${error.message}\n`); process.exit(1) }
   process.exit(0)
 }
 // publish-tools:逐行印本 hook 判的 artifact 發布工具名(hook 測試照它逐支跑三面,不另抄一份工具清單)

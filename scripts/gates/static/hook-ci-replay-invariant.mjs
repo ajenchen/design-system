@@ -46,7 +46,13 @@
  * infra/governance/protected-root-classification.json 列為 generated-output / non-authority-exclusion 的路徑(那些不經寫入 hook,由產生器與
  * governance:check 管)。
  *
+ * ── 只重播改到的檔(--changed-since=<base>;推送前本機用,BL-1021)──
+ * 全部重播本機要 818 秒,所以只在 CI 跑;但 2026-12-31 六輪裡有三輪因為它紅(52963412109、52973881222、53015019937),每次都是改到的那支檔。
+ * 這個模式只重播 <base> 與 HEAD 的共同祖先之後改到的已追蹤檔(含新檔模式),判法、基準與紅綠跟整棵樹那一份同一套;沒改到的檔由 CI 判。
+ * 沒有改到任何重播類檔 = 綠並印出來,不讀成整棵樹都過。
+ *
  * 用法:node scripts/gates/static/hook-ci-replay-invariant.mjs [--added-since=<base commit>] [--shard=i/n] [--update-baseline] [--selftest]
+ *       推送前:--changed-since=<base commit>(不能跟 --shard / --added-since / --update-baseline 一起用)
  *       量測:[--hooks=a.sh,b.py(不比基準)] [--added-only] [--json-out=<檔>] [--concurrency=N]
  */
 import { spawn, spawnSync } from 'node:child_process'
@@ -490,6 +496,9 @@ async function selftest() {
   expect(reread.added.length === 1 && reread.added[0].key === `${key}(另一個檔)` && !reread.stale.length, 'S17 寫出去的基準讀回來判:登記過的不擋,多一行的那個檔照擋')
   const renumbered = violationLines(bad.cells.get(key)?.detail.replace(/1:/g, '7:') ?? '', [root]).map((item) => item.fingerprint).sort().join()
   expect(renumbered === items.map((item) => item.fingerprint).sort().join(), 'S7 行號改變不影響指紋(數字一律正規化)')
+  const tracked = trackedReplayFiles(root)
+  const touched = changedReplayFiles(tracked, [tracked[3], tracked[0], '不在清單裡的檔.png'])
+  expect(touched.join() === [tracked[0], tracked[3]].join() && changedReplayFiles(tracked, []).length === 0, 'S20 只重播改到的檔:剛好改到的那兩個,沒改到的與不重播的不算;沒有改到 = 0 個,不是全部')
   const registration = { outputMode: 'blocking', event: 'PreToolUse' }
   expect(interpretResult({ registration, result: { status: 0, stdout: '', stderr: 'oops' } }).kind === 'integrity', 'S8 blocking hook exit 0 卻寫 stderr → 儀器失效,不讀成通過')
   expect(interpretResult({ registration, result: { status: 1, stdout: '', stderr: 'x' } }).kind === 'integrity', 'S9 未定義的結束碼 → 儀器失效')
@@ -550,6 +559,19 @@ export function staticImportClosure(root, start) {
   return [...seen]
 }
 
+/** 純函式:重播類檔裡,這次改到的那幾個 */
+export const changedReplayFiles = (tracked, changed) => { const touched = new Set(changed); return tracked.filter((file) => touched.has(file)) }
+
+/** 共同祖先到 HEAD 改到的檔(含刪掉的與改名前的舊路徑:它在基準裡的格要一起縮)。base 讀不到 = 儀器失效,不讀成「沒有改到檔」 */
+function changedSince(root, base) {
+  const ancestor = spawnSync('git', ['merge-base', base, 'HEAD'], { cwd: root, encoding: 'utf8' })
+  if (ancestor.status !== 0) instrument(`--changed-since 的 ${base} 跟 HEAD 找不到共同祖先 —— 讀不到改了哪些檔`)
+  const from = ancestor.stdout.trim()
+  const diff = spawnSync('git', ['diff', '--name-only', '--no-renames', '-z', from, 'HEAD'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  if (diff.status !== 0) instrument(`git diff 失敗:${diff.stderr}`)
+  return { from, files: diff.stdout.split('\0').filter(Boolean) }
+}
+
 /** 分片:依路徑雜湊決定一個檔屬於哪一片(與清單順序無關,基準的「要縮」也照同一個判定只看自己這一片)。 */
 export const shardOf = (file, count) => parseInt(createHash('sha256').update(file).digest('hex').slice(0, 8), 16) % count
 
@@ -562,14 +584,18 @@ async function main() {
   const shard = shardArg ? shardArg.split('/').map(Number) : [0, 1]
   if (!(Number.isInteger(shard[0]) && Number.isInteger(shard[1]) && shard[1] >= 1 && shard[0] >= 0 && shard[0] < shard[1])) instrument(`--shard 要寫成 i/n(0 ≤ i < n),實際「${shardArg}」`)
   const [shardIndex, shardCount] = shard
-  const addedSince = valueOf('--added-since')
+  const changedBase = valueOf('--changed-since')
+  if (changedBase && (shardArg || valueOf('--added-since') || args.includes('--update-baseline'))) instrument('--changed-since 不能跟 --shard / --added-since / --update-baseline 一起用')
+  const changed = changedBase ? changedSince(root, changedBase) : null
+  const addedSince = changed?.from ?? valueOf('--added-since')
   const registry = JSON.parse(readFileSync(join(root, REGISTRY), 'utf8'))
   const hooks = measureHooks ? measureHooks.split(',').filter(Boolean) : declaredHooks(registry)
   if (!hooks.length) instrument(`${REGISTRY} hookCiCopies 沒有任何一支 hook 宣告 CI 那一份 = ${SELF}`)
   const allFiles = trackedReplayFiles(root)
   if (!allFiles.length) instrument('一個重播類檔都沒掃到 —— 量具壞了')
   // --added-only 只給量測用(搭配 --hooks):只跑新檔模式
-  const files = measureHooks && args.includes('--added-only') ? [] : allFiles.filter((file) => shardOf(file, shardCount) === shardIndex)
+  const files = measureHooks && args.includes('--added-only') ? [] : changed ? changedReplayFiles(allFiles, changed.files) : allFiles.filter((file) => shardOf(file, shardCount) === shardIndex)
+  if (changed) console.log(`只重播 ${changed.from.slice(0, 9)} 之後改到的 ${files.length} 個檔(全部 ${allFiles.length} 個;其餘由 CI 判)`)
   const started = Date.now()
   const { cells, executions, prefiltered, integrity, perHookMs } = await replay({ root, hooks, files, concurrency })
   const seconds = ((Date.now() - started) / 1000).toFixed(1)
@@ -606,7 +632,7 @@ async function main() {
   }
   if (!existsSync(baselinePath)) instrument(`${BASELINE} 不存在 —— 沒有基準不讀成「全部都是新違規」或「全部放行」`)
   const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'))
-  const baselineCells = Object.fromEntries(Object.entries(baseline.cells ?? {}).filter(([key]) => shardOf(key.split('\t')[2], shardCount) === shardIndex))
+  const baselineCells = Object.fromEntries(Object.entries(baseline.cells ?? {}).filter(([key]) => (changed ? changed.files.includes(key.split('\t')[2]) : shardOf(key.split('\t')[2], shardCount) === shardIndex)))
   const { added, stale } = judge(observed, baselineCells)
   const newFileViolations = [...(addedRun?.cells ?? [])]
   for (const { key, extra } of added) {

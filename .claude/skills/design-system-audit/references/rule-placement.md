@@ -46,13 +46,15 @@
 
 ### Level 5 — Skill (`packages/design-system/ds-canonical/skills/*/SKILL.md` + `references/`)
 
-- **Audit / 稽核協議**(如 `design-system-audit` 的 full-dim per design-system-audit SSOT / `product-ui-audit` 的 7 維度檢核)
+- **Audit / 稽核協議**(如 `design-system-audit` 的全部稽核項 / `product-ui-audit` 的 7 維度檢核)
 - **AI↔user 對話 protocol**(checkpoint 範本:「先不管」vs tech debt / 新 rule 提議 / 分類模糊等)
 - **特定工作流 playbook**(only-when-invoked 的多步驟流程)
 - **文件撰寫指南**(story-writing 等)
 - **pre-merge quality gate**(component-quality-gate 等)
 - **判斷法**:這條規則是否「只在某個 invoke 情境才需要」? 是 → canonical Skill;否(每次都要)→ canonical rule/spec
 - **不適合**:設計規則(放 canonical rule / spec)、session 狀態(放 memory)、runtime primitive(放 patterns/)
+- **inventory**:每支做什麼 → `packages/design-system/ds-canonical/skills/README.md`「現有技能」;什麼時候用 → 各技能 `SKILL.md` 的 `description`
+- **不走 skill 的情境**:user 日常對話「比幾個版本 / 世界級怎麼做」等模糊語,AI 先 clarify 再決定走 skill 還是直接口頭討論。
 
 ### Level 6 — Memory (`governance/memory/*.md`)
 
@@ -84,14 +86,6 @@
 - `governance/planning/registry.json` 是 inventory／status／executable contract；只有 `active + executable` 可驅動續作
 - Memory 只保留短 pointer 與 current-state 摘要；completed／reference／superseded／rejected 文件保留 provenance，不得重新當待辦
 - **判斷法**:資訊若超出 memory 的短索引、需要完整步驟／驗收／rollback／歷史證據 → Planning；可由 code／live readback 即時取得的狀態不得複寫成另一份 current truth
-
----
-
-## 當前 skill 生態(代表性；完整 inventory 見 `packages/design-system/ds-canonical/skills/README.md`)
-
-每支技能做什麼,看標題寫的那份 README「現有技能」;什麼時候用,看各技能 `SKILL.md` 的 `description`。
-
-**不走 skill 的情境**:user 日常對話「比幾個版本 / 世界級怎麼做」等模糊語,AI 先 clarify 再決定走 skill 還是直接口頭討論。
 
 ---
 
@@ -139,10 +133,12 @@ Q5. 是 canonical rule / SKILL.md 已有項目的「深層細節」嗎?
 |---|---|---|
 | T1 | 需要人的產品 / UI / UX 判斷? | 人為(`human`);但「需要人看了」由機器偵測並提出(例:預覽看得見的檔變了 → 檢視頁與發版同意) |
 | T2 | 合併前那一刻的 GitHub 端保護設定,或只在發布時有意義(npm 讀回、發布當下那一版的頁、下游升級)? | 發版步驟(`release`,`infra/governance/release-workflow.json`) |
-| T3 | 沒有任何 commit 也會變壞(上游公告、registry、到期日、發布之後才會變的已發布產物、下游 repo)? | 排程(`scheduled`);**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名它的鍵 `defense-health/schedule/<workflow 檔>`(點名 = 下方「自我迭代」那條的「整條等於」;只寫檔名不算),否則 release:auto 停在合併前(`DEFENSE_ESCALATION_UNTRACKED`)。一週以上才跑一次的排程,1 次沒綠就算:等到第二次,已經又過了一週以上。連續 3 次排程沒綠起,點名還要對得上最近一次紅在哪:每個紅因各一條 `defense-health/schedule-cause/<workflow 檔>/<job 名>/<第一個沒過的步驟>`,有未結待辦點名就只印、不停;停的條件是沒人接手,不是紅(外部原因的紅也能點名接手)。紅因換了,舊的點名就對不上 |
+| T3 | 沒有任何 commit 也會變壞(上游公告、registry、到期日、發布之後才會變的已發布產物、下游 repo)? | 排程(`scheduled`);**連續 2 次排程沒綠**(一次可能是偶發,兩次就不是)→ release:status 升級成必處理:必須有一項未結的待辦點名它的鍵 `defense-health/schedule/<workflow 檔>`(點名 = 下方「自我迭代」那條的「整條等於」;只寫檔名不算),否則 release:auto 停在合併前(`DEFENSE_ESCALATION_UNTRACKED`)。一週以上才跑一次的排程,1 次沒綠就算:等到第二次,已經又過了一週以上。**只列、不停的只有兩個**:`a11y-and-size.yml` 的 `Platform-dependent browser checks` 與 `Windows browser checks`(每天在 GitHub 的 Mac 與 Windows 上各跑一次;使用者 2027-01-02「可以，Windows 和 Mac 都加，照你建議放寬那兩條規則」,那兩條是:這兩個 job 准用寫死版本的 Mac、Windows 機器;連續沒過不擋發版。上次全綠之後沒改到相關的檔就略過,是現行做法,不是他定的):連續沒綠照列,不用點名、不停在合併前,也不算進同一支其他 job 的次數。連續 3 次排程沒綠起,點名還要對得上最近一次紅在哪:每個紅因各一條 `defense-health/schedule-cause/<workflow 檔>/<job 名>/<第一個沒過的步驟>`,有未結待辦點名就只印、不停;停的條件是沒人接手,不是紅(外部原因的紅也能點名接手)。紅因換了,舊的點名就對不上 |
 | T4 | 確定性、不需判斷、防壞東西進 main? | PR CI 必過(`pr-ci`;必過的只有 `release-workflow.json` 的 `ciWorkflow` 那支 —— 其他 workflow 在 PR 上跑的那份不擋合併,不算)。能 1 秒內在寫入當下判的另加 hook 當加速器(hook 不是信任邊界)。PR 預算裝不下(太慢 / 太貴)才改排程跑同一份,清單寫 `postSubmitWhy`,紅照 T3 升級 |
 | T5 | 要 AI 判斷、不需要人(深度稽核、相似 bug 掃描、prune、糾正整理)? | AI 執行(`ai-mechanical`),**觸發必須是機械條件**:門檻 / 計數 / 事件 → session_start / UserPromptSubmit 注入、Stop 擋,或 release:status 提出;禁止靠 AI 記得 |
 | T6 | 以上皆否 | 不該存在,或併入既有一列(清單不收這一類) |
+
+**只寫註記的 PR 流程**(`pr-note`,歸 T4):在 PR 上跑、不擋合併,只把量到的事寫成註記。三條都要成立:不在必過清單(也沒被必過 job 引到)、權限只有讀、結論沒有任何流程或程式拿去當綠;任一條不符 = 沒有觸發層級 = 紅。
 
 **user 主動叫的服務**(`on-demand`,理由寫 `service`):做原型、拍片、交付包、指定的獨立審查……是 user 要的產出,不是防線,可以 user 叫才跑;但說明不得宣稱定期 / 自動,裡面的確定性檢查照上表各自歸位。
 
@@ -201,7 +197,7 @@ Q5. 是 canonical rule / SKILL.md 已有項目的「深層細節」嗎?
 | 命名三重 test | provider bootstrap(舊) | `packages/design-system/ds-canonical/references/naming-conventions.md` | 每次新 variant/prop 都觸發,Level 1 |
 | cva 適用範圍 | provider bootstrap(舊) | `packages/design-system/ds-canonical/references/cva-patterns.md` | 寫元件 code 的 pattern 決策,Level 1 |
 | 「先不管」語意區分 | provider bootstrap(❌ 錯放) | **`design-system-audit` SKILL「「先不管」語意表」** | AI↔user 對話 protocol,不是設計規則;只在 audit triage 情境需要 |
-| full-dim per design-system-audit SSOT | provider bootstrap(❌ 若放這會污染) | **`design-system-audit` skill** | 只在 `/design-system-audit` invoke 時需要 |
+| 全部稽核項(清單住 `design-system-audit` SKILL)| provider bootstrap(❌ 若放這會污染) | **`design-system-audit` skill** | 只在 `/design-system-audit` invoke 時需要 |
 | Tech debt 清單 | provider bootstrap(❌ 會過期變誤導) | **`governance/backlog/`** | 待辦唯一住處 |
 | Spec 寫作要交叉比對 | bootstrap 或 spec 或 Hook(舊) | **shared governance mindset #3「改一處必看三處」**(`pre_edit_spec_check.sh` retired,現居 `packages/design-system/ds-canonical/hooks/retired/`;`check_sync_update.sh` retired/未實作)| Edit 前讀 spec + mindset 連動 |
 | Element anatomy 放哪(4-Family 總覽與 item anatomy) | 3 次 iteration:nested(X)→ 頂層飛地(F)→ 合併 merge(Y)→ flat topical(Z,final) | **`patterns/element-anatomy/` flat 多檔** | Z 比 X 少一層、比 Y 保 scope 純淨(taxonomy 和 deep SSOT 分檔);對齊 Material / Polaris 的 flat topical foundations 組織法 |

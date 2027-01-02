@@ -4,6 +4,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { Pencil, Trash2, MoreVertical, Search, Filter, Eye, Download, Plus, ArrowUpDown, Copy, Bug, BookOpen, SquareCheck } from 'lucide-react'
 import { DataTable, DataTableCellContent, createDataTableColumnHelper, type DataTableApi, type DataTableColumnDef, type DataTableLabels, type DataTableRowMoveAction, type DataTableSelection } from './data-table'
+import { dataTableColumnGroup } from './data-table-column-group'
 import { AspectRatio } from '@/design-system/components/AspectRatio/aspect-ratio'
 import { Tag } from '@/design-system/components/Tag/tag'
 import { ICON_SIZE, ItemPrefix, ItemSuffix } from '@/design-system/patterns/element-anatomy/item-anatomy'
@@ -373,6 +374,199 @@ export const ColumnReorder: Story = {
           onColumnReorder={handleColumnReorder}
         />
       </ExampleGroup>
+    )
+  },
+}
+
+/* ── 標頭分組(BL-1580;data-table-header.spec.md「標頭分組」):同一批數字分兩季比,欄名重複靠上面那一層分 ── */
+interface AccountQuarter { id: string; customer: string; owner: string; target: number; actual: number; rate: number; lastTarget: number; lastActual: number; lastRate: number }
+
+const ACCOUNT_QUARTERS: AccountQuarter[] = [
+  { id: 'a1', customer: '遠東建設', owner: '林怡君', target: 1200, actual: 1340, rate: 112, lastTarget: 980, lastActual: 1010, lastRate: 103 },
+  { id: 'a2', customer: '台灣高鐵', owner: '陳柏翰', target: 860, actual: 790, rate: 92, lastTarget: 820, lastActual: 845, lastRate: 103 },
+  { id: 'a3', customer: '中華電信', owner: '王雅婷', target: 640, actual: 655, rate: 102, lastTarget: 600, lastActual: 612, lastRate: 102 },
+  { id: 'a4', customer: '統一企業', owner: '林怡君', target: 1520, actual: 1488, rate: 98, lastTarget: 1400, lastActual: 1466, lastRate: 105 },
+  { id: 'a5', customer: '長榮航空', owner: '張志豪', target: 730, actual: 812, rate: 111, lastTarget: 700, lastActual: 655, lastRate: 94 },
+]
+
+const quarterCol = createDataTableColumnHelper<AccountQuarter>()
+
+/** 「欄位顯示」面板的清單照標頭的組列:兩個「目標」靠上面的組名分 */
+const QUARTER_PANEL_COLUMNS: React.ComponentProps<typeof DataTableColumnVisibilityPanel>['columns'] = [
+  { id: 'customer', label: '客戶' },
+  { id: 'owner', label: '業務' },
+  { id: 'thisQuarter', label: '本季', columns: [{ id: 'target', label: '目標' }, { id: 'actual', label: '實際' }, { id: 'rate', label: '達成率' }] },
+  { id: 'lastQuarter', label: '上季', columns: [{ id: 'lastTarget', label: '目標' }, { id: 'lastActual', label: '實際' }, { id: 'lastRate', label: '達成率' }] },
+]
+const QUARTER_LOCKED_COLUMNS = ['customer']
+
+export const ColumnGroups: Story = {
+  name: '標頭分組',
+  render: () => {
+    const columns = React.useMemo(() => [
+      // 不能搬 = meta.locked;⌄ 選單不列「隱藏欄位」= enableHiding: false;「欄位顯示」面板的眼睛停用 = lockedIds
+      quarterCol.accessor('customer', { header: '客戶', enableHiding: false, meta: { type: 'string', width: 120, locked: true } }),
+      quarterCol.accessor('owner', { header: '業務', meta: { type: 'string', width: 110 } }),
+      dataTableColumnGroup<AccountQuarter>({
+        id: 'thisQuarter', header: '本季', columns: [
+          quarterCol.accessor('target', { header: '目標', meta: { type: 'number', width: 110 } }),
+          quarterCol.accessor('actual', { header: '實際', meta: { type: 'number', width: 110 } }),
+          quarterCol.accessor('rate', { header: '達成率', meta: { type: 'number', suffix: '%', width: 130 } }),
+        ],
+      }),
+      dataTableColumnGroup<AccountQuarter>({
+        id: 'lastQuarter', header: '上季', columns: [
+          quarterCol.accessor('lastTarget', { header: '目標', meta: { type: 'number', width: 110 } }),
+          quarterCol.accessor('lastActual', { header: '實際', meta: { type: 'number', width: 110 } }),
+          quarterCol.accessor('lastRate', { header: '達成率', meta: { type: 'number', suffix: '%', width: 130 } }),
+        ],
+      }),
+    ], [])
+    const [columnOrder, setColumnOrder] = React.useState<string[]>([])
+    const [columnVisibility, setColumnVisibility] = React.useState<Record<string, boolean>>({})
+    return (
+      <ExampleGroup className="max-w-5xl">
+        <DocText>
+          兩季都有「目標、實際、達成率」，靠上面的「本季」「上季」分辨，金額單位是萬元。點欄名排序；拖欄名只在自己那一組裡換位置，拖「本季」整組一起搬，沒有分組的「業務」只能排在整組的前面或後面。拖「本季」右側上面那一段分隔線，底下三欄照比例一起變寬；下面那一段只調「達成率」。
+        </DocText>
+        <DocText>
+          「欄位顯示」裡的欄位也分成同樣的兩組：按「本季」的眼睛，整組一起隱藏；組裡已經有欄藏著時，先全部顯示，再按才隱藏。「客戶」鎖在第一欄，不能搬也不能隱藏；往右捲時要一直看得到，另外用 <code>pinnedLeftColumns</code> 釘住。
+        </DocText>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="tertiary" size="sm" startIcon={Eye} className="self-end">欄位顯示</Button>
+          </PopoverTrigger>
+          <PopoverContent align="end">
+            <DataTableColumnVisibilityPanel
+              columns={QUARTER_PANEL_COLUMNS}
+              visibility={columnVisibility}
+              onVisibilityChange={setColumnVisibility}
+              columnOrder={columnOrder}
+              onColumnOrderChange={setColumnOrder}
+              lockedIds={QUARTER_LOCKED_COLUMNS}
+              defaultVisibility={PRODUCT_DEFAULT_ALL_VISIBLE}
+            />
+          </PopoverContent>
+        </Popover>
+        <DataTable
+          columns={columns}
+          data={ACCOUNT_QUARTERS}
+          maxHeight="none"
+          columnVisibility={columnVisibility}
+          onColumnVisibilityChange={setColumnVisibility}
+          tableOptions={{ state: { columnOrder } }}
+          enableColumnResize
+          enableColumnReorder
+          onColumnReorder={(_source, _target, _position, order) => setColumnOrder(order)}
+        />
+      </ExampleGroup>
+    )
+  },
+}
+
+/* ── 標頭標題換行(BL-1580;data-table-header.spec.md「標頭標題換行」):哪一欄可以換行由產品逐欄指定 ── */
+/** 已簽約、還沒入帳的金額:達成率把它算進去,欄名後半句才有意義 */
+const SIGNED_NOT_BOOKED = [76, 79, 43, 93, 28]
+const ACCOUNT_QUARTERS_WITH_SIGNED = ACCOUNT_QUARTERS.map((row, i) => ({ ...row, signed: SIGNED_NOT_BOOKED[i], rate: Math.round(((row.actual + SIGNED_NOT_BOOKED[i]) / row.target) * 100) }))
+const signedCol = createDataTableColumnHelper<(typeof ACCOUNT_QUARTERS_WITH_SIGNED)[number]>()
+
+export const HeaderWrap: Story = {
+  name: '標題換行',
+  render: () => {
+    const columns = React.useMemo(() => [
+      signedCol.accessor('customer', { header: '客戶', meta: { type: 'string', width: 130 } }),
+      signedCol.accessor('owner', { header: '業務', meta: { type: 'string', width: 100 } }),
+      signedCol.accessor('target', { header: '目標', meta: { type: 'number', width: 110 } }),
+      signedCol.accessor('actual', { header: '實際', meta: { type: 'number', width: 110 } }),
+      signedCol.accessor('signed', { header: '已簽約未入帳', meta: { type: 'number', width: 146 } }),
+      signedCol.accessor('rate', { header: '達成率（含已簽約未入帳）', meta: { type: 'number', suffix: '%', width: 170, headerWrap: true } }),
+    ], [])
+    const [sorting, setSorting] = React.useState<SortingState>([{ id: 'actual', desc: true }])
+    return (
+      <ExampleGroup className="max-w-3xl">
+        <DocText>
+          「達成率」把已簽約、還沒入帳的金額也算進去，少了後半句會被讀成只算實際。這一欄用 <code>meta.headerWrap</code> 指定換行，表頭跟著長高；其他欄名留在第一行。把這一欄拉寬到放得下，表頭會自己變矮。金額單位是萬元。
+        </DocText>
+        <DataTable columns={columns} data={ACCOUNT_QUARTERS_WITH_SIGNED} maxHeight="none"
+          enableColumnResize
+          tableOptions={{
+            state: { sorting },
+            onSortingChange: (updater) => setSorting(typeof updater === 'function' ? updater(sorting) : updater),
+          }}
+        />
+      </ExampleGroup>
+    )
+  },
+}
+
+/* 標頭分組的各種情況,給 data-table-column-group 閘量:釘選把一組切成三段(標題換行、橫捲)、可以改寬與拖欄的一張、組裡再分組並藏欄、
+   攤開的「欄位顯示」面板、筆數多到只畫看得到的列(虛擬捲動)又釘選。 */
+const MANY_QUARTERS: AccountQuarter[] = Array.from({ length: 400 }, (_, i) => ({ ...ACCOUNT_QUARTERS[i % ACCOUNT_QUARTERS.length], id: `m${i}` }))
+
+export const ColumnGroupStates: Story = {
+  name: '標頭分組各種情況',
+  tags: ['test-only'],
+  render: () => {
+    const quarter = (wrap: boolean) => [
+      dataTableColumnGroup<AccountQuarter>({
+        id: 'thisQuarter', header: wrap ? '本季業績（含已簽約但還沒入帳的訂單）' : '本季', meta: { headerWrap: wrap }, columns: [
+          quarterCol.accessor('target', { header: '目標', meta: { type: 'number', width: 120 } }),
+          quarterCol.accessor('actual', { header: '實際', meta: { type: 'number', width: 140 } }),
+          quarterCol.accessor('rate', { header: '達成率', meta: { type: 'number', suffix: '%', width: 160 } }),
+        ],
+      }),
+      dataTableColumnGroup<AccountQuarter>({
+        id: 'lastQuarter', header: '上季', columns: [
+          quarterCol.accessor('lastTarget', { header: '目標', meta: { type: 'number', width: 200 } }),
+          quarterCol.accessor('lastActual', { header: '實際', meta: { type: 'number', width: 100, minWidth: 90 } }),
+          quarterCol.accessor('lastRate', { header: '達成率', meta: { type: 'number', suffix: '%', width: 150 } }),
+        ],
+      }),
+    ]
+    const people = [
+      quarterCol.accessor('customer', { header: '客戶', meta: { type: 'string', width: 140 } }),
+      quarterCol.accessor('owner', { header: '業務', meta: { type: 'string', width: 110 } }),
+    ]
+    const pinned = React.useMemo(() => [...people, ...quarter(true)], [])
+    const plain = React.useMemo(() => [...people, ...quarter(false)], [])
+    const nested = React.useMemo(() => [people[0], dataTableColumnGroup<AccountQuarter>({ id: 'year', header: '全年', columns: quarter(false) }), people[1]], [])
+    const [columnOrder, setColumnOrder] = React.useState<string[]>([])
+    const [columnVisibility, setColumnVisibility] = React.useState<Record<string, boolean>>({ rate: false })
+    // 上季的「達成率」先藏起來(組名那一列的眼睛 = 還有欄隱藏)
+    const [panelVisibility, setPanelVisibility] = React.useState<Record<string, boolean>>({ lastRate: false })
+    const [panelOrder, setPanelOrder] = React.useState<string[]>([])
+    const [panelLocked, setPanelLocked] = React.useState(false)
+    return (
+      <ExampleStack>
+        <div data-case="pinned" className="w-[640px]">
+          <DataTable columns={pinned} data={ACCOUNT_QUARTERS} maxHeight="none" enableColumnResize pinnedLeftColumns={['customer', 'target']} pinnedRightColumns={['lastRate']} />
+        </div>
+        <div data-case="plain" className="w-[1160px]">
+          <DataTable columns={plain} data={ACCOUNT_QUARTERS} maxHeight="none" enableColumnResize enableColumnReorder enableColumnMenu
+            tableOptions={{ state: { columnOrder } }}
+            onColumnReorder={(_source, _target, _position, order) => setColumnOrder(order)} />
+        </div>
+        <div data-case="nested" className="w-[1100px]">
+          <DataTable columns={nested} data={ACCOUNT_QUARTERS} maxHeight="none"
+            columnVisibility={columnVisibility}
+            onColumnVisibilityChange={setColumnVisibility} />
+          {/* 藏整組 / 全部藏:閘按這兩顆 */}
+          <Button onClick={() => setColumnVisibility({ rate: false, lastTarget: false, lastActual: false, lastRate: false })}>隱藏上季</Button>
+          <Button onClick={() => setColumnVisibility({ target: false, actual: false, rate: false, lastTarget: false, lastActual: false, lastRate: false })}>隱藏全年</Button>
+        </div>
+        <Popover>
+          <div data-case={panelLocked ? 'panel-locked' : 'panel'} className="w-72">
+            <DataTableColumnVisibilityPanel columns={QUARTER_PANEL_COLUMNS} visibility={panelVisibility} onVisibilityChange={setPanelVisibility}
+              columnOrder={panelOrder} onColumnOrderChange={setPanelOrder} defaultVisibility={PRODUCT_DEFAULT_ALL_VISIBLE} lockedIds={panelLocked ? ['customer', 'target'] : undefined} />
+            <output data-panel-order>{panelOrder.join()}</output>
+          </div>
+        </Popover>
+        {/* 組裡有鎖定欄:閘按這顆 */}
+        <Button onClick={() => setPanelLocked(true)}>鎖定客戶與本季目標</Button>
+        <div data-case="virtual" className="w-[900px]">
+          <DataTable columns={plain} data={MANY_QUARTERS} maxHeight={320} enableColumnResize pinnedLeftColumns={['customer']} />
+        </div>
+      </ExampleStack>
     )
   },
 }
@@ -2381,6 +2575,9 @@ const clearOnEscape = (active: boolean, clear: () => void) => (e: React.Keyboard
   clear()
 }
 
+/** SKU 在「欄位顯示」面板鎖著(lockedIds),⌄ 選單也不列「隱藏欄位」:兩處都收不起來 */
+const TOOLBAR_COLUMNS = baseColumns.map((column) => ((column as { accessorKey?: string }).accessorKey === 'sku' ? { ...column, enableHiding: false } : column))
+
 export const WithBulkActions: Story = {
   name: '選取 + 批次操作',
   parameters: {
@@ -2398,10 +2595,9 @@ export const WithBulkActions: Story = {
     )
     const [sorting, setSorting] = React.useState<SortingState>([])
     const [filterTree, setFilterTree] = React.useState<FilterTree>(() => createEmptyFilterTree('flat'))
+    // 表頭 ⌄「依此欄篩選…」挑的欄位:叫篩選面板打開並先填好,面板用掉就清掉。面板開著沒由 ToolbarPanelItem 自己記,開關面板不重畫表格
+    // (從表頭打開、或篩選面板第一次打開會先補一列空條件,這兩種照舊重算)
     const [filterPrefilledId, setFilterPrefilledId] = React.useState<string | undefined>(undefined)
-    const [filterOpen, setFilterOpen] = React.useState(false)
-    const [sortOpen, setSortOpen] = React.useState(false)
-    const [columnsOpen, setColumnsOpen] = React.useState(false)
     // 整份商品:表格只顯示一頁,搜尋與篩選走整份,所以「全部」的筆數跟著變(data-table.spec.md「Selection × filter / sort 互動」)。
     // 「新增商品」「移除」真的會改資料
     const [products, setProducts] = React.useState<Product[]>(createProductDataset)
@@ -2452,31 +2648,28 @@ export const WithBulkActions: Story = {
           <Toolbar aria-label="商品操作">
             {/* L3 Filter:global panel(flat conditions MVP)
                 pressed prop:套用條件後 trigger 維持 active 視覺(toggle pressed,Button 設計準則) */}
-            <ToolbarPanelItem priority={3} icon={Filter} label="篩選" active={isFilterTreeActive(filterTree)} open={filterOpen} onOpenChange={setFilterOpen} width="hug">
+            <ToolbarPanelItem priority={3} icon={Filter} label="篩選" active={isFilterTreeActive(filterTree)} openFor={filterPrefilledId} width="hug">
               <DataTableFilterPanel
                 columns={baseColumns}
                 value={filterTree}
                 onChange={setFilterTree}
                 prefilledColumnId={filterPrefilledId}
                 onPrefillConsumed={() => setFilterPrefilledId(undefined)}
-                onClose={() => setFilterOpen(false)}
               />
             </ToolbarPanelItem>
             {/* L3 Sort:global panel(多欄條件)
                 pressed prop:套用條件後 trigger 維持 active 視覺 */}
-            <ToolbarPanelItem priority={2} icon={ArrowUpDown} label="排序" active={sorting.length > 0} open={sortOpen} onOpenChange={setSortOpen} width="hug">
+            <ToolbarPanelItem priority={2} icon={ArrowUpDown} label="排序" active={sorting.length > 0} width="hug">
               {/* 這個後台沒有存預設排序 → 不傳 defaultSorting(標題列不出現「恢復預設」);「清除全部」在加排序那一排最右(clearable 預設開) */}
               <DataTableSortManager
                 columns={baseColumns}
                 sorting={sorting}
                 onSortingChange={setSorting}
-                onClose={() => setSortOpen(false)}
               />
             </ToolbarPanelItem>
             {/* L3 column visibility:Popover panel
-                標題 / search input / column list with Checkbox / Show all
-                drag-reorder 留 A.4(跟 column reorder 一起做)*/}
-            <ToolbarPanelItem priority={1} icon={Eye} label="欄位顯示" open={columnsOpen} onOpenChange={setColumnsOpen}>
+                標題 / search input / column list with Checkbox / Show all */}
+            <ToolbarPanelItem priority={1} icon={Eye} label="欄位顯示">
               {/* Issue 3(2026-05-10):從 inline 149-line panel 改用 SSOT primitive
                   `<DataTableColumnVisibilityPanel>`(搜尋 + DnD reorder 是固定零件、恆在;恢復預設給 defaultVisibility 才有;
                   columnOrder / onColumnOrderChange 必填)。SKU 永遠鎖在第一位 = `lockedIds=['sku']`。 */}
@@ -2507,7 +2700,7 @@ export const WithBulkActions: Story = {
         <div className="flex flex-1 min-h-0 flex-col" onKeyDown={clearOnEscape(selectedCount > 0, clearSelection)}>
         <div className="flex-1 min-h-0 mx-[var(--layout-space-loose)] mb-[var(--layout-space-loose)]">
           <DataTable
-            columns={baseColumns}
+            columns={TOOLBAR_COLUMNS}
             data={pageRows}
             maxHeight="100%"
             selectable
@@ -2516,10 +2709,7 @@ export const WithBulkActions: Story = {
             columnVisibility={columnVisibility}
             onColumnVisibilityChange={setColumnVisibility}
             getRowId={(row) => row.sku}
-            onColumnFilterTrigger={(columnId) => {
-              setFilterPrefilledId(columnId)
-              setFilterOpen(true)
-            }}
+            onColumnFilterTrigger={setFilterPrefilledId}
             tableOptions={{
               // 沒有生效條件時不交篩選狀態:表格引擎看到有值,每次資料變動都跑一輪篩選(每一列都過、結果相同)
               state: { sorting, globalFilter: isFilterTreeActive(filterTree) ? filterTree : undefined, columnOrder },
@@ -3797,7 +3987,7 @@ const ROADMAP_DATA: RoadmapItem[] = [
 // 大量 roadmap row 衍生用的真實工作範疇後綴（避免 "(#N)" 佔位符計數）
 const ROADMAP_SCOPES = ['行動版', '桌面版', 'API 層', '後台管理', '資料遷移', '效能優化', '無障礙改善', '國際化', '監控告警', '權限控管']
 
-// Roadmap shared columns helper(主 demo + 5 stress stories 共用)
+// 專案排程範例的欄位定義
 function useRoadmapColumns(idWidth = 100) {
   const col = createDataTableColumnHelper<RoadmapItem>()
   return React.useMemo(
@@ -3834,7 +4024,7 @@ function useRoadmapColumns(idWidth = 100) {
 //   - Sort manager(DataTableSortManager 多欄條件)
 //   - Column visibility(Popover + checkbox per column)
 //   - Selection + bulk actions(BulkActionBar)
-//   - Pinned columns(left=id,right=shipped)
+//   - Pinned columns(left=id)
 //   - Spreadsheet overlay(experimentalSpreadsheetOverlay + Contract 8/15)
 //   - 500 rows + virtualization(per fold-in BigData)
 //   - Inline edit(per Contract 12)
@@ -3887,9 +4077,6 @@ export const RoadmapAllInOne: StoryObj<{ idColumnWidth: number }> = {
     const [columnVisibility, setColumnVisibility] = React.useState<Record<string, boolean>>({})
     const [sorting, setSorting] = React.useState<SortingState>([])
     const [filterTree, setFilterTree] = React.useState<FilterTree>(() => createEmptyFilterTree('flat'))
-    const [filterOpen, setFilterOpen] = React.useState(false)
-    const [sortOpen, setSortOpen] = React.useState(false)
-    const [columnsOpen, setColumnsOpen] = React.useState(false)
     // Issue 7:nested row expansion state(預設展開前 2 個 top-row 的 sub-tasks)
     const [expanded, setExpanded] = React.useState<Record<string, boolean>>({ 'RDM-100': true, 'RDM-101': true })
     // Issue 7:column order(enableColumnReorder 用 controlled state,DnD 後 setColumnOrder)
@@ -3947,7 +4134,7 @@ export const RoadmapAllInOne: StoryObj<{ idColumnWidth: number }> = {
       })
     }
 
-    // Issue 7:enableColumnReorder handler(對齊 ColumnReorder canonical L256-265)
+    // Issue 7:enableColumnReorder handler(對齊 ColumnReorder 那一則)
     const handleColumnReorder = (sourceId: string, targetId: string, position: 'before' | 'after') => {
       setColumnOrder((prev) => {
         // 用既有 column accessorKey 順序作 fallback initial
@@ -3997,30 +4184,26 @@ export const RoadmapAllInOne: StoryObj<{ idColumnWidth: number }> = {
         >
           {/* 操作群 = Toolbar(同 WithBulkActions;BL-633):整條一站 + ← →、末端「⋯」= ToolbarOverflowMenu,放不下時依 priority 收進去 */}
           <Toolbar aria-label="排程操作">
-            <ToolbarPanelItem priority={3} icon={Filter} label="篩選" active={isFilterTreeActive(filterTree)} open={filterOpen} onOpenChange={setFilterOpen} width="hug">
+            <ToolbarPanelItem priority={3} icon={Filter} label="篩選" active={isFilterTreeActive(filterTree)} width="hug">
               <DataTableFilterPanel
                 columns={columns}
                 value={filterTree}
                 onChange={setFilterTree}
-                onClose={() => setFilterOpen(false)}
               />
             </ToolbarPanelItem>
-            <ToolbarPanelItem priority={2} icon={ArrowUpDown} label="排序" active={sorting.length > 0} open={sortOpen} onOpenChange={setSortOpen} width="hug">
+            <ToolbarPanelItem priority={2} icon={ArrowUpDown} label="排序" active={sorting.length > 0} width="hug">
               {/* 沒有存預設排序 → 不傳 defaultSorting;「清除全部」在加排序那一排最右 */}
               <DataTableSortManager
                 columns={columns}
                 sorting={sorting}
                 onSortingChange={setSorting}
-                onClose={() => setSortOpen(false)}
               />
             </ToolbarPanelItem>
-            <ToolbarPanelItem priority={1} icon={Eye} label="欄位顯示" open={columnsOpen} onOpenChange={setColumnsOpen}>
+            <ToolbarPanelItem priority={1} icon={Eye} label="欄位顯示">
               {/* Issue 3(2026-05-10)+ F1 fix(2026-05-10):primitive
                   `<DataTableColumnVisibilityPanel>` + columnOrder/onColumnOrderChange wired
                   →  panel 內啟 drag handle(per user 抓:為什麼還會有偏移?為什麼沒 drag?(轉述))。
-                  Roadmap 跟 WithBulkActions(L1050+ 設計準則)現在對齊 — panel 內 drag 是
-                  primary reorder UX,DataTable header drag handle 是 secondary parallel
-                  affordance。 */}
+                  跟「批次操作」那一則同一種寫法:面板裡拖曳排欄序。 */}
               <DataTableColumnVisibilityPanel
                 columns={columns.map((c) => ({
                   id: ((c as any).accessorKey ?? (c as any).id) as string,
@@ -4151,13 +4334,12 @@ export const RoadmapAllInOne: StoryObj<{ idColumnWidth: number }> = {
 }
 
 /* ── Feature-split perf budget story(2026-05-14 codex perf debate verdict;2026-06-12 deep-audit
-   R2 重建 — 2026-05-17 stories 整併批次誤 retire,但 spec(data-table-scroll-performance.spec.md)「六之三」Case B hard gate +
-   scripts/tools/runtime-perf-datatable.mjs:20 仍指向本 story,gate 形同不可跑):──────────────────
+   R2 重建 — 2026-05-17 stories 整併批次誤 retire,但 spec(data-table-scroll-performance.spec.md)「六之三」Case B
+   仍指向本 story):──────────────────
    獨立 perf 量測 story — 同 Roadmap 13 cols rich-cell data(useRoadmapColumns SSOT),但**禁用**
    row drag / column reorder / column resize / selection / spreadsheet overlay,只保 inline edit
    view。目的:隔離 feature-stack 疊加 cost(SortableRowProvider / filter / sort / columnOrder
-   state),驗證 rich cell 本體 scroll budget(avg ≤ 50ms / p95 ≤ 80ms / long-task ≤ 1,CPU 4x
-   throttle)。**不動** RoadmapAllInOne demo IA(user 2026-05-10 directive 全合一)。
+   state),驗證 rich cell 本體的捲動預算(門檻與量的條件見 data-table-scroll-performance.spec.md「六之三」)。**不動** RoadmapAllInOne demo IA(user 2026-05-10 directive 全合一)。
    重建版去掉原手刻說明 banner(px-loose + border-b border-divider = R9 chrome-header drift
    簽名,且量測 story 不需 chrome;說明留本註解)。 */
 export const RoadmapPerfBudget: Story = {
@@ -4216,7 +4398,7 @@ export const WithPagination: StoryObj<{ pageNumbersOnly: boolean }> = {
 }
 
 // ── 三個狀態面板的標題列右側按鈕位(測試;閘 scripts/gates/browser/overlay-header-actions-invariant.mjs)──
-// 面板放在 Popover 根(不開浮層)裡、照產品用法傳 onClose,並給一份與目前不同的預設(defaultSorting / defaultValue),讓「恢復預設 + 分隔線 + ×」三者都在;
+// 面板放在 Popover 根(不開浮層)裡,前兩格傳 onClose(選填的通知)、後兩格不傳,× 都要在;並給一份與目前不同的預設(defaultSorting / defaultValue),讓「恢復預設 + 分隔線 + ×」三者都在;
 // 欄位顯示面板的標題列 = PopoverHeader + actions,與 overlay-surface「標題列右側按鈕位(測試)」的 popover-header 那格同一條路徑,不在這裡重複
 //(它的 footer 一展開就讓 overlay-footer-gutter 閘假紅:列是無 role 的 div、閘認不得,改回 body 左緣比 —— 已記 found.md)。
 // 規則 = overlay-surface.spec.md「SurfaceHeader」右側按鈕位(分隔線由 SurfaceHeader 放,兩側各 12)。

@@ -212,14 +212,14 @@ export const MUTANTS = [
     what: '拖起列首把手時不接焦點(點按鈕不移焦點的瀏覽器,焦點留在表格外 → 對話框跟著關)',
     file: 'components/DataTable/data-table.tsx',
     expectRed: ['E-drag-table-handle'],
-    apply: (src) => replaceOnce(src, /\n    if \(grip && grip !== document\.activeElement\) handFocusTo\(grip, \{ preventScroll: true \}\)/, ''),
+    apply: (src) => replaceOnce(src, /\n    if \(grip && grip !== document\.activeElement\) handFocusTo\(grip, NO_SCROLL\)/, ''),
   },
   {
     id: 'data-table-handle-focus-ring',
     what: '拖起列首把手時不管是不是滑鼠、一律照鍵盤聚焦(把手多一圈鍵盤焦點框)',
     file: 'components/DataTable/data-table.tsx',
     expectRed: ['E-drag-table-handle'],
-    apply: (src) => replaceOnce(src, /handFocusTo\(grip, \{ preventScroll: true \}\)/, 'grip.focus({ preventScroll: true, focusVisible: true } as FocusOptions)'),
+    apply: (src) => replaceOnce(src, /handFocusTo\(grip, NO_SCROLL\)/, 'grip.focus({ preventScroll: true, focusVisible: true } as FocusOptions)'),
   },
   {
     id: 'data-table-scroll-latch-any-table',
@@ -1273,15 +1273,44 @@ export const MUTANTS = [
     id: 'truncated-host-no-tip',
     what: '截斷的字放在連結裡、焦點停在連結上時不出提示(BL-1336 修前)',
     file: 'patterns/element-anatomy/truncated-text.tsx',
-    expectRed: ['T-truncated-host', 'T-truncated-frame', 'T-truncated-stops'],
+    expectRed: ['T-truncated-host', 'T-truncated-key', 'T-truncated-frame', 'T-truncated-stops'],
     apply: (src) => replaceOnce(src, /open=\{isTruncated \? undefined : false\}/, 'open={isTruncated && !host ? undefined : false}'),
   },
   {
     id: 'truncated-host-measured-late',
-    what: '等焦點到了才量:表格自己搬焦點,第一次停到格裡的連結上不出提示',
+    what: '焦點到了才量出放不下,提示卻不補開:表格或產品自己搬焦點,第一次停到連結上不出提示',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['T-truncated-host', 'T-truncated-key', 'T-truncated-late-link'],
+    apply: (src) => replaceOnce(src, /if \(opensOnFocus\(event\)\) flushSoon/, 'if (false) flushSoon'),
+  },
+  {
+    id: 'truncated-host-reopened-later',
+    what: '補開排到之後的工作才畫(0.1.0-beta.170 開發中):機器忙時下一格畫面還沒有全文',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['T-truncated-key', 'T-truncated-late-link'],
+    apply: (src) => replaceOnce(src, /if \(opensOnFocus\(event\)\) flushSoon/, 'if (opensOnFocus(event)) queueMicrotask'),
+  },
+  {
+    id: 'truncated-field-reopened-later',
+    what: '同上,有框的欄位(0.1.0-beta.169 的寫法)',
+    file: 'components/Field/field-value-tip.tsx',
+    expectRed: ['T-truncated-gap'],
+    apply: (src) => replaceOnce(src, /!tip\.onFocus\) flushSoon/, '!tip.onFocus) queueMicrotask'),
+  },
+  {
+    id: 'truncated-key-wakes-all',
+    what: '按任何功能鍵都把整頁還沒量過的字一起量(0.1.0-beta.168 到 0.1.0-beta.169 的寫法)',
     file: 'patterns/element-anatomy/truncated-text.tsx',
-    expectRed: ['T-truncated-host'],
-    apply: (src) => replaceOnce(src, /waitingForKey\.forEach\(\(wake\) => wake\(\)\)/, 'void 0'),
+    expectRed: ['T-truncated-key'],
+    apply: (src) => replaceOnce(src, /\n  const text = \(\n/, `
+  React.useEffect(() => {
+    if (!host || engaged) return
+    const wake = (event: KeyboardEvent) => { if (event.key.length > 1) engage() }
+    document.addEventListener('keydown', wake, true)
+    return () => document.removeEventListener('keydown', wake, true)
+  })
+  const text = (
+`),
   },
   {
     id: 'truncated-host-own-dropped',
@@ -1716,7 +1745,7 @@ export const MUTANTS = [
     what: '選單開著、沒有捲過,那一列就整個拿掉也當成被捲走:焦點掉到 body(BL-1450 修前)',
     file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
     expectRed: ['F-opener-gone', 'F-more-gone'],
-    apply: (src) => replaceOnce(src, /awayRef\.current = false\n {4}const doc/, 'awayRef.current = true\n    const doc'),
+    apply: (src) => replaceOnce(src, /(const \{ awayRef, .*\n {4}awayRef\.current = )false/, '$1true'),
   },
   {
     id: 'trigger-gone-layer-stays',
@@ -1751,7 +1780,7 @@ export const MUTANTS = [
     what: '開著時不看捲動:那一列捲到看不到才拿掉,仍當成刪掉,焦點自己跑去下一列',
     file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
     expectRed: ['F-opener-gone', 'F-scroll-away'],
-    apply: (src) => replaceOnce(src, /doc\.addEventListener\('scroll', onScroll, true\)/, ''),
+    apply: (src) => replaceOnce(src, /return listen\(doc, 'scroll', onScroll\)/, 'void onScroll'),
   },
   {
     id: 'menu-own-list-scroll-as-away',

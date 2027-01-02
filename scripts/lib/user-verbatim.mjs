@@ -1,6 +1,8 @@
 /**
  * user 原話在待辦正本裡的定位與問句判定 —— 唯一實作。
  *
+ * 短句(「可以」「先照舊」)要附原題與編號的判法也只住這裡:scripts/lib/schedule-deferral.mjs(延後理由)、
+ *        scripts/gates/browser/layout-body-edges-invariant.mjs(例外登記)。
  * 呼叫端:scripts/gates/static/user-review-page.mjs(檢視頁 decided 排除理由、卡片依據)、
  *        scripts/tools/apply-approved-baselines.mjs(基準圖核准綁已拍板決定,BL-310)、scripts/lib/session-asks.mjs(逐子句判問句)。
  * 判定表:scripts/tests/tools/test-apply-approved-baselines.mjs「決定路判定表」。
@@ -62,5 +64,26 @@ export function isQuestion(verbatim) {
 
 /** 整則不全是問句(逐個子句判,句末與逗號、分號後斷):「可以照你建議，但是…吧？」有答到,「這樣可以嗎？」沒有。 */
 export function hasAnswerClause(quote) {
-  return String(quote).split(/(?<=[，,；;。！!？?\n])/u).some((clause) => clause.trim() && !isQuestion(clause))
+  return clausesOf(quote).some((clause) => !isQuestion(clause))
 }
+/** 整則裡有問句(同一種切法,任何一個子句是問句就算):「標題改成粗體。另外側欄為什麼會閃？」有。 */
+export function hasQuestionClause(quote) {
+  return clausesOf(quote).some(isQuestion)
+}
+const clausesOf = (quote) => String(quote).split(/(?<=[，,；;。！!？?\n])/u).filter((clause) => clause.trim())
+
+const squash = (text) => String(text ?? '').replace(/\s+/g, '').replace(/⏎/g, '')
+/** 原話(去空白)少於這個字數 = 短句,單看字對不出是在答哪一題,要附原題與留言編號才收。 */
+export const SHORT_QUOTE_CHARS = 6
+export const isShortQuote = (quote) => squash(quote).length < SHORT_QUOTE_CHARS
+const QUESTION_RE = /原題[:\uFF1A]\s*「([^」]+)」/
+const MESSAGE_ID_RE = /(?:留言串|留言|訊息|thread)\s*([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/i
+/** 出處裡的原題全文與留言 / 訊息編號(少一個 → null)。 */
+export function questionOf(text) {
+  const question = squash(QUESTION_RE.exec(text ?? '')?.[1])
+  const id = MESSAGE_ID_RE.exec(text ?? '')?.[1]?.toLowerCase()
+  return question.length >= SHORT_QUOTE_CHARS && id ? { question, id } : null
+}
+/** 短句的出處有沒有附原題與編號:沒有 → 一則問題;不是短句、或附了 → null。 */
+export const shortQuoteRefProblem = (quote, ref) => (!isShortQuote(quote) || questionOf(ref) ? null
+  : `原話「${quote}」不到 ${SHORT_QUOTE_CHARS} 個字,看不出在答哪一題:出處要附「原題:「<原題全文>」」與「留言串 / 留言 / 訊息 <編號>」`)

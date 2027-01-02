@@ -136,6 +136,7 @@ elevation-100 < elevation-200，數字越大浮起越高。`*-hover` 兩枚是�
 - **左右側改到上下之後,內容變窄** → 不換回左右側:要不要回去,拿這次打開以來最寬的一次判;視窗變寬、觸發點移開到最寬的那次也放得下,才回去。內容的寬跟著開在哪一側變時(左右側寬、上下側窄),拿現在的寬判會來回換個不停。
 - **判定停不下來也不凍住頁面**(例:產品的虛擬錨點跟著浮層走):同一格最多換 10 次擺法,剩的下一輪再判。
 - **關掉再打開**(收到一半又打開也算)、換了錨點 → 重新判。
+- **看得到的第一格就在停下來的那一側**(關掉再打開時)【AI 推導】:內容掛上後才在 effect 裡變大的,React 18 會先照小的內容畫一格、再跳過去(React 19 同一輪做完,不會)。上次剛打開(5 格畫面內)就換過擺法的,這次先不露出來,等那一次更新一起露出來;開著一陣子才換的(縮放視窗、內容晚到)不算,照舊直接露出來:藏了只會晚一格,看到的沒有比較好。第一次打開還不知道會不會變,也照舊直接露出來。
 - 「這次打開以來」從浮層第一次擺好算起:之前內容還沒排完(例:選項清單的搜尋列要下一輪才收掉),記下那時的高會開錯邊。
 - **為什麼**:現在畫出來的高會變,拿它判,打幾個字清單就跳到另一側,正在看的那一列要重新找;把字刪光又被那一側壓住,9 個人只露 2 個,而原來那一側放得下。
 - **別家**:套到每一種浮層的只有 Ant(下拉、小窗、提示、日期都走 `@rc-component/trigger` 3.10.1,<https://unpkg.com/@rc-component/trigger@3.10.1/es/hooks/useAlign.js>:`:83-90` 記住翻過的那一側、關掉才忘,`:308-332` 記著就再試那一側)。Base UI 只鎖會打字篩選的清單與選單(`@base-ui/react` 1.10.0,<https://unpkg.com/@base-ui/react@1.10.0/internals/useAnchorPositioning.js>:`:413-419`、`combobox/positioner/ComboboxPositioner.js:48`、`menu/positioner/MenuPositioner.js:96`);react-select 打開時判一次(<https://unpkg.com/react-select@5.10.2/dist/index-42b266b1.cjs.dev.js>:`:531-550`)。Radix(floating-ui 的 `flip`,<https://floating-ui.com/docs/flip>)與 MUI(<https://unpkg.com/@mui/material@9.6.0/Popper/BasePopper.js>:`:97-101`)每次重判,變矮會跳回去。本 DS 套到全部:選項清單、選單、篩選面板常在同一個畫面,只有其中一種不跳,看起來就是另一種壞了。

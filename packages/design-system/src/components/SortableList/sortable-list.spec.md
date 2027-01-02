@@ -63,7 +63,7 @@ benchmark:
 | 近親 | 差別 |
 |---|---|
 | `DataTableColumnVisibilityPanel` | 它是本元件的一個消費者:搜尋框、眼睛、全部顯示 / 隱藏、恢復預設都是它自己的固定零件;要「眼睛可以不要」的產品清單用本元件。 |
-| `TreeView` | 樹:一棵一站 + 方向鍵、可拖進資料夾;本元件是平面短清單,每一列的控件各自一站(見「A11y 預設」)。 |
+| `TreeView` | 樹:一棵一站 + 方向鍵、可拖進資料夾;本元件是短清單,建議只帶一層子清單(`nested`),每一列的控件各自一站(見「A11y 預設」)。 |
 | `TabsList enableReorder` | 水平、被拖的是分頁本身(沒有把手),鍵盤是 Ctrl+Shift+Page Up / Page Down;本元件垂直、有把手、鍵盤是把手的抓取模式。兩者共用同一套感測器與接線(`lib/drag-sortable-list.ts`)。 |
 | `MenuItem` | 本元件的列就是 `MenuItem`(role="presentation");`MenuItem` 自己不會排序。 |
 
@@ -78,11 +78,12 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
 ```
 
 - **列的長相全部來自 `MenuItem` md**:列高、上下內距、字級、滑過與選中底色、後綴與名稱的最小距離(= 本列右內距,`../../patterns/element-anatomy/row-suffix.spec.md`「列的右端後綴與內容的最小距離」)。本元件不另寫列的樣式,只有名稱的截斷方式不同(見下「名稱」)。
-- **清單外框**(`gutter="surface"`,預設)= List-as-region(`../../patterns/overlay-surface/overlay-surface.spec.md`「List-as-region in overlay body」判定條件:清單外框自帶 `py-2`、標 `data-layout-region="unbounded"`、列自帶 `px-loose`):上下 8px 是 DS 選單清單的固定內距(MenuGroup / DropdownMenuContent 同值);左右內距 = `--layout-space-loose`,`SortableList` 在自己身上設 `--item-px`(MenuItem 的客製點,「在清單容器設一次」),前緣對齊面板標題。產品不在外面再包一次。`gutter="none"` 不給任何版面,給自訂列用(排序面板)。
+- **清單外框**(`gutter="surface"`,預設)= List-as-region(`../../patterns/overlay-surface/overlay-surface.spec.md`「List-as-region in overlay body」判定條件:清單外框自帶 `py-2`、標 `data-layout-region="unbounded"`、列自帶 `px-loose`):上下 8px 是 DS 選單清單的固定內距(MenuGroup / DropdownMenuContent 同值);左右內距 = `--layout-space-loose`,`SortableList` 在自己身上設 `--item-px`(MenuItem 的客製點,「在清單容器設一次」),前緣對齊面板標題。產品不在外面再包一次。`gutter="none"` 不給任何版面,給自訂列(排序面板)與 `nested` 的子清單用。
 - **名稱**單行截斷:不換行,放不下時尾端「…」,截斷了才在滑過時顯示全文(`../../patterns/element-anatomy/truncated-text.spec.md` 檔頭「定位」;名稱用 `ItemLabel`,同改用前的欄位顯示面板)。不用 MenuItem 預設的 `line-clamp-1`:它遇到中間沒有斷點的名稱(例:`customer_acquisition_cost` 這種欄位 id)會硬裁、沒有「…」。
 - **把手** = `ItemInlineActionButton` md + `GripVertical`,游標只有 grab、按下去也不變(`../../lib/drag-visual.ts` `dragHandleCursorClass`;該檔記為 user directive「只 cursor-grab,不變 grabbing」,原話不在 repo)。
 - **圖示**(`startIcon`)代表內容 → 與名稱同色;把手是操作 → `fg-muted`(item-anatomy.spec.md「Icon 色彩原則」)。
-- **鎖定的列**(`locked`):把手位換成 16px 鎖頭圖示(`fg-muted`)、不能拖、別列排不到它的位置;名稱在不能點的列用停用色,可點的列(例:固定在第一個的檢視,點了照樣切過去)維持正文色 —— 字色說的是能不能用,不能搬由鎖頭說(user 2026-12-22 對「甲:可點的鎖定列名稱用正文色,只把把手換成鎖頭」回「07-019甲」);它不放進 `items`。後綴照常畫,停用與否由後綴自己決定(例:欄位顯示面板鎖定欄的眼睛是停用的)。
+- **鎖定的列**(`locked`):把手位換成 16px 鎖頭圖示(`fg-muted`)、不能拖、別列排不到它的位置;名稱在不能點的列用停用色,可點的列(例:固定在第一個的檢視,點了照樣切過去)維持正文色 —— 字色說的是能不能用,不能搬由鎖頭說(user 2026-12-22 對「甲:可點的鎖定列名稱用正文色,只把把手換成鎖頭」回「07-019甲」)。鎖定的列不放進 `items`。底下還有清單的列(`nested`,例:欄位顯示面板的組名)也維持正文色:鎖的只是整組不能搬,組裡的列照樣能用【AI 推導:照同一句理由】。後綴照常畫,停用與否由後綴自己決定(例:欄位顯示面板鎖定欄的眼睛是停用的)。
+- **拖曳中的列**:整列跟著移、大小不變;經過比它高或矮的列(例:底下有清單的組名)也不拉長或壓扁【AI 推導】。
 
 ## 參數
 
@@ -110,6 +111,7 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
 | `startIcon` | | 名稱前的圖示(LucideIcon)。 |
 | `endContent` | | 列的右端後綴(例:眼睛鈕)。不傳 = 沒有後綴 —— **眼睛不是必帶的**。列自帶 hover 群組 `group/menu-item`(同 Sidebar 列 / AgentPanel 列),所以後綴用 `ItemSuffix hoverReveal`(預設群組 `menu-item`)就會滑過 / 鍵盤聚焦才出現、沒出現不佔位(BL-256)。 |
 | `locked` | | 鎖定(見「結構」)。 |
+| `nested` | | 這一列底下的子清單(再放一份 `SortableList gutter="none"`,縮排由它的 `className` 給)。拖這一列時子清單跟著走,落點看指標停在哪一列(整塊好幾列高,看中心會要多拖半塊才換位);子清單裡的列只在裡面排,拖不到外面。例:欄位顯示面板的組名列(`../DataTable/data-table-header.spec.md`「欄位顯示面板照組列」)。不是多層的樹 —— 要跨層搬、要展開收合用 `TreeView`。 |
 | `onSelect` + `selectLabel` | 兩個一起 | 點整列 = 這一列的主要動作(例:切到這個檢視)。給了 `onSelect` 就必須給 `selectLabel`(型別層擋)。不給 = 這一列不能點。 |
 | `selected` | | 選中(例:目前的檢視)。只有可點的列能標(型別層擋)。 |
 
@@ -119,7 +121,7 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
 |---|---|---|
 | 滑過底色、手指游標 | 有 | 沒有 —— 同 `MenuItem`「點了會不會有反應」(`../Menu/menu-item.tsx` `interactive`;user D17 逐字問句「如果row不能被點擊就不會有hover底色吧？」) |
 | 可以標 `selected` | 可以 | 不行(型別擋) |
-| 鎖定時的名稱顏色 | 正文色 | 停用色(見「結構」鎖定的列) |
+| 鎖定時的名稱顏色 | 正文色 | 停用色;底下還有清單的列(例:組名)維持正文色(見「結構」鎖定的列) |
 
 把手與名稱是固定零件,兩種列都有;「能不能點」是產品宣告的,不是少接一個回呼(meta-patterns M23(f) 不適用)。
 
@@ -181,7 +183,7 @@ SortableList(div;gutter="surface" = List-as-region 選單列清單,"none" = 版�
 - ❌ 把鎖定的列放進 `items`(會變成可以排到它的位置上)。
 - ❌ 拿內部 id 當 `getItemName` 的回傳(讀屏會念 id)。
 - ❌ 在把手上加 `active:cursor-grabbing`(見「結構」把手)。
-- ❌ 用 `SortableListItem` 的清單在外面自己包 `py-2` / 標 `data-layout-region` / 設 `--item-px` —— 預設 `gutter="surface"` 已給;自己的版面只在 `gutter="none"`(自訂列)時寫。
+- ❌ 用 `SortableListItem` 的清單在外面自己包 `py-2` / 標 `data-layout-region` / 設 `--item-px` —— 預設 `gutter="surface"` 已給;自己的版面只在 `gutter="none"`(自訂列、`nested` 的子清單)時寫。
 
 ## 相關
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // meta-test for public-surface-invariant —— 現況必綠 + 對照組(--selftest:合成新舊樹十二類各破一處只指名那一處、登記齊全綠;
-// 帳本九種紅;146→147 真實資料)必紅 / 必綠,外加「真的有人跑它」:package.json 的入口與 ci.yml 的呼叫
+// 帳本九種紅;146→147 真實資料;發版說明涵蓋那一段的合成資料與 148→149 真實資料)必紅 / 必綠,外加「真的有人跑它」:package.json 的入口與 ci.yml 的呼叫
 // (寫了閘卻沒有執行面呼叫它 = 假保護,AGENTS.md 失敗記憶索引)。
 // 跑法與判準的單一實作住在 scripts/lib/gate-selftest-meta.mjs。
 import assert from 'node:assert/strict'

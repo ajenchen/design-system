@@ -6,9 +6,10 @@
  *
  * **固定零件**(恆渲染,不靠傳不傳某個參數決定 —— M23(f);data-table.spec.md L4「欄位顯示面板的固定零件」,2026-11-15):
  *   - 標題列:「恢復預設」(RotateCcw)+ ×
- *   - 搜尋(跨欄位 label match)—— 2026-11-15 前要另外傳 `searchable` 才有;`searchable` 已移除
+ *   - 搜尋(跨欄位 label match;沒有符合的欄 → 清單位置一列「沒有符合的欄位」)—— 2026-11-15 前要另外傳 `searchable` 才有;`searchable` 已移除
  *   - 可拖曳排序的欄位列 + Eye / EyeOff 切換;Locked 欄位(`lockedIds`)顯 Lock icon,不可 toggle / 不可 drag
  *     —— 2026-11-15 前要傳 `columnOrder` + `onColumnOrderChange` 才有拖曳;兩個現在必填(順序怎麼存只有產品能做,沒有內建 fallback)
+ *   - 有分組的欄(`columns` 裡再放 `columns`)照組排:組名一列、組裡的欄縮進去;眼睛一次收整組,把手搬整組,組裡的欄只在自己那一組裡換位置(BL-1580)
  *   - 底部 bidirectional bulk toggle(全可見 → 全部隱藏 / 任一隱藏 → 顯示全部);按下後 polite 播報結果(2026-11-21)
  * 「恢復預設」:還原這個面板改得動的全部 —— 顯示 / 隱藏回到 `defaultVisibility`、順序回到 `defaultColumnOrder`(沒傳 = `columns`
  *   定義順序、鎖定欄排最前);兩個預設至少傳一個、目前與它不同才出現,都不傳就沒有 —— 同排序 / 篩選面板
@@ -28,11 +29,13 @@ import * as React from 'react'
 import { Eye, EyeOff, Search, RotateCcw } from 'lucide-react'
 import { Button } from '@/design-system/components/Button/button'
 import { Input } from '@/design-system/components/Input/input'
+import { MenuItem } from '@/design-system/components/Menu/menu-item'
 import { useI18nLabels } from '@/design-system/lib/i18n/i18n-context'
 import { PopoverHeader, PopoverBody, PopoverFooter, PopoverTitle } from '@/design-system/components/Popover/popover'
 import { ItemInlineActionButton } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { SortableList, SortableListItem, type SortableListMove } from '@/design-system/components/SortableList/sortable-list'
 import { cn } from '@/lib/utils'
+import { leafColumnDefs } from './lib/column-meta'
 import { usePanelBulkAction } from './lib/panel-bulk-action'
 import { panelWidthStyle, useWarnBelowPanelFloor, type DataTablePanelWidthProps, type PanelWidthFloor } from './lib/panel-width'
 
@@ -59,6 +62,8 @@ export interface DataTableColumnVisibilityPanelLabels {
   searchPlaceholder: string
   /** 搜尋框的 aria-label */
   searchAriaLabel: string
+  /** 搜尋不到欄位時,清單位置那一列的字(讀屏也念這一句) */
+  emptyText: string
   /** 標題列「恢復預設」圖示鈕的 aria-label */
   resetToDefault: string
   /** 「恢復預設」按下後的 polite 播報 */
@@ -77,6 +82,10 @@ export interface DataTableColumnVisibilityPanelLabels {
   hideColumn: string
   /** 每一列:眼睛鈕的 aria-label(這一欄目前隱藏 → 按下顯示) */
   showColumn: string
+  /** 組名那一列:眼睛鈕的 aria-label(整組都顯示 → 按下整組隱藏) */
+  hideGroup: string
+  /** 組名那一列:眼睛鈕的 aria-label(組裡有欄隱藏 → 按下整組顯示) */
+  showGroup: string
 }
 
 // code-quality-allow: dead-export — public i18n defaults(同排序面板 DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS)。
@@ -85,6 +94,7 @@ export const DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS: DataTableColumnV
   title: '欄位顯示',
   searchPlaceholder: '搜尋欄位…',
   searchAriaLabel: '搜尋欄位',
+  emptyText: '沒有符合的欄位',
   resetToDefault: '恢復預設',
   resetToDefaultDone: '已恢復預設欄位顯示',
   showAll: '顯示全部',
@@ -94,6 +104,8 @@ export const DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS: DataTableColumnV
   dragToReorder: '拖曳重排',
   hideColumn: '隱藏此欄',
   showColumn: '顯示此欄',
+  hideGroup: '隱藏這一組',
+  showGroup: '顯示這一組',
 }
 
 interface ColumnVisibilityPanelColumn {
@@ -101,6 +113,11 @@ interface ColumnVisibilityPanelColumn {
   id: string
   /** Column header label(human-readable)*/
   label: string
+  /**
+   * 這一組裡的欄(標頭分組 `dataTableColumnGroup` 的那一組)。給了它,這一筆就是組名那一列:`id` / `label` 是組的,
+   * 顯示 / 隱藏與順序照舊只記組裡每一欄的 id。欄名照標頭寫(「目標」),不必自己加組名。
+   */
+  columns?: ColumnVisibilityPanelColumn[]
 }
 
 export interface DataTableColumnVisibilityPanelProps extends React.HTMLAttributes<HTMLDivElement>, DataTablePanelWidthProps {
@@ -138,7 +155,7 @@ export interface DataTableColumnVisibilityPanelProps extends React.HTMLAttribute
   /**
    * 產品設定的預設欄位順序(寫法同 `columnOrder`)。目前的順序與它不同 → 出現「恢復預設」,按下順序回到這一份。
    * 面板沒列的 id 略過、它沒寫到的欄照 `columns` 順序接在後面。
-   * 不傳 = `columns` 的定義順序(鎖定欄排最前),也就是回到欄位定義。
+   * 不傳 = `columns` 的定義順序(鎖定欄排最前;有分組時在自己那一層排最前),也就是回到欄位定義。
    * 不另設「不還原順序」開關(data-table.spec.md L4,【AI 推導 2026-11-15】)。
    */
   defaultColumnOrder?: string[]
@@ -151,11 +168,6 @@ export interface DataTableColumnVisibilityPanelProps extends React.HTMLAttribute
   // 已自帶 popover dismiss,沒 concrete consumer 需 callback。Future 若需要再加。
 }
 
-/** 兩份可見欄相同 = 面板列出的每一欄顯示 / 隱藏都一樣(沒寫 = 顯示,同 `visibility` 的讀法;含鎖定欄 —— 按下去會改到它就算不一樣) */
-function isVisibilityEqual(ids: readonly string[], a: Record<string, boolean>, b: Record<string, boolean>): boolean {
-  return ids.every((id) => (a[id] !== false) === (b[id] !== false))
-}
-
 /**
  * 「恢復預設」管的那一份 = 這個面板讓人改得動的全部:顯示 / 隱藏 + 順序(面板列出的那幾欄由上到下)。
  * 【AI 推導 2026-11-15】data-table.spec.md L4。
@@ -165,48 +177,19 @@ interface PanelResetState {
   order: readonly string[]
 }
 
-function isOrderEqual(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((id, i) => id === b[i])
-}
+/** 顯示 / 隱藏每一欄都一樣(沒寫 = 顯示,同 `visibility` 的讀法;含鎖定欄 —— 按下去會改到它就算不一樣),順序也一樣 */
+const isSameState = (ids: readonly string[], a: PanelResetState, b: PanelResetState) =>
+  ids.every((id, i) => (a.visibility[id] !== false) === (b.visibility[id] !== false) && a.order[i] === b.order[i])
 
-/**
- * 完整順序 = consumer 的 `columnOrder`(去重)+ 它沒寫到的面板欄照 `columns` 順序接在後面 —— 同 TanStack(columnOrder 沒列的欄排在後面),
- * `[]` = 照 `columns`。拖曳與「恢復預設」都在這一份上搬,所以從 `[]` 開始也拖得動。
- * 2026-11-15 前直接用 `columnOrder`:`[]` 時拖曳找不到位置 → 拖了沒反應;沒寫到的面板欄不列出來 → 收不起也拖不動。
- * 拖曳改成必填之後 consumer 很容易從 TanStack 的初始值 `[]` 開始,所以一起修(【AI 推導 2026-11-15】)。
- */
-function resolveFullOrder(columnOrder: readonly string[], columnIds: readonly string[]): string[] {
-  const listed = [...new Set(columnOrder)]
-  const seen = new Set(listed)
-  return [...listed, ...columnIds.filter((id) => !seen.has(id))]
-}
+/** 前面那一份(去重)+ 它沒寫到的照 `ids` 順序接在後面 —— 同 TanStack(columnOrder 沒列的欄排在後面),`[]` = 照 `ids`,所以從 `[]` 開始也拖得動 */
+const mergeOrder = (first: readonly string[], ids: readonly string[]) => [...new Set([...first, ...ids])]
 
-function isPanelResetStateEqual(ids: readonly string[], a: PanelResetState, b: PanelResetState): boolean {
-  return isVisibilityEqual(ids, a.visibility, b.visibility) && isOrderEqual(a.order, b.order)
-}
+const leafIds = (column: ColumnVisibilityPanelColumn) => leafColumnDefs([column]).map((c) => c.id)
 
-/**
- * 預設順序(面板列出的那幾欄):產品給了 `defaultColumnOrder` 就照它(面板沒列的 id 略過、它沒寫到的欄照 `columns` 順序接在後面);
- * 沒給 = `columns` 的定義順序,鎖定欄排最前(回到欄位定義)。
- */
-function resolveDefaultColumnOrder(columnIds: readonly string[], locked: ReadonlySet<string>, defaultColumnOrder: readonly string[] | undefined): string[] {
-  if (defaultColumnOrder) {
-    const listed = new Set(columnIds)
-    const head = [...new Set(defaultColumnOrder)].filter((id) => listed.has(id))
-    const placed = new Set(head)
-    return [...head, ...columnIds.filter((id) => !placed.has(id))]
-  }
-  return [...columnIds.filter((id) => locked.has(id)), ...columnIds.filter((id) => !locked.has(id))]
-}
-
-/**
- * 把完整順序裡面板那幾欄的位置依序換成 `panelOrder`,面板沒列的 id(例:選取欄)留在原位 —— 同拖曳
- * (`handleDragEnd` 也是在完整順序上搬);完整順序少了的面板欄接在最後(`resolveFullOrder` 已補齊,這裡只是防呆)。
- */
-function applyPanelOrder(fullOrder: readonly string[], panelOrder: readonly string[], panelIds: ReadonlySet<string>): string[] {
-  const queue = [...panelOrder]
-  const next = fullOrder.flatMap((id) => (panelIds.has(id) ? (queue.length > 0 ? [queue.shift()!] : []) : [id]))
-  return [...next, ...queue]
+/** 定義順序,每一層鎖定的排最前(整組都鎖才算這一組鎖定) */
+const lockedFirst = (level: readonly ColumnVisibilityPanelColumn[], locked: ReadonlySet<string>): string[] => {
+  const isLocked = (column: ColumnVisibilityPanelColumn) => leafIds(column).every((id) => locked.has(id))
+  return [...level.filter(isLocked), ...level.filter((c) => !isLocked(c))].flatMap((c) => (c.columns ? lockedFirst(c.columns, locked) : [c.id]))
 }
 
 export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, DataTableColumnVisibilityPanelProps>(({
@@ -230,16 +213,17 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
   // labels prop → I18nProvider `data-table-column-visibility-panel` → 預設(lib/i18n/README.md「Fallback chain」;2026-12-01 起,BL-087)
   const labels = useI18nLabels('data-table-column-visibility-panel', DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS, labelsOverride)
   const [search, setSearch] = React.useState('')
-  const columnIds = React.useMemo(() => columns.map((c) => c.id), [columns])
+  const columnIds = React.useMemo(() => columns.flatMap(leafIds), [columns])
   const columnIdSet = React.useMemo(() => new Set(columnIds), [columnIds])
   const lockedSet = React.useMemo(() => new Set(lockedIds), [lockedIds])
 
   // 完整順序(含面板沒列的 id;consumer 沒寫到的面板欄照 columns 接後面)與面板列出的那幾欄由上到下
-  const fullOrder = React.useMemo(() => resolveFullOrder(columnOrder, columnIds), [columnOrder, columnIds])
+  const fullOrder = React.useMemo(() => mergeOrder(columnOrder, columnIds), [columnOrder, columnIds])
   const orderedIds = React.useMemo(() => fullOrder.filter((id) => columnIdSet.has(id)), [fullOrder, columnIdSet])
 
   // 「恢復預設」= 還原這個面板讓人改得動的全部:顯示 / 隱藏 + 順序(拖曳是固定零件,順序恆算)。【AI 推導 2026-11-15】data-table.spec.md L4
-  const defaultOrder = React.useMemo(() => resolveDefaultColumnOrder(columnIds, lockedSet, defaultColumnOrder), [columnIds, lockedSet, defaultColumnOrder])
+  // 產品給了 `defaultColumnOrder` 就照它(面板沒列的 id 略過);沒給 = `columns` 的定義順序,鎖定欄在自己那一層排最前(回到欄位定義;組裡的欄不離開自己那一組)
+  const defaultOrder = React.useMemo(() => mergeOrder((defaultColumnOrder ?? lockedFirst(columns, lockedSet)).filter((id) => columnIdSet.has(id)), columnIds), [columns, columnIds, columnIdSet, lockedSet, defaultColumnOrder])
   const current: PanelResetState = { visibility, order: orderedIds }
   // 沒傳 defaultVisibility = 預設全部顯示(沿用「沒寫 = 顯示」)
   const defaults: PanelResetState = { visibility: defaultVisibility ?? {}, order: defaultOrder }
@@ -248,30 +232,21 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
   const headerRef = React.useRef<HTMLDivElement>(null)
   const bulk = usePanelBulkAction<PanelResetState>({
     value: current,
-    isEqual: (a, b) => isPanelResetStateEqual(columnIds, a, b),
+    isEqual: (a, b) => isSameState(columnIds, a, b),
     onChange: (next) => {
       onVisibilityChange(next.visibility)
-      onColumnOrderChange(applyPanelOrder(fullOrder, next.order, columnIdSet))
+      // 面板那幾欄的位置依序換上新順序,面板沒列的 id(例:選取欄)留在原位
+      const queue = [...next.order]
+      onColumnOrderChange(fullOrder.map((id) => (columnIdSet.has(id) ? queue.shift()! : id)))
     },
     focusTargets: () => [headerRef.current?.querySelector<HTMLElement>('button[data-dismiss]')],
   })
   // 出現條件 = 產品給了預設(顯示或順序至少一份)+ 按下去會改變東西(資料驅動,不另開開關;同排序 / 篩選面板 —— M23(f))
   const hasDefault = defaultVisibility !== undefined || defaultColumnOrder !== undefined
-  const showReset = hasDefault && !isPanelResetStateEqual(columnIds, current, defaults)
+  const showReset = hasDefault && !isSameState(columnIds, current, defaults)
 
-  const filteredEntries = React.useMemo(() => {
-    return orderedIds
-      .map((id) => columns.find((c) => c.id === id))
-      .filter((c): c is ColumnVisibilityPanelColumn => c != null)
-      .filter((c) => (search ? c.label.toLowerCase().includes(search.toLowerCase()) : true))
-  }, [orderedIds, columns, search])
-
-  const togglableIds = columns.map((c) => c.id).filter((id) => !lockedSet.has(id))
+  const togglableIds = columnIds.filter((id) => !lockedSet.has(id))
   const allVisible = togglableIds.every((id) => visibility[id] !== false)
-
-  const handleToggle = (id: string) => {
-    onVisibilityChange({ ...visibility, [id]: visibility[id] === false })
-  }
 
   // 按下後播報結果(同一個 polite 區域;2026-11-21 前無聲):這顆按下去不消失、只把字換成相反的動作,焦點留在它身上,
   // 讀屏不一定唸出聚焦中按鈕換了的名字 → 使用者聽不出欄位已全部顯示 / 隱藏。只改顯示 / 隱藏、不碰順序
@@ -285,17 +260,73 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
   // 拖曳接線(感測器 / 把手 / 來源半透)、播報(念欄名 + 它在完整順序裡第幾欄,BL-085)與拖曳中的 Esc 層:
   // 2026-12-04 起收在公開的 `SortableList`(components/SortableList/sortable-list.tsx;排序面板、Tabs 範例同一份,BL-078)。
   // 歷史(原本住這裡):2026-09-07 C1/B2 先前沒傳 accessibility → 吃 dnd-kit 英文預設;C4 先前沒傳 sensors → 零位移就啟動拖曳。
-  const handleReorder = (_next: string[], { id, overId }: SortableListMove) => {
-    // 在完整順序上搬(consumer 從 `[]` 開始、或 columnOrder 沒寫到某幾欄也拖得動;面板沒列的 id —— 例:選取欄 —— 照樣算位置)
-    const oldIdx = fullOrder.indexOf(id)
-    const newIdx = fullOrder.indexOf(overId)
-    if (oldIdx < 0 || newIdx < 0) return
-    // Locked id 不可被 reorder 動到(鎖定列不在 SortableList 的 items 裡、拖不動也排不到;這裡是防呆)
-    if (lockedSet.has(fullOrder[oldIdx]) || lockedSet.has(fullOrder[newIdx])) return
-    const next = [...fullOrder]
-    const [m] = next.splice(oldIdx, 1)
-    next.splice(newIdx, 0, m)
+  // 在完整順序上搬(consumer 從 `[]` 開始、或 columnOrder 沒寫到某幾欄也拖得動;面板沒列的 id —— 例:選取欄 —— 照樣算位置)。
+  // 一組的欄照現在的先後整塊搬(組裡調過的順序不變),越過一組也是越過整塊;欄順序由產品排散的那一組,搬一次就收攏。鎖定列不在 SortableList 的 items 裡、拖不動也排不到
+  const move = (ids: string[], to: string[]) => {
+    const from = fullOrder.filter((id) => ids.includes(id))
+    const next = fullOrder.filter((id) => !ids.includes(id))
+    const spots = to.map((id) => next.indexOf(id))
+    next.splice(fullOrder.indexOf(from[0]) < Math.min(...to.map((id) => fullOrder.indexOf(id))) ? Math.max(...spots) + 1 : Math.min(...spots), 0, ...from)
     onColumnOrderChange(next)
+  }
+
+  /** 這一欄(或這一組裡有一欄)符合搜尋字;`prefix` = 上面各層的組名 */
+  const matches = (column: ColumnVisibilityPanelColumn, prefix: string): boolean => column.columns
+    ? column.columns.some((c) => matches(c, `${prefix}${column.label} `))
+    : (prefix + column.label).toLowerCase().includes(search.trim().toLowerCase())
+  // 沒有符合的欄 = 選單沒有結果:一列訊息(data-table.spec.md「欄位顯示面板的固定零件」;長相 = menu-item.spec.md「Message row」)
+  const noMatch = !columns.some((c) => matches(c, ''))
+
+  /** 一層的列;有分組時組裡的欄是縮進去的另一份清單,所以只能在自己那一組裡排。`group` = 上面各層的組名(搜尋與播報念「本季 目標」) */
+  const renderList = (level: readonly ColumnVisibilityPanelColumn[], group = ''): React.ReactElement => {
+    // 一組排在它最前面那一欄的位置(欄順序由產品排散時也只列一次)
+    const place = (column: ColumnVisibilityPanelColumn) => fullOrder.findIndex((id) => leafIds(column).includes(id))
+    const isLocked = (column: ColumnVisibilityPanelColumn) => leafIds(column).some((id) => lockedSet.has(id))
+    const find = (id: string) => level.find((c) => c.id === id)
+    const rows = level.filter((c) => matches(c, group)).sort((a, b) => place(a) - place(b))
+    return (
+      <SortableList
+        items={rows.filter((c) => !isLocked(c)).map((c) => c.id)}
+        onReorder={(_next: string[], { id, overId }: SortableListMove) => move(leafIds(find(id)!), leafIds(find(overId)!))}
+        getItemName={(id) => group + (find(id)?.label ?? '')}
+        itemKind="column"
+        // 沒有分組:念它在完整順序裡第幾欄(含面板沒列的選取欄);有分組:念它在自己那一層第幾列
+        announceOrder={columns.some((c) => c.columns) ? rows.map((c) => c.id) : fullOrder}
+        {...(group && { gutter: 'none', role: 'group', 'aria-label': group.trim(), className: 'pl-6' })}
+      >
+        {/* 清單留著、只換內容:焦點在列上時那一欄被拿掉,焦點才有清單本身可以去;上下留白也是清單給的(= MenuGroup 的 py-2) */}
+        {noMatch && <MenuItem message size="md">{labels.emptyText}</MenuItem>}
+        {rows.map((column) => {
+          const { id, label, columns: children } = column
+          const ids = leafIds(column)
+          const free = ids.filter((leaf) => !lockedSet.has(leaf))
+          const shown = (leaf: string) => visibility[leaf] !== false
+          const visible = free.every(shown)
+          return (
+            <SortableListItem
+              key={id}
+              id={id}
+              locked={isLocked(column)}
+              dragHandleLabel={labels.dragToReorder}
+              // 列的右端後綴(顯示 / 隱藏):與欄名的最小距離 = 本列右內距 loose(2026-11-29 user;row-suffix.spec.md「列的右端後綴與內容的最小距離」)
+              endContent={
+                <ItemInlineActionButton
+                  // 組裡還有欄看得到 = 這一組還在表上,畫睜眼;有欄藏著時按下先把整組補齊,再按才整組收(data-table-header.spec.md「欄位顯示面板照組列」)
+                  icon={ids.some(shown) ? Eye : EyeOff}
+                  size="md"
+                  aria-label={children ? (visible ? labels.hideGroup : labels.showGroup) : visible ? labels.hideColumn : labels.showColumn}
+                  disabled={!free.length}
+                  onClick={() => onVisibilityChange({ ...visibility, ...Object.fromEntries(free.map((leaf) => [leaf, !visible])) })}
+                />
+              }
+              nested={children && renderList(children, `${group}${label} `)}
+            >
+              {label}
+            </SortableListItem>
+          )
+        })}
+      </SortableList>
+    )
   }
 
   // 2026-07-18 決策16 錯誤史(明記以免再犯):原本這個 panel 是 Fragment + fixed `ScrollArea 「max-h-72」`,
@@ -358,40 +389,8 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
           「…他不應該變吧？那種浮層內選項的layout 我們不是有定義過了嗎？」—— AI 查證:上兩條就是那個定義。只是標記,畫面不變。 */}
       <PopoverBody className="!px-0 !py-0">
         {/* 可拖曳排序的欄位列 = 公開的 SortableList + SortableListItem(2026-12-04,BL-078;之前是本檔私有的 VisibilityRow,長相與行為不變)。
-            清單外框的 py-2 + data-layout-region="unbounded" + 列的 px-loose 由 SortableList 預設的 gutter="surface" 給(List-as-region)。
-            念欄名與它在完整順序裡第幾欄(announceOrder = 完整順序,含面板沒列的選取欄)。 */}
-        <SortableList
-          items={filteredEntries.map((e) => e.id).filter((id) => !lockedSet.has(id))}
-          onReorder={handleReorder}
-          getItemName={(id) => columns.find((c) => c.id === id)?.label}
-          itemKind="column"
-          announceOrder={fullOrder}
-        >
-          {filteredEntries.map(({ id, label }) => {
-            const locked = lockedSet.has(id)
-            const visible = visibility[id] !== false
-            return (
-              <SortableListItem
-                key={id}
-                id={id}
-                locked={locked}
-                dragHandleLabel={labels.dragToReorder}
-                // 列的右端後綴(顯示 / 隱藏):與欄名的最小距離 = 本列右內距 loose(2026-11-29 user;row-suffix.spec.md「列的右端後綴與內容的最小距離」)
-                endContent={
-                  <ItemInlineActionButton
-                    icon={visible ? Eye : EyeOff}
-                    size="md"
-                    aria-label={visible ? labels.hideColumn : labels.showColumn}
-                    disabled={locked}
-                    onClick={() => handleToggle(id)}
-                  />
-                }
-              >
-                {label}
-              </SortableListItem>
-            )
-          })}
-        </SortableList>
+            清單外框的 py-2 + data-layout-region="unbounded" + 列的 px-loose 由 SortableList 預設的 gutter="surface" 給(List-as-region)。 */}
+        {renderList(columns)}
       </PopoverBody>
       <PopoverFooter className="justify-start">
         <Button variant="tertiary" size="sm" onClick={handleBulkToggle}>
@@ -400,6 +399,8 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
       </PopoverFooter>
       {/* 恆渲染的 polite 區域(sr-only = 不佔版面):「恢復預設」與底部「顯示全部 / 全部隱藏」的結果播報 */}
       {bulk.liveRegion}
+      {/* 訊息列讀屏聽不到(presentation),同一句由這裡念;跟整批動作分開,才不會互相蓋掉 */}
+      <div role="status" aria-live="polite" className="sr-only" data-panel-empty-status="">{noMatch && labels.emptyText}</div>
     </div>
   )
 })

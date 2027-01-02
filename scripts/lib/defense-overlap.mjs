@@ -30,6 +30,7 @@
 //     g. 歷史只證明「到目前為止」;突變也只證明「這幾個突變」—— 所以只產生候選,合併或退場由 /knowledge-prune 逐項判。
 //     h. 排程一支一天跑一次、常連紅很多天:每段連紅只讀第一次的 job 清單(請求數有上限),連紅中途才新紅的步驟看不到。
 //        方向:少算 a / b → 漏列(看不見);連紅的第一次照樣算新抓到。「新抓到」以 workflow + 分支為單位,PR CI 與排程互不影響。
+//     i. 步驟改名或拿掉後,歷史裡還是舊名字:現在的 workflow 沒有那個名字 → 不列候選、另印一行(gone);改名後的那一步從零累積。方向:少列。
 
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -72,7 +73,7 @@ const SETUP_LINE = /^(?:npm run --silent setup:dependencies|npx --no-install pla
  * job 自己的建置前提(BL-490 (2)):每一行都是「建套件 / 建 Storybook / 打包或還原共用建置」的步驟。後面的檢查沒有它就跑不了,
  * 判它退場沒有意義(判了也永遠留)→ 不列零捕獲候選;擋下 / 跑完次數照算(rows,CI 成本以 job 加總要用)。混了別的指令的步驟不算。
  */
-const BUILD_PREREQUISITE_LINE = /^(?:npm run build:lib|npm run build-storybook|node scripts\/lib\/browser-build-artifact\.mjs --(?:pack|restore)=\S+)$/
+const BUILD_PREREQUISITE_LINE = /^(?:npm run build:lib|npm run build-storybook|node scripts\/lib\/browser-build-artifact\.mjs --(?:pack|restore)(?:-reference)?=\S+(?: --expect-commit=(?:"[^"]*"|[^\s;&|]+))?)$/
 
 const lower = (value) => String(value ?? '').toLowerCase()
 /** 一步 run 裡真的會跑的那幾行(去空行與整行註解) */
@@ -330,10 +331,11 @@ export function overlapCounts(usable) {
       let onlyA = 0
       let blind = 0
       const blindRuns = []
+      const togetherRuns = []
       for (const index of aRuns) {
         const run = usable[index]
         const outcome = run.outcomes.get(b)
-        if (outcome === 'caught' && freshOf(run).has(b)) together += 1
+        if (outcome === 'caught' && freshOf(run).has(b)) { together += 1; if (run.runId !== undefined) togetherRuns.push(String(run.runId)) }
         else if (outcome === 'passed') onlyA += 1
         else { blind += 1; if (run.runId !== undefined) blindRuns.push(String(run.runId)) }
       }
@@ -341,8 +343,9 @@ export function overlapCounts(usable) {
       let onlyB = 0
       for (const index of caughtIn.get(b) || []) if (usable[index].outcomes.get(a) === 'passed') onlyB += 1
       const stillAlone = usable.filter((run) => run.outcomes.get(a) === 'caught' && run.outcomes.get(b) === 'passed' && !freshOf(run).has(a)).length
+      // togetherRuns:一起紅的 run —— 判之前要逐輪讀兩邊紅的是不是同一件事
       // blindRuns(BL-482 (7)):A 新抓到、B 那次看不到的 run —— 反例的候選,要逐次讀內容才判得了涵蓋與否
-      pairs.push({ a, b, together, onlyA, stillAlone, onlyB, blind, blindRuns })
+      pairs.push({ a, b, together, onlyA, stillAlone, onlyB, blind, blindRuns, togetherRuns })
     }
   }
   return pairs.sort((x, y) => y.together - x.together || x.a.localeCompare(y.a) || x.b.localeCompare(y.b))
@@ -493,7 +496,20 @@ export function measureOverlap({ history, doc, minTogether = OVERLAP_MIN_TOGETHE
   const roles = Array.isArray(doc) ? mergeStepRoles(doc.map((one) => ciStepRoles(one))) : ciStepRoles(doc)
   if (!roles) return { state: 'unmeasured', reason: 'workflow 讀不懂(沒有 jobs),分不出彙整與環境準備', candidates: [] }
   const { usable, excluded } = historyRuns({ runs: history.runs, jobsByRun: history.jobsByRun, roles })
-  return { window: history.window, ...overlapVerdict({ usable, excluded, minTogether }), roles }
+  const verdict = overlapVerdict({ usable, excluded, minTogether })
+  // 名字已經不在任何一支 workflow 的步驟:沒有東西可以退場或合併,也記不了判定(檔頭 3i)
+  // 名字還在、但已經搬離那個 job 的也一樣;認不出是哪個 job(ciJobKeys 回 null)就照列,不默默丟
+  const docs = [doc].flat()
+  const jobKeyReaders = docs.map((one) => ciJobKeys(one))
+  const isGone = (pair) => {
+    const at = pair.a.indexOf(STEP_SEPARATOR)
+    const [jobName, stepName] = [pair.a.slice(0, at), pair.a.slice(at + STEP_SEPARATOR.length)]
+    if (!roles.runsByStep.has(stepName)) return true
+    const homes = docs.map((one, index) => one?.jobs?.[jobKeyReaders[index]?.(jobName)]).filter(Boolean)
+    return homes.length > 0 && !homes.some((home) => (home.steps || []).some((step) => step?.name === stepName))
+  }
+  const gone = [...new Set((verdict.candidates || []).filter(isGone).map((pair) => pair.a))]
+  return { window: history.window, ...verdict, ...(verdict.candidates && { candidates: verdict.candidates.filter((pair) => !isGone(pair)), gone }), roles }
 }
 
 /** 給人看的幾行(候選逐對列 a / b / c 與突變確認的第一步)。純函式。 */
@@ -501,10 +517,11 @@ export function formatOverlapLines(result) {
   if (result?.state !== 'measured') return [`檢查重疊:量不到 —— ${result?.reason || '沒有讀回'}`]
   const scheduled = Array.isArray(result.scheduled) ? `;排程 ${result.scheduled.length} 支${result.scheduledUnread?.length ? `(讀不到 ${result.scheduledUnread.join('、')})` : ''}` : ''
   const lines = [`檢查重疊:最近 ${result.window ?? '?'} 次 PR CI${scheduled},可用的失敗 ${result.usableRuns ?? '?'} 次(不算 ${result.excluded?.length ?? '?'} 次);量得到 ${result.measurablePairs} 對,其中 ${result.distinctPairs} 對證明不涵蓋、候選 ${result.candidates?.length ?? 0} 對;看不夠 ${result.insufficientPairs} 對`]
+  if (result.gone?.length) lines.push(`  不列(這個名字的步驟現在的 workflow 已經沒有,或已搬離那個 job;改名、搬家後從零累積):${result.gone.join('、')}`)
   for (const pair of result.candidates || []) {
     const source = pair.mutantSource ? `;突變確認:${pair.mutantSource.state === 'importable' ? '可跨跑' : '量不到'}(${pair.mutantSource.reason})` : ''
     const counter = pair.blindRuns?.length ? `;反例待讀(A 紅、B 看不到):run ${pair.blindRuns.join('、')}` : ''
-    lines.push(`  候選:${pair.a} 紅時 ${pair.b} 也紅 —— a=${pair.together} b=${pair.onlyA} c=${pair.onlyB} 看不到=${pair.blind}${pair.mutual ? '(反方向也是)' : ''}${counter}${source}`)
+    lines.push(`  候選:${pair.a} 紅時 ${pair.b} 也紅 —— a=${pair.together} b=${pair.onlyA} c=${pair.onlyB} 看不到=${pair.blind}${pair.mutual ? '(反方向也是)' : ''}${pair.togetherRuns?.length ? `;一起紅:run ${pair.togetherRuns.join('、')}` : ''}${counter}${source}`)
   }
   return lines
 }

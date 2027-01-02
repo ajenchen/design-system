@@ -19,11 +19,16 @@
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「新項要寫排程,並先查同族(`orderReason` / `familyOf` / `notFamily`,判法見 `merge-point.mjs` 檔頭)」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「改到預覽看得見的元件原始碼(`scripts/tools/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE`;範例檔、只改註解的與新元件不算)時,交件另附逐狀態對照收據」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「收據列進草稿 `stateCompare`;缺收據或有沒寫原因的差異,`merge-point.mjs --check-draft` 紅」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「改到 DataTable 或它用到的共用浮層時」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「收據列進草稿 `timing`」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「缺表只提醒、不擋」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「例外只有一種:本包搬動被引用的段落時」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點記一次實測:花費、各包必修數、CI 第一次讀回結果」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「更新正本裡指向它的落地處(只限覆蓋表已落地列的 at / anchor,`--apply-landing`);其餘直接改正本 → 紅」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「每個合回點把各包草稿的 `goalAlignment` 彙成包 × 目標表(`--apply` 印出並寫進合回點帳本),同目標不同項只標出(同缺口開兩項由第 6 點同族判定擋);判部分 / 違反的列要指到未結項」
  * @implements packages/design-system/ds-canonical/rules/work-process.md#合回點 「AI 推的、使用者看得到的決定(草稿 `basis` c 的 `shown`)合回時彙成一張清單」
+ * @implements packages/design-system/ds-canonical/skills/visual-audit/SKILL.md#改到的畫面:照問法親手操作(看圖之外) 「每個畫面十題逐題記「沒事 / 不合理(附圖、附規格 檔:行)/ 量不到 / 不適用」,不留空」
+ * @implements packages/design-system/ds-canonical/skills/visual-audit/SKILL.md#改到的畫面:照問法親手操作(看圖之外) 「改到看得見的元件卻沒記或沒記全,合回時 `merge-point.mjs --apply` 紅(DS repo 專用)」
  * @gate-contract
  *   保證: (a) 各包的共用檔草稿只收 scripts/schemas/shared-drafts.schema.json 那一套形狀,不認得的欄位在實作者交件時(--check-draft)就拒收;
  *         套用前在記憶體裡套完、跑過與正式檢查同一套判定(待辦正本 schema 與規則、帳本形狀、帳本 backlog ↔ 正本、目標缺口表、逐句覆蓋),
@@ -38,6 +43,9 @@
  *         (a') 交件帶 --report 時,報告裡每一行標了「記追蹤」的都要寫一個這份草稿裡有的待辦編號(BL-537),沒有 → 紅並指名行號;
  *         報告另要一行「記追蹤 N 條」(BL-636):沒寫 = 量不到該記幾條 → 儀器失效(exit 2,--apply 一個檔都不寫);N 跟標記行數不同、寫兩次 → 紅;
  *         合回(--apply)強制:manifest 每份要套的草稿要嘛寫 report(規格核對報告,可多份,逐份跑同一條)、要嘛寫 noReport 理由,都沒有 → 紅並指名那份;
+ *         (a'') 合回時,這一包改到看得見的元件(觸發同 (i),新元件也算)→ 核對報告要有逐題的畫面問答(BL-1076;screenQuestionProblems;
+ *         題目與題數讀 visual-audit 技能那一段):改到的每個元件至少在一個畫面的標題裡點名、每個畫面每一題都有四種答案之一、
+ *         「不合理」附圖與規格 檔:行;缺 → 紅並指名元件、畫面與題號。限制:只擋「沒記」,記得對不對仍靠核對的人親手操作
  *         (c) 本機檢查收據(BL-385(2)):草稿的 localChecks fails / exitCode 不是 0、dirty、base 不是 head 的祖先 → 紅;缺:交件(--check-draft)
  *         不紅、印 NO_RECEIPT_NOTICE(work-process.md「本機檢查」一次合一包時不另交收據;0.1.0-beta.167 BL-568),合回(--apply)
  *         沒寫 localChecksWaiver 才紅(幾包同一輪 CI 時照舊要收據);沒量到的步驟(儀器失效,
@@ -77,6 +85,7 @@
  *       b 只有 檔:行 / c 沒寫 AI 推導或沒指到項;consumerImpact 碰到會發布的檔沒寫 / 少一種環境 / 列了沒改到的檔;新項跟未結項或別包新項碰到同一支檔
  *       沒寫 familyOf / notFamily;正本直接改了落地處以外、或舊落地處的檔沒動;判部分 / 違反的列指到套上草稿後已 done / dropped 的項(佔號取號後也算);全大寫 _PLACEHOLDER → 紅並指名;
  *       合回 manifest 一份草稿 report / noReport 都沒寫、report 裡「記追蹤」那行沒寫這份草稿的編號 → 紅並指名那份(行號);
+ *       改到看得見的元件,核對報告沒有畫面問答、少一題、一題寫兩次、少點名一個元件、「不合理」沒附圖或規格 檔:行、只寫 noReport → 紅;
  *       報告宣告的「記追蹤 N 條」跟標記行數不同或寫兩次 → 紅;報告沒寫宣告行(現行寫法不標、一行都比不到)→ 儀器失效 exit 2(交件與合回都是)
  *       (i) 臨時 git repo:元件原始碼改了沒收據 / 收據有沒寫原因的差異 / 收據之後又改了看得見的檔 / 起點建置不是開工前那一版 /
  *       範例沒出自改到的元件資料夾 / 修後 commit 不在 repo / 收據檔讀不到 / 既有元件改名當成新元件 / 新元件沒有範例證據 → 紅並指名;runCheckDraft 寫了讀不到的收據 → exit 1
@@ -85,6 +94,7 @@
  *   綠: 合格草稿套用後各檢查與套用前相同、重跑不再改動;目標缺口表的佔號跟著換;逐塊解衝突、生成檔整份取一邊、另一邊只改在衝突塊裡、
  *       整份取蓋掉後由後續 commit 全部補回(印補回訊息;只補回一部分 → 紅並指名缺的行;突變「一律放行」讓這一格紅)都必須照判;原話逐字在 user 親口那一則(換行寫成 ⏎ 也算)、轉述有寫明、量不到有理由 → 綠;familyOf 併進那一項不另開、
  *       別包佔號取號後併進去、doneRef「這一版」換成版號、搬段落一起改的落地處不算違規、同一個目標兩包指到不同的未結項(表上標 ⚠)、
+ *       改到看得見的元件、報告每個元件的畫面逐題都答了;只改註解與範例的包不用畫面問答;
  *       合回 report 寫了「記追蹤 N 條」、N = 標記行數、每個「記追蹤」行寫了這份草稿的編號(沒有要記的寫 0 條)、noReport 寫了理由(照印)、只改註解與範例不用逐狀態收據、新元件有範例證據不用逐狀態收據、
  *       收據拍了 base 與改動那一版且之後只改看不見的檔 → 綠;(j) 補上那一筆 → 綠、這一輪新合還沒推的 merge commit 不算漏、只有包分支
  *       (第二父鏈)或非 origin 的 ref(本機取來的 bundle)指到 = 還沒推送 → 綠(兩個突變:--apply 不收這項、範圍改回 HEAD,各讓對應格紅)。判定只讀 repo 檔案、git 物件與
@@ -104,6 +114,7 @@
 //       另驗這個工作樹接上了 commit 前檢查(hookBindingProblems:core.hooksPath = .husky;git clone 開的副本沒有)→ 沒接上 = 紅。
 //       另驗逐狀態對照收據(BL-509 (2);stateCompareProblems):改到預覽看得見的元件原始碼 → 草稿 stateCompare: [{ receipt: <收據檔,相對草稿>, note? }]
 //       (node scripts/tools/state-compare.mjs --diff 寫的),缺收據、收據有沒寫原因的差異、收據拍的不是這一包的起點 / 修後 → 紅。
+//       改到表格或共用浮層另看反應快慢的表(timingReminders):草稿 timing: [{ receipt, note? }](state-compare.mjs --timing 寫的),缺表、不是整張、有格變慢 / 看不出來 / 沒量到 → 只印提醒、不擋。
 //       --report(BL-537;work-process.md「每一包」第 6 點「非必修發現以合回草稿交件」):報告裡每一行標了「記追蹤」的,
 //       都要寫一個這份草稿裡有的待辦編號(backlog[].id 或 newItems[].id,佔號 BL-NEW-<n> 也算);沒寫或寫的不在草稿 → 紅並指名行號
 //       (reportTrackingProblems)。錨:0.1.0-beta.165 審查與核對報告寫「記追蹤」的 7 件只在散文,沒進待辦正本。
@@ -122,6 +133,8 @@
 //       localChecksWaiver 同時略過兩半。
 //       report / noReport(每份要套的草稿二擇一,都沒寫 → 紅並指名那份;manifestReportProblems):report = 該包規格核對報告的路徑
 //       (字串或陣列,可多份,相對 manifest 所在資料夾)—— 逐份對這份草稿跑 reportTrackingCheck(含「記追蹤 N 條」宣告;沒宣告 = 儀器失效、exit 2),同 --check-draft --report;
+//       改到看得見的元件時,報告另要畫面問答(BL-1076;screenQuestionProblems):每個畫面一行「畫面問答:<畫面,寫出元件資料夾名>」,下面每題一行
+//       「<題號>. <沒事|不合理|量不到|不適用> <說明>」(或表格列「| <題號> | <答案> | <說明> |」);「不合理」那行要有圖檔名與規格 檔:行。
 //       noReport = "<理由>"(至少 6 個字,照印;例:沒有規格核對、核對報告掛在記它發現的那份草稿)。兩個都寫、報告讀不到 → exit 2。
 //       --report 只在有人記得帶時才跑,這裡是強制點;只在合回強制(實作者交件時核對報告還不存在)。
 //       新登記的 user 原話(sourceAdd、newItems 的 source / userHold)逐則對本機對話紀錄(BL-314 (1)):ref 寫了 session 編號(8 碼起頭)就到
@@ -252,6 +265,8 @@ import { corpusTextsFrom, deferralProblems, scheduledVersion, versionNumber } fr
 import { QUOTE_MIN_CHARS, cutQuoteProblem, findSessionTranscripts, goalUnjudgedPrompts, humanPromptsOfTranscript, quoteKey, transcriptRoots as defaultTranscriptRoots, unjudgedPrompts, verifyQuotesAgainstTranscripts } from '../../lib/user-prompt-quotes.mjs'
 import { sessionAsksProblems } from '../../lib/session-asks.mjs'
 import { derivedShownLines, derivedShownList } from '../../lib/defense-health.mjs'
+import { changedCode } from '../../lib/mutant-list-changes.mjs'
+import { countTiming, timingConcerns, timingDoubts, timingWatched, TIMING_VERSION } from '../../lib/timing-table.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 export const DRAFT_SCHEMA_PATH = 'scripts/schemas/shared-drafts.schema.json'
@@ -779,13 +794,17 @@ export function applyDrafts({ version, drafts: allDrafts, itemsDoc, ledgerText, 
     const slots = gap ? [[gap, 'plain']] : means.map((mean) => [mean, 'what'])
     const hits = slots.filter(([row, field]) => String(row[field] ?? '').split(swap.from).length === 2)
     if (hits.length !== 1) {
-      if (!hits.length && slots.some(([row, field]) => String(row[field] ?? '').includes(swap.to))) logs.push(`${where}:已套過`)
+      if (!hits.length && slots.some(([row, field]) => String(row[field] ?? '').includes(replaceIds(swap.to, d.idMap ?? new Map())))) logs.push(`${where}:已套過`)
       else problems.push(`${where}:from「${swap.from.slice(0, 40)}」在這一處不是恰好出現一次 —— 先讀正本再寫草稿`)
       continue
     }
+    // 換成的字裡有佔號(新開的項還沒取號)→ 換成取到的號;不是這份草稿取到號的 → 紅。少了這一步,正本的說明會留著「BL-NEW-1」,
+    // 下一次合回的草稿再用同一個佔號時會被換成別的項(0.1.0-beta.170 第三個合回點留了兩處)
+    const foreign = [...new Set(swap.to.match(/BL-NEW-\d+/g) ?? [])].filter((id) => !d.idMap?.has(id))
+    if (foreign.length) { problems.push(`${where}:佔號 ${foreign.join('、')} 不是這份草稿取到號的 newItems —— 寫正式編號`); continue }
     const [[row, field]] = hits
     const old = row[field]
-    row[field] = old.replace(swap.from, () => swap.to)
+    row[field] = old.replace(swap.from, () => replaceIds(swap.to, d.idMap ?? new Map()))
     const [oldText, newText] = [JSON.stringify(old), JSON.stringify(row[field])]
     if (newCoverageText.split(oldText).length !== 2) { problems.push(`${where}:這一段在正本檔案裡不是恰好一處,不動`); continue }
     newCoverageText = newCoverageText.replace(oldText, () => newText)
@@ -916,7 +935,9 @@ export function repoInputs(repo) {
     // 帳本歷史裡出現過這個 id 嗎(dsChangesRemove 重跑時分辨「已拿掉」與「id 打錯」;git log -S,只在最後一節找不到時才查)。
     // 帶編號(兩條同一句)時,那句與那組編號要在同一條上出現過才算:只認那句的話,編號打錯會被當成已拿掉
     ledgerIdSeen: (id, backlog) => {
-      const r = git(repo, ['log', ...(backlog ? [] : ['-1']), '--format=%H', `-S${JSON.stringify(id)}`, '--', LEDGER_PATH])
+      // 編號可能是那一句寫好之後才補上的:-S 只列那一句增減的 commit,看不到補編號的那一顆,所以帶編號時改列「那一行有變」的(-G;一條一行)
+      const needle = JSON.stringify(id)
+      const r = git(repo, ['log', ...(backlog ? [] : ['-1']), '--format=%H', backlog ? `-G${needle.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}` : `-S${needle}`, '--', LEDGER_PATH])
       if (!r.ok || !r.out.trim()) return false
       return backlog === undefined || r.out.trim().split('\n').flatMap((sha) => [sha, `${sha}^`]).some((sha) => {
         const old = git(repo, ['show', `${sha}:${LEDGER_PATH}`])
@@ -1301,7 +1322,9 @@ const hiddenRefProblem = (repo, anchorProblem) => (ref) => {
   if (isAnchorRef(ref)) return anchorsProblem(ref, anchorProblem)
   const sha = /\b[0-9a-f]{7,40}\b/.exec(ref)?.[0]
   if (!sha) return '讀不到 commit 或錨點'
-  return spawnSync('git', ['merge-base', '--is-ancestor', sha, 'HEAD'], { cwd: repo }).status === 0 ? null : `${sha} 不在這條分支上`
+  // 結束碼 0 = 在、1 = 不在;其他(這份工作樹沒有那個 commit 等)= 讀不到,不是「不在」
+  const { status } = spawnSync('git', ['merge-base', '--is-ancestor', sha, 'HEAD'], { cwd: repo })
+  return status === 0 ? null : status === 1 ? `${sha} 不在這條分支上` : `這份工作樹讀不到 commit ${sha}(先 git fetch,或查編號有沒有寫錯)`
 }
 
 /**
@@ -1603,6 +1626,64 @@ export function manifestReportProblems({ pkg, raw, noReport = null, reports = []
   return { problems: [`${pkg}:manifest 這一份沒寫 report(規格核對報告的路徑,可多份)也沒寫 noReport(理由)—— 報告標「${TRACKING_MARK}」的每條要寫草稿裡的編號,合回點逐行對(work-process.md「每一包」第 6 點)`], logs: [] }
 }
 
+/** 畫面問答的題目住處(題數也讀這裡,不在程式裡另寫一份):visual-audit 技能的這一段,「<n>. …」一行一題。 */
+const SCREEN_QUESTIONS_PATH = 'packages/design-system/ds-canonical/skills/visual-audit/SKILL.md'
+const SCREEN_QUESTIONS_HEADING = '### 改到的畫面:照問法親手操作(看圖之外)'
+/** 那一段的題號清單(純函式);找不到那一段、題號不是從 1 連續 → 空陣列(讀者報儀器失效,不當成沒有題目)。 */
+export function screenQuestionNumbers(skillText) {
+  const lines = String(skillText ?? '').split('\n')
+  const from = lines.findIndex((line) => line.trim() === SCREEN_QUESTIONS_HEADING)
+  if (from < 0) return []
+  const end = lines.findIndex((line, i) => i > from && /^#{1,6} /.test(line))
+  const numbers = lines.slice(from + 1, end < 0 ? undefined : end).map((line) => /^(\d+)\. /.exec(line)?.[1]).filter(Boolean).map(Number)
+  return numbers.every((n, i) => n === i + 1) ? numbers : []
+}
+const SCREEN_MARK_RE = /^[\s#>*-]*畫面問答\s*[:\uFF1A]\s*(.+?)[\s*]*$/
+/** 答案後面可以接任何標點(半形、全形、破折號都算);直接接字的(「沒事件」)不算答案 */
+const SCREEN_ANSWER_RE = /^\s*(?:[-*]\s+)?\|?\s*(\d+)\s*[.、|]\s*\**(沒事|不合理|量不到|不適用)\**(?![\p{L}\p{N}])(.*)$/u
+const IMAGE_REF_RE = /[^\s|`「」()()]+\.(?:png|jpe?g|webp|gif)\b/i
+const SPEC_REF_RE = /[\w@./-]+\.(?:md|mdx|tsx?|css|mjs):\d+/
+/**
+ * 核對者有沒有逐題記下畫面問答(純函式;--apply 的強制點,BL-1076)。性質(逐字,visual-audit 技能):「每個畫面十題逐題記「沒事 / 不合理(附圖、附規格 檔:行)/ 量不到 / 不適用」,不留空」。
+ * components = 這一包改到、看得見的元件資料夾名;visible = 有沒有改到看得見的檔(只改全站檔時 components 空、仍要至少一個畫面);questions = screenQuestionNumbers。
+ * 判得到的是「有沒有記、記全了沒」;判不到的:畫面列得全不全(只要求每個元件至少點名一次)、答得對不對 —— 那是核對的人的事。程式碼框裡的不算。
+ */
+export function screenQuestionProblems({ visible, components = [], reports = [], questions }) {
+  if (!visible) return { problems: [], screens: 0 }
+  const format = `格式:每個畫面一行「畫面問答:<畫面,寫出元件資料夾名>」,下面每題一行「<題號>. <沒事|不合理|量不到|不適用> <說明>」;題目 → ${SCREEN_QUESTIONS_PATH}「${SCREEN_QUESTIONS_HEADING.slice(4)}」`
+  if (!questions?.length) return { problems: [`儀器失效 讀不到畫面問答的題目(${SCREEN_QUESTIONS_PATH}「${SCREEN_QUESTIONS_HEADING}」)—— 沒比到不是通過`], instrument: true, screens: 0 }
+  const problems = []
+  const screens = []
+  for (const { label, text } of reports) {
+    let fenced = false
+    let screen = null
+    String(text).split('\n').forEach((line, i) => {
+      if (/^\s*(```|~~~)/.test(line)) { fenced = !fenced; return }
+      if (fenced) return
+      const mark = SCREEN_MARK_RE.exec(line)
+      if (mark) { screen = { where: `${label}:${i + 1}`, name: mark[1], answers: new Map() }; screens.push(screen); return }
+      if (/^#{1,6} /.test(line)) { screen = null; return }
+      const row = screen && SCREEN_ANSWER_RE.exec(line)
+      if (!row) return
+      const n = Number(row[1])
+      if (!questions.includes(n)) { problems.push(`${label}:${i + 1} 畫面「${screen.name}」寫了第 ${n} 題,題目只有 1–${questions.length}`); return }
+      if (screen.answers.has(n)) { problems.push(`${label}:${i + 1} 畫面「${screen.name}」第 ${n} 題寫了兩次 —— 一題只留一個答案`); return }
+      screen.answers.set(n, row[2])
+      const lacks = row[2] === '不合理' ? [IMAGE_REF_RE.test(row[3]) ? null : '圖檔名', SPEC_REF_RE.test(row[3]) ? null : '規格 檔:行'].filter(Boolean) : []
+      if (lacks.length) problems.push(`${label}:${i + 1} 畫面「${screen.name}」第 ${n} 題判不合理,沒附${lacks.join('、')}`)
+    })
+  }
+  for (const s of screens) {
+    const missing = questions.filter((n) => !s.answers.has(n))
+    if (missing.length) problems.push(`${s.where} 畫面「${s.name}」第 ${missing.join('、')} 題沒有答案(不留空;看不到寫「量不到」)`)
+  }
+  const named = (dir) => screens.some((s) => new RegExp(`(?<![A-Za-z0-9])${dir}(?![A-Za-z0-9])`, 'i').test(s.name))
+  const unseen = components.filter((dir) => !named(dir))
+  if (unseen.length) problems.push(`改到看得見的元件 ${unseen.join('、')},核對報告沒有它的畫面問答 —— ${format}`)
+  else if (!screens.length) problems.push(`改到看得見的全站檔,核對報告沒有任何畫面問答 —— ${format}`)
+  return { problems, screens: screens.length }
+}
+
 // 同族(holistic S3):比的是「碰到哪些檔」的交集,不比 rootCause 字串(自由字串會讓同根因閘失效)。
 const PATH_TOKEN_RE = /[\w@.-]+(?:\/[\w@.-]+)+|[\w.-]+\.(?:mjs|cjs|js|ts|tsx|json|md|yml|yaml|sh|css)\b/g
 /** 一項碰到的 repo 檔(純函式):title / suggestion / evidence / parts / quoteCoverage 文字裡寫到、而且是 repo 追蹤的檔。 */
@@ -1711,7 +1792,7 @@ export function itemsDirectEditProblems(baseDoc, headDoc, changed, { oldStillThe
 const readDocAt = (repo, rev, path) => { const r = git(repo, ['show', `${rev}:${path}`]); if (!r.ok) return null; try { return JSON.parse(r.out) } catch { return null } }
 
 /**
- * 帳本 paths、--apply-landing、--overlap 共用的改動清單:from → to 改到的檔(to 不給 = 到工作樹;from 可以寫 A...B),跟 CI release-notes-coverage 同一套 git 參數(release-notes-coverage-invariant.mjs 的 changedSince /
+ * 帳本 paths、--apply-landing、--overlap 共用的改動清單:from → to 改到的檔(to 不給 = 到工作樹;from 可以寫 A...B),跟 CI release-notes-coverage 同一套 git 參數(public-surface-invariant.mjs 的 changedSince /
  * changedBetween):--no-renames 改名拆成刪 + 增、新舊兩個路徑都列;-z 檔名原樣(非 ASCII 不被 core.quotePath 跳脫)。不直接 import 那支:changedBetween
  * 沒有匯出、changedSince 比的是工作樹,而且那支的匯入鏈帶進整個 release-orchestrator;兩邊一致由 --selftest 在同一個臨時 repo 比 changedSince 的輸出守。
  * changedPathsOfDraft 不用這一支:它(consumerImpact 等)照舊用預設的改名偵測 —— 換成這一套,內容定址檔(product-template/blobs)換新時被刪的舊檔
@@ -1733,6 +1814,9 @@ export function changedPathsOfDraft(repo, raw, { apply = false } = {}) {
   const from = raw?.changedRange ? 'changedRange' : 'localChecks'
   if (!range) return { error: '沒有 changedRange(或 localChecks)的 base / head,量不到這一包改到哪些檔 —— 量不到不是沒碰到;草稿寫 changedRange: { base: <這一包最後合進來的整合分支 commit>, head: <這一包的 HEAD> }(各 40 碼)' }
   if (!/^[0-9a-f]{40}$/.test(range.base ?? '') || !/^[0-9a-f]{40}$/.test(range.head ?? '')) return { error: `${from} 的 base / head 要各是 40 碼 commit,量不到這一包改到哪些檔 —— 量不到不是沒碰到` }
+  // 沒有那個 commit 時 merge-base 也不成功:先說讀不到,不說成「還沒合進來」「不是祖先」
+  const unreadable = [range.head, range.base].find((sha) => !git(repo, ['cat-file', '-e', `${sha}^{commit}`]).ok)
+  if (unreadable) return { error: `${from} 的 commit ${unreadable.slice(0, 8)} 這份工作樹讀不到(先 git fetch,或查編號有沒有寫錯)` }
   if (!apply) {
     const now = git(repo, ['rev-parse', 'HEAD'])
     if (!now.ok || now.out.trim() !== range.head) return { error: `${from}.head ${range.head.slice(0, 8)} 不是這個工作樹的 HEAD(${now.out.trim().slice(0, 8) || '讀不到'})—— 在這一包最後一個 commit 重寫` }
@@ -1777,7 +1861,7 @@ export function draftLedgerPathProblems(dsChanges, changed, { section = {}, isDi
 /**
  * 逐狀態對照收據(BL-509 (2);work-process.md「每一包」第 1 點;只在交件 --check-draft 驗 —— 收據檔在實作者的暫存區,合回時不一定讀得到)。
  * 觸發 = 這一包改到的「預覽看得見」的檔(scripts/tools/release-orchestrator.mjs PRODUCT_VISIBLE,發版同意綁的同一份,不另立清單),
- * 扣掉範例檔(*.stories.* / *.mdx:改範例本身就是要改畫面,由成品頁與規格核對看)與只改註解 / 空白的檔(user-review-page.mjs stripComments)。
+ * 扣掉範例檔(*.stories.* / *.mdx:改範例本身就是要改畫面,由成品頁與規格核對看)與只改註解 / 空白的檔(lib/mutant-list-changes.mjs changedCode;讀不懂就當有改)。
  * 觸發了:草稿 stateCompare 至少一份收據;每份收據過 scripts/tools/state-compare.mjs receiptProblems(兩份建置都是乾淨的 commit、淺深色、
  * 靜止 / 滑過 / 點擊 / 鍵盤焦點四種格都有、每處差異寫了原因、沒有拍不到的格),而且起點建置裡每支觸發的檔 = changed.base 那一版、
  * 修後建置裡 = changed.head 那一版(git blob 相同;之後只改了看不見的檔不用重拍,改了看得見的就要重拍);
@@ -1857,8 +1941,7 @@ function stateCompareTriggered({ repo, changed, productVisible, strip }) {
     const a = show(changed.base, path)
     const b = show(changed.head, path)
     if (a === null || b === null) return true // 新增 / 刪掉的檔一定看得見
-    const css = path.endsWith('.css')
-    return strip(a, { css }) !== strip(b, { css })
+    return changedCode(a, b, path)?.length !== 0
   })
   const { added, problems } = newComponentDirs({ repo, changed: { ...changed, paths: visible } })
   const dirs = new Set(added.keys())
@@ -1905,6 +1988,30 @@ export async function stateCompareProblems({ repo, raw, changed, draftDir, deps 
   return { problems, logs, triggered }
 }
 /**
+ * 表格反應快慢(state-compare.mjs --timing 的收據):第一版只提醒、不擋 —— 缺表、表不是整張、量的不是這一包、有格變慢、看不出來或沒量到,各點名。
+ * 「沒變慢」以外的每一類都要念出來:只念變慢幾格,整張沒量到也會讀成「變慢 0 格」。幾格從每一格的判定重算,不信收據自己寫的數。
+ * triggered = stateCompareProblems 判過的看得見的檔(只改註解與範例不算)。回要印的行。
+ */
+export function timingReminders({ repo, raw, changed, triggered, draftDir }) {
+  const watched = triggered.filter(timingWatched), entries = raw.timing ?? []
+  if (!watched.length && !entries.length) return []
+  if (!entries.length) return [`timing 提醒(不擋):改到表格或共用浮層(${watched.slice(0, 3).join('、')}${watched.length > 3 ? ` 等 ${watched.length} 支` : ''}),還沒附反應快慢的表 —— node scripts/tools/state-compare.mjs --timing --base=<起點建置> --head=<修後建置> --receipt=<收據.json>,草稿 timing 列收據路徑`]
+  /** 那份建置的表格與共用浮層跟這一包的那一版一不一樣(這一包沒改到它們也驗:量錯版的表不算數) */
+  const off = (side, rev) => { const diff = /^[0-9a-f]{40}$/.test(side?.commit ?? '') ? git(repo, ['diff', '--name-only', side.commit, rev, '--', 'packages/design-system/src']) : { ok: false }; return !diff.ok || diff.out.split('\n').some(timingWatched) }
+  return entries.flatMap((entry, i) => {
+    const label = `timing[${i}](${entry.receipt})`
+    let receipt
+    try { receipt = JSON.parse(readFileSync(resolve(draftDir, entry.receipt), 'utf8')) } catch (e) { return [`${label} 提醒(不擋):讀不到收據(${e.message.slice(0, 80)})`] }
+    if (receipt?.mode !== 'timing' || !Array.isArray(receipt.cells)) return [`${label} 提醒(不擋):不是 state-compare.mjs --timing 寫的收據`]
+    if (receipt.version !== TIMING_VERSION) return [`${label} 提醒(不擋):舊版工具量的表(第 ${receipt.version ?? '?'} 版,現在是第 ${TIMING_VERSION} 版),重量`]
+    const count = countTiming(receipt.cells), said = [...timingDoubts(receipt), ...timingConcerns(count, { ref: receipt.ref?.version ?? (receipt.ref ? '更早那版' : null) })]
+    if (!count.cells) said.unshift('一格都沒量')
+    else if (!receipt.whole) said.unshift('不是整張量過的表')
+    if (off(receipt.base, changed.base) || off(receipt.head, changed.head)) said.push('量的兩份建置不是這一包的起點與修後')
+    return [`${label}${said.length ? ' 提醒(不擋)' : ''}:${[`量了 ${count.cells} 格,沒變慢 ${count.ok.length} 格`, ...said].join(';')}`]
+  })
+}
+/**
  * 逐狀態對照摘要(BL-708;--apply 算,寫進包 × 目標表那一包的列 stateCompare)。性質(逐字):合回後帳本留得住哪幾包交了、幾處差異、收據路徑。
  * 回 { required, submitted, receipts: [{ path, diffs, unexplained }], reason? }:
  *   required = 這一包改到預覽看得見的檔(與 --check-draft stateCompareProblems 同一套觸發)→ true / 沒改到 → false / 讀不到改了哪些檔 → null(reason 寫為什麼);
@@ -1930,6 +2037,18 @@ export async function stateCompareSummary({ repo, raw, draftDir, deps = null }) 
   if (changed.error) return { required: null, ...base, reason: [`讀不到這一包改了哪些檔:${changed.error}`, unreadNote].filter(Boolean).join(';') }
   const required = stateCompareTriggered({ repo, changed, productVisible, strip }).triggered.length > 0
   return { required, ...base, ...(unreadNote ? { reason: unreadNote } : {}) }
+}
+/**
+ * 這一包改到、看得見的元件(畫面問答用;觸發跟逐狀態收據同一套 stateCompareTriggered,新元件也有畫面所以一起算)。
+ * 回 { visible, components }(資料夾名);讀不到改了哪些檔 → visible null、reason(量不到,不當成沒改)。
+ */
+export async function changedScreens({ repo, raw, deps = null }) {
+  const changed = changedPathsOfDraft(repo, raw, { apply: true })
+  if (changed.error) return { visible: null, components: [], reason: changed.error }
+  const { productVisible, strip } = deps ?? await loadStateCompareDeps()
+  const { triggered, added } = stateCompareTriggered({ repo, changed, productVisible, strip })
+  const dirs = [...new Set([...triggered.map(componentDirOf).filter(Boolean), ...added.keys()])]
+  return { visible: triggered.length + added.size > 0, components: dirs.map((dir) => dir.split('/').filter(Boolean).at(-1)) }
 }
 async function loadStateCompareDeps() {
   const [{ PRODUCT_VISIBLE }, { stripComments }, { receiptProblems, receiptNotes }] = await Promise.all([
@@ -2387,7 +2506,7 @@ export async function runCheckDraft({ repo = ROOT, file, pkg, base: baseRef = nu
   else {
     const sc = await stateCompareProblems({ repo, raw, changed: changedForStates, draftDir: dirname(resolve(file)) })
     res.problems.push(...sc.problems.map((p) => `${pkg ?? file} ${p}`))
-    res.logs.push(...sc.logs.map((l) => `${pkg ?? file} ${l}`))
+    res.logs.push(...[...sc.logs, ...timingReminders({ repo, raw, changed: changedForStates, triggered: sc.triggered, draftDir: dirname(resolve(file)) })].map((l) => `${pkg ?? file} ${l}`))
   }
   if (!others.length) res.logs.push('沒帶 --others:新項同族只比了正本的未結項,沒比別包草稿的新項(合回時 --apply 會比全部草稿)')
   for (const p of hookProblems(repo)) res.problems.push(`${pkg ?? file} 工作樹:${p}`)
@@ -2450,7 +2569,7 @@ export async function mergePointRecordCheck({ repo = ROOT, version = null, deps 
   }
 }
 
-export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun = false, generate = true, verifiedAt = null, messageFile = null, transcripts = [], transcriptRoots = undefined, recordCheck = mergePointRecordCheck, out = console.log, err = console.error }) {
+export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun = false, generate = true, verifiedAt = null, messageFile = null, transcripts = [], transcriptRoots = undefined, recordCheck = mergePointRecordCheck, screensOf = changedScreens, out = console.log, err = console.error }) {
   let manifest
   try { manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) } catch (e) { err(`讀不到 manifest ${manifestPath}:${e.message}`); return 2 }
   const mProblems = []
@@ -2510,6 +2629,12 @@ export async function runApply({ repo = ROOT, manifestPath, only = null, dryRun 
     if (reported.instrument) reportInstrument = true
     res.problems.push(...reported.problems)
     res.logs.push(...reported.logs)
+    // 畫面問答有沒有逐題記(BL-1076;visual-audit 技能):改到看得見的元件才要;只寫 noReport 也紅(沒有人看過畫面)
+    const screens = await screensOf({ repo, raw: d.raw })
+    const asked10 = screenQuestionProblems({ ...screens, reports: d.reports ?? [], questions: screenQuestionNumbers(readText(repo, SCREEN_QUESTIONS_PATH)) })
+    if (asked10.instrument) reportInstrument = true
+    res.problems.push(...asked10.problems.map((p) => `${d.pkg} 畫面問答 ${p}`))
+    res.logs.push(`畫面問答 ${d.pkg}:${screens.visible === null ? `要不要記量不到(${screens.reason})` : screens.visible ? `${asked10.screens} 個畫面(改到 ${screens.components.join('、') || '全站檔'})` : '沒改到看得見的元件,不用記'}`)
     // 子代理寫的「要 user 決定」(BL-753 ⑥ + BL-767):協調者轉給 user 之前,草稿 askUser 與 manifest 的報告同一套判定
     const asked = userAskProblems({ pkg: d.pkg, raw: d.raw, reports: d.reports ?? [], files: inputs.files, ssot: readAskRouteSsot(repo) })
     res.problems.push(...asked.problems)
@@ -2951,6 +3076,15 @@ async function selftest() {
   const inputs = repoInputs(ROOT)
   const version = dsVersion(ROOT)
   const base = { version, ...inputs, verifiedAt: '0000000' }
+  {
+    // 剛升版號時最後一節是空的(同下面「形狀 3」):下面「拿掉一條」「錨在帳本的一條」要有一條帶 id 的 changes → 沒有就照已發布的形狀種一條
+    const releases = JSON.parse(base.ledgerText).releases
+    const section = releases[version] ?? { changes: [] }
+    if (!(section.changes ?? []).some((x) => x?.id)) {
+      const { backlog: _own, ...shape } = Object.values(releases).flatMap((x) => x.changes ?? []).findLast((x) => x?.id)
+      base.ledgerText = replaceLastRelease(base.ledgerText, version, { ...section, changes: [{ ...shape, id: `${version}/selftest-seed` }] })
+    }
+  }
   const items = inputs.itemsDoc.items
   const engOpen = items.find((it) => it.kind === 'engineering' && it.status === 'in-progress' && !it.askUser) ?? items.find((it) => it.kind === 'engineering' && OPEN.has(it.status) && !it.askUser)
   // 夾具登記原話到工程項時,一併交整張逐句表(BL-314 G-02:帶原話的工程項也要表):既有列照留,新句子未落地、接手 = 這一版的合成包(BL-720 (2))
@@ -3041,7 +3175,7 @@ async function selftest() {
       expect(shape({ section: 'changes', id: victim.id, backlog: ['BL-1'], reason: 'selftest' }) > 0, '草稿形狀:其他節寫了 backlog → 紅')
       const kept = last.noVisibleChange?.find((x) => x.backlog?.length)
       expect(!kept || (inputs.ledgerIdSeen(kept.reason, kept.backlog) && !inputs.ledgerIdSeen(kept.reason, ['BL-0'])), '量具兩面:帳本歷史找得到現有那一句連編號、找不到同一句配別的編號')
-      expect(Boolean(inputs.ledgerIdSeen(victim.id)) && !inputs.ledgerIdSeen(`${version}/selftest-no-such-entry`), '量具兩面:帳本歷史(git log -S)找得到現有條目的 id、找不到捏造的 id')
+      expect(Boolean(inputs.ledgerIdSeen(publishedEntry.id)) && !inputs.ledgerIdSeen(`${version}/selftest-no-such-entry`), '量具兩面:帳本歷史(git log -S)找得到現有條目的 id、找不到捏造的 id')
     }
   }
   // 形狀 4(b162 goal-coverage.json 的 BL-NEW-1):目標缺口表的佔號跟著換
@@ -3313,6 +3447,35 @@ async function selftest() {
     m = mrp({ reports: [{ label: 'old.md', text: currentStyle }] })
     expect(m.instrument === true && m.problems.length === 1 && m.problems[0].startsWith('p 報告 儀器失效 old.md:'), `合回報告關(BL-636 對照組):報告沒宣告也沒標記 → 儀器失效、--apply 一個檔都不寫(實得 ${m.problems.join(' | ')})`)
   }
+  // 畫面問答(BL-1076;screenQuestionProblems):改到看得見的元件,核對報告要逐畫面逐題記(兩面)
+  {
+    const questions = screenQuestionNumbers(readFileSync(join(ROOT, SCREEN_QUESTIONS_PATH), 'utf8'))
+    expect(questions.length > 0 && questions.length <= 10, `畫面問答:題目讀自 visual-audit 技能那一段(實得 ${questions.length} 題)`)
+    expect(screenQuestionNumbers('# 別的\n1. 一').length === 0 && screenQuestionNumbers(`${SCREEN_QUESTIONS_HEADING}\n1. 一\n3. 三`).length === 0, '畫面問答:那一段不在、題號跳號 → 空(讀者報儀器失效)')
+    const sheet = (name, swap = {}) => [`#### 畫面問答:${name}`, ...questions.map((n) => swap[n] ?? `${n}. 沒事`)].filter((line) => line !== '').join('\n')
+    const ask = (text, extra = {}) => screenQuestionProblems({ visible: true, components: ['Foo'], questions, reports: text === null ? [] : [{ label: 'r.md', text }], ...extra }).problems
+    const red = (text, needle, label, extra) => { const p = ask(text, extra); expect(p.length === 1 && p[0].includes(needle), `畫面問答:${label} → 紅(實得 ${p.join(' | ') || '綠'})`) }
+    const green = (text, label, extra) => { const p = ask(text, extra); expect(!p.length, `畫面問答:${label} → 綠(實得 ${p.join(' | ')})`) }
+    red('規格逐項都做到。畫面看過了。', '元件 Foo,核對報告沒有它的畫面問答', '報告只說看過')
+    red(null, '元件 Foo,', '只寫 noReport、沒有報告')
+    red(sheet('Foo 清單', { 3: '' }), 'r.md:1 畫面「Foo 清單」第 3 題沒有答案', '少一題')
+    red(sheet('Foo 清單', { 3: '3. 看過了' }), '第 3 題沒有答案', '答案不是四種之一')
+    red(sheet('Foo 清單', { 3: '3. 沒事\n3. 量不到' }), '第 3 題寫了兩次', '同一題兩個答案')
+    red(sheet('Foo 清單', { 2: '2. 不合理 按不到 foo.spec.md:12' }), '沒附圖檔名', '不合理沒附圖')
+    red(sheet('Foo 清單', { 2: '2. 不合理 按不到,shots/a.png' }), '沒附規格 檔:行', '不合理沒附規格')
+    red(sheet('Foo 清單'), '元件 Bar,', '改到兩個元件只記一個', { components: ['Foo', 'Bar'] })
+    red(sheet('FooBar 清單'), '元件 Foo,', '名字只是別的元件的一部分')
+    red(`\`\`\`\n${sheet('Foo')}\n\`\`\``, '元件 Foo,', '寫在程式碼框裡(貼來的範例)')
+    red('沒有問答', '全站檔', '只改全站檔也要至少一個畫面', { components: [] })
+    red(sheet('Foo'), '儀器失效', '題目讀不到', { questions: [] })
+    green(sheet('Foo 清單', { 2: '2. 不合理 按不到,shots/a.png,foo.spec.md:12', 9: '9. 量不到(沒有強制色環境)' }), '每題都答、不合理附圖與規格')
+    green(`畫面問答:Foo\n| 題 | 判 | 說明 |\n|---|---|---|\n${questions.map((n) => `| ${n} | 不適用 | 無 |`).join('\n')}`, '表格寫法')
+    green(`#### 畫面問答\uFF1AFoo 清單\n${questions.map((n) => `${n}. 沒事${['\uFF08點過\uFF09', '\uFF0C點過', '\uFF1A點過', '——點過', '、點過', '(點過)'][n % 6]}`).join('\n')}`, '全形冒號、答案後面接全形標點或破折號')
+    red(sheet('Foo 清單', { 3: '3. 沒事件可記' }), '第 3 題沒有答案', '答案後面直接接字(不是那四個答案)')
+    green(`${sheet('Foo 寬')}\n${sheet('bar 窄')}`, '兩個元件各一個畫面(大小寫不拘)', { components: ['Foo', 'Bar'] })
+    green('沒有問答', '沒改到看得見的元件', { visible: false, components: [] })
+    green('沒有問答', '讀不到改了哪些檔(照印量不到、不在這裡擋)', { visible: null, components: [] })
+  }
   {
     const tdir = mkdtempSync(join(tmpdir(), 'merge-point-report-'))
     writeFileSync(join(tdir, 'd.json'), JSON.stringify(trackDraft))
@@ -3531,10 +3694,10 @@ async function selftest() {
   expect(hasP(rcp({ reviewedHead: mainHead, receipt: 'nope.json' }), '讀不到核對者收據'), '核對者:收據檔不存在 → 紅')
   expect(hasP(rcp({ reviewedHead: mainHead, extra: 1 }), '形狀不對'), '核對者:不認得的欄位 → 紅')
   writeFileSync(join(mdir, 'syn.json'), JSON.stringify(good))
-  const applyWith = async (entry, recordCheck = RECORDED_STUB) => {
+  const applyWith = async (entry, recordCheck = RECORDED_STUB, more = {}) => {
     writeFileSync(join(mdir, 'm.json'), JSON.stringify({ version, sessions: [{ session: 'ffffffff', quotesUnverified: 'selftest:這一段只驗本機檢查收據' }], drafts: [{ pkg: 'syn', path: 'syn.json', noReport: 'selftest:這一段只驗本機檢查收據', ...entry }] }))
     const said = []
-    const code = await runApply({ repo: ROOT, manifestPath: join(mdir, 'm.json'), dryRun: true, generate: false, verifiedAt: '0000000', recordCheck, transcriptRoots: [], out: (m) => said.push(m), err: (m) => said.push(m) })
+    const code = await runApply({ repo: ROOT, manifestPath: join(mdir, 'm.json'), dryRun: true, generate: false, verifiedAt: '0000000', recordCheck, transcriptRoots: [], ...more, out: (m) => said.push(m), err: (m) => said.push(m) })
     return { code, said: said.join('\n') }
   }
   let ar = await applyWith({})
@@ -3552,6 +3715,10 @@ async function selftest() {
   expect(ar.code === 2 && ar.said.includes('合回點紀錄量不到'), `合回:合回點紀錄量不到 → exit 2,不當成通過(實得 exit ${ar.code})`)
   ar = await applyWith(waived)
   expect(ar.code === 0 && ar.said.includes('selftest 替身'), `合回對照組:合回點都記了 → 照原本收(exit 0),而且 --apply 真的呼叫了紀錄檢查(實得 exit ${ar.code})`)
+  // 畫面問答接上執行面(BL-1076):同一份會綠的草稿,這一包改到看得見的元件、只寫 noReport → 拒收;讀不到改了哪些檔 → 照印量不到
+  expect(ar.said.includes('畫面問答 syn:要不要記量不到'), `合回:--apply 真的逐包判畫面問答(實得 ${ar.said.split('\n').filter((l) => l.includes('畫面問答')).join(' / ') || '沒印'})`)
+  ar = await applyWith(waived, RECORDED_STUB, { screensOf: async () => ({ visible: true, components: ['Foo'] }) })
+  expect(ar.code === 1 && ar.said.includes('syn 畫面問答 改到看得見的元件 Foo') && ar.said.includes('一個檔都沒寫'), `合回:改到看得見的元件、沒有畫面問答 → --apply 拒收、一個檔都不寫(實得 exit ${ar.code})`)
   // 合回點的報告關端到端(真正本、--dry-run;work-process.md「每一包」第 6 點的強制點):沒寫 → 紅、報告漏編號 → 紅、寫了 → 綠、noReport 有理由 → 綠
   {
     const waived = { localChecksWaiver: 'selftest:只驗報告關', noReport: undefined }
@@ -3606,6 +3773,8 @@ async function selftest() {
     // 逐狀態對照收據接上交件檢查(BL-509 (2)):寫了 stateCompare 就照驗(讀不到收據 → 紅);判定本身在下面 (i) 段的臨時 repo 兩面驗
     const sc = await checkWith({ ...noReceipt, stateCompare: [{ receipt: 'no-such-state-compare-receipt.json' }] })
     expect(sc.code === 1 && sc.said.includes('stateCompare[0](no-such-state-compare-receipt.json):讀不到收據'), `交件:stateCompare 指到讀不到的收據 → 紅(runCheckDraft 真的呼叫 stateCompareProblems;實得 exit ${sc.code})`)
+    const slow = await checkWith({ ...noReceipt, timing: [{ receipt: 'no-such-timing-receipt.json' }] })
+    expect(slow.code === 0 && slow.said.includes('timing[0](no-such-timing-receipt.json) 提醒(不擋):讀不到收據'), `交件:反應快慢的收據讀不到 → 印提醒、不紅(runCheckDraft 真的呼叫 timingReminders;實得 exit ${slow.code})`)
   }
   {
     // 派工預算必填(BL-338 G-04;budgetProblems 接在三欄同一處,--check-draft 與 --apply 同一套):沒寫 → 紅並指名;寫了 → 綠;形狀不對 → schema 紅
@@ -3851,6 +4020,10 @@ async function selftest() {
     expect(consumerImpactProblems([{ file: shipped, github: '使用端行為不變', noGithub: '使用端行為不變', npmOnly: '使用端行為不變', verify: 'npm pack --dry-run 列得到' }], ch.paths ?? [], ['ds-canonical']).length === 0, 'changedRange:那支檔寫了三種環境與驗法 → 綠')
     expect(/不是這個工作樹的 HEAD/.test(changedPathsOfDraft(cdir, { changedRange: { base: rBase, head: rBase } }).error ?? ''), '交件:changedRange.head 不是工作樹的 HEAD → 量不到(紅)')
     expect(/不是 head .* 的祖先/.test(changedPathsOfDraft(cdir, { changedRange: { base: rHead, head: rBase } }, { apply: true }).error ?? ''), '合回:base 不是 head 的祖先 → 紅')
+    for (const range of [{ base: rBase, head: 'f'.repeat(40) }, { base: 'f'.repeat(40), head: rHead }]) {
+      const said = changedPathsOfDraft(cdir, { changedRange: range }, { apply: true }).error ?? ''
+      expect(said.includes('這份工作樹讀不到') && !/還沒合進來|的祖先/.test(said), `合回:沒有那個 commit → 說讀不到,不說成還沒合進來或不是祖先(實得 ${said || '綠'})`)
+    }
     expect(/量不到/.test(changedPathsOfDraft(cdir, {}).error ?? '') && /40 碼/.test(changedPathsOfDraft(cdir, { changedRange: { base: 'abc', head: rHead } }).error ?? ''), '沒寫範圍 / 範圍不是 40 碼 → 量不到(紅),不是沒碰到')
     expect(changedPathsOfDraft(cdir, { localChecks: { base: rBase, head: rHead } }).paths?.length === 2, '沒寫 changedRange → 照舊用 localChecks 的 base / head')
     // 帳本條目的 paths(0.1.0-beta.168 包 gapfmt;placeholder 草稿資料夾沒加結尾斜線,交件沒抓到、合回推上去 CI release-notes-coverage 才紅):
@@ -3912,7 +4085,7 @@ async function selftest() {
     expect(!renamed.length, `帳本 paths:改名後登記舊路徑(與新路徑)→ 綠(CI 用 --no-renames,舊路徑算刪除;實得 ${renamed.join(' | ') || '綠'})`)
     const cjk = only(await ledger(['docs/說明.md', 'docs/']))
     expect(!cjk.length, `帳本 paths:非 ASCII 檔名與它的資料夾 → 綠(-z 原樣比,不被 core.quotePath 跳脫;實得 ${cjk.join(' | ') || '綠'})`)
-    const { changedSince } = await import('./release-notes-coverage-invariant.mjs')
+    const { changedSince } = await import('./public-surface-invariant.mjs')
     const ours = [...(changedFilesBetween(rdir, 'v0.0.1', rHead).paths ?? [])].sort()
     const ci = changedSince('v0.0.1', rdir)
     expect(JSON.stringify(ours) === JSON.stringify(ci) && ['scripts/old.mjs', 'scripts/new.mjs', 'docs/說明.md'].every((f) => ci.includes(f)), `帳本 paths 的改動清單 = CI release-notes-coverage changedSince 在同一個臨時 repo 的清單,改名新舊與中文檔名都在(實得本支 ${JSON.stringify(ours)} / CI ${JSON.stringify(ci)})`)
@@ -3947,6 +4120,24 @@ async function selftest() {
     expect(j.triggered.join('|') === FOO && j.problems.some((p) => p.includes('沒附逐狀態對照收據') && p.includes(FOO)), `元件原始碼改了、沒附收據 → 紅並指名那支檔;只改註解的 bar.tsx 與範例檔不算(觸發:${j.triggered.join('|')})`)
     j = await judge(range(rBase, rNote))
     expect(!j.triggered.length && !j.problems.length, `只改註解與範例 → 不用收據(實得 ${j.problems.join(' | ')})`)
+    {
+      // 「只改註解」的三種誤放:畫面上的字裡有網址、字串裡多一格空白、標籤前換行少一格 —— 都是看得見的改動,要收據
+      const jsx = (body) => `export const A = () => ${body}\n`
+      const seen = async (before, after) => {
+        sg('checkout', '-q', '--detach', rBase)
+        const from = commit({ [FOO]: before }, '改前')
+        return (await judge(range(from, commit({ [FOO]: after }, '改後')))).triggered.length > 0
+      }
+      const got = [
+        await seen(jsx('<p>見 https://a.example/x 說明</p>'), jsx('<p>見 https://a.example/x 刪除全部</p>')),
+        await seen("export const a = 'x y'\n", "export const a = 'x  y'\n"),
+        await seen(jsx('<p>甲 <b>乙</b></p>'), jsx('<p>甲\n  <b>乙</b></p>')),
+        await seen(jsx('<p>甲</p>'), jsx('<p>甲</div>')),
+      ]
+      const kept = await seen(jsx('<div><p>{/* 一 */}甲</p></div>'), jsx('<div>\n    <p>{/* 二 */}甲</p>\n  </div>'))
+      expect(got.every(Boolean) && !kept, `畫面上的字(網址後面)、字串裡的空白、標籤前換行、讀不懂 → 都要收據;只動註解與縮排 → 不用(實得 ${JSON.stringify(got)} / ${kept})`)
+      sg('checkout', '-q', 'main')
+    }
     j = await judge(range(rBase, rHead), receipt())
     expect(!j.problems.length, `收據拍了 base 與真的改動那一版、之後只改看不見的檔 → 綠(實得 ${j.problems.join(' | ')})`)
     {
@@ -3967,6 +4158,29 @@ async function selftest() {
     expect(j.problems.some((p) => p.includes('不在這個 repo')), '修後建置的 commit 不在這個 repo → 紅')
     j = await judge(range(rBase, rHead), null)
     expect(j.problems.some((p) => p.includes('讀不到收據')), 'stateCompare 指到不存在的收據檔 → 紅(量不到不是相同)')
+    // 表格反應快慢的表(timingReminders):只提醒、不擋 —— 「沒變慢」以外的每一類都要點名;沒改到表格或共用浮層不提
+    {
+      const TABLE = 'packages/design-system/src/components/DataTable/lib/film.tsx'
+      sg('checkout', '-q', '--detach', rBase)
+      const from = commit({ [TABLE]: 'export const a = 1\n' }, '表格改前'), to = commit({ [TABLE]: 'export const a = 2\n' }, '表格改後')
+      const remind = (raw, triggered = [TABLE]) => timingReminders({ repo: sdir, raw, changed: { base: from, head: to }, triggered, draftDir: sdir }).join('|')
+      const cellOf = (op, versus, more = {}) => ({ op, state: 'idle', metric: 'enter', base: 2, head: 3, versus: { base: { state: 'ok', ...versus } }, rounds: [5, 0], seen: {}, ...more })
+      const fine = [cellOf('hovercell'), cellOf('hoverrow')]
+      const table = (over = {}) => { writeFileSync(join(sdir, 't.json'), JSON.stringify({ tool: RECEIPT_TOOL, mode: 'timing', version: TIMING_VERSION, whole: true, base: { storybook: 'a', commit: from, dirty: [] }, head: { storybook: 'b', commit: to, dirty: [] }, count: { cells: 2, slow: [] }, cells: fine, ...over })); return remind({ timing: [{ receipt: 't.json' }] }) }
+      expect(remind({}).includes('還沒附反應快慢的表') && remind({}).includes(TABLE) && remind({}, [FOO]) === '' && ['lib/overlay-order.ts', 'lib/layout-box.ts', 'components/Select/select.tsx', 'patterns/element-anatomy/item-anatomy.tsx'].every((path) => remind({}, [`packages/design-system/src/${path}`]).includes('還沒附')), '改到表格、共用浮層或表格會用到的那幾支,沒附反應快慢的表 → 提醒並指名那支檔;別的元件不提')
+      expect(table() === 'timing[0](t.json):量了 2 格,沒變慢 2 格', `整張表、量對兩份建置、每一格都沒變慢 → 一行結果、不提醒(實得 ${table()})`)
+      const unlike = (state, more) => table({ cells: [fine[0], cellOf('hoverrow', { state }, more)] })
+      const said = [unlike('slow'), unlike('unclear'), unlike('missing'), unlike('few'), unlike('missing', { lost: true }), table({ cells: [fine[0], cellOf('hoverrow', {}, { state: 'scrolling' })] }), table({ cells: [fine[0], cellOf('hoverrow', {}, { seen: { head: [1, 10] } })] }), unlike('unclear', { seen: { base: [80, 80], head: [50, 80] } }), unlike('ok', { seen: { base: [79, 80], head: [80, 80] } })]
+      const want = ['變慢 1 格:滑過列', '看不出來 1 格:滑過列', '沒量到 1 格:滑過列', '可用的配對太少 1 格:滑過列', '可疑,起點看得到、修後看不到 1 格:滑過列', '只量到一部分 1 格:滑過列', '送出的輸入有的沒看到 1 格(其中看到不到一半 1 格):滑過列', '送出的輸入有的沒看到 1 格:滑過列', '送出的輸入有的沒看到 1 格:滑過列']
+      expect(said.every((line, i) => line.includes('提醒(不擋)') && line.includes(want[i])), `變慢、看不出來、沒量到、配對太少、修後看不到、只量到一部分、十下只看到一下、有的沒看到(沒變慢的也算) → 各自點名(實得 ${said.join(' | ')})`)
+      const bad = [table({ whole: false }), table({ cells: [] }), table({ head: { storybook: 'b', commit: from, dirty: [] } }), table({ head: { storybook: 'b', commit: to, dirty: ['a.tsx'] } }), table({ version: 1 }), table({ mode: undefined })]
+      expect(['不是整張量過的表', '一格都沒量', '量的兩份建置不是這一包的起點與修後', '1 個沒提交的改動', '舊版工具量的表', '不是 state-compare.mjs --timing'].every((text, i) => bad[i].includes(text)) && bad[2].includes('起點與修後是同一份建置'), `不是整張、0 格、量錯建置(連量到同一份)、有沒提交的改動、舊版收據、別種收據 → 各自提醒(實得 ${bad.join(' | ')})`)
+      writeFileSync(join(sdir, 't.json'), JSON.stringify({ mode: 'timing', version: TIMING_VERSION, whole: true, base: { commit: from }, head: { commit: 'f'.repeat(40) }, cells: fine }))
+      expect(remind({ timing: [{ receipt: 't.json' }] }, []).includes('不是這一包的起點與修後'), '這一包沒改到表格、卻附了表 → 照樣驗量的是不是這一包的兩版')
+      sg('checkout', '-q', 'main')
+      // 表本身怎麼排、怎麼判也在這裡驗(不開瀏覽器):CI 只有這一步跑得到它
+      await (await import('../../lib/timing-table.mjs')).timingSelftest(expect)
+    }
     // 新元件沒有改前可比(newComponentDirs):放行要有範例證據;改名、既有元件、入口檔夾帶別的改動照舊要收據
     {
       const DS = 'packages/design-system/src'
@@ -3990,6 +4204,7 @@ async function selftest() {
       j = await judge(range(rSeed, rNew))
       expect(!j.problems.length && !j.triggered.length && j.logs.some((l) => l.includes('SplitThing/ 是新元件') && l.includes('修後 1 則範例')), `新元件(起點沒有資料夾)、範例在 CI 逐則打開的清單裡、入口與內建字串只替它加 → 不用收據(實得 ${JSON.stringify(j)})`)
       expect((await stateCompareSummary({ repo: sdir, raw: { changedRange: { base: rSeed, head: rNew } }, draftDir: sdir, deps })).required === false, '逐狀態摘要:只有新元件 → required false(讀者不列成缺的包)')
+      expect((await changedScreens({ repo: sdir, raw: { changedRange: { base: rSeed, head: rNew } }, deps })).components.join() === 'SplitThing', '畫面問答的觸發:新元件不用改前改後收據,但畫面要有人看過 → 指名 SplitThing')
       j = await judge(range(rSeed, from('no-evidence', { ...fresh, [BASELINE]: list('design-system-components-foo-展示--a') })))
       expect(j.problems.length === 1 && j.problems[0].includes('找不到修後的範例證據'), `新元件的範例不在清單裡 → 紅,只講證據、不叫它補改前對照(實得 ${j.problems.join(' | ')})`)
       j = await judge(range(rSeed, from('no-story', { [NEW]: fresh[NEW], [BASELINE]: listed })))
@@ -4009,6 +4224,8 @@ async function selftest() {
       const sum = (raw) => stateCompareSummary({ repo: sdir, raw, draftDir: sdir, deps })
       const inRange = { changedRange: { base: rBase, head: rHead } }
       writeFileSync(join(sdir, 'r2.json'), JSON.stringify(receipt({ diffs: [{ key: 'a', detail: '1 像素不同', reason: '改了底色' }, { key: 'b', detail: '2 像素不同', reason: null }], unexplained: 1 })))
+      const seen = [await changedScreens({ repo: sdir, raw: inRange, deps }), await changedScreens({ repo: sdir, raw: { changedRange: { base: rBase, head: rNote } }, deps }), await changedScreens({ repo: sdir, raw: {}, deps })]
+      expect(seen[0].visible === true && seen[0].components.join() === 'Foo' && seen[1].visible === false && seen[2].visible === null && seen[2].reason, `畫面問答的觸發:改到 Foo → 要、指名 Foo;只改註解與範例 → 不用;沒有範圍 → 量不到(實得 ${JSON.stringify(seen)})`)
       let s = await sum(inRange)
       expect(s.required === true && s.submitted === false && s.receipts.length === 0 && !('reason' in s), `逐狀態摘要:改到看得見的檔、沒交 → required true / submitted false(讀者列缺的包;實得 ${JSON.stringify(s)})`)
       s = await sum({ ...inRange, stateCompare: [{ receipt: 'r2.json' }] })
@@ -4394,6 +4611,12 @@ async function selftest() {
     const textGap = coverageNow.gaps[0], textFrom = textGap.plain.slice(0, 12)
     const tr = run(withAlign({ coverageTextReplace: [{ in: textGap.id, from: textFrom, to: '夾具:換過的說明' }] }))
     expect(JSON.parse(tr.coverageText).gaps[0].plain === `夾具:換過的說明${textGap.plain.slice(12)}` && !has(tr, 'coverageTextReplace'), 'coverageTextReplace:只換那一個缺口的那一句')
+    // 換成的字裡有佔號:自己這份草稿取到號的 → 換成正式編號、正本不留佔號;不是自己的 → 紅
+    const textItem = { id: 'BL-NEW-1', oldIds: [], title: 'selftest 新項:說明裡提到', kind: 'engineering', rootCause: 'selftest-merge-point-text-placeholder', status: 'open', valueGate: 'recordOnly', orderReason: `排 ${version}`, suggestion: 'selftest 建議一句', evidence: ['selftest 證據一句'], notFamily: 'selftest 合成項,不碰任何檔' }
+    const textRun = run(withAlign({ newItems: [textItem], coverageTextReplace: [{ in: textGap.id, from: textFrom, to: '夾具:接手 BL-NEW-1' }] }))
+    const textId = textRun.idLog?.find((line) => line.startsWith('syn BL-NEW-1 → '))?.split(' → ')[1]
+    expect(textId && JSON.parse(textRun.coverageText).gaps[0].plain.startsWith(`夾具:接手 ${textId}`) && !textRun.coverageText.includes('BL-NEW-1'), `coverageTextReplace:換成的字裡有佔號 → 換成取到的號(實得 ${JSON.parse(textRun.coverageText).gaps[0].plain.slice(0, 20)})`)
+    expect(has(run(withAlign({ coverageTextReplace: [{ in: textGap.id, from: textFrom, to: '夾具:接手 BL-NEW-7' }] })), '不是這份草稿取到號'), 'coverageTextReplace:佔號不是這份草稿的 → 紅')
     expect(has(run(withAlign({ coverageTextReplace: [{ in: textGap.id, from: '這句不在缺口說明裡', to: '夾具:換過的說明' }] })), '不是恰好出現一次') && has(run(withAlign({ coverageTextReplace: [{ in: 'G-99999', from: textFrom, to: '夾具:換過的說明' }] })), '正本沒有這個缺口'), 'coverageTextReplace:from 找不到、或 id 不存在 → 紅')
     // 拿掉頂層已退場欄位(coverageFieldRemove;0.1.0-beta.168 BL-753 ①):正本合回前後都要能跑 —— 正本沒有那一欄時先塞回一行再判
     {
@@ -4552,6 +4775,10 @@ async function selftest() {
     ga('update-ref', 'refs/remotes/origin/main', forkPoint)
     ga('switch', '-q', '--detach', forkPoint); ga('commit', '-q', '--allow-empty', '-m', 'hotfix on main')
     ga('update-ref', 'refs/remotes/origin/main', ga('rev-parse', 'HEAD')); ga('switch', '-q', 'pkg/b999')
+    // 改成「看不到」的證據:在這條上 → 收;別條的 commit 才說不在這條分支上;沒有的 commit 說讀不到,不讓人往分支的方向查
+    const hiddenRef = hiddenRefProblem(ahead, () => null), otherTip = ga('rev-parse', 'refs/remotes/origin/main'), missing = 'f'.repeat(40)
+    const refSaid = [forkPoint, otherTip, missing].map(hiddenRef)
+    expect(refSaid[0] === null && refSaid[1]?.includes('不在這條分支上') && refSaid[2]?.includes('讀不到 commit') && !refSaid[2].includes('不在這條分支上'), `「看不到」的證據:讀不到 commit 要說讀不到,不說不在分支上(實得 ${JSON.stringify(refSaid)})`)
     const said = []
     const code = runOpenCopy({ dir: join(copyRoot, 'ahead'), from: ahead, branch: 'pkg/t-ahead', base: 'origin/pkg/b999', setupHooks: (target) => { git(target, ['config', 'core.hooksPath', '.husky']) }, out: (m) => said.push(m), err: (m) => said.push(m) })
     const aheadMain = git(join(copyRoot, 'ahead'), ['rev-parse', '--verify', '-q', 'refs/remotes/origin/main']).out.trim()

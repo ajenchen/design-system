@@ -49,7 +49,7 @@
         ]
       },
       {
-        "matcher": "mcp__claude-code-remote__send_message",
+        "matcher": "mcp__claude-code-remote__send_message|PushNotification",
         "hooks": [
           {
             "kind": "hook",
@@ -239,7 +239,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Agent|Task|Workflow",
+        "matcher": "Agent|Task|Workflow|SubagentHandback",
         "hooks": [
           {
             "kind": "hook",

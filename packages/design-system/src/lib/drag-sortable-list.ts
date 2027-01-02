@@ -2,7 +2,7 @@
 // 小型可排序清單的拖曳接線:感測器 + 每一列的把手(2026-11-29,0.1.0-beta.154)
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// **管哪一種清單**:面板裡一條直的、用 `@dnd-kit/sortable` 的 `useSortable` + `closestCenter` 排序的短清單 ——
+// **管哪一種清單**:面板裡一條直的、用 `@dnd-kit/sortable` 的 `useSortable` + `sortableListCollision` 排序的短清單 ——
 // 0.1.0-beta.160 起清單本身是公開元件 `components/SortableList/sortable-list.tsx`(`SortableList` 用本檔的感測器、
 // `SortableListItem` 用本檔的把手接線;BL-078),DataTable 的欄位顯示面板、排序面板(自訂列 `SortRow` 直接用 `useSortableListItem`)、
 // Tabs 展示「專案檢視分頁」⌄ 面板都消費它;水平那一種 = Tabs 分頁列直接拖曳排序
@@ -21,7 +21,7 @@
 // ```tsx
 // const sensors = useSortableListSensors()
 // const drag = useDragAccessibility({ getOutcome: () => outcomeRef.current, kind: 'column', describe: (item) => ({ name: labelOf(item.id), position: ids.indexOf(String(item.id)) + 1 }) })
-// <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={…} accessibility={drag.accessibility}>
+// <DndContext sensors={sensors} collisionDetection={sortableListCollision} onDragEnd={…} accessibility={drag.accessibility}>
 //   {drag.liveRegion}
 //   <SortableContext items={ids} strategy={verticalListSortingStrategy}>{rows}</SortableContext>
 // </DndContext>
@@ -37,7 +37,7 @@
 // ```
 
 import type * as React from 'react'
-import { KeyboardSensor, PointerSensor, useSensor, useSensors, type KeyboardSensorOptions, type SensorDescriptor, type SensorOptions } from '@dnd-kit/core'
+import { KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type CollisionDetection, type KeyboardSensorOptions, type SensorDescriptor, type SensorOptions } from '@dnd-kit/core'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { DRAG_ACTIVATION_DISTANCE_PX, createStepToNeighborCoordinateGetter, dragSourceStyle, forwardDragActivatorAttributes } from '@/design-system/lib/drag-visual'
@@ -81,6 +81,21 @@ export function useSortableListSensors(options: UseSortableListSensorsOptions = 
 }
 
 /**
+ * @internal
+ * 落在哪一列。每列一樣高 → 看中心(`closestCenter`)。清單裡有帶子清單的列(整塊好幾列高)→ 看指標停在哪一列:
+ * 高的那一塊看中心的話,抓著它頂端往上拖,要多拖半塊的距離才換位(2026-12-31 實測)。鍵盤沒有指標座標,照舊看中心。
+ */
+export const sortableListCollision: CollisionDetection = (args) => {
+  const y = args.pointerCoordinates?.y
+  const spots = args.droppableContainers
+  if (y === undefined || !spots.some((spot) => spot.data.current?.nested)) return closestCenter(args)
+  return spots.map((spot) => {
+    const { top = Infinity, bottom = 0 } = args.droppableRects.get(spot.id) ?? {}
+    return { id: spot.id, data: { droppableContainer: spot, value: Math.max(top - y, y - bottom, 0) } }
+  }).sort((a, b) => a.data.value - b.data.value)
+}
+
+/**
  * `useSortableListItem` 回傳:列的節點、列的樣式、把手要灑的屬性。
  * 型別名照 DS 既有 hook 回傳型別 `Use<Hook>Result`(`UseScrollEdgesResult` / `UseOverflowIndicesResult`,hooks/use-overflow-items.ts);
  * 命名三重 test 見 drag-canonical.md「小型可排序清單的命名」。
@@ -99,12 +114,14 @@ export interface UseSortableListItemResult {
 
 /**
  * 可排序清單的一列。`disabled` = 這一列不能拖(例:鎖定欄;它仍佔位、別列可以排到它前後,由呼叫端的 `onDragEnd` 守衛決定)。
+ * `nested` = 這一列底下帶著子清單(`sortableListCollision`)。
  */
-export function useSortableListItem(id: string, options: { disabled?: boolean } = {}): UseSortableListItemResult {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id, disabled: options.disabled })
+export function useSortableListItem(id: string, options: { disabled?: boolean; nested?: boolean } = {}): UseSortableListItemResult {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id, disabled: options.disabled, data: { nested: options.nested } })
   return {
     setNodeRef,
-    style: { transform: CSS.Transform.toString(transform), transition, ...dragSourceStyle(isDragging) },
+    // 只搬位置:Transform 會連「縮放成目標那一列的大小」一起套,一列一塊高度不同時被拖的那一塊會變形
+    style: { transform: CSS.Translate.toString(transform), transition, ...dragSourceStyle(isDragging) },
     handleProps: { ...forwardDragActivatorAttributes(attributes), ...listeners },
   }
 }

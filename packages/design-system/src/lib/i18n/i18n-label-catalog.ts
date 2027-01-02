@@ -243,9 +243,11 @@ export interface I18nLabelCatalog {
   }
   'data-table-column-visibility-panel': {
     dragToReorder: string
+    emptyText: string
     hideAll: string
     hideAllDone: string
     hideColumn: string
+    hideGroup: string
     resetToDefault: string
     resetToDefaultDone: string
     searchAriaLabel: string
@@ -253,6 +255,7 @@ export interface I18nLabelCatalog {
     showAll: string
     showAllDone: string
     showColumn: string
+    showGroup: string
     title: string
   }
   'data-table-filter-panel': {

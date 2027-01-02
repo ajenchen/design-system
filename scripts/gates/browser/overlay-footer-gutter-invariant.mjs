@@ -44,8 +44,8 @@
  * SETTLE_FRAMES 個影格,才量 footer。取代原本的 domcontentloaded + 等根節點有子元素(等不到還 `.catch` 吞掉)+ 固定睡
  * 140ms。原本任何一則載入失敗只印一行「! id」、記進「載入失敗 N 支」,**然後照樣 exit 0** —— 那幾則的 footer 從沒量過,
  * 卻算在「掃描 1042 支(不抽樣)」裡。現在分兩類:
- *   - story 自己渲染拋錯(Storybook 錯誤頁、沒有任何同源 404)→ 照舊算「整則渲不出來」(本閘的產品判定,exit 1);
- *   - 其他一切沒量到(同源 404 / 等不到渲染完成 / 空畫面 / 頁面例外 / 版面不靜止 / 量測本身丟例外)→ 儀器失效,
+ *   - story 自己拋錯(Storybook 錯誤頁,或頁面丟出沒接住的例外 BL-1599;沒有任何同源 404)→ 算「整則渲不出來」(本閘的產品判定,exit 1);
+ *   - 其他一切沒量到(同源 404 / 等不到渲染完成 / 空畫面 / 版面不靜止 / 量測本身丟例外)→ 儀器失效,
  *     逐則點名、附同源 404 帳本,exit 1(三種模式都是;--selftest 不得把它算成「抓到了」)。
  *     不用 exit 2:lib/gate-selftest-meta.mjs 在 2026-09-25 修正前把 exit 2 讀成「起不了環境 → 略過」,用 2 等於讓 meta-test 把沒量到吞掉。
  *   兩類的分界只有一處:classifyOpenStoryFailure(下方)。
@@ -57,6 +57,7 @@
  * 「一段死碼會紅」,真正決定「渲不出來 vs 儀器失效」的 classifyOpenStoryFailure 從沒被對照過(M32:對照組要打在真的判準上)。
  * 現在攔 story 模組本身(page.route,不寫任何建置檔),讓 Storybook 自己顯示真的錯誤頁、由 openStory 丟出真的例外,兩面都驗:
  *   A. story 模組一載入就拋錯(同源沒有任何缺檔)→ 必須判成「整則渲不出來」並點名那一則;
+ *   C. story 畫得出來、但頁面丟出沒接住的例外 → 跟 A 同一類(BL-1599);
  *   B. story 模組 404(同源缺檔)→ 必須判成「儀器失效」並附上那個 404,**不得**算成渲不出來。
  * 任一面不成立 → exit 1。那段死碼一併刪除(它不可能抓到任何東西,留著只會讓人以為有第二道防線)。
  *
@@ -122,6 +123,7 @@
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { launchBrowser, openStory, ownSurfacePosition, parkPointer, settleAfterInteraction, StoryRenderInstrumentError, requireStorybookBuild, INSTRUMENT_FAIL_MARKER, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
+import { storyThrew } from '../../lib/page-exceptions.mjs'
 import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { GEOMETRY_TOLERANCE_PX as TOLERANCE_PX, SUBPIXEL_TOLERANCE_PX } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
@@ -174,7 +176,7 @@ if (SHARD) {
 
 /**
  * openStory 丟出的 StoryRenderInstrumentError → 本閘的兩類之一(**唯一的分界**;--selftest-crash 兩面都打在這裡)。
- * story 自己渲染拋錯(Storybook 錯誤頁 / render 結果 errored,而且沒有任何**同源**檔案缺檔 / 載入失敗)= 本閘順帶擋的
+ * story 自己拋錯(Storybook 錯誤頁 / render 結果 errored / 頁面例外,判法 = lib/page-exceptions.mjs 的 storyThrew;而且沒有任何**同源**檔案缺檔 / 載入失敗)= 本閘順帶擋的
  * 「整則渲不出來」(產品判定);其餘都是沒量到(儀器失效)。
  * 只看同源:跨網域的遠端頭像圖(i.pravatar.cc)在沙箱裡本來就載不到,不能讓它把真的渲染崩潰改判成儀器失效。
  * failedRequests 的同源項是「404 /路徑」(伺服器帳本 / 回應碼)或「/路徑(net::…)」(請求失敗),跨網域項是完整網址。
@@ -182,19 +184,19 @@ if (SHARD) {
  */
 function classifyOpenStoryFailure(error) {
   const sameOriginFailures = error.failedRequests.filter((request) => /^(?:\d{3} )?\//.test(request))
-  const selfCrash = (error.kind === 'storybook-error' || error.kind === 'render-errored') && sameOriginFailures.length === 0
+  const selfCrash = storyThrew(error) && sameOriginFailures.length === 0
   return selfCrash
     ? { kind: 'crash', message: error.storybookError || error.reason }
     : { kind: 'instrument', detail: error.detail }
 }
 
 // ── --selftest-crash 的注入:攔 story 模組(CSF chunk),不動任何建置檔 ──────────────────────
-// 第 1 則(idx 0)→ B:模組回 404(同源缺檔);其餘 → A:模組一執行就拋錯(回 200,同源沒有任何缺檔)。
+// 第 1 則(idx 0)→ B:模組回 404(同源缺檔);第 2 則 → C:模組照常執行,接著丟一個沒接住的例外;其餘 → A:模組一執行就拋錯(回 200,同源沒有任何缺檔)。
 // 攔的是 `assets/<檔名>.stories-<hash>.js`:story 檔在建置裡的 chunk 名(同一個 CSF 檔的 story 共用一個 chunk)。
 // page.route 會停用 HTTP 快取,同一個 chunk 每次導覽都重新經過這裡,所以同一頁上逐則切換注入方式是確定的。
 const CRASH_MESSAGE = '對照組:假裝這則 story 的模組一載入就拋錯'
 const STORY_CHUNK = /\/assets\/[^/]+\.stories-[A-Za-z0-9_-]+\.js$/
-const crashVariantOf = (idx) => (idx === 0 ? 'missing-chunk' : 'throw')
+const crashVariantOf = (idx) => ['missing-chunk', 'late-throw'][idx] ?? 'throw'
 /** --selftest-crash:每則 story 用了哪種注入、實際攔到幾個 chunk(沒攔到 = 對照組沒生效,不得算通過) */
 const injected = new Map()
 
@@ -541,6 +543,7 @@ try {
         if (!record) return route.continue()
         record.chunks.push(new URL(route.request().url()).pathname)
         if (record.variant === 'missing-chunk') return route.fulfill({ status: 404, body: '' })
+        if (record.variant === 'late-throw') return route.fulfill({ status: 200, contentType: 'application/javascript', body: `${await (await route.fetch()).text()}\n;setTimeout(() => { throw new Error(${JSON.stringify(CRASH_MESSAGE)}) })\n` })
         return route.fulfill({ status: 200, contentType: 'application/javascript', body: `throw new Error(${JSON.stringify(CRASH_MESSAGE)})\n` })
       })
     }
@@ -726,9 +729,10 @@ if (SELFTEST_CRASH) {
     const crash = crashed.find((c) => c.story === storyId)
     const instrument = instrumentFailures.find((f) => f.story === storyId)
     if (!record.chunks.length) { problems.push(`${storyId}:注入沒生效(沒攔到任何 story chunk),這一則不能當對照`); continue }
-    if (record.variant === 'throw') {
-      if (crash && !instrument && crash.訊息.includes(CRASH_MESSAGE)) confirmed.push(`A 模組拋錯 → 整則渲不出來:${storyId}(Storybook 錯誤:${crash.訊息.slice(0, 80)})`)
-      else problems.push(`A 模組拋錯卻${instrument ? `被判成儀器失效(${instrument.detail})` : crash ? `錯誤訊息不是注入的那個(${crash.訊息})` : '沒被判成任何失敗(照常量完)'}:${storyId}`)
+    if (record.variant !== 'missing-chunk') {
+      const side = record.variant === 'throw' ? 'A 模組拋錯' : 'C 照常執行、再丟例外'
+      if (crash && !instrument && crash.訊息.includes(CRASH_MESSAGE)) confirmed.push(`${side} → 整則渲不出來:${storyId}(Storybook 錯誤:${crash.訊息.slice(0, 80)})`)
+      else problems.push(`${side}卻${instrument ? `被判成儀器失效(${instrument.detail})` : crash ? `錯誤訊息不是注入的那個(${crash.訊息})` : '沒被判成任何失敗(照常量完)'}:${storyId}`)
     } else {
       const named = instrument && record.chunks.some((chunk) => instrument.detail.includes(chunk))
       if (instrument && !crash && named) confirmed.push(`B 模組 404 → 儀器失效並附上那個 404:${storyId}(${record.chunks[0]})`)
@@ -736,14 +740,14 @@ if (SELFTEST_CRASH) {
     }
   }
   const sides = new Set([...injected.values()].map((record) => record.variant))
-  if (!sides.has('throw') || !sides.has('missing-chunk')) problems.push(`兩面沒有都跑到(實際只有:${[...sides].join('、') || '無'});--limit 至少要 2`)
+  if (sides.size !== 3) problems.push(`三種沒有都跑到(實際只有:${[...sides].join('、') || '無'});--limit 至少要 3`)
   for (const line of confirmed) console.log(`  ✓ ${line}`)
   if (problems.length) {
     console.error('✗ selftest-crash:「渲不出來 vs 儀器失效」的分界對照不成立 —— 這條分界的綠燈不算證據:')
     for (const p of problems) console.error(`  - ${p}`)
     process.exit(1)
   }
-  console.log(`✓ selftest-crash:分界兩面都成立(拋錯 → 渲不出來 ${confirmed.filter((l) => l.startsWith('A')).length} 則、缺檔 → 儀器失效 ${confirmed.filter((l) => l.startsWith('B')).length} 則)`)
+  console.log(`✓ selftest-crash:分界都成立(拋錯、丟例外 → 渲不出來 ${confirmed.filter((l) => !l.startsWith('B')).length} 則、缺檔 → 儀器失效 ${confirmed.filter((l) => l.startsWith('B')).length} 則)`)
   process.exit(0)
 }
 

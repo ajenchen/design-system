@@ -112,13 +112,13 @@ import { mergedChanges, selectionForRound } from '../../lib/ci-round-reuse.mjs'
 import { readReuseEvidence, readReusePlan } from '../../lib/ci-round-reuse-github.mjs'
 import { baseEvidenceVerdict, expectedCiJobNames, readBaseCiEvidence, skippableJobs } from '../../lib/ci-full-suite.mjs'
 import { CONTROL_SCOPE_ENV, controlScope, wideScope } from '../../lib/ci-control-scope.mjs'
-import { changedMutants, changedRows } from '../../lib/mutant-list-changes.mjs'
+import { changedCode, changedMutants, changedRows } from '../../lib/mutant-list-changes.mjs'
 import { controlTargets, pageSources } from '../../lib/ci-control-targets.mjs'
 import { FAN_IN_JOB, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition } from '../../lib/ci-job-names.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { parseStatusPathsZ, splitNulPaths } from '../../lib/git-nul-paths.mjs'
 import { GIT_OUTPUT_MAX_BYTES } from '../../lib/git-output-cap.mjs'
-import { firstRedLines, classifyStep, GITHUB, LOCAL, measurementsOf, mergePointBudget, mergePointPart, mergePointSelection, NO_CI_REASON, PLACEMENT_BLIND, PLACEMENT_LEDGER, localFirstSelection, saveReceiptTiming, stepKey } from '../../lib/check-placement.mjs'
+import { FIRST_RED_DATA, firstRedLines, firstRedState, saveFirstRedPass, classifyStep, GITHUB, LOCAL, measurementsOf, mergePointBudget, mergePointPart, mergePointSelection, narrowPart, NO_CI_REASON, PLACEMENT_BLIND, PLACEMENT_LEDGER, localFirstSelection, saveReceiptTiming, stepKey } from '../../lib/check-placement.mjs'
 import { formatSummary, isFailureLine, plainLine, TRUST_SETTINGS_NOISE } from '../../lib/output-summary.mjs'
 import { productRedLines } from '../../lib/product-red-lines.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
@@ -742,6 +742,35 @@ export function lineFacts(line, { functions = new Set(), scripts = pkgScripts, d
 }
 
 /**
+ * 一份原始碼在同一個行程裡只讀一次、每種剖法只做一次(夜間這支測試選 job 一百多次,同一批檔反覆重讀重剖佔掉一半時間)。
+ * 鍵 = 完整路徑(含 root:測試造的別棵樹,同名檔各自一份);內容的身分 = inode + 大小 + 改動時間 + 狀態時間(奈秒),任一樣變了就重讀。
+ * 剛寫完的不留:檔案系統的時間有刻度,同一刻度內再寫一次、大小又一樣,身分看不出來(git 的 racy entry 同一件事)。
+ * 回 { text, as(剖法名, 剖法) };不在、不是檔 → null。
+ */
+const sourceCache = new Map()
+const SOURCE_UNTOUCHED_MS = 100
+export function sourceAt(abs) {
+  const st = statSync(abs, { bigint: true, throwIfNoEntry: false })
+  if (!st?.isFile()) { sourceCache.delete(abs); return null }
+  const id = `${st.dev}:${st.ino}:${st.size}:${st.mtimeNs}:${st.ctimeNs}`
+  const known = sourceCache.get(abs)
+  if (known?.id === id) return known.source
+  const settled = Date.now() - Number(st.ctimeMs) > SOURCE_UNTOUCHED_MS
+  const text = readFileSync(abs, 'utf8')
+  const parsed = new Map()
+  const source = { text, as: (name, parse) => { if (!parsed.has(name)) parsed.set(name, parse(text)); return parsed.get(name) } }
+  if (settled) sourceCache.set(abs, { id, source })
+  else sourceCache.delete(abs)
+  return source
+}
+const sourceOf = (file) => sourceAt(join(ROOT, file))
+/** 三種剖法:找路徑字面用的、拿掉整行註解的、相對路徑的 import */
+const scannableOf = (source) => source.as('scannable', scannableSource)
+const codeLinesOf = (source) => source.as('code', stripCodeCommentLines)
+const IMPORTS = /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g
+const importsOf = (source) => source.as('imports', (text) => [...new Set([...text.matchAll(IMPORTS)].map((m) => m[1].replace(/[?#].*$/, '')))])
+
+/**
  * 腳本的本地 import 閉包(相對路徑的 import / import() / require),含自己。
  * 指定字串的查詢 / 片段(`'../x.mjs?probe'` —— 同一個模組另載一份新實例的寫法)先拿掉再找檔(BL-743,0.1.0-beta.168):
  * test-governance-build-graph 以 `import('../../../generators/build-fork-governance.mjs?runtime-read-closure-probe')` 載入,
@@ -753,7 +782,7 @@ const closureCache = new Map()
  * 照原字找不到檔時照同樣順序補,補到才收;都沒有就回原字(閉包照舊停在那裡)
  */
 export function resolveExtensionless(target) {
-  const isFile = (p) => existsSync(join(ROOT, p)) && statSync(join(ROOT, p)).isFile()
+  const isFile = (p) => Boolean(statSync(join(ROOT, p), { throwIfNoEntry: false })?.isFile())
   if (isFile(target) || /\.[A-Za-z0-9]+$/.test(target.split('/').pop())) return target
   return [`${target}.js`, `${target}.cjs`, `${target}.mjs`, `${target}.json`, `${target}/index.js`].find(isFile) ?? target
 }
@@ -772,13 +801,13 @@ export function gitIgnored(file) {
 export function importClosure(file, seen = new Set(), ignored = gitIgnored) {
   if (seen.has(file)) return seen
   const abs = join(ROOT, file)
-  if (!existsSync(abs) || !statSync(abs).isFile() || ignored(file)) return seen
+  const source = sourceAt(abs)
+  if (!source || ignored(file)) return seen
   seen.add(file)
   if (!/\.(?:mjs|cjs|js)$/.test(file)) return seen
-  const text = readFileSync(abs, 'utf8')
-  for (const m of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)) {
-    const target = relative(ROOT, resolve(dirname(abs), m[1].replace(/[?#].*$/, '')))
-    importClosure(resolveExtensionless(target), seen, ignored)
+  for (const from of importsOf(source)) {
+    const target = relative(ROOT, resolve(dirname(abs), from))
+    if (!seen.has(target)) importClosure(resolveExtensionless(target), seen, ignored)
   }
   return seen
 }
@@ -793,14 +822,14 @@ export function footprint(files) {
   const globs = new Map()
   for (const f of closure) {
     if (!/\.(?:mjs|cjs|js|sh)$/.test(f)) continue
-    const text = scannableSource(readFileSync(join(ROOT, f), 'utf8'))
-    for (const m of text.matchAll(PATH_LITERAL)) paths.add(m[1].replace(/\/+$/, ''))
-    for (const m of text.matchAll(GLOB_LITERAL)) {
-      const glob = m[1].replace(/\\\//g, '/')
+    const source = sourceOf(f)
+    const text = scannableOf(source)
+    for (const path of source.as('paths', () => [...new Set([...text.matchAll(PATH_LITERAL)].map((m) => m[1].replace(/\/+$/, '')))])) paths.add(path)
+    for (const glob of source.as('globs', () => [...text.matchAll(GLOB_LITERAL)].map((m) => m[1].replace(/\\\//g, '/')))) {
       if (!globs.has(glob)) globs.set(glob, globLiteralRegExp(glob))
     }
     // git ls-files '*.css' 這類:整個 repo 的那一類檔(BL-340;只帶旗標的「每一個檔」另由 wholeRepoScripts 判)
-    if (/\.(?:mjs|cjs|js)$/.test(f)) for (const spec of wholeRepoScan(text).patterns) {
+    if (/\.(?:mjs|cjs|js)$/.test(f)) for (const spec of source.as('wholeRepo', () => wholeRepoScan(text)).patterns) {
       const label = `git ls-files ${spec}`
       if (!globs.has(label)) globs.set(label, pathspecRegExp(spec))
     }
@@ -822,7 +851,8 @@ function enumeratingScripts(files) {
     if (!enumeratingCache.has(f)) {
       let hit = null
       if (/\.(?:mjs|cjs|js|sh)$/.test(f) && existsSync(join(ROOT, f))) {
-        const scan = wholeRepoScan(scannableSource(readFileSync(join(ROOT, f), 'utf8')))
+        const source = sourceOf(f)
+        const scan = source.as('wholeRepo', () => wholeRepoScan(scannableOf(source)))
         if (scan.all || scan.patterns.length) hit = { file: f, scan: scan.all ? 'git ls-files' : `git ls-files ${scan.patterns.join(' ')}` }
       }
       enumeratingCache.set(f, hit)
@@ -833,7 +863,7 @@ function enumeratingScripts(files) {
 const wholeRepoCache = new Map()
 function wholeRepoScripts(files) {
   return [...files].filter((f) => {
-    if (!wholeRepoCache.has(f)) wholeRepoCache.set(f, /\.(?:mjs|cjs|js)$/.test(f) && existsSync(join(ROOT, f)) && scansWholeRepo(scannableSource(readFileSync(join(ROOT, f), 'utf8'))))
+    if (!wholeRepoCache.has(f)) wholeRepoCache.set(f, /\.(?:mjs|cjs|js)$/.test(f) && existsSync(join(ROOT, f)) && scansWholeRepo(scannableOf(sourceOf(f))))
     return wholeRepoCache.get(f)
   })
 }
@@ -881,7 +911,7 @@ const codeOf = (p, text) => (/\.(?:mjs|cjs|js)$/.test(p) ? maskComments(text) : 
 export function specReads(file, fp) {
   for (const p of fp.closure) {
     if (!/\.(?:mjs|cjs|js|sh|json)$/.test(p)) continue
-    if (!specReadsCache.has(p)) specReadsCache.set(p, specReadsOfSource(codeOf(p, scannableSource(readFileSync(join(ROOT, p), 'utf8'))), { listsOther: LISTS_OTHER_FOLDERS.has(p) }))
+    if (!specReadsCache.has(p)) specReadsCache.set(p, specReadsOfSource(codeOf(p, scannableOf(sourceOf(p))), { listsOther: LISTS_OTHER_FOLDERS.has(p) }))
     const { tails, any } = specReadsCache.get(p)
     if (any) return `${p} ${any}`
     const tail = tails.find((x) => file === x || file.endsWith(`/${x}`))
@@ -939,7 +969,7 @@ export function hiddenReads(closure) {
   while (queue.length) {
     const file = queue.pop()
     if (!/^scripts\/.*\.(?:mjs|cjs|js)$/.test(file) || !existsSync(join(ROOT, file))) continue
-    const text = stripCodeCommentLines(readFileSync(join(ROOT, file), 'utf8'))
+    const text = codeLinesOf(sourceOf(file))
     const programs = [...text.matchAll(LAUNCHED)].map((m) => m[1])
     if (/^scripts\/tests\/tools\//.test(file)) programs.push(...gateMetaSelftestTargets(text).filter((target) => /^scripts\/(?:tools|gates)\//.test(target)))
     for (const program of programs) for (const f of importClosure(program)) if (!known.has(f) && !more.has(f)) { more.add(f); queue.push(f) }
@@ -971,7 +1001,7 @@ export function goneReads(files, { launched = [] } = {}) {
   for (const file of files) {
     if (!existsSync(join(ROOT, file))) { missing(file); continue }
     if (!/\.(?:mjs|cjs|js)$/.test(file) || !statSync(join(ROOT, file)).isFile()) continue
-    const text = stripCodeCommentLines(readFileSync(join(ROOT, file), 'utf8'))
+    const text = codeLinesOf(sourceOf(file))
     const at = (target) => relative(ROOT, resolve(dirname(join(ROOT, file)), target.replace(/[?#].*$/, '')))
     for (const m of text.matchAll(LOCAL_IMPORT)) {
       const target = at(m[1])
@@ -986,6 +1016,12 @@ export function goneReads(files, { launched = [] } = {}) {
   }
   goneCache.set(key, gone)
   return gone
+}
+/** files 裡落在 script 的 import 閉包的那幾個;閉包走一次,不是每個檔各走一次 */
+const filesInClosure = (files, script) => {
+  if (!files.length) return []
+  const closure = importClosure(script)
+  return files.filter((f) => closure.has(f))
 }
 /** import 閉包 + 閉包裡還點名著、已經不在的檔 */
 const closureWithGone = (files) => {
@@ -1009,7 +1045,7 @@ export function readsOfLine(line, functions = new Set()) {
   // 共用入口仍要依被呼叫的實際檢查讀取範圍選跑。保留現況檢查與其相依檔。
   for (const file of [...files]) {
     if (!/^scripts\/tests\/gates\/[\w/-]+\.mjs$/.test(file) || !existsSync(join(ROOT, file))) continue
-    const text = stripCodeCommentLines(readFileSync(join(ROOT, file), 'utf8'))
+    const text = codeLinesOf(sourceOf(file))
     if (!text.includes('runGateBaseline(') && !line.startsWith('env GOVERNANCE_BROWSER_REQUIRED=1 ')) continue
     for (const gate of gateMetaSelftestTargets(text)) {
       if (/^scripts\/gates\/[\w/-]+\.mjs$/.test(gate) && !files.includes(gate)) files.push(gate)
@@ -1088,7 +1124,7 @@ export function plan(files, steps, self = { changedLines: new Set(), changedJobs
     if (global.length) whole.add(`共用設定改了(${global.join(', ')})`)
     if ((s.browser ?? s.buildsStorybook) && productInputs.length) whole.add(`瀏覽器 job 的閘掃建置出來的 story / 原始碼;改到 ${productInputs.length} 個產品原始碼 / 建置設定檔(例 ${productInputs[0]})`)
     // BL-527:--run 照 selectHookSuites 只跑改到的檔引用的 hook 測試;挑的程式本身改了 → 這一步照跑全套(同 selectJobs「選 job 的程式本身改了」)
-    const hookSelector = s.commands.some(isHookSuiteLine) ? files.filter((f) => importClosure(SELF_PATH).has(f)) : []
+    const hookSelector = s.commands.some(isHookSuiteLine) ? filesInClosure(files, SELF_PATH) : []
     if (hookSelector.length) whole.add(`${HOOK_SELF_REASON}(${hookSelector.join(', ')})—— 本機照跑 hook 測試全套`)
     // 逐行對:每一行指令自己的腳本 / 別名 / 範圍;只列對得上的那幾行(shell 迴圈那幾步對上任一行就整步列)。
     // shell 結構行(if / for / export / VAR=…)也判(BL-340:以前整行跳過,`export X=$(node scripts/y.mjs)` 的腳本就漏了);只是搬資料的行不產生理由
@@ -1169,6 +1205,13 @@ export function workflowChanges(oldDoc, newDoc) {
 export function selectJobs({ files, doc, self = {}, full = [], draft = false }) {
   const isProduct = (f) => PRODUCT_INPUTS.some((re) => re.test(f)) && !(draft && SPEC_FILE.test(f))
   const jobs = doc?.jobs ?? {}
+  // 每個 job 的準備步驟與 shell 包裝多半是同一組程式:同一次選 job 裡(同步跑完,檔不會中途變)只走一次
+  const closures = new Map()
+  const closureOf = (programs) => {
+    const key = programs.join('\n')
+    if (!closures.has(key)) closures.set(key, closureWithGone(programs))
+    return closures.get(key)
+  }
   const selectable = selectableJobs(doc)
   const fullReasons = [...full]
   const globalFiles = files.filter((f) => GLOBAL.some((re) => re.test(f)))
@@ -1176,7 +1219,7 @@ export function selectJobs({ files, doc, self = {}, full = [], draft = false }) 
   if (self.pkgGlobal) fullReasons.push('package.json 的 scripts 以外欄位改了')
   if (self.workflowTop) fullReasons.push('ci.yml 的 jobs 以外(on / defaults / env / concurrency / permissions)改了')
   for (const j of [SCOPE_JOB, FAN_IN_JOB, FULL_SUITE_JOB]) if (self.workflowJobs?.has(j)) fullReasons.push(`ci.yml 的 ${j} job 改了(選 job / 判結果的那一段)`)
-  const selector = files.filter((f) => importClosure(SELF_PATH).has(f))
+  const selector = filesInClosure(files, SELF_PATH)
   if (selector.length) fullReasons.push(`選 job 的程式本身改了(${selector.join(', ')})`)
   const productInputs = files.filter(isProduct)
   const classified = new Set(files.filter((f) => f === CI_WORKFLOW || f === 'package.json' || GLOBAL.some((re) => re.test(f)) || isProduct(f)))
@@ -1185,7 +1228,7 @@ export function selectJobs({ files, doc, self = {}, full = [], draft = false }) 
     const add = (why) => { if (reasons[key]) reasons[key].add(why) }
     const hitOf = draft && job?.env?.GOVERNANCE_BROWSER_REQUIRED === '1' ? browserFootprintHit : (f, fp) => { const why = footprintHit(f, fp); return { why, known: Boolean(why) } }
     const shell = job?.defaults?.run?.shell ?? doc?.defaults?.run?.shell ?? null
-    const shellClosure = closureWithGone(shell ? scriptsOfCommand(String(shell).replace('{0}', '')).files : [])
+    const shellClosure = closureOf(shell ? scriptsOfCommand(String(shell).replace('{0}', '')).files : [])
     for (const f of files) if (shellClosure.has(f)) { classified.add(f); add(`每一步都經過的 shell 包裝改了(${f})`) }
     if (self.workflowJobs?.has(key)) add('ci.yml 裡這個 job 的定義改了')
     for (const up of buildUpstreams(doc, job)) {
@@ -1200,7 +1243,7 @@ export function selectJobs({ files, doc, self = {}, full = [], draft = false }) 
             if (files.length && r.unknown.length) add(`它等的 job ${up} 有一行對不出它讀什麼(${r.unknown[0]})—— 保守選`)
             continue
           }
-          const closure = closureWithGone(scriptsOfCommand(line).files)
+          const closure = closureOf(scriptsOfCommand(line).files)
           for (const f of files) if (closure.has(f)) { classified.add(f); add(`它等的 job ${up} 的準備步驟的程式改了(${f})`) }
         }
       }
@@ -1210,7 +1253,7 @@ export function selectJobs({ files, doc, self = {}, full = [], draft = false }) 
       const functions = shellFunctions(step.run)
       for (const line of commandLines(step.run)) {
         if (PREP.some((re) => re.test(line))) {
-          const closure = closureWithGone(scriptsOfCommand(line).files)
+          const closure = closureOf(scriptsOfCommand(line).files)
           for (const f of files) if (closure.has(f)) { classified.add(f); add(`準備步驟的程式改了(${f})`) }
           continue
         }
@@ -1807,14 +1850,23 @@ export function ciOnlyEnvRefs(line, s) {
 }
 /**
  * 純函式:這一步哪幾行合回點收(MERGE_POINT_KINDS、非瀏覽器、不是只在 CI 的行、不引用本機沒有值的 CI 環境變數(ciOnlyEnvRefs)、
- * 拆得成一行一個單位、runnerUnits 不會整步 SKIP)
+ * 拆得成一行一個單位、runnerUnits 不會整步 SKIP)。
+ * 首紅紀錄裡寫了 localCommand 的行另外收,不看上面那些條件:本機跑的是那一條窄版(例:重播只重播改到的檔、範例清單不建 Storybook),
+ * 紀錄裡每一條都是在紅的那個頭單獨跑過的,所以它住在哪一步、那一步有沒有 shell 結構、要不要瀏覽器都不影響它。整行照跑的首紅行,
+ * 住在有 shell 結構的步驟時也收 —— 同一個理由:它單獨跑過。
  */
 export function mergePointLinesOf(s, commands, { closureOf = null, readText = null, firstRed = new Map() } = {}) {
-  if (s.browser || s.commands.some(isHookSuiteLine) || s.commands.some(SHELL_LINE) || tmpPathsOf(s.commands).size > 0) return []
+  const narrowed = commands.filter((line) => firstRed.get(line.trim())?.localCommand)
+  const whole = mergePointWholeLines(s, commands, { closureOf, readText, firstRed })
+  return narrowed.length ? commands.filter((line) => narrowed.includes(line) || whole.includes(line)) : whole
+}
+function mergePointWholeLines(s, commands, { closureOf, readText, firstRed }) {
+  if (s.browser || s.commands.some(isHookSuiteLine) || tmpPathsOf(s.commands).size > 0) return []
+  const alone = s.commands.some(SHELL_LINE)
   // runnerUnits 整步 SKIP 的兩種(env 是只在 CI 有的值 —— 例 fan-in 的 CI_NEEDS: ${{ toJSON(needs) }};讀 uses: 簽出的資料夾):本機跑不了,不收
   if (ciOnlyEnvEntries(s).length) return []
   if ((s.checkoutDirs ?? []).length) return []
-  return commands.filter((line) => !CI_ONLY.test(line) && !ciOnlyEnvRefs(line, s).length && (firstRed.has(line.trim()) || MERGE_POINT_KINDS.includes(lineCrossKind(line, s, { closureOf, readText })?.kind)))
+  return commands.filter((line) => !CI_ONLY.test(line) && !ciOnlyEnvRefs(line, s).length && !SHELL_LINE(line) && (firstRed.has(line.trim()) || (!alone && MERGE_POINT_KINDS.includes(lineCrossKind(line, s, { closureOf, readText })?.kind))))
 }
 /** 合回點收的每一行的步驟鍵(check-placement mergePointSelection / 帳本 ciCost.local.seconds 的鍵) */
 export const mergePointLineKey = (s, line) => stepKey(s.job, s.step, mergePointPart(line))
@@ -1828,13 +1880,15 @@ export function localFirstLines(picked, steps, opts = {}) {
   const total = new Map(steps.map((s) => [stepKey(s.job, s.step), s.commands.length]))
   return (picked ?? []).flatMap((s) => (s.mergePointLines ?? mergePointLinesOf(s, s.commands, opts)).map((line, _, lines) => {
     const step = stepKey(s.job, s.step)
-    return { key: mergePointLineKey(s, line), step, command: line, whole: total.get(step) === lines.length, prep: stepPrep(s, { ...opts, commands: [line] }).filter((l) => AUTO_PREP.includes(l)) }
+    // 首紅紀錄寫了 localCommand 的行,本機跑的只是窄版:那一步不算「整步先跑得完」(省下的算不得),也不用前置
+    const narrowed = (l) => Boolean(opts.firstRed?.get(l.trim())?.localCommand)
+    return { key: mergePointLineKey(s, line), step, command: line, whole: total.get(step) === lines.length && !lines.some(narrowed), prep: narrowed(line) ? [] : stepPrep(s, { ...opts, commands: [line] }).filter((l) => AUTO_PREP.includes(l)) }
   }))
 }
 /** 純函式:localFirstLines 的行 + 帳本 → 值得先在本機跑哪幾行;省下的只認整步都能先跑的步驟(mergePointBudget saved) */
 export const localFirstOf = (lines, measurements, merges, firstRed) => localFirstSelection(lines, measurements, mergePointBudget(merges, new Set(lines.filter((l) => l.whole).map((l) => l.step)), { saved: true }), firstRed)
-/** 首紅紀錄:推前要先跑哪幾行由它決定(check-placement firstRedLines) */
-export const FIRST_RED_DATA = 'scripts/data/first-red-lines.json'
+/** 推送前那一支叫的就是這一種跑法,或只多了日誌 / 收據 / 排隊:全過才留紀錄給它沿用(縮過範圍、換過帳本的那一趟不是同一件事) */
+export const isFirstRedRun = (args) => ['--merge-point', '--cheap-static', '--run'].every((flag) => args.includes(flag)) && args.every((arg) => /^--(?:merge-point|cheap-static|run|(?:log-dir|receipt|lock-dir)=.+)$/.test(arg))
 export function mergePointPlan(planned, steps, { closureOf = null, readText = null, firstRed = new Map() } = {}) {
   const prior = new Map((planned?.picked ?? []).map((p) => [`${p.job}\u0000${p.step}`, p]))
   const picked = []
@@ -2179,7 +2233,21 @@ export function runnerUnits(picked, { envFacts = null, closureOf = null, readTex
   const placed = packageOnly || mergePoint
   const cheapGate = cheapOnly && mergePoint && Boolean(measurements?.ciReadable)
   const skippedOutputs = new Map() // job → Map(tmp 路徑 → 產出它的步驟名)
-  return picked.flatMap((s) => {
+  // 首紅紀錄寫了 localCommand 的行:本機跑那條窄版,自成一個單位,不受所在步驟的瀏覽器 / 環境前提影響(mergePointLinesOf 說明);其餘照原本的步驟判
+  const narrowOf = (s, line) => (mergePoint && s.mergePointLines?.includes(line) ? firstRed.get(line.trim())?.localCommand ?? null : null)
+  // 窄版要先建的(localPrep)也寫在紀錄裡,由執行器建一次、後面共用:沒建過的副本裡範例清單列不出來,推送前會卡在「沒量到」。收據與步驟名都標「窄版」,秒數記在自己的鍵;整條另列一筆 SKIP —— 窄版過了 ≠ 整條過了
+  const narrowUnits = picked.flatMap((s) => s.commands.filter((line) => narrowOf(s, line)).flatMap((line) => {
+    const verdict = mergePointPlacement?.get(mergePointLineKey(s, line)) ?? { place: GITHUB, why: '合回點:這一行不在逐行判定裡(沒有算到)—— 交 CI' }
+    const whole = { job: s.job, jobName: s.jobName, step: `${s.step}(${mergePointPart(line)})`, ciStep: s.step, part: mergePointPart(line), cwd: s.workingDirectory ?? null, env: { CI: 'true', GITHUB_BASE_REF: 'main' }, prep: [], script: `${localCommand(line)}\n` }
+    if (verdict.place !== LOCAL) return [{ ...whole, skip: `${MERGE_POINT_TO_CI}${verdict.why}` }]
+    const part = narrowPart(line)
+    return [
+      { ...whole, step: `${s.step}(${part}:${narrowOf(s, line)})`, part, mustMeasure: true, prep: firstRed.get(line.trim()).localPrep ?? [], script: `${narrowOf(s, line)}\n`, skip: null },
+      { ...whole, skip: `${MERGE_POINT_TO_CI}本機只跑了窄版(${narrowOf(s, line)}),整條由 CI 判` },
+    ]
+  }))
+  const others = picked.map((s) => (s.commands.some((line) => narrowOf(s, line)) ? { ...s, commands: s.commands.filter((line) => !narrowOf(s, line)), mergePointLines: s.mergePointLines.filter((line) => !narrowOf(s, line)) } : s)).filter((s) => s.commands.length)
+  const units = others.flatMap((s) => {
     const ciOnly = s.commands.filter((c) => CI_ONLY.test(c))
     const upstream = skippedOutputs.get(s.job) ?? new Map()
     const needs = [...tmpPathsOf(s.commands)].find((p) => upstream.has(p))
@@ -2278,7 +2346,8 @@ export function runnerUnits(picked, { envFacts = null, closureOf = null, readTex
       piece(own, { step: `${s.step}(本包的 ${own.length} 行)`, ...(ownVerdict.place === LOCAL ? {} : { skip: toCi(ownVerdict.why) }) }),
       piece(crossLines, { step: `${s.step}(跨包的 ${crossLines.length} 行)`, part: 'cross', ...(crossVerdict.place === LOCAL ? {} : { skip: toCi(crossVerdict.why) }) }),
     ]
-  }).map((u, i) => ({ index: i + 1, ...u }))
+  })
+  return [...narrowUnits, ...units].map((u, i) => ({ index: i + 1, ...u }))
 }
 
 /** hook 測試那一步的執行單位(runnerUnits 用):只跑改到的檔引用的那幾支;全套在 --package 算跨包(每一支都跑 = 輸入超出本包改動) */
@@ -2796,7 +2865,7 @@ cli: if (isDirectRun(import.meta.url)) {
       }
     }
     // 草稿依改動那一輪:改動碰不到的對照組不跑(ci-control-scope.mjs)。只要略過一支,這一輪就不是全套 —— mode 一定是 selective,名字不會是必過檢查
-    const scopeInput = { run: sel.run, files: sel.files.filter((f) => !sel.versionOnly.includes(f) && !sel.regenerated.includes(f)), doc, scripts: pkgScripts, closureOf: (gate) => importClosure(gate), readText: (file) => readFileSync(join(ROOT, file), 'utf8'), targetsOf: (gate) => controlTargets(readFileSync(join(ROOT, gate), 'utf8'), { root: ROOT }), changedOf: (list) => changedSince(input.groups, list, changedMutants), rowsOf: (gate) => changedSince(input.groups, gate, changedRows), pageOf: (gate, code) => pageSources(code, { gate: maskComments(readFileSync(join(ROOT, gate), 'utf8')), root: ROOT }) }
+    const scopeInput = { run: sel.run, files: sel.files.filter((f) => !sel.versionOnly.includes(f) && !sel.regenerated.includes(f)), doc, scripts: pkgScripts, closureOf: (gate) => importClosure(gate), readText: (file) => readFileSync(join(ROOT, file), 'utf8'), targetsOf: (gate) => controlTargets(readFileSync(join(ROOT, gate), 'utf8'), { root: ROOT }), changedOf: (list) => changedSince(input.groups, list, changedMutants), rowsOf: (gate) => changedSince(input.groups, gate, changedRows), codeOf: (gate) => changedSince(input.groups, gate, changedCode), pageOf: (gate, code) => pageSources(code, { gate: maskComments(readFileSync(join(ROOT, gate), 'utf8')), root: ROOT }) }
     const controls = input.premerge ? wideScope(scopeInput) : sel.fullReasons.length ? {} : controlScope({ mode: 'selective', ...scopeInput })
     if (Object.keys(controls).length && !input.premerge) sel = { ...sel, mode: 'selective' }
     const report = scopeReport(sel, input.groups.map((g) => `${g.jobs ? `${g.jobs.length} 個 job ` : '其餘 '}跟${g.basis}比(改到 ${g.files.length} 個檔)`).join(';') || null)
@@ -2829,6 +2898,10 @@ cli: if (isDirectRun(import.meta.url)) {
     const main = spawnSync('git', ['log', '-1', '--format=%h %cI', 'origin/main'], { cwd: ROOT, encoding: 'utf8' })
     console.log(main.status === 0 ? `比對用的主線 origin/main = ${main.stdout.trim()}(過期會假紅假綠;更新:${FETCH_HINT})` : `找不到主線 origin/main:${FETCH_HINT}`)
   }
+  // 推送前先跑的那一趟:讀改到的檔之前就記下驗的是哪一份內容,跑完全過才留紀錄(check-placement saveFirstRedPass)
+  const factsNow = () => firstRedState(ROOT, { main: git('rev-parse', 'origin/main^{commit}').trim(), tags: git('for-each-ref', 'refs/tags') })
+  let passFacts = null
+  if (isFirstRedRun(args)) try { passFacts = factsNow() } catch { /* 讀不到 = 不留紀錄,推送時照跑 */ }
   const files = changedFiles({ base: askedBase, head, files: argValue('--files') })
   const from = argValue('--files') ? null : (argValue('--base') ?? git('merge-base', head ?? 'HEAD', 'origin/main').trim())
   const self = from ? selfChanges(files, { from, to: head, yaml }) : { changedLines: new Set(), changedJobs: new Set(), changedAliases: new Set(), pkgGlobal: files.includes('package.json') }
@@ -2839,7 +2912,8 @@ cli: if (isDirectRun(import.meta.url)) {
   // 合回點(--merge-point):改到的檔對應的檢查 + 每一行輸入是全庫的(mergePointPlan;判法 = lineCross)
   const { map: firstRed, stale } = checkedFirstRed(firstRedLines(JSON.parse(readText(FIRST_RED_DATA) ?? 'null')), { readText })
   if (CHEAP_STATIC) for (const { line, now } of stale) console.log(`首紅紀錄:「${line}」的腳本改過(指紋現值 ${now}),Storybook 照舊建;重新實測後更新 ${FIRST_RED_DATA}`)
-  const result = MERGE_POINT ? mergePointPlan(planned, allSteps, { readText, closureOf: (f) => footprint([f]).closure, firstRed: CHEAP_STATIC ? firstRed : new Map() }) : planned
+  const planWith = (reds) => (MERGE_POINT ? mergePointPlan(planned, allSteps, { readText, closureOf: (f) => footprint([f]).closure, firstRed: reds }) : planned)
+  let result = planWith(CHEAP_STATIC ? firstRed : new Map())
   if (RUN) {
     // --job 寫錯 = 0 步 = 什麼都沒驗卻像通過:不在 ci.yml 的 job 名一律報錯
     const jobs = argValue('--job')?.split(',').map((j) => j.trim()).filter(Boolean) ?? null
@@ -2857,13 +2931,15 @@ cli: if (isDirectRun(import.meta.url)) {
     let measurements
     let ledgerMerges = []
     try { ledgerMerges = JSON.parse(readFileSync(ledgerPath, 'utf8')).merges ?? []; measurements = measurementsOf(ledgerMerges, { noCi: NO_CI }) } catch { measurements = measurementsOf([]) }
+    // 讀不到可交接的 CI = 全部在本機跑:不用首紅名單拆行,也不拿窄版代替整條
+    if (CHEAP_STATIC && !measurements.ciReadable) result = planWith(new Map())
     // 合回點:整組預算 B(check-placement mergePointBudget;帳本首輪紅的步驟 × CI 中位數)→ 收的每一行判本機 / GitHub(mergePointSelection)
     const budget = MERGE_POINT ? mergePointBudget(ledgerMerges, mergePointSteps(result.picked)) : null
     const closureOfFile = (f) => footprint([f]).closure
     const cheapOnly = CHEAP_STATIC && measurements.ciReadable
     const runPicked = result.picked.filter((s) => !jobs || jobs.includes(s.job))
     // 全庫靜態檢查值得先在本機跑哪幾支(check-placement localFirstSelection):--cheap-static(推送前)與 --package(包收據)同一套算法
-    const localFirst = cheapOnly || (PACKAGE_ONLY && !MERGE_POINT) ? localFirstOf(localFirstLines(MERGE_POINT ? result.picked : runPicked, allSteps, { closureOf: closureOfFile, readText }), measurements, ledgerMerges, cheapOnly ? firstRed : undefined) : null
+    const localFirst = cheapOnly || (PACKAGE_ONLY && !MERGE_POINT) ? localFirstOf(localFirstLines(MERGE_POINT ? result.picked : runPicked, allSteps, { closureOf: closureOfFile, readText, firstRed: cheapOnly ? firstRed : new Map() }), measurements, ledgerMerges, cheapOnly ? firstRed : undefined) : null
     const collectedKeys = result.picked.flatMap((s) => (s.mergePointLines ?? []).map((line) => ({ key: mergePointLineKey(s, line) })))
     const mergePointPlacement = !MERGE_POINT ? null : cheapOnly ? localFirst.placement : mergePointSelection(collectedKeys, measurements, budget, { measure: args.includes('--measure-lines') })
     const cheapPlacement = MERGE_POINT ? null : localFirst?.placement ?? null
@@ -2902,6 +2978,11 @@ cli: if (isDirectRun(import.meta.url)) {
     const { lines, exitCode } = runSummary(results, { ciReadable: measurements.ciReadable, cheapOnly, notWorth: localFirst?.state === 'none' ? localFirst.why : null })
     for (const line of lines) console.log(line)
     if (results.changedMidRun) console.log(`  現在的 HEAD ${git('rev-parse', 'HEAD').trim()};未提交改動與沒被忽略的未追蹤檔:${git('status', '--porcelain').trim().split('\n').filter(Boolean).join('、') || '(無 —— 換了 commit)'}`)
+    if (passFacts && exitCode === 0 && measurements.ciReadable) {
+      let why = results.some((r) => r.status === 'UNMEASURED') ? '有沒量到的' : null
+      try { why ??= saveFirstRedPass(ROOT, passFacts, factsNow()).map((fact) => `${fact}${fact === '工作樹' ? '有沒提交的檔' : '讀不到或跑到一半變了'}`).join('、') } catch (error) { why = `寫不進去(${error.message})` }
+      console.log(why ? `  這一趟沒留全過的紀錄(${why}):推送時照跑` : '  全過,記下這個 commit:推送時 commit、工作樹、主線、發布標籤、裝好的套件、名單都沒變就不重跑')
+    }
     const receiptPath = argValue('--receipt')
     // --head 是近似回放、--job 只跑部分，兩者都不能覆寫整合分支的實測。
     const captureTiming = MERGE_POINT && !jobs && !head && !argValue('--ledger')

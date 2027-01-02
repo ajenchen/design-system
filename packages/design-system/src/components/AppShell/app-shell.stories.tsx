@@ -22,7 +22,7 @@ import { SurfaceFooter } from '@/design-system/patterns/overlay-surface/overlay-
 import { ItemContent } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
-import { DataTableFilterPanel, createEmptyFilterTree, isFilterTreeActive, type FilterTree } from '@/design-system/components/DataTable/data-table-filter-panel'
+import { DataTableFilterPanel, createEmptyFilterTree, evaluateTree, isFilterTreeActive, type FilterTree } from '@/design-system/components/DataTable/data-table-filter-panel'
 import { DataTableSortManager } from '@/design-system/components/DataTable/data-table-sort-manager'
 import { Popover, PopoverBody, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { DataToolbar } from '@/design-system/stories-helpers/scene/data-toolbar'
@@ -80,13 +80,32 @@ const ch = createDataTableColumnHelper<Issue>()
 // 欄名與日期跟設計規格「元件總覽」的 Sprint 議題表(_demo-helpers.tsx SPRINT_OPEN_COLUMNS)、Right panel 議題詳情同一套:
 // 中文欄名;截止日 type 'date' = DataTable 日期欄的格式化路徑(YYYY/MM/DD,date-picker.spec.md「格式化」),不直接印 ISO 字串(2026-11-17)
 const ISSUE_COLUMNS = [
-  ch.accessor('id',       { header: '議題',   meta: { width: 100 } }),
-  ch.accessor('title',    { header: '標題',   meta: { width: 280, minWidth: 160 } }),
-  ch.accessor('status',   { header: '狀態',   meta: { width: 120 } }),
-  ch.accessor('assignee', { header: '負責人', meta: { width: 140 } }),
-  ch.accessor('priority', { header: '優先級', meta: { width: 90 } }),
+  ch.accessor('id',       { header: '議題',   meta: { type: 'string', width: 100 } }),
+  ch.accessor('title',    { header: '標題',   meta: { type: 'string', width: 280, minWidth: 160 } }),
+  ch.accessor('status',   { header: '狀態',   meta: { type: 'string', width: 120 } }),
+  ch.accessor('assignee', { header: '負責人', meta: { type: 'string', width: 140 } }),
+  ch.accessor('priority', { header: '優先級', meta: { type: 'string', width: 90 } }),
   ch.accessor('due',      { header: '截止日', meta: { type: 'date', width: 110 } }),
 ]
+
+/** 分頁的篩選條件:全部 / 未完成(狀態不是 Done)/ 已完成(狀態是 Done)。 */
+type IssueScope = 'all' | 'open' | 'done'
+const inScope = (issue: Issue, scope: IssueScope) => scope === 'all' || (scope === 'done' ? issue.status === 'Done' : issue.status !== 'Done')
+
+/**
+ * 工具列上按了開面板的一顆(篩選、排序):text iconOnly(工具列脈絡,action-bar.spec.md「可配置資料操作」),套用條件後維持按下的樣子。
+ * 開著沒由 Popover 自己記(不給 `open`)、面板的 × 也自己會收,開關面板不重畫旁邊的表格(data-table-scroll-performance.spec.md「產品端怎麼給」;
+ * 篩選面板第一次打開會先補一列空條件,那一次照舊重算)。
+ * 這一頁只有兩顆、不包 Toolbar(data-toolbar.tsx);3 顆以上、放不下要收進「⋯」的用那裡的 ToolbarPanelItem。
+ */
+const IssuePanelButton = ({ icon, label, active, children }: { icon: LucideIcon; label: string; active: boolean; children: React.ReactNode }) => (
+  <Popover>
+    <PopoverTrigger asChild>
+      <Button variant="text" size="sm" iconOnly startIcon={icon} aria-label={label} pressed={active} />
+    </PopoverTrigger>
+    <PopoverContent align="end" width="hug" className="p-0">{children}</PopoverContent>
+  </Popover>
+)
 
 /**
  * Main content:Toolbar(search + filter + sort)+ DataTable + Row actions trigger Aside。
@@ -98,10 +117,6 @@ const ISSUE_COLUMNS = [
  * per data-table.spec L153 rowActions canonical)→ click 開 Aside + 被選 issue active visual(pressed prop)。
  * AppShell header toggle 降級為 secondary show/hide 不是主入口。
  */
-/** 分頁的篩選條件:全部 / 未完成(狀態不是 Done)/ 已完成(狀態是 Done)。 */
-type IssueScope = 'all' | 'open' | 'done'
-const inScope = (issue: Issue, scope: IssueScope) => scope === 'all' || (scope === 'done' ? issue.status === 'Done' : issue.status !== 'Done')
-
 // onOpenIssue(並存對話框那幾則):列尾「詳情」改開這一筆的議題詳情對話框(有自己網址的 modal),不開 Right panel
 function IssuesView({ selectedId, onSelectIssue, onOpenIssue, scope = 'all' }: { selectedId?: string; onSelectIssue: (issue: Issue) => void; onOpenIssue?: (issue: Issue) => void; scope?: IssueScope }) {
   // 點列上的「詳情」= 使用者主動要求 Right panel 顯示內容(app-shell.spec.md「版面規則」§4):關著就打開、開著就換看這一筆
@@ -109,8 +124,6 @@ function IssuesView({ selectedId, onSelectIssue, onOpenIssue, scope = 'all' }: {
   const [search, setSearch] = React.useState('')
   const [sorting, setSorting] = React.useState<SortingState>([])
   const [filterTree, setFilterTree] = React.useState<FilterTree>(() => createEmptyFilterTree('flat'))
-  const [filterOpen, setFilterOpen] = React.useState(false)
-  const [sortOpen, setSortOpen] = React.useState(false)
 
   const filtered = React.useMemo(
     () => {
@@ -141,48 +154,12 @@ function IssuesView({ selectedId, onSelectIssue, onOpenIssue, scope = 'all' }: {
           />
         }
       >
-        {/* Filter:text iconOnly(工具列脈絡,action-bar.spec.md「可配置資料操作」)+ Popover wrap real DataTableFilterPanel + pressed prop active state */}
-        <Popover open={filterOpen} onOpenChange={setFilterOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="text"
-              size="sm"
-              iconOnly
-              startIcon={Filter}
-              aria-label="篩選"
-              pressed={isFilterTreeActive(filterTree)}
-            />
-          </PopoverTrigger>
-          <PopoverContent align="end" width="hug" className="p-0">
-            <DataTableFilterPanel
-              columns={ISSUE_COLUMNS as any}
-              value={filterTree}
-              onChange={setFilterTree}
-              onClose={() => setFilterOpen(false)}
-            />
-          </PopoverContent>
-        </Popover>
-        {/* Sort:text iconOnly(同上)+ Popover wrap real DataTableSortManager + pressed active state */}
-        <Popover open={sortOpen} onOpenChange={setSortOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="text"
-              size="sm"
-              iconOnly
-              startIcon={ArrowUpDown}
-              aria-label="排序"
-              pressed={sorting.length > 0}
-            />
-          </PopoverTrigger>
-          <PopoverContent align="end" width="hug" className="p-0">
-            <DataTableSortManager
-              columns={ISSUE_COLUMNS as any}
-              sorting={sorting}
-              onSortingChange={setSorting}
-              onClose={() => setSortOpen(false)}
-            />
-          </PopoverContent>
-        </Popover>
+        <IssuePanelButton icon={Filter} label="篩選" active={isFilterTreeActive(filterTree)}>
+          <DataTableFilterPanel columns={ISSUE_COLUMNS as any} value={filterTree} onChange={setFilterTree} />
+        </IssuePanelButton>
+        <IssuePanelButton icon={ArrowUpDown} label="排序" active={sorting.length > 0}>
+          <DataTableSortManager columns={ISSUE_COLUMNS as any} sorting={sorting} onSortingChange={setSorting} />
+        </IssuePanelButton>
       </DataToolbar>
       {/* DataTable:naked structure,layoutSpace 規則 1B 父層 mx 對齊 chrome 內容左右邊界。
           rowActions:per data-table.spec L153 rowActions canonical(Button text xs iconOnly,固定 24px)+
@@ -193,6 +170,13 @@ function IssuesView({ selectedId, onSelectIssue, onOpenIssue, scope = 'all' }: {
           data={filtered}
           maxHeight="100%"
           bordered
+          tableOptions={{
+            // 沒有生效條件時不交篩選狀態(filter-tree.ts `evaluateTree` 的寫法)
+            state: { sorting, globalFilter: isFilterTreeActive(filterTree) ? filterTree : undefined },
+            onSortingChange: (updater) => setSorting(typeof updater === 'function' ? updater(sorting) : updater),
+            onGlobalFilterChange: setFilterTree,
+            globalFilterFn: (row, _columnId, tree: FilterTree) => evaluateTree(tree, row.original, ISSUE_COLUMNS),
+          }}
           rowActions={(row: Issue) => {
             const pressed = row.id === selectedId && (onOpenIssue ? true : asideOpen)
             return (

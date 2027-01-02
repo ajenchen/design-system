@@ -73,6 +73,8 @@ declare module '@tanstack/react-table' {
     /** 這一欄換行、撐高那一列(換不換行逐欄決定,沒標的文字欄單行截斷 —— data-table.spec.md「四、行高模式」);
      *  沒有空白的長字在字中斷行(同檔「十一、Cell 單行截斷原則」換行欄的長字) */
     wrap?: boolean
+    /** 這一欄的**欄名**放不下就換行、標頭跟著長高(預設一行、「…」);其他欄名留在第一行。跟資料格的 `wrap` 各管各的(data-table-header.spec.md「標頭標題換行」) */
+    headerWrap?: boolean
     /**
      * Max visible lines before ellipsis(2026-05-14 I9 per codex verdict + user 拍板)。
      * Only effective when `wrap=true`。view 用 `line-clamp-N`,edit textarea
@@ -194,7 +196,7 @@ declare module '@tanstack/react-table' {
      * 沒傳 = 由 `locale` 推(語系 → CLDR,`lib/date-locale.ts`)。規則 → filter-operators.spec.md「8. 邊界案例」relative 區間邊界。
      */
     weekStartsOn?: WeekStartsOn
-    /** Link: 自訂顯示文字（不設則自動從 URL 提取 hostname） */
+    /** Link: 自訂顯示文字（不設則自動從 URL 提取 hostname）。值不是能開的網址時不套,照原字顯示(../LinkInput/link-input.spec.md) */
     linkLabel?: string
     /**
      * Link: 值的前綴圖示(轉發 LinkInput `icon`;2026-11-27):整欄同一個圖示,畫在格裡網址文字前面、在連結裡、跟字同為連結色。

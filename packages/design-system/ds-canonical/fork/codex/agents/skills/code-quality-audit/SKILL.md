@@ -13,7 +13,7 @@ description: Clean code 量化稽核 — `any`、沒人用的 export、檔案太
 
 ## 為什麼要這 skill
 
-`/design-system-audit` 管設計、規格與共同規則。程式本身整不整潔(型別、檔案與函式長度、沒人用的 export、循環相依)由這支管,它的 Dim 27 指到這裡。
+`/design-system-audit` 管設計、規格與共同規則。程式本身整不整潔(型別、檔案與函式長度、沒人用的 export、循環相依)由這支管,它的 Dim 27 指到這裡。只查網頁的程式(TypeScript);別的平台的程式交給那個平台元件庫附的技能,怎麼認照 `/ui-flow`「先認要做哪個平台」。
 
 ## 6 個 check
 

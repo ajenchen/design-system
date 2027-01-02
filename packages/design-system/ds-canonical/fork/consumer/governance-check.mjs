@@ -62,6 +62,8 @@ import {
 import tailwindUtility from './lib/tailwind-utility.cjs'
 // 註解的唯一判法(BL-817 同族);corpus 也出貨同一支(consumer/lib/source-comments.mjs)
 import { maskComments } from './lib/source-comments.mjs'
+// BL-1608:產品名單裡的套件帶來的 AI 技能(技能資料夾裡的指路檔)唯一判定處;corpus 也出貨同一支(consumer/lib/package-skills.mjs)
+import { PACKAGE_SKILLS_PATH, PACKAGE_SKILLS_RULE, isSkillPointer, readPackageSkillList, skillPointerNotices } from './lib/package-skills.mjs'
 // This checker is also shipped as the standalone `consumer/governance-check.mjs` corpus entry,
 // where repository managed files have not necessarily been materialized yet. Keep the exact
 // comparator dependency-free at this bootstrap boundary.
@@ -110,7 +112,7 @@ const contentDebtText = (value, max) => typeof value === 'string'
 // (1292 次 hook 執行)串行約 110 秒,時間幾乎都花在逐一等子行程。子行程最多同時 replayConcurrency 個
 //(預設 min(8, 可用核心數)、至少 2 —— 主行程幾乎都在等子行程(CPU 剖析 17.2 秒裡 13.1 秒在等),不替它留一核(2026-12-22,BL-626);--replay-concurrency N 指定 1–64),**結果一律照 (檔, hook) 固定順序處理**,
 // 所以診斷、hookExecutions、attestationDigest 與 N = 1(等於以前的串行)逐位元相同;並行度不進報告。
-// 兩面:scripts/tests/test-consumer-governance.mjs 同一份帶違規的 fixture 以 N = 1 與 N = 4 各跑一次、比整份報告,並量同時在跑的子行程數。
+// 兩面:scripts/tests/test-consumer-content-debt.mjs 同一份帶違規的 fixture 以 N = 1 與 N = 4 各跑一次、比整份報告,並量同時在跑的子行程數。
 const replayConcurrencyArgument = args.includes('--replay-concurrency') ? String(valueOf('--replay-concurrency')) : null
 const replayConcurrency = replayConcurrencyArgument === null
   ? Math.max(2, Math.min(8, availableParallelism()))
@@ -125,7 +127,7 @@ const replayConcurrency = replayConcurrencyArgument === null
 // - 掃描結果共用(第 2 步):每次執行建一個私有暫存夾經 GOVERNANCE_REPLAY_MEMO_DIR 給子行程,escape 標記的整個 app 計數
 //   同一個 app 只掃一次(hooks/lib/_micro_geometry.sh repo-markers)。
 // --replay-reference = 兩件都不做(每個檔 × 每支 hook 都啟動、每次都重掃 = 2026-12-04 以前的重播;兩面對照與除錯用)。
-// 兩面:scripts/tests/test-consumer-governance.mjs 同一份帶違規的 fixture 以預設與 --replay-reference 各跑一次,診斷逐筆相同、
+// 兩面:scripts/tests/test-consumer-content-debt.mjs 同一份帶違規的 fixture 以預設與 --replay-reference 各跑一次,診斷逐筆相同、
 // 預設的 hookExecutions + prefilteredPairs = 參照的 hookExecutions;宣告與提早結束條件的一致性由 scripts/lib/replay-path-scope.mjs
 //(build 時)與 scripts/tests/lib/test-replay-path-scope.mjs 守。
 const replayReference = args.includes('--replay-reference')
@@ -768,6 +770,32 @@ const NPM_PUBLISH_ACTIONS = [
   { action: 'codfish/semantic-release-action', publishes: (inputs) => !/^\s*true\s*$/i.test(String(inputs['dry-run'] ?? '')) },
 ]
 
+// 跑一段腳本的 shell,腳本前面那幾個選項看得懂、而且都不改變「整段照跑」才算會跑。`-n` / `-o noexec` 只查語法,
+// `-c` / `-s` 跑的是別的東西;讀不出來 = 當成不會跑(驗證不算數,發布照樣算發布)。
+const SHELL_RUN_LETTERS = /^-[abefhilmopuvxBCEHPT]+$/
+const SHELL_RUN_LONG_OPTIONS = new Set(['--noprofile', '--norc', '--login', '--posix', '--verbose'])
+const SHELL_RUN_NAMED_OPTIONS = new Set(['errexit', 'errtrace', 'nounset', 'pipefail', 'verbose', 'xtrace'])
+function shellSettingRunsScript(setting) {
+  // GitHub 內建的名字各有固定樣板,都會跑整段(python 也是,但它跑的不是 shell 指令,這裡讀到的驗證不會執行)
+  if (['bash', 'sh', 'pwsh', 'powershell', 'cmd'].includes(setting)) return true
+  const [name, ...options] = setting.split(/\s+/)
+  if (!/^(?:\/\S+\/)?(?:ba|da|z)?sh$/.test(name) || options.pop() !== '{0}') return false
+  for (let index = 0; index < options.length; index += 1) {
+    if (SHELL_RUN_LONG_OPTIONS.has(options[index])) continue
+    if (!SHELL_RUN_LETTERS.test(options[index])) return false
+    if (options[index].includes('o') && !SHELL_RUN_NAMED_OPTIONS.has(options[index += 1])) return false
+  }
+  return true
+}
+// 指令列上的 `bash -n x.sh`、`bash -nc '…'`、腳本裡的 `set -n`:只查語法,後面的都不執行
+const shellArgsSkipCommands = (args) => {
+  for (let index = 0; index < args.length && /^-/.test(args[index]); index += 1) {
+    if (args[index].startsWith('--')) continue
+    if (args[index].includes('n') || (args[index].includes('o') && args[index += 1] === 'noexec')) return true
+  }
+  return false
+}
+
 // 一段 shell 文字(run / npm script / shell 檔)讀出的事件,照執行順序:
 //   publish { form, protectedLocal }        —— protectedLocal = 同一段裡較早、失敗就會停下的驗證擋在它前面(或 `驗證 && 發布`)
 //   verify  { stopsRest, failsScript }      —— 驗證失敗時:後面的指令還會不會跑 / 這一段會不會以非 0 結束
@@ -776,6 +804,7 @@ function analyzeShellForNpmPublish(source, context) {
   const { repoRoot, directory, depth, seen } = context
   let errexit = context.errexit
   let pipefail = context.pipefail
+  let restSkipped = false // `set -n`(之後連 set +n 也不會執行)或 `exit` 之後的指令都不執行,驗證不算數
   const events = []
   if (depth > WORKFLOW_SCRIPT_MAX_DEPTH) throw new Error(`scripts call each other more than ${WORKFLOW_SCRIPT_MAX_DEPTH} levels deep, so the rest was not read`)
   const commands = shellCommands(source)
@@ -928,14 +957,21 @@ function analyzeShellForNpmPublish(source, context) {
     }
     if (['bash', 'sh', 'zsh', 'dash'].includes(tool)) {
       const errexitFlag = args.some((arg) => /^-[a-z]*e[a-z]*$/.test(arg))
+      // 只查語法的那一段:裡面的發布照樣算發布,驗證不算數
+      const syntaxOnly = shellArgsSkipCommands(args)
+      const runNested = (run) => () => {
+        const result = run()
+        if (!result || !syntaxOnly) return result
+        return { events: result.events.map((event) => (event.kind === 'verify' ? { kind: 'note', reason: `${tool} runs with -n, so it only checks the syntax and runs nothing` } : event)), failsScript: false }
+      }
       const commandIndex = args.findIndex((arg) => /^-[a-z]*c[a-z]*$/.test(arg))
       if (commandIndex >= 0) {
         const text = args[commandIndex + 1] ?? ''
-        return { kind: 'nested', run: () => nested(text, { errexit: errexitFlag }), form: `${tool} -c` }
+        return { kind: 'nested', run: runNested(() => nested(text, { errexit: errexitFlag })), form: `${tool} -c` }
       }
       const file = dropFlags(args, /^-o$/)[0]
       const path = workflowPathInside(repoRoot, directory, file)
-      return path ? { kind: 'nested', run: () => runFile(path, 'shell', { errexit: errexitFlag }), form: `${tool} ${path}` } : { kind: 'other' }
+      return path ? { kind: 'nested', run: runNested(() => runFile(path, 'shell', { errexit: errexitFlag })), form: `${tool} ${path}` } : { kind: 'other' }
     }
     if (/\//.test(words[0])) {
       const path = workflowPathInside(repoRoot, directory, words[0])
@@ -966,6 +1002,7 @@ function analyzeShellForNpmPublish(source, context) {
     // `驗證 && … && 發布`:同一清單裡、驗證之後只以 && 相連的指令都被它擋住
     const guarded = guardedBy.some((guard) => guard.group === command.group && guard.index < index && commands.slice(guard.end, index).every((between) => between.sepAfter === '&&' || between.sepAfter === '|'))
     if (result.kind === 'set' && command.depth === 0 && !command.condition) {
+      if (shellArgsSkipCommands(result.args)) restSkipped = true
       for (let argIndex = 0; argIndex < result.args.length; argIndex += 1) {
         const arg = result.args[argIndex]
         if (/^[-+][a-zA-Z]+$/.test(arg)) {
@@ -981,6 +1018,7 @@ function analyzeShellForNpmPublish(source, context) {
       }
       continue
     }
+    if (result.kind === 'exit' && command.depth === 0 && !command.condition && !andOrBefore && !andOrAfter && start === end) restSkipped = true
     let nestedResult = null
     if (result.kind === 'nested') nestedResult = result.run()
     if (result.kind === 'publish') events.push({ kind: 'publish', form: result.form, protectedLocal: stopped || guarded })
@@ -995,7 +1033,7 @@ function analyzeShellForNpmPublish(source, context) {
     if (!verifies) continue
     const background = commands.slice(index).find((later) => later.group === command.group && !['&&', '||', '|'].includes(later.sepAfter))?.sepAfter === '&'
     const pipelineOk = end === index || pipefail
-    const positioned = command.depth === 0 && !command.condition && andOrBefore === null && pipelineOk && !background
+    const positioned = !restSkipped && command.depth === 0 && !command.condition && andOrBefore === null && pipelineOk && !background
     // `驗證 || exit 1`:失敗時整段以非 0 結束,等同擋住;`|| true` / `|| echo …` 之類吃掉失敗,不算
     const follower = commands[end + 1]
     const exitsOnFailure = andOrAfter === '||' && Boolean(follower) && follower.sepAfter !== '|' && !['&&', '||'].includes(follower.sepAfter) && (() => {
@@ -1007,7 +1045,8 @@ function analyzeShellForNpmPublish(source, context) {
     if (positioned && andOrAfter === '&&') guardedBy.push({ group: command.group, index, end })
     let reason = null
     if (!stopsRest && !failsScript && andOrAfter !== '&&') {
-      reason = command.depth > 0 || command.condition ? 'it runs inside an if / while / ! condition or a nested block'
+      reason = restSkipped ? 'it comes after set -n or exit, so the shell never runs it'
+        : command.depth > 0 || command.condition ? 'it runs inside an if / while / ! condition or a nested block'
         : andOrBefore ? `it runs only after another command (${andOrBefore})`
           : !pipelineOk ? 'it is piped into another command without pipefail'
             : background ? 'it runs in the background'
@@ -1080,8 +1119,9 @@ function npmPublishVerificationOfRepository(repoRoot) {
           if (typeof step.run !== 'string') return empty
           // GitHub 的 shell:沒寫 = bash -e {0}(沒有 pipefail);shell: bash = bash --noprofile --norc -eo pipefail {0};shell: sh = sh -e {0};
           // 自訂樣板照它自己的旗標;pwsh / python 等不當成「失敗就停」(只有最後一行的結束碼決定該步成敗)。
-          const declaredShell = step.shell ?? jobDefaults.shell ?? workflowDefaults.shell
-          const shell = declaredShell === undefined ? null : String(declaredShell).trim()
+          const declaredShell = step.shell || jobDefaults.shell || workflowDefaults.shell // 空字串 = 沒寫,退回上一層
+          const shell = declaredShell ? String(declaredShell).trim() : null
+          const runsScript = shell === null || shellSettingRunsScript(shell)
           const posix = shell === null || /^(?:bash|sh)$/.test(shell) || /^(?:\/\S+\/)?(?:ba|da|z)?sh\b/.test(shell)
           const errexit = shell === null || shell === 'bash' || shell === 'sh' || (posix && /\s-[a-z]*e[a-z]*\b|-o\s+errexit/.test(shell))
           const pipefail = shell === 'bash' || (shell !== null && /pipefail/.test(shell))
@@ -1089,8 +1129,10 @@ function npmPublishVerificationOfRepository(repoRoot) {
           const directory = workingDirectory === undefined ? '' : workflowPathInside(repoRoot, '', String(workingDirectory)) ?? ''
           const analysis = analyzeShellForNpmPublish(step.run, { repoRoot, directory, depth: 0, seen: new Set(), errexit, pipefail })
           const countable = !continuesOnError(step['continue-on-error'])
-          const events = analysis.events.map((event) => (event.kind === 'verify' && !countable ? { ...event, failsScript: false, reason: 'the step has continue-on-error' } : event))
-          return { label, line, events, verifies: countable && analysis.failsScript }
+          const events = analysis.events.map((event) => (event.kind !== 'verify' ? event
+            : !runsScript ? { ...event, stopsRest: false, failsScript: false, reason: `the step's shell setting (${shell}) does not run the script, or is not one this check can read (use shell: bash for this step)` }
+              : !countable ? { ...event, failsScript: false, reason: 'the step has continue-on-error' } : event))
+          return { label, line, events, verifies: runsScript && countable && analysis.failsScript }
         })
         jobInfo.set(jobId, {
           job,
@@ -1680,6 +1722,7 @@ canonicalReplayExcludedFiles.add(resolve(repo, PRODUCT_BACKLOG_PATH))
 canonicalReplayExcludedRoots.add(resolve(repo, `governance/${PRODUCT_AUDIT_DIRECTORY}`))
 // 共用層登記檔(BL-153):是資料、由上方 GOV-WORKSPACE-001 驗,同理不當產品原始碼重播。
 canonicalReplayExcludedFiles.add(resolve(repo, PRODUCT_SHARED_WORKSPACES_PATH))
+canonicalReplayExcludedFiles.add(resolve(repo, PACKAGE_SKILLS_PATH))
 
 if (bom) {
   if (bom.schemaVersion !== 1 || bom.role !== 'template-consumer' || bom.generatedBy !== 'scripts/generators/build-fork-governance.mjs') {
@@ -3584,17 +3627,32 @@ if (!committedLauncherRoot || !repositoryPathIsSafe(committedLauncherRoot) || !p
 }
 
 const managedSharedSkills = manifest?.skills || []
+// 產品名單裡的套件帶來的技能:只放行 lib/package-skills.mjs 自己產生、內容對得上的指路檔(BL-1608);其他多出來的照擋
+const skillPointerDirectories = new Set()
+const packageSkillList = readPackageSkillList(repo)
+for (const problem of packageSkillList.problems) add(PACKAGE_SKILLS_RULE, 'BLOCKER', problem)
 for (const [providerId, surface] of generatedSurfaces) {
   const skillRoot = manifestPath(repo, surface.skillDestination, `${providerId} skill destination`)
   if (!skillRoot || !repositoryPathIsSafe(skillRoot) || !pathEntryExists(skillRoot) || !lstatSync(skillRoot).isDirectory()) {
     add('GOV-SKILL-004', 'BLOCKER', `${providerId} skill directory is missing or unsafe`)
     continue
   }
-  const actualEntries = readdirSync(skillRoot).sort()
+  const actualEntries = readdirSync(skillRoot).sort().filter((name) => {
+    if ((surface.skills || []).includes(name) || !isSkillPointer(join(skillRoot, name))) return true
+    skillPointerDirectories.add(resolve(skillRoot, name))
+    return false
+  })
   const expectedEntries = [...new Set(surface.skills || [])].sort()
   if (JSON.stringify(actualEntries) !== JSON.stringify(expectedEntries)) {
     add('GOV-SKILL-004', 'BLOCKER', `${providerId} skill directory contains undeclared executable content; extensions must be promoted through the provider-neutral package SSOT`)
   }
+}
+if (!packageSkillList.problems.length) {
+  const notices = skillPointerNotices(repo, {
+    destinations: [...new Set(generatedSurfaces.map(([, surface]) => surface.skillDestination))].sort(),
+    reserved: [...new Set(generatedSurfaces.flatMap(([, surface]) => surface.skills || []))].sort(),
+  })
+  for (const notice of notices) add(PACKAGE_SKILLS_RULE, 'WARNING', notice)
 }
 if (bom?.payload?.sharedSkillCount !== managedSharedSkills.length) add('GOV-SKILL-003', 'BLOCKER', `managed shared skill count ${managedSharedSkills.length} != BOM ${bom?.payload?.sharedSkillCount}`)
 const lockedSharedSkills = (corpusLock?.entries || []).filter((entry) => entry.file.startsWith('skills/')).map((entry) => `${entry.file}:${entry.sha256}`).sort()
@@ -3626,6 +3684,7 @@ for (const [providerRoot, plan] of providerRootPlans) {
         continue
       }
       if (providerRootIsClaude && directory === providerRoot && info.isDirectory() && claudeRuntimeStateNames.has(name)) continue
+      if (skillPointerDirectories.has(absolute)) continue
       if (plan.files.has(absolute)) {
         if (!info.isFile()) add('GOV-EXTENSION-001', 'BLOCKER', `provider-native managed file has the wrong type:${rel}`)
         continue
@@ -3748,9 +3807,10 @@ if (!repositoryPathIsSafe(governanceRoot) || !pathEntryExists(governanceRoot) ||
   // ds-dev-warning-claims.txt:產品自有、可省略的 DS 開發提醒認領檔(2026-12-11,BL-429),格式與四種判定由 audit-consumer-a11y.mjs 驗。
   // npm-registry.json:產品自有、可省略的下載來源設定(BL-217),形狀由 scripts/lib/npm-registry-mirror.mjs 驗(上方 GOV-NPM-REGISTRY-001)。
   // shared-workspaces.json:產品自有、可省略的共用層登記(BL-153;可省略的組合殼 hosts,BL-422),形狀由 scripts/lib/product-workspaces.mjs 驗(上方 GOV-WORKSPACE-001)。
+  // package-skills.json:產品自有、可省略的名單,哪些套件帶來的 AI 技能要收(BL-1608),形狀由 scripts/lib/package-skills.mjs 驗(上方 GOV-SKILL-005)。
   const fixedGovernanceEntryNames = new Set([
     'a11y-debt-baseline.json', 'consumer-governance.md', 'content-debt-baseline.json', 'ds-dev-warning-claims.txt', 'lock.json', 'lock.schema.json',
-    'npm-registry.json', 'overlay.md', 'shared-workspaces.json',
+    'npm-registry.json', 'overlay.md', 'package-skills.json', 'shared-workspaces.json',
   ])
   const directGovernanceDataName = /^[a-z0-9][a-z0-9._-]*\.json$/
   const authenticatedManagedGovernanceEntries = []
@@ -5164,7 +5224,7 @@ evidence.exemptions = {
 //   GOV-DS-WORKAROUND-003 等上游的列沒有 DS 編號(waiting-upstream 沒有 dsBacklog,或其他未結列的字寫「等上游」卻沒有 dsBacklog)→ 擋
 //   GOV-BACKLOG-001 產品待辦檔形狀不對 → 擋
 //   GOV-DS-UPGRADE-001 / 002 升版逐條交代(同一個檔的 dsUpgrade)沒寫完 / 沒做 → 擋,見下方該段
-// 規則與格式只住 governance/consumer-governance.md「Backlog and handoff」。對照組:scripts/tests/test-consumer-governance.mjs。
+// 規則與格式只住 governance/consumer-governance.md「Backlog and handoff」。對照組:scripts/tests/test-consumer-governance.mjs(升版交代)與 scripts/tests/test-consumer-content-debt.mjs(DS 待辦與暫時做法)。
 const PRODUCT_BACKLOG_STATUSES = ['open', 'in-progress', 'blocked', 'waiting-upstream', 'done', 'dropped']
 const PRODUCT_BACKLOG_UNRESOLVED = new Set(['open', 'in-progress', 'blocked', 'waiting-upstream'])
 const PRODUCT_BACKLOG_ITEM_KEYS = new Set(['id', 'title', 'status', 'dsBacklog', 'blockedReason', 'doneRef', 'droppedReason', 'evidence', 'verifiedAt', 'notes'])
@@ -5772,7 +5832,7 @@ else {
 // 2026-11-27(產品 canary 回報):stdout 是管線時 process.stdout.write 是非同步的,寫完立刻 process.exit() 會丟掉
 // 還沒送出的部分 —— workspace 的 --json 報告 182,001 bytes,governance:debt 經 spawnSync 只收到 146,176 bytes,
 // JSON.parse 失敗,--list / --record 都做不了。改成只設結束碼、讓程式自然結束:本檔到這裡已沒有計時器、子行程或
-// 其他會讓程式掛住的東西(子行程全是同步呼叫),自然結束前 Node 會把 stdout 寫完。對照組在 scripts/tests/test-consumer-governance.mjs。
+// 其他會讓程式掛住的東西(子行程全是同步呼叫),自然結束前 Node 會把 stdout 寫完。對照組在 scripts/tests/test-consumer-content-debt.mjs。
 process.exitCode = ok ? 0 : 1
 break
 }

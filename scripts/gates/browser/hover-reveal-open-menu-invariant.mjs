@@ -54,6 +54,7 @@
 //       關掉後等選單節點卸載(收起動畫播完)再量,不在動畫中途量;量的是 computed opacity 與 activeElement / :focus-visible
 //       (靜態樣式,hover 回饋不做過渡),重跑結果相同;等不到元素 = 儀器失效(exit 1)。
 
+import { reportNotMeasured } from '../../lib/product-red-lines.mjs'
 import { join } from 'node:path'
 
 /** @returns {string[]} 不符的那幾條 */
@@ -156,8 +157,15 @@ const BUSY_TABLE = [
   ['處理中:⋯ 做完沒換回', [BUSY(), MENU({ after: LOOK({ name: '正在重新同步', opacity: 0, width: 0 }) })], false],
   ['處理中:沒量到提示', [BUSY(), MENU({ tip: null })], false],
 ]
+/** 量到一半打不開:只判已經量到的,不算缺幾個 */
+const judgeSoFar = (rows, held, busy) => [...judge([...rows, ...GOOD.slice(rows.length)]), ...judgeHeld(held, held.length), ...judgeBusy(busy, busy.length)]
 function selftest() {
   let f = 0
+  for (const [name, args, want] of [['什麼都還沒量到', [[], [], []], true], ['量到的都對', [[GOOD[0]], [HELD()], [BUSY()]], true], ['已量到處理中還按得動', [[], [], [BUSY({ again: 1 })]], false], ['已量到選單開著 ⋯ 消失', [[ROW('側欄', { openAway: '0' })], [], []], false]]) {
+    const pass = judgeSoFar(...args).length === 0
+    if (pass !== want) f++
+    console.log(`${pass === want ? '✓' : '✗'} selftest「量到一半打不開:${name}」→ 判${pass ? '綠' : '紅'}(應${want ? '綠' : '紅'})`)
+  }
   for (const [name, rows, want] of BUSY_TABLE) {
     const pass = judgeBusy(rows, 2).length === 0
     if (pass !== want) f++
@@ -357,8 +365,8 @@ try {
   }
 } catch (e) {
   if (!(e instanceof StoryRenderInstrumentError)) throw e
-  console.error(`✗ INSTRUMENT-FAIL ${e.message}`)
-  await br.close(); await sv.stop(); process.exit(1)
+  const code = reportNotMeasured(e.message, judgeSoFar(rows, heldRows, busyRows))
+  await br.close(); await sv.stop(); process.exit(code)
 }
 await br.close(); await sv.stop()
 const bad = [...judge(rows), ...judgeHeld(heldRows, HELD_CASES.length), ...judgeBusy(busyRows, BUSY_CASES.length)]

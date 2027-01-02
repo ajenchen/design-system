@@ -81,7 +81,7 @@
    - 這一區的列高 --table-row-height:資料列 = 標準列高 --table-standard-row;表頭這一區 = 表頭高 --table-header-row。
      兩者每一尺寸各一檔;標準列高傳了 standardRowHeight 由根元素行內樣式蓋(算式在 data-table.tsx `dataTableStandardRowHeight`),
      表頭高不跟它,表頭格的上下內距也就照表頭高算(2026-12-10,user 原話見 data-table.spec.md「四、行高模式」模型段表頭那一句;
-     表頭列的高在 data-table.tsx headerRowHeight)。
+     表頭列的高在 data-table.tsx headerRowProps)。
    - 這一列的分隔線寬 --table-row-divider:每張表的根元素 = 0;帶 data-row-divider 旗標的列 = 線寬。同一個旗標同時畫列的下分隔線
      (下方 [role="row"][data-row-divider])—— 畫了線就一定扣、扣了就一定有線,只有一個開關。旗標只由 data-table.tsx `rowDividerAttr` 寫:
      真的列、試算表浮層的編輯框宿主(data-table-interaction-layer.tsx ActiveEditorHost,帶它所在那一列的旗標,
@@ -363,15 +363,15 @@
    這不是「線」:凍結邊界線照舊是 1px 偽元素(下方 `.dtPanelBoundary*`),不用陰影畫。
    表頭那一列不改(高一列、黏頂,不隨直向捲動重畫)。主閘 I28 比的是兩邊「實底相同、上面疊的層數與顏色相同」,不比寫法。 */
 /* `.dtMountedGround` = 已掛載的列底下那一塊(data-table.tsx `mounted`;2026-12-23):蓋住墊底的骨架,顏色要跟沒有骨架底時一模一樣,
-   所以疊的是同樣那幾層、同一種畫法。它跟著換列改位置,重畫的範圍只有它自己。 */
+   所以疊的是同樣那幾層、同一種畫法。它跟著換列改位置,重畫的範圍只有它自己。
+   釘選欄墊底的骨架也掛它(lib/scrollbar-film.tsx `SkeletonFilm` 的 `ground`),理由寫在那裡。 */
 .dtMountedGround {
   background-color: var(--dt-underlay, var(--canvas));
 }
 /* WebKit(Safari、iPhone 上的瀏覽器)上,整張直接畫的表(30 列以內,或有分頁的表不論一頁幾列)不鋪墊底骨架(data-table.tsx `shortScrolls`;記號 `data-row-shell-short`)。
    這些表的骨架自成一層、蓋住它的底沒有:表格外面有一層捲得動的左右捲動容器時,WebKit 把底排到骨架下面,每一列字後面
    透出灰條(BL-1530;2026-12-30 實測 WebKitGTK 2.52.6,不是 Safari)。虛擬捲動的長表列底下另有自成一層的底板(plate),沒有這個問題,不動。
-   `hanging-punctuation` 只是拿來認 WebKit。守:scripts/gates/browser/safari-row-shell-invariant.mjs
-   (沒有排進每天的雲端檢查:PR 上只跑它的自測,量 Safari 要在 Mac 上手動跑)。 */
+   `hanging-punctuation` 只是拿來認 WebKit。守:scripts/gates/browser/safari-row-shell-invariant.mjs。 */
 @supports (hanging-punctuation: first) {
   [data-row-shell-short] {
     display: none;
@@ -600,10 +600,11 @@
   /* 線高 = **一個行高**,垂直置中。等價於一般欄的「上下各內縮 --table-cell-py」
      (實測:一般表頭格 38 高、內縮 8.5,38 - 17 = 21 = 1lh),但**不依賴格子自己的高度** ——
      選取格裡裝的是 16px 的 checkbox 不是一行字,若照抄「上下內縮」會得到比隔壁短的線。
-     2026-09-24 實測翻案:先前用 top/bottom: var(--table-cell-py) 得到 16px,隔壁是 21px。 */
+     2026-09-24 實測翻案:先前用 top/bottom: var(--table-cell-py) 得到 16px,隔壁是 21px。
+     標題換行、標頭變高時格子跟著撐高,這時才照內縮算,跟隔壁的線一起變長(BL-1580)。 */
   top: 50%;
   transform: translateY(-50%);
-  height: 1lh;
+  height: max(1lh, 100% - 2 * var(--table-cell-py));
   right: 0;
   width: 1px;
   background: var(--divider);

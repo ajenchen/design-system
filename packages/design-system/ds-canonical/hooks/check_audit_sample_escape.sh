@@ -13,9 +13,10 @@
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#NO-SAMPLE 「Sub-agent prompt **禁含「sample top N / subset / pick top X / top hot / sampled components / sample evidence allowed / heavy agent needed / full sweep deferred」**等任何縮 scope keyword」
 # @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「一位實作者照該包規格(= `node scripts/generators/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)」
-# @implements packages/design-system/ds-canonical/rules/work-process.md#派工單 「每次派工的 prompt 或它指到的派工檔寫一行「共用規則:work-process.md「派工單」」(DS repo 由 `check_audit_sample_escape.sh` 擋;這支不出貨給使用端)」
+# @implements packages/design-system/ds-canonical/rules/work-process.md#派工單 「每次派工的 prompt 或它指到的派工檔寫一行「共用規則:work-process.md「派工單」」(DS repo 子代理由 `check_audit_sample_escape.sh` 擋)」
 #
 # 同族第二條(2026-12-14,BL-502):派工單只准引 --brief 全文 —— 見下方「派工單只准引 --brief 全文」段。
+#   同一段另擋「開頭那一行點名 BL 編號、整份沒有 --brief」(2027-01-02,BL-314 (2))。
 # 同族第三條(2026-12-15,BL-571):派工的 effort 要等於 user 說的算力檔(對照表讀 providers.json effortLabels)—— 見下方「派工的 effort」段。
 # 同族第五條(2026-12-20,BL-606 + BL-760):派工預算要寫齊四項(代理數 / 花費 / 牆鐘 / 治理佔比;每次派工判,讀 prompt 與交接檔)—— 見下方「派工預算要寫齊四項」段。
 # 同族第六條(2026-12-20,BL-782 (4)):派工單要帶共用規則一行「共用規則:work-process.md「派工單」」—— 見下方「派工單要帶共用規則」段。
@@ -33,6 +34,8 @@ EVENT=$(echo "$INPUT" | jq -r '.hook_event_name // ""')
 # 原本完全繞過本防線(tool 名 ≠ Agent);Task 為舊名 alias 一併納入。
 case "${TOOL:-}" in
   Agent|Task|Workflow) ;;
+  # 代理在背景跑時,Agent 的回傳只有「已啟動」,報告由代理自己呼叫 SubagentHandback 交回(BL-1548;2027-01-01 實測)
+  SubagentHandback) [ "${EVENT:-}" = "PostToolUse" ] || exit 0 ;;
   *) exit 0 ;;
 esac
 
@@ -42,7 +45,7 @@ esac
 case "${EVENT:-}" in
   PostToolUse)
     # Sub-agent OUTPUT scan — catch post-fact admission
-    OUTPUT=$(echo "$INPUT" | jq -r '.tool_response.content // .tool_response // ""' 2>/dev/null)
+    OUTPUT=$(echo "$INPUT" | jq -r 'if .tool_name == "SubagentHandback" then .tool_input.message // "" else .tool_response.content // .tool_response // "" end' 2>/dev/null)
     # Only fire on audit-related agent runs(by output keyword)
     if ! grep -qiE 'audit|Dim [0-9]+|D[0-9]+ CLEAN|DS-wide|sub-agent' <<<"$OUTPUT"; then exit 0; fi
     PROMPT="$OUTPUT" # reuse PROMPT var for downstream grep
@@ -72,11 +75,20 @@ BUDGET_QUALITY_CLAUSE='預算用滿是交棒、不是停工,規格項與驗證�
 # 只認「第 N 列」:2026-12-14 對交接夾 123 份提到 --brief 的 .md 實掃,加「只看 / 只讀 / 只取」會多擋 3 份核對報告(「不只看實作報告」「只看第 2 段」),
 # 只認列號則只命中錨例那一行。
 # 放行:同一行寫了「全文」(例「規格 = --brief 全文;這包負責第 3 列」)。抓不到(README 第 11 條「靠人」照實寫):SendMessage 續派(不經本 hook)、
-# 第幾列寫在別一行、用「只看 source[6]」之類不寫列號的縮法、改寫成摘要不提 --brief;交接檔不在 tmp/ 底下、不是 .md、路徑含空白、
+# 第幾列寫在別一行、用「只看 source[6]」之類不寫列號的縮法、編號不寫在開頭那一行又不提 --brief;交接檔不在 tmp/ 底下、不是 .md、路徑含空白、
 # 超過 8 份或超過每份前 256KB 的部分、合計大到超過系統參數上限(macOS 約 1MB,jq 讀不進 → 放行)。
 # 路徑之間用空白、引號、括號或「、,,;;::。」任一個隔開,或用「和」「與」緊貼相連(BL-502 NR1)都讀得到(hook 測試 BR9–BR16)。沒有逐行豁免標記:補上「全文」兩字就是正確寫法。
 if [ "${EVENT:-}" != "PostToolUse" ]; then
   BRIEF_TEXT="$PROMPT"
+  # 開頭那一行(下方「點名待辦」那一段用):prompt 一行、每份讀得到的交接檔一行;固定要寫的預算行與共用規則那一句不算;
+  # 共用規則後面同一行接著寫的字也判(2027-01-02:「共用規則:…。任務:BL-…」寫成一行就讀不到編號);那些字可能只是「只讀,不推播。」,所以下一行照樣判
+  brief_head() {
+    local text
+    text=$(cat)
+    sed -nE 's/^[[:space:]]*共用規則(:|：)[[:space:]]*([^[:space:]「]*\/)?work-process\.md「派工單」(.*)$/\3/p' <<<"$text"
+    grep -m1 -vE '^[[:space:]]*$|^[[:space:]]*(派工預算|預算|花費上限|共用規則)' <<<"$text"
+  }
+  BRIEF_HEADS=$(brief_head <<<"$PROMPT")
   BRIEF_CWD=$(jq -r '.cwd // empty' <<<"$INPUT" 2>/dev/null)
   # 路徑擷取:空白、引號、半形 / 全形的括號與標點(、,,;;::。「」『』【】《》<>|)都當分隔 ——
   # 派工單常寫「讀 tmp/a.md、tmp/b.md」,「、」不當分隔時整串被當成一條不存在的路徑、兩份都讀不到(2026-12-14 規格核對實測漏擋)。
@@ -91,6 +103,7 @@ if [ "${EVENT:-}" != "PostToolUse" ]; then
       case "$path" in /*) ;; *) path="${BRIEF_CWD:-.}/$path" ;; esac
       if [ -f "$path" ]; then
         BRIEF_TEXT="${BRIEF_TEXT}"$'\n'"$(head -c 262144 "$path")"
+        BRIEF_HEADS="${BRIEF_HEADS}"$'\n'"$(head -c 262144 "$path" | brief_head)"
         BRIEF_FILES="${BRIEF_FILES}${path}"$'\n'
         return 0
       fi
@@ -122,6 +135,17 @@ if [ "${EVENT:-}" != "PostToolUse" ]; then
     printf '%s\n' "$BRIEF_HITS" | head -5 | while IFS= read -r hit; do printf '   • %s\n' "$hit" >&2; done
     printf '\n  這一行指定只看 --brief 的其中幾列。實作者與核對者看不到其餘原話,判定就對不到它們(錨:BL-502,只給第 20–21 列 → 漏 BL-011 source[6])。\n' >&2
     printf '  修法:改寫成「規格 = --brief BL-xxx 全文」;這包只負責其中幾列時另寫一行「負責第 N 列」(規格仍是全文)。\n' >&2
+    exit 2
+  fi
+  # 點名待辦就要帶 --brief(2027-01-02,BL-314 (2)):開頭那一行(prompt 的第一行,或它指到的 tmp/ 交接檔的第一行)點名 BL 編號 = 這份派工的規格就是那一項,
+  # 整份卻沒有一處 --brief → 擋。錨:0.1.0-beta.169 有 14 張派工檔標題點名編號,10 張沒寫 --brief,規格變成派工的人自己寫的摘要(使用者的原話與逐句表都沒交給他)。
+  # 只看開頭那一行:內文提到編號多半是背景(誰在做、做完的清單),拿 2027-01-02 當天 11 則派工回頭跑,看整份會擋 3 則、2 則是背景;只看開頭擋 1 則、擋對。
+  # 抓不到(照實寫):編號只寫在內文、標題不寫編號、預算行後面同一行接著寫任務、帶的 --brief 是別項的、Workflow(第一行是程式碼)、開工作階段的工具(create_session)與 SendMessage 續派不經本 hook。
+  BRIEF_NAMED=$(grep -oE 'BL-[0-9]{3,}' <<<"$BRIEF_HEADS" | sort -u | tr '\n' ' ')
+  if [ -n "$BRIEF_NAMED" ] && ! grep -qF -- '--brief' <<<"$BRIEF_TEXT"; then
+    printf '🚨 派工點名待辦卻沒帶規格全文(governance/backlog/README.md 第 11 條;rules/work-process.md 第 1 點「規格 = --brief 的輸出」):%s\n' "$BRIEF_NAMED" >&2
+    printf '  開頭那一行寫了編號,整份卻沒有 --brief:被派的人只看得到摘要,看不到使用者的原話與逐句表,做的與核對的會一起變窄。\n' >&2
+    printf '  修法:加一行「規格 = node scripts/generators/backlog.mjs --brief BL-xxx 的全文」(核對的也要);只是提到、不照它做的編號,不要寫在開頭那一行。\n' >&2
     exit 2
   fi
 fi

@@ -1,0 +1,66 @@
+# @implements AGENTS.md#Git / release canonical 「protected `main` + required CI 不可繞過」
+name: CI red cell watch
+
+# BL-1560:合併前那一輪某一格紅了,不等整輪跑完,在這一台原樣重跑那一格,結果只寫註記。
+# 觸發層級 pr-note(只讀、只寫註記):不在必過清單、權限只有讀、結論沒人拿來當綠 —— 三條由 gate-reachability 判。
+# 不改任何判定:這支不是必過檢查、結束碼恆 0;第二次綠不放行(理由與反例見 scripts/gates/static/ci-rerun-cell.mjs 檔頭)。
+# 獨立一支而不是 ci.yml 裡的 job:它不算在那一輪裡,不會讓整輪晚結束;代價是多佔一台到那一輪跑完。
+# 跑的是 PR 的程式、只有讀取權限(同 ci.yml 的量測格)。不借 ci-round-companion:那一支跑 main 的程式、有寫入權限,不能讓它去執行 PR 的程式。
+on:
+  pull_request:
+    branches: [main]
+    # 同 ci.yml:少了 ready_for_review,草稿轉正式開的那一輪(合併前那一輪)不會盯
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ci-red-cell-watch-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: node scripts/gates/static/ci-tail-keep-annotations.mjs --shell {0}
+
+jobs:
+  watch:
+    name: Re-measure red CI cells
+    # 只盯合併前那一輪(草稿期依改動選 job 的輪次不值得佔一台)
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install locked dependencies once
+        run: npm run --silent setup:dependencies
+
+      - name: Compute the same extra measurements as the CI round
+        id: select
+        env:
+          CI_SCOPE_EVENT: ${{ github.event_name }}
+          CI_SCOPE_DRAFT: ${{ github.event.pull_request.draft }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/gates/static/ci-steps-for-changes.mjs --scope --ci
+
+      - name: Watch this round and re-measure red cells
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          CONTROLS: ${{ steps.select.outputs.controls }}
+        run: |
+          printf '%s' "$CONTROLS" > "$RUNNER_TEMP/ci-controls.json"
+          CONTROLS_FILE="$RUNNER_TEMP/ci-controls.json" RECORD_FILE="$RUNNER_TEMP/ci-rerun-cell.jsonl" node scripts/gates/static/ci-rerun-cell.mjs --watch

@@ -292,6 +292,10 @@ user 附條件同意的三句原話、逐家出處,與「Radix 按 `Tab` 不動�
 - **Empty(沒有項目)**:consumer 渲一列 `<DropdownMenuItem disabled>` 寫「無可用動作」,不渲空選單。
 - **Dark mode / density**:走 MenuItem + Popover SSOT 自動 adapt;density 不鎖、跟觸發點那一區(2026-11-11 user「浮層密度:跟按鈕」;鎖 md 會讓項目高對不上 lg 的觸發點;經 Portal 掛到 body 仍讀得到區塊的密度 —— `lib/overlay-density.tsx`),SSOT 見 `tokens/density/density.spec.md`。
 - **大量 item(> 100)**:先重想資訊架構(選值場景改用 SelectMenu 系 + searchable);確定要上千項時開 `virtualScroll`(見「長選單只畫看得到的列」)。
+- **才剛打開就被捲走 → 收起,不是藏**(2027-01-02,BL-1629):還在快捲就用滑鼠、觸控或筆按列上的「⋯」,按下去時那一列還在,畫面一更新就捲走了。這一份還沒給人看過,留著只會把焦點放在看不到的地方,再按 `Esc` 整張表跳回那一列。所以按觸發鈕打開後 12 個影格內(約 0.2 秒,`../../lib/watch-shift.ts` `STILL_FRAMES`),外面一捲、觸發鈕跟著看不到就收起,焦點還給觸發鈕、畫面不動。
+  - 其餘照 `../Popover/popover.spec.md`「錨點只露一小條」只是藏起來、按 `Esc` 捲回那一列(BL-1234):用鍵盤打開的(焦點還給觸發鈕會把那一列捲回來,等於跟正在捲的人搶畫面)、看過一陣子才捲走的、由程式打開的、沒有在捲而觸發鈕自己不見的。Popover 與用它做的(Select、Combobox、DatePicker、導覽卡)不收。
+  - 對照:AG Grid 37.0.0 收起格裡的浮層時也把焦點還給格、不捲動(`this.eCell.focus({ preventScroll: true })`,<https://unpkg.com/ag-grid-community@37.0.0/dist/package/main.esm.mjs> 13939 行)。【AI 推導:幾個影格算「才剛打開」、還沒看過就收起、只管指標按觸發鈕打開的】
+  - 機械閘 `scripts/gates/browser/data-table-row-under-pointer-invariant.mjs`。
 
 ---
 

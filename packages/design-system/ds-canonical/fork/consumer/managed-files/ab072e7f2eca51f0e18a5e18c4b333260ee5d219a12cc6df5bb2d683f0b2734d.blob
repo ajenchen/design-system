@@ -57,6 +57,7 @@ import {
   assertClosedGitLocalConfiguration,
   runClosedGit,
 } from './lib/closed-tool-execution.mjs'
+import { refreshSkillPointers, withdrawSkillPointers } from './lib/package-skills.mjs'
 import { compareUtf8Bytes, compareVersionParts, parseVersion } from './lib/provider-lifecycle.mjs'
 import { discoverWorkspaceManifestPaths } from './lib/exact-workspace-dependencies.mjs'
 
@@ -1857,6 +1858,18 @@ if (DRY_RUN && report.syntaxValid) {
 if (!report.ok || DRY_RUN) {
   emit()
   process.exit(1)
+}
+
+// 名單裡的套件帶來的 AI 技能(BL-1608):指路檔不進 git,而下面每一道「受管資料夾裡不准有 git 忽略的檔」都照舊要停。
+// 所以升級前先收走自己產生的那幾個,成功或失敗結束時都照當下裝著的版本重生;重生失敗或剛開始就被中斷,由下一次開工提醒或 setup:all 補上。
+if (withdrawSkillPointers(repoRoot)) {
+  process.on('exit', () => {
+    try {
+      refreshSkillPointers(repoRoot)
+    } catch (error) {
+      console.error(`GOV-SKILL-005:${error?.message || error};npm run setup:all 會重生`)
+    }
+  })
 }
 
 try {

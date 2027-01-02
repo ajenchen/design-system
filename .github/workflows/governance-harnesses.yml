@@ -83,10 +83,37 @@ jobs:
       - id: gate
         run: node scripts/gates/static/scheduled-run-request.mjs --gate --workflow governance-harnesses.yml --github-output "$GITHUB_OUTPUT"
 
+  # 整套約 900 機器分、最多同時佔 31 台;跟 PR 那一輪 CI 同時跑,兩邊一起變慢(第八輪 38 → 52 分)。排程以外的觸發先等它跑完,等太久就拒絕並寫明
+  #(scripts/gates/static/scheduled-run-request.mjs 檔頭「夜間整套不跟 PR 那一輪 CI 搶機器」)。只讀公開的執行紀錄,權限不加。沒簽出整個 repo,所以退回 bash
+  wait-for-ci:
+    name: Wait for pull-request CI
+    needs: [request-gate]
+    if: ${{ !cancelled() && github.event_name != 'schedule' && (github.event_name != 'push' || needs.request-gate.outputs.run == 'true') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    defaults:
+      run:
+        shell: bash -eo pipefail {0}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/gates/static/scheduled-run-request.mjs
+            scripts/gates/static/visual-rebake-request.mjs
+            .node-version
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .node-version
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/gates/static/scheduled-run-request.mjs --wait-for-ci
+
   all-harness:
     name: All-Harness(${{ matrix.part }})
-    needs: [request-gate]
-    if: ${{ !cancelled() && (github.event_name != 'push' || needs.request-gate.outputs.run == 'true') }}
+    needs: [request-gate, wait-for-ci]
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || needs.wait-for-ci.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ matrix.timeout }}
     strategy:
@@ -115,6 +142,9 @@ jobs:
           # 2026-12-25(夜間 run 51782991888):browser-10 的工具列與批次操作列兩支檢查共用 16 分預算,後面那支跑不完被停。批次操作列拆成自己一支(15 分);
           # 它一趟約 70 秒、共 36 趟,改成八個瀏覽器同時跑後本機 738 → 362 秒(對照組那一趟),夜間另跑一趟判定約 72 秒。browser-10 的 lane 與這裡跟著改。
           # 2026-12-25:表格點外面列與突變加到二十幾趟,跑滿 5 分被停;改成同時開幾個瀏覽器後本機 259 秒(對照組那一趟)→ 10 分。core-3 的 lane 與這裡跟著改。
+          # 2027-01-02:core 145 支循序,快的機器 32m58s(預算的 82%)、慢的機器 38 分用完還有 37、62 支沒跑到(run 52946699618、53127493600、53246399004)。
+          # 再拆一段 core-4:16 支只用合成頁、不建 Storybook 的瀏覽器自測(最久的 11 支加 5 支幾秒的),一支都不少、單支預算沒有動。
+          # 照那三輪的用時兩段在慢的機器上各約 25 分,各留三成以上;多一台機器準備約 3 分。同一天讀回逾時的 test-ci-steps-for-changes 是讓它變快,不是調預算。
           - { part: browser-1, timeout: 126 }
           - { part: browser-2, timeout: 137 }
           - { part: browser-3, timeout: 135 }
@@ -131,10 +161,11 @@ jobs:
           - { part: core, timeout: 56 }
           - { part: core-2, timeout: 55 }
           - { part: core-3, timeout: 81 }
+          - { part: core-4, timeout: 66 }
           - { part: non-meta, timeout: 159 }
           - { part: non-meta-2, timeout: 77 }
     steps:
-      - name: Checkout the triggering commit(排程 / 手動 / repository_dispatch = main;分支請求 = 推上去的那個 commit)
+      - name: Checkout the triggering commit(排程 / repository_dispatch = main;手動 = 選的那條分支;分支請求 = 推上去的那個 commit)
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
@@ -146,13 +177,14 @@ jobs:
           node-version-file: .node-version
           cache: npm
 
-      # 分支請求才需要(2026-12-19,0.1.0-beta.168 sched 包;BL-055):排程簽出的是 main,本機分支 main 就在;分支 push 只有那條分支是本機分支,
+      # 跑的不是 main 才需要(2026-12-19,0.1.0-beta.168 sched 包;BL-055):排程簽出的是 main,本機分支 main 就在;對別條分支跑時只有那條分支是本機分支,
       # main 只在 origin/main。gate meta-test 的快照用 git clone --local(scripts/lib/disposable-repository-snapshot.mjs),只帶得走本機分支 ——
       # 快照裡沒有 main / origin/main,要跟 main 比的閘(token-creation「新增」、visual-audit 預設 base 鏈、build-graph)在分支上一律儀器失效紅
       #(第二輪 run 50446253409 core:test-token-creation-invariant「拿不到 origin/main 或 main」)。建一個指向 origin/main 的本機 main,快照裡就有
-      # origin/main = 真的 main,跟 PR 一樣拿 main 當比較基準;排程 / 手動 / dispatch 不走這一步(本機 main 已經是被測的那個 commit)。
-      - name: Local main for branch requests(快照要帶得走 main 當比較基準)
-        if: ${{ github.event_name == 'push' }}
+      # origin/main = 真的 main,跟 PR 一樣拿 main 當比較基準。看的是「簽出的是不是 main」,不是「怎麼觸發的」:手動也能選別條分支跑,
+      # 原本只認分支 push,手動對分支跑時 browser-7 就儀器失效紅(run 53246399004「Not a valid object name origin/main」)。
+      - name: Local main when the run is not on main(快照要帶得走 main 當比較基準)
+        if: ${{ github.ref != 'refs/heads/main' }}
         run: git branch --no-track main refs/remotes/origin/main
 
       - name: Install locked dependencies once
@@ -178,13 +210,13 @@ jobs:
       - name: Provision the locked provider CLI toolchain
         run: npm run setup:provider-cli
 
-      # 分支請求才需要(2026-12-19,0.1.0-beta.168 sched 包修正輪必修 4;BL-055):要跟「合併基底那一份建置」比的閘
-      #(data-table-baseline-invariant 基準預設 tmp/ref-storybook)在 main 排程上候選就是合併基底建的;分支請求有合併基底之後的提交,
+      # 跑的不是 main 才需要(2026-12-19,0.1.0-beta.168 sched 包修正輪必修 4;BL-055;條件同上一步):要跟「合併基底那一份建置」比的閘
+      #(data-table-baseline-invariant 基準預設 tmp/ref-storybook)在 main 排程上候選就是合併基底建的;別條分支有合併基底之後的提交,
       # 沒有參考建置就 MISSING-BUILD(第三輪 run 50453773693 browser-1)—— 那支閘寫明不准略過,所以補前置:照 ci.yml
       #「Build the reference (main) Storybook」同一套在合併基底建一份,run-gate-meta-tests.mjs bringReferenceBuild 在 lane 建完候選後帶進快照。
-      # 只在 lane-build 的 browser 段建(其他段沒有 storybook);排程 / 手動 / dispatch 不走這一步。
-      - name: Reference Storybook at the merge base(分支請求才建)
-        if: ${{ github.event_name == 'push' && startsWith(matrix.part, 'browser-') }}
+      # 只在 lane-build 的 browser 段建(其他段沒有 storybook);在 main 上跑不走這一步。
+      - name: Reference Storybook at the merge base(不在 main 上跑才建)
+        if: ${{ github.ref != 'refs/heads/main' && startsWith(matrix.part, 'browser-') }}
         run: |
           set -euo pipefail
           REF_SHA="$(git merge-base HEAD origin/main)"
@@ -211,8 +243,8 @@ jobs:
   # 連帶弄壞了沒量到的列,由這裡抓(那支檔跟 main 不同時,合併前那一輪也量全部)。照同一份分法估,每格約 13–17 分;上限 25 分,快滿就加格。
   nested-dismiss-full:
     name: Overlay nested dismiss, every row for every mutant
-    needs: [request-gate]
-    if: ${{ !cancelled() && (github.event_name != 'push' || needs.request-gate.outputs.run == 'true') }}
+    needs: [request-gate, wait-for-ci]
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || needs.wait-for-ci.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:

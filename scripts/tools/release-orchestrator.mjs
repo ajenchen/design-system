@@ -8,6 +8,8 @@
 // @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「缺收據、有一格沒過、或驗過的不是要發的內容 → `release:auto` 停在 `AWAITING_PRODUCT_CANDIDATE_VERIFICATION`,不合併不發布」
 // @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「這一節登記了產品回報的待辦卻沒寫 `productAwaiting` → 停下要人寫明有在等或 `none` 加理由」
 // @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「發布後 session 專案資料夾以兩樹更新同步到發布的 commit(`session-project-folder-synced`);同步不了 `release:status` 紅,也不算完成」
+// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「講的是發版 → 那份同意不算,請他再說一次;判不出講哪件 → 先停並列出原文」
+// @implements packages/design-system/ds-canonical/skills/standard-release/SKILL.md#Standard release 「合併前最後一次讀不到對話紀錄也停」
 // @implements infra/governance/release-workflow.json#productCandidateVerification 「ledger-product-awaiting」
 // @implements infra/governance/release-workflow.json#steps.id=merge 「product-verification-missing」
 // @implements infra/governance/release-workflow.json#steps.id=merge 「public-text-unscanned」
@@ -16,15 +18,15 @@
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
-import { classifyConsentPrompt, userVoiceOfPrompt } from '../lib/release-consent-language.mjs'
-import { SETTLED_NOT_USER, consentPromptProvenance, consentSessionProvenance, consentWithdrawnAfter, isPromptReference, legacyConsentProvenance, messagesAfterConsent } from '../lib/user-prompt-quotes.mjs'
+import { classifyConsentPrompt, loadConsentPolicy, userVoiceOfPrompt } from '../lib/release-consent-language.mjs'
+import { SETTLED_NOT_USER, consentHoldsToRule, consentPromptProvenance, consentSessionProvenance, consentWithdrawnAfter, holdRulingWritten, isPromptReference, legacyConsentProvenance, messagesAfterConsent } from '../lib/user-prompt-quotes.mjs'
 import { nextConsumerVersion, withdrawnRelease, withdrawnReleaseMessage } from '../lib/consumer-control-plane-policy.mjs'
 import { consumerBlocksRelease, consumerMergeMode, requestedConsumersFromEnv, selectReleaseConsumers } from '../lib/release-consumer-selection.mjs'
 import { mayContainTestOnlyStory, readerVisibleParserAvailable, readerVisibleStorySource } from '../lib/reader-visible-story.mjs'
 import { readReuseEvidence, readReusePlan } from '../lib/ci-round-reuse-github.mjs'
 import { classifyFullSuite, expectedCiJobNames, readBaseCiEvidence as readBaseCiEvidenceVia, readRunJobs, runIsFullSuiteGreen, skippableJobs } from '../lib/ci-full-suite.mjs'
 import { fullOutputRequested, summarizeReleaseReport, writeFullOutput } from '../lib/output-summary.mjs'
-import { DEFENSE_MERGE_STOP, adapterFailureGitDir, defenseMergeStop, mainFolderGitDir, formatDefenseHealthLines, lastSkillRunAcross, newestDeepAuditEvidenceAcross, remoteRepositoryKey, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readLocalHookLatency, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage, readHandinFolders, readJobPages, parseCandidateRecord } from '../lib/defense-health.mjs'
+import { DEFENSE_MERGE_STOP, SCHEDULE_NOTICE_ONLY_JOBS, adapterFailureGitDir, defenseMergeStop, mainFolderGitDir, formatDefenseHealthLines, lastSkillRunAcross, newestDeepAuditEvidenceAcross, remoteRepositoryKey, readAdapterFailureLog, readBacklogItems, readDefenseHealth, readLocalHookLatency, readTimingRecords, readMergePointLedger, readRepositoryIaViaGate, readThresholdLedger, readFailureClassCoverage, readHandinFolders, readJobPages, parseCandidateRecord } from '../lib/defense-health.mjs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, resolve, join } from 'node:path'
@@ -804,12 +806,36 @@ function settleWithdrawals({ provenanceFor, dryRun, now, outcome, remove }) {
 }
 const quoteOf = (receipt) => `「${String(receipt?.quote ?? '').trim().slice(0, 40)}」`
 
+const holdQuery = (receipt, now) => ({ sessionId: receipt.prompt?.sessionId ?? receipt.promptProvenance.sessionId, at: receipt.promptProvenance.at ?? receipt.recordedAt, recordedAt: new Date(now).toISOString(), rulings: receipt.holdRulings })
+const holdStopReason = (open) => `有 ${open.length} 句帶暫停 / 猶豫的詞、工具判不出是不是在講發版,先停。協調者逐句讀:是在講發版 → 問 user、請 user 再說一次「發版」;不是 → 跑 node scripts/tools/release-orchestrator.mjs consent-rule --quote-stdin --reason "為什麼講的不是發版" --by "誰判的"(整則原話從標準輸入給)。\n${open.map((item) => `     ${item.at}「${item.text}」(命中「${item.cue}」)`).join('\n')}`
+
+/** 協調者的那一行:只收目前停著的那幾句(整則原話相等),記進收據(誰判的、判哪一句、為什麼)。明確收回發版的不在停著的清單裡,寫不進去。 */
+export function writeHoldRuling({ quote, reason, by, holdsFor = consentHoldsToRule, now = Date.now() }) {
+  invariant(holdRulingWritten({ reason, by: 'x' }), `consent-rule 要寫 --reason "為什麼講的不是發版"(至少 ${loadConsentPolicy().holdRulingReasonMinCharacters} 個字;標點、空白、看不見的字元不算)`)
+  invariant(holdRulingWritten({ reason, by }), 'consent-rule 要寫 --by "誰判的"(標點、空白、看不見的字元不算)')
+  const key = (text) => String(text ?? '').replace(/\s+/gu, '')
+  const written = []
+  for (const name of [CURRENT_CONSENT_FILE, PENDING_CONSENT_FILE]) {
+    const file = resolve(consentDir(), name)
+    if (!existsSync(file)) continue
+    const receipt = JSON.parse(readFileSync(file, 'utf8'))
+    if (receipt?.promptProvenance?.status !== 'user') continue
+    const hit = holdsFor(holdQuery(receipt, now)).find((item) => key(item.text) === key(quote))
+    if (!hit) continue
+    const ruling = { quote: hit.text, at: hit.at, cue: hit.cue, reason: String(reason).trim(), by: String(by).trim(), ruledAt: new Date(now).toISOString() }
+    writeFileSync(file, `${JSON.stringify({ ...receipt, holdRulings: [...(receipt.holdRulings ?? []), ruling] }, null, 2)}\n`)
+    written.push(ruling)
+  }
+  invariant(written.length, 'consent-rule:停著的清單裡沒有這一句(要整則原話;明確收回發版的不能用這個放行)')
+  return written[0]
+}
+
 /**
  * 記下的同意到合併前都要再看一次:那一則說完到現在,同一個 session 裡 user 又說了收回的話(含送出了還沒進到對話的)→ 那份同意不算、
- * 說出是哪一則、請 user 再說一次。hook 只認得帶「發版」的撤回,「先不要」「算了」靠這裡。讀不到紀錄 → 照舊(這裡只多擋,不改讀不到時的判定)。
+ * 說出是哪一則、請 user 再說一次。hook 只認得帶「發版」的撤回,「先不要」「算了」靠這裡。讀不到紀錄 → 平常照舊(這裡只多擋);合併前最後那一次(stopOnUnmeasured)讀不到就停(BL-1577)。
  * 收據標成 withdrawn、不刪:「一份同意一次發布」的帳(consentReleaseLedger)靠收據裡的授權編號,合併後才說「等一下」時刪掉就對不到帳。
  */
-function markRetractedConsent({ withdrawalFor, now, outcome, dryRun }) {
+function markRetractedConsent({ withdrawalFor, holdsFor = consentHoldsToRule, now, outcome, dryRun, stopOnUnmeasured = false }) {
   for (const [target, name] of [['current', CURRENT_CONSENT_FILE], ['pending', PENDING_CONSENT_FILE]]) {
     const file = resolve(consentDir(), name)
     if (!existsSync(file)) continue
@@ -817,7 +843,14 @@ function markRetractedConsent({ withdrawalFor, now, outcome, dryRun }) {
     try { receipt = JSON.parse(readFileSync(file, 'utf8')) } catch { continue }
     if (receipt?.promptProvenance?.status !== 'user') continue
     const later = withdrawalFor({ sessionId: receipt.prompt?.sessionId ?? receipt.promptProvenance.sessionId, at: receipt.promptProvenance.at ?? receipt.recordedAt, recordedAt: new Date(now).toISOString() })
-    if (later?.status !== 'withdrawn') continue
+    // 合併前最後那一次:讀不到紀錄 = 判不出 user 之後有沒有收回 → 停(BL-1577);不改收據,讀得到了照原樣判
+    if (stopOnUnmeasured && later?.status === 'unmeasured') { outcome.retracted.push({ target, receipt, reason: later.reason, unmeasured: true }); continue }
+    if (later?.status !== 'withdrawn') {
+      // 第二級:講別件事或判不出的停頓詞 → 先停、列原文;收據不改,協調者逐句寫明(consent-rule)後同一份同意照用
+      const open = holdsFor(holdQuery(receipt, now))
+      if (open.length) outcome.retracted.push({ target, receipt, unruled: true, reason: holdStopReason(open) })
+      continue
+    }
     // 還在排隊的看不出是誰送的:這一輪先不算、不標記,進到對話後再定(排程送的不算 user 收回)
     if (!dryRun && !later.undelivered) writeFileSync(file, `${JSON.stringify({ ...receipt, promptProvenance: { ...receipt.promptProvenance, status: 'withdrawn', reason: later.reason } }, null, 2)}\n`)
     outcome.retracted.push({ target, receipt, reason: later.reason })
@@ -833,7 +866,7 @@ function markRetractedConsent({ withdrawalFor, now, outcome, dryRun }) {
  * 回傳 { promoted, dropped, waiting }(各為 [{ target, receipt, reason }]),呼叫端照實說出來。provenanceFor 測試注入。
  * dryRun = 只判不寫(release:status 唯讀,standard-release SKILL「公開入口」):轉正與丟掉都只回報,由 release:auto 真的做。
  */
-export function settleConsentCandidates({ provenanceFor = receiptPromptProvenance, legacyFor = legacyReceiptProvenance, withdrawalFor = consentWithdrawnAfter, contentFor = consentSaidBeforeContent, dryRun = false, now = Date.now() } = {}) {
+export function settleConsentCandidates({ provenanceFor = receiptPromptProvenance, legacyFor = legacyReceiptProvenance, withdrawalFor = consentWithdrawnAfter, holdsFor = consentHoldsToRule, contentFor = consentSaidBeforeContent, dryRun = false, now = Date.now() , stopOnUnmeasured = false } = {}) {
   const outcome = { promoted: [], dropped: [], waiting: [], restored: [], withdrawn: [], withdrawalsWaiting: [], retracted: [], dryRun }
   const remove = (file) => { if (!dryRun) rmSync(file, { force: true }) }
   // 撤回先結算(③):還原的檔要在下面舊格式核對與暫存轉正之前回到磁碟(暫存轉正要比較磁碟上較新的那份)
@@ -863,7 +896,7 @@ export function settleConsentCandidates({ provenanceFor = receiptPromptProvenanc
       outcome.waiting.push({ target, receipt, reason: `${provenance.reason};${manualConsentLandingHint(receipt)}`, legacy: true })
     }
   }
-  markRetractedConsent({ withdrawalFor, now, outcome, dryRun })
+  markRetractedConsent({ withdrawalFor, holdsFor, now, outcome, dryRun, stopOnUnmeasured })
   const dir = candidateDir()
   if (!existsSync(dir)) return outcome
   const entries = []
@@ -932,7 +965,7 @@ export function describeSettledConsent(outcome) {
         : `排程 / 代理送來的「不要發版」${quote(record)} 不算你撤回,已還原你之前的同意(${reason})`)),
     ...(outcome.withdrawn ?? []).map(({ record, reason }) => `「不要發版」${quote(record)} 撤回成立(${reason})`),
     ...(outcome.withdrawalsWaiting ?? []).map(({ record, reason }) => `「不要發版」${quote(record)} 還沒確認是不是你打的,撤回照舊有效:${reason}`),
-    ...(outcome.retracted ?? []).map(({ receipt, reason }) => `發版同意 ${quote(receipt)} 不算了:${reason}`),
+    ...(outcome.retracted ?? []).map(({ receipt, reason, unruled, unmeasured }) => `發版同意 ${quote(receipt)} ${unruled || unmeasured ? '先停' : '不算了'}:${reason}`),
     ...outcome.promoted.map(({ receipt, reason, legacy }) => (outcome.dryRun
       ? `${kind(legacy)}發版同意 ${quote(receipt)} 已對過對話紀錄、是你打的(${reason});release:auto 下一次跑時正式記下,在那之前不算同意`
       : `${legacy ? '舊版 hook 記的' : ''}發版同意 ${quote(receipt)} 已對過對話紀錄、正式記下(${reason})`)),
@@ -2337,8 +2370,10 @@ export function squashMessageFor(pull, headSha, readCommitMessages, repository =
     ...records,
   ].join('\n\n')
   const fits = (text) => Buffer.byteLength(text) <= SQUASH_MESSAGE_MAX_BYTES
-  // 由長到短,放得下就用:逐則列 → 主線還要讀的行全留 → 只留最近一次知識整理(messages 由舊到新,最後一則)
-  const latest = brief(readOnMain.filter((record) => PRUNE_RECORD.test(record)).slice(-1))
+  // 由長到短,放得下就用:逐則列 → 主線還要讀的行全留 → 只留最近一次知識整理,加最近一次全盤的(算 180 天只認全盤;messages 由舊到新)
+  const prunes = readOnMain.filter((record) => PRUNE_RECORD.test(record))
+  const lastFull = prunes.findLast((record) => /^Prune-Scope:[ \t]*full[ \t]*$/m.test(record))
+  const latest = brief(prunes.filter((record) => record === lastFull || record === prunes.at(-1)))
   const message = [every, brief(readOnMain), latest].find(fits)
   if (message === undefined) return { ok: false, reason: `PR 有 ${total} 個 commit,合併說明只留最近一次知識整理還有 ${Buffer.byteLength(latest)} 位元組,超過上限 ${SQUASH_MESSAGE_MAX_BYTES} 位元組 —— 不合併` }
   return { ok: true, fields: { commit_title: title, commit_message: message } }
@@ -3561,6 +3596,7 @@ function summarizeMonitorRun(run, now) {
  *   meta         workflow 本身:{ code, state, created_at };只在 0 筆 / 404 / 逾期時才讀
  *   cronAdded    每條 cron 加進預設分支的時間 `{ [cron]: ISO | false | null }`(cronAddedOnDefaultBranch);只在 0 筆時才讀
  *   jobs         最新跑完那次的 job 清單;只在不是綠時才讀,讀不到 = null
+ *   earlierJobs  最新那次之前、連續沒綠的那幾次各自的 job 清單(新 → 舊);只給有「只列、不停」job 的那一支(SCHEDULE_NOTICE_ONLY_JOBS)讀
  *   沒讀的一律 undefined。
  *
  * 一支 workflow 掛好幾個監看 job 時(a11y-and-size:a11y 與 bundle),run 的結論是「任一個 job 沒綠,整支就沒綠」——
@@ -3572,7 +3608,7 @@ function summarizeMonitorRun(run, now) {
  * 先問查詢有沒有能力看到,再問 workflow 在不在、有沒有被停用、是不是還沒到第一次排程時間,講出是哪一種。
  * 「連幾次沒綠」也一樣:只有查得到、而且與最近幾次對得上才講確數,否則講「至少」。
  */
-export function classifyScheduledMonitor({ workflow, runs, queryProven = null, greens, streak, meta, cronAdded, jobs, now = new Date() } = {}) {
+export function classifyScheduledMonitor({ workflow, runs, queryProven = null, greens, streak, meta, cronAdded, jobs, earlierJobs, now = new Date() } = {}) {
   const crons = Array.isArray(workflow?.crons) ? workflow.crons : []
   const base = {
     verdict: 'unknown', kind: null, detail: '', url: null, latest: null, inProgress: null, lastGreen: null,
@@ -3706,21 +3742,20 @@ export function classifyScheduledMonitor({ workflow, runs, queryProven = null, g
     detail += `;排程應在 ${formatUtc(timing.nextDue)} 再跑,超過一天還沒有新的排程 run` +
       `${meta?.state ? `(workflow state=${meta.state})` : ''} —— 這個結論可能已不是現況`
   }
-  let failedJobs = null
-  if (ranJobs) {
-    failedJobs = ranJobs
-      .filter(job => lower(job.conclusion) !== 'success')
-      .map(job => ({
-        name: job.name || '?', conclusion: job.conclusion || job.status || '?', url: job.html_url || null,
-        failedStep: (job.steps || []).find(step => ['failure', 'cancelled', 'timed_out'].includes(lower(step?.conclusion)))?.name || null,
-      }))
-  } else if (outcome.verdict !== 'green' && jobs === null) detail += ';讀不到 job 明細'
+  const failedOf = list => (Array.isArray(list) ? list
+    .filter(job => job && !['success', 'skipped'].includes(lower(job.conclusion)))
+    .map(job => ({
+      name: job.name || '?', conclusion: job.conclusion || job.status || '?', url: job.html_url || null,
+      failedStep: (job.steps || []).find(step => ['failure', 'cancelled', 'timed_out'].includes(lower(step?.conclusion)))?.name || null,
+    })) : null)
+  const failedJobs = failedOf(ranJobs)
+  if (!ranJobs && outcome.verdict !== 'green' && jobs === null) detail += ';讀不到 job 明細'
   return {
     ...base, ...shared, verdict, kind, detail, url: latest.html_url || null,
     latest: summarizeMonitorRun(latest, now),
     lastGreen: lastGreen ? summarizeMonitorRun(lastGreen, now) : null,
     nonGreenStreak, nonGreenStreakIsLowerBound: lowerBound,
-    failedJobs,
+    failedJobs, ...(earlierJobs ? { redRuns: [failedJobs, ...earlierJobs.map(failedOf)] } : {}),
     jobs: ranJobs ? ranJobs.map(job => ({ name: job.name || '?', conclusion: job.conclusion || job.status || '?', url: job.html_url || null })) : null,
   }
 }
@@ -3761,7 +3796,7 @@ const transientFailure = response => !response.ok && (response.code === 0 || res
  * 讀全部排程監看。**只讀**:每一個請求都是 GET。分兩批、每批平行送(`githubBatch(paths)` 回與 paths 同序的
  * `{ ok, code, text }`;預設 curlGitHubParallel)。測試可只注入單筆的 `github(path)`。
  *   第一批(每支 2 個):最近 5 次排程 run;最後一次綠(status=success 的第 1 筆)。收得到補跑的(standIn)多一個:main 上最近 5 次補跑(withStandInRuns)。
- *   第二批(依第一批而定):不是綠 → 那次的 job 清單;最近 5 次沒綠又查得到最後一次綠 → 之後跑完幾次;
+ *   第二批(依第一批而定):不是綠 → 那次的 job 清單(有「只列、不停」job 的那一支,連續沒綠的每一次都讀);最近 5 次沒綠又查得到最後一次綠 → 之後跑完幾次;
  *     0 筆 / 404 / 逾期 → workflow 狀態;這一輪沒有任何一支拿到資料 → repo 層對照組(同一個 event=schedule 篩選)。
  *   0 筆的那幾支另讀本地 git:每條 cron 何時加進預設分支(`cronAdded`,預設 cronAddedOnDefaultBranch)。
  *
@@ -3875,16 +3910,24 @@ export function readScheduledMonitors(repository, { github = null, githubBatch =
       try { item.cronAdded = cronAdded(workflow) } catch { item.cronAdded = null }
     }
     if (latest && lower(latest.conclusion) !== 'success') {
-      if (/^\d+$/.test(`${latest.id}`)) {
+      const readJobs = (run, use) => {
+        use(null)
+        if (!/^\d+$/.test(`${run.id}`)) return
         // job 也要對:每一個都屬於這一次 run(`filter=latest` 沒生效時會混進較早那一輪的 job)
-        const attempt = Number.isInteger(latest.run_attempt) ? latest.run_attempt : null
-        ask(`repos/${repository}/actions/runs/${latest.id}/jobs?filter=latest&per_page=50`, response => {
+        const attempt = Number.isInteger(run.run_attempt) ? run.run_attempt : null
+        ask(`repos/${repository}/actions/runs/${run.id}/jobs?filter=latest&per_page=50`, response => {
           const jobs = response.ok && Array.isArray(response.body?.jobs) ? response.body.jobs : null
           // 只讀第 1 頁(排程 workflow 最多約 20 個 job):total_count 比讀到的多 = 不完整,照讀不到處理,不拿半份當全份
           const complete = jobs && (!Number.isInteger(response.body?.total_count) || jobs.length >= response.body.total_count)
-          item.jobs = complete && jobs.every(job => job && job.run_id === latest.id && (attempt === null || job.run_attempt === attempt)) ? jobs : null
+          use(complete && jobs.every(job => job && job.run_id === run.id && (attempt === null || job.run_attempt === attempt)) ? jobs : null)
         })
-      } else item.jobs = null
+      }
+      readJobs(latest, jobs => { item.jobs = jobs })
+      if (Object.hasOwn(SCHEDULE_NOTICE_ONLY_JOBS, workflow.file)) {
+        const green = completed.findIndex(run => lower(run.conclusion) === 'success')
+        item.earlierJobs = []
+        completed.slice(1, green < 0 ? undefined : green).forEach((run, index) => readJobs(run, jobs => { item.earlierJobs[index] = jobs }))
+      }
       const sawAll = Number.isInteger(runs.totalCount) && list.length >= runs.totalCount
       const pageGreen = completed.some(run => lower(run.conclusion) === 'success')
       const since = greens.ok ? greens.run?.created_at : null
@@ -3900,8 +3943,8 @@ export function readScheduledMonitors(repository, { github = null, githubBatch =
   const second = fetchAll(plan.map(step => step.path))
   plan.forEach((step, index) => step.use(second[index]))
 
-  for (const { workflow, runs, greens, streak, meta, cronAdded: added, jobs } of observed) {
-    record(workflow, classifyScheduledMonitor({ workflow, runs, queryProven, greens, streak, meta, cronAdded: added, jobs, now }))
+  for (const { workflow, runs, greens, streak, meta, cronAdded: added, jobs, earlierJobs } of observed) {
+    record(workflow, classifyScheduledMonitor({ workflow, runs, queryProven, greens, streak, meta, cronAdded: added, jobs, earlierJobs, now }))
   }
   return readout
 }
@@ -5649,7 +5692,7 @@ export function defenseHealthForReport(repository, monitorsReadout, { read = rea
         return readAdapterFailureLog(adapterFailureGitDir(common.status === 0 ? common.stdout.trim() : null)) // BL-500:副本跑時讀主資料夾那一份
       },
       // BL-526:hook 延遲讀本機對話紀錄(主資料夾那一份;沒有紀錄 = 儀器量不到,照發現點名)
-      readHookLatencyReading: () => readLocalHookLatency(),
+      readHookLatencyReading: () => readLocalHookLatency(), readTimingTables: () => readTimingRecords(skillDirectories), // 後者 = 表格反應快慢的整張表(只列出)
       // BL-744:每個工作樹的交件夾(tmp/merge<版>/<包>/)裡,已交件、還沒派規格核對的包
       readHandins: () => {
         const listed = run('git', ['worktree', 'list', '--porcelain'], { allowFailure: true })
@@ -6269,9 +6312,11 @@ function runAutomaticRelease({ json = false, noWait = false, maxWaitMs = 45 * 60
         }
       }
       // 讀觀察到現在隔了一段時間:合併前最後再看一次 user 有沒有收回
-      const lastLook = settleConsentCandidates()
+      const lastLook = settleConsentCandidates({ stopOnUnmeasured: true })
       if (lastLook.retracted.length) {
         for (const line of describeSettledConsent(lastLook)) console.error(`   (${line})`)
+        // 收回的那種收據已標掉,繞回去就停在等同意;讀不到、等協調者判的收據沒有改,繞回去會再走到這裡 → 直接停下回報
+        if (lastLook.retracted.every((item) => item.unmeasured || item.unruled)) return report
         continue
       }
       for (const line of describeMessagesAfterConsent()) console.error(line)
@@ -6563,7 +6608,7 @@ function quoteOption(flags) {
 }
 function parseCli(argv) {
   const [command, ...flags] = argv
-  invariant(['auto', 'status', 'consent', 'withdraw', 'candidate'].includes(command), 'Usage: release-orchestrator.mjs <auto|status|consent --quote "<user verbatim>" --session-id <session> [--prompt-id <id>]|withdraw|candidate --run <id> --sha512 <hex> --result <格>=pass|fail … --ref "<出處>" [--consumer <owner/repo>]> [--json] [--no-wait] [--full]')
+  invariant(['auto', 'status', 'consent', 'consent-rule', 'withdraw', 'candidate'].includes(command), 'Usage: release-orchestrator.mjs <auto|status|consent --quote "<user verbatim>" --session-id <session> [--prompt-id <id>]|consent-rule --quote-stdin --reason <理由> --by <誰>|withdraw|candidate --run <id> --sha512 <hex> --result <格>=pass|fail … --ref "<出處>" [--consumer <owner/repo>]> [--json] [--no-wait] [--full]')
   if (command === 'candidate') return parseCandidateFlags(flags)
   if (command === 'consent') {
     const quote = quoteOption(flags)
@@ -6582,6 +6627,10 @@ function parseCli(argv) {
       prompt: promptId || sessionId ? { promptId: promptId ?? '', sessionId: sessionId ?? '' } : null,
       transcripts: [valueOf('--transcript')].filter(Boolean),
     }
+  }
+  if (command === 'consent-rule') {
+    const valueOf = (flag) => { const at = flags.indexOf(flag); return at >= 0 && flags[at + 1] && !flags[at + 1].startsWith('--') ? flags[at + 1] : undefined }
+    return { command, quote: quoteOption(flags)?.trim(), reason: valueOf('--reason'), by: valueOf('--by') }
   }
   if (command === 'withdraw') {
     // ③:hook 轉交這一則的編號與原話(撤回先搬到撤回紀錄,確定不是 user 打的才由 release:auto 還原);沒帶 → 照舊直接刪
@@ -6651,6 +6700,8 @@ function main() {
     } else if (options.command === 'status') {
       const workflow = loadReleaseWorkflow()
       printReport(workflow, collectLiveObservation(workflow), options.json, { summarize: !options.full && !fullOutputRequested() })
+    } else if (options.command === 'consent-rule') {
+      console.log(`HOLD_RULING_RECORDED:${JSON.stringify(writeHoldRuling(options))}`)
     } else if (options.command === 'withdraw') {
       const removed = withdrawReleaseConsent({
         branch: run('git', ['branch', '--show-current'], { allowFailure: true }).stdout,

@@ -6,6 +6,7 @@
  */
 import { DEFAULT_BROWSER_LANES, finishWithin, lanesFromArgs, pageLanes, runLanes, stuckLocator } from './browser-lanes.mjs'
 import { INSTRUMENT_FAIL_MARKER } from './launch-browser.mjs'
+import { PageException, freshPage, pageExceptionControl, productLine, watchPage } from './page-exceptions.mjs'
 import { InstrumentError, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, replaceOnce, shardFromArgs } from './ds-source-harness.mjs'
 
 const VIEWPORT = { width: 1280, height: 720 }
@@ -1071,14 +1072,14 @@ async function bundleVariant(root, mutate) {
   mutate?.assertApplied?.()
   return code
 }
-async function walkVariant(page, label, code, stops, style) {
-  const { pageErrors, dispose } = await mountHarness(page, await code, '#ready')
+async function walkVariant(page, label, code, stops, style, steps = runChecks) {
+  const { pageErrors, dispose } = await mountHarness(page, await code, '#ready'), watch = watchPage(page, pageErrors)
   try {
     await page.addStyleTag({ content: style })
-    const checks = await runChecks(page, stops)
-    if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
+    const checks = await watch.judge(() => steps(page, stops))
     return { label, checks }
   } finally {
+    watch.dispose()
     dispose()
   }
 }
@@ -1108,6 +1109,12 @@ const PARTS = {
 }
 
 /**
+ * CI 分片時整支在哪一片跑:「蓋住」在最後一片、「跟著走」在倒數第二片。兩支原本都在第 0 片,跟浮層巢狀那支的兩段基準排成一串,
+ * 那一格 10.4 到 10.9 分、每一輪最晚做完(run 53015019937、53045983910);最後兩片各只有 2.3 分左右。片數不夠就往前靠,總有一片會跑。
+ */
+export const anchorShard = (part, n) => Math.max(0, n - (part === 'cover' ? 1 : 2))
+
+/**
  * 走一支閘的那幾站:判定,或 `--selftest`(基準 = 一趟完整判定,再逐一弄壞)。結束碼寫進 `process.exitCode`。
  * @param {'cover' | 'follow'} part
  * @param {{ root: string, selftest: boolean, launch: () => Promise<import('playwright').Browser> }} run root = 量哪一棵原始碼(`resolveSourceRoot()`);
@@ -1116,12 +1123,12 @@ const PARTS = {
 export async function runOverlayAnchor(part, { root, selftest, launch }) {
   const { about, ssot, groups, owns } = PARTS[part]
   /**
-   * `--shard=<k>/<n>`(CI matrix 用,2026-11-26):整支只在第 0 片跑,其他片印略過原因、exit 0 —— 一趟(判定 + 對照組)約一分鐘,
-   * 不值得分片;同一個 matrix 每格都跑 = 同一份原始碼、同一組列一次 CI 跑 n 次。由閘自己依 k 判斷、與 n 無關(不在 workflow 寫
+   * `--shard=<k>/<n>`(CI matrix 用,2026-11-26):整支只在一片跑(anchorShard),其他片印略過原因、exit 0 —— 一趟(判定 + 對照組)約一分鐘,
+   * 不值得分片;同一個 matrix 每格都跑 = 同一份原始碼、同一組列一次 CI 跑 n 次。由閘自己依 k 與 n 判斷(不在 workflow 寫
    * `if: matrix.shard == …`:格數改了那種條件會讓步驟全被略過);matrix 必須剛好涵蓋 0..n−1,由 ci-workflow-scope.test.mjs 驗。不給 = 照常跑。
    */
   const shard = shardFromArgs()
-  if (shard && shard.k !== 0) { console.log(`· ${about}:分片 ${shard.k}/${shard.n} 不跑(只在第 0 片跑;一趟約一分鐘,各片都跑 = 重複)`); return }
+  if (shard && shard.k !== anchorShard(part, shard.n)) { console.log(`· ${about}:分片 ${shard.k}/${shard.n} 不跑(只在第 ${anchorShard(part, shard.n)} 片跑;一趟約一分鐘,各片都跑 = 重複)`); return }
   const stops = groups.flat()
   const style = await compileDsCss({ root, extraSources: [HARNESS] })
   /** 判定紅的那一行 —— 判定模式與 selftest 基準共用(npm 別名與 CI 只跑 --selftest,基準紅就是產品裁決,不能只印「量具不可信」) */
@@ -1165,6 +1172,8 @@ export async function runOverlayAnchor(part, { root, selftest, launch }) {
     const known = Object.values(PARTS).flatMap((each) => each.groups.flat())
     const problems = MUTANTS.filter((m) => !m.expectRed.length || (m.only && !known.includes(m.only)))
       .map((m) => `${m.id}:${m.expectRed.length ? `沒有「${m.only}」這一站` : '沒寫該紅哪幾列'}`)
+    // 頁面丟例外判產品紅:走這支自己的那一趟驗
+    problems.push(...await pageExceptionControl({ open: freshPage(launch, { viewport: VIEWPORT, reducedMotion: 'reduce' }), go: (p, steps) => walkVariant(p, '對照', bundleVariant(root, null), stops, style, steps) }))
     const covered = new Set()
     let allIds, contractIds
     const onBaseline = (baseline) => {
@@ -1205,6 +1214,6 @@ export async function runOverlayAnchor(part, { root, selftest, launch }) {
   }
 }
 
-/** 儀器失效帶標記印一行(不是產品裁決);其他非預期的例外原樣印 */
+/** 頁面丟例外 = 產品紅;儀器失效帶標記印一行(不是產品裁決);其他非預期的例外原樣印 */
 export const explainFailure = (error) =>
-  error instanceof InstrumentError ? `\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過` : error
+  error instanceof PageException ? productLine(error) : error instanceof InstrumentError ? `\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過` : error

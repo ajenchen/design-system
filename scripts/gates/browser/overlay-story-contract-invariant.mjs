@@ -89,6 +89,7 @@
  *   node scripts/gates/browser/overlay-story-contract-invariant.mjs --selftest      對照組(靜態注入 + 頁面上拆修法);先跑一趟判定當基準,基準不綠就紅 ——
  *                                                                     CI 只跑這一個(npm run test:overlay-story-contract),不另跑判定
  */
+import { reportNotMeasured } from '../../lib/product-red-lines.mjs'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -160,6 +161,7 @@ const STATIC_POPOVER_OK = [
   { file: 'packages/design-system/src/components/DataTable/data-table.stories.tsx', owner: 'SortPanelStates', count: 3, why: '三種排序狀態攤開來並排比較,理由同 FilterPanelStates。頁面第一行寫明按 × 不會關閉' },
   { file: 'packages/design-system/src/components/DataTable/data-table.stories.tsx', owner: 'ColumnVisibilityPanelStates', count: 3, why: '三種欄位顯示狀態攤開來並排比較,理由同 FilterPanelStates。頁面第一行寫明按 × 不會關閉' },
   { file: 'packages/design-system/src/components/DataTable/data-table.stories.tsx', owner: 'FilterPanelLabelsAndLimitHarness', count: 6, why: 'test-only 夾具(FilterPanelLabelsAndLimit),不給讀者看:play 一次對六個面板查欄位名稱與條件上限,要同時在頁面上' },
+  { file: 'packages/design-system/src/components/DataTable/data-table.stories.tsx', owner: 'ColumnGroupStates', count: 1, why: 'test-only 夾具(標頭分組各種情況),不給讀者看:data-table-column-group 直接量攤開的「欄位顯示」面板,跟同一頁的表並排;真的浮層裡的同一個面板在 ColumnGroups' },
   { file: 'packages/design-system/src/components/DataTable/data-table.stories.tsx', owner: 'HeaderActionsFixture', count: 4, why: 'test-only 夾具,不給讀者看:overlay-header-actions-invariant 一次量四個標題列的按鈕位置,要同時在頁面上' },
   { file: 'packages/design-system/src/patterns/overlay-surface/overlay-surface.stories.tsx', owner: 'HeaderActions', count: 1, why: 'test-only 夾具,不給讀者看:只量 Popover 標題列的按鈕位置,跟 Dialog / Sheet 的標題列並排' },
   { file: 'packages/design-system/src/patterns/overlay-surface/overlay-surface.stories.tsx', owner: 'HeaderTitleTooltip', count: 1, why: 'test-only 夾具,不給讀者看:只量標題截斷時有沒有提示,跟 Dialog / Sheet 的標題並排' },
@@ -1909,7 +1911,13 @@ if (!SELFTEST) {
 
 // ── --selftest ──
 const missed = []
+/** 打不開:先印前面已經量到的不對,再說沒量到(BL-1554) */
+const redsOfBuild = (results) => [...results].filter(([, r]) => !r.ok).map(([row, r]) => `現行建置 ${row}:${r.detail.slice(0, 3).join(' / ')}`)
+const stopNotMeasured = (reds, where = '') => process.exit(reportNotMeasured(instrument.map((line) => `${where}${line}`).join('\n✗ INSTRUMENT-FAIL '), reds))
 {
+  const reds = redsOfBuild(new Map([['R1', { ok: true, detail: [] }], ['R2', { ok: false, detail: ['標題離邊 12px'] }]]))
+  console.log(`  ${reds.join() === '現行建置 R2:標題離邊 12px' ? '✓' : '✗'} 量到一半打不開:已經量到的那一列印得出來`)
+  if (reds.join() !== '現行建置 R2:標題離邊 12px') missed.push('量到一半打不開,已經量到的沒印')
   // 現行原始碼必須綠(對照組的基準)
   const base = staticRes(files).m
   const baseRed = [...base].filter(([, r]) => !r.ok).map(([k]) => k)
@@ -1940,12 +1948,13 @@ const missed = []
 if (!STATIC_ONLY) {
   const baseline = await runRuntime()
   const baseRed = [...baseline].filter(([, r]) => !r.ok).map(([k]) => k)
-  if (instrument.length) { for (const l of instrument) console.error(`✗ INSTRUMENT-FAIL ${l}`); process.exit(2) }
+  // 有一格打不開:先印現行建置已經量到的不對,再說沒量到(BL-1554)
+  if (instrument.length) stopNotMeasured(redsOfBuild(baseline))
   if (baseRed.length) missed.push(`現行建置就紅(${baseRed.join(', ')})—— 基準不乾淨`)
   // 一趟就把每一列各自的拆法都套上(每列只在自己量測前一刻、在新開的頁面上套),每一列都必須紅;
   // 現行建置那一趟(上面)全綠 = 紅燈來自拆法,不是頁面本來就壞
   const rt = await runRuntime({ mutateRow: 'ALL' })
-  if (instrument.length) { for (const l of instrument) console.error(`✗ INSTRUMENT-FAIL(對照組)${l}`); process.exit(2) }
+  if (instrument.length) stopNotMeasured([...missed, ...redsOfBuild(baseline)], '(對照組)')
   // 一列量好幾格、每一格都有自己的對照時,拆法要讓每一格都紅(R3:CircularProgress 那一列的兩種密度;R26:該念一次的九格 + 兩個都念的兩格,拆法對兩種格各自反過來)
   const MIN_RED_CELLS = { R3: 2, R26: 11, R27: 3, R28: 2, R29: 11 }
   for (const row of Object.keys(MUTATIONS)) {

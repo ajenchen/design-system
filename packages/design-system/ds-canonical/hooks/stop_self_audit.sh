@@ -132,7 +132,7 @@ HASH_PROBE=$(printf 'self-audit-integrity-probe' | governance_hash_prefix) \
 # 三個起點都由 lib/_turn_boundary.sh 的同一份判斷算(2026-11-21,工作包 E7;交接 process-audit 根因 8):
 #   LAST_USER_LINE   = 最後一則 user 本人訊息(回合起點)。Stop hook 回饋、背景通知都不切回合 ——
 #                      舊寫法「role=user 且不是 tool_result」把 hook 回饋當成新回合,補正回覆看不到前面的推播與擋下紀錄。
-#   WAKE_START_LINE  = 最後一則 user 本人訊息或背景通知(只給 Mechanism 6 推播用,理由見 helper 檔頭的表)。
+#   WAKE_START_LINE  = 最後一則 user 本人訊息或背景通知(給 Mechanism 6 推播與 17 用,理由見 helper 檔頭的表)。
 #   REPLY_START_LINE = 最後一筆任何種類的 role=user 紀錄 = 這一則回覆的起點(被擋之後只看補正那一則)。
 # 整份 transcript 掃,不用 tail 視窗,避免邊界情況。
 #
@@ -1332,7 +1332,7 @@ NOTIFICATION_AVAILABLE=0
 # 我同時忘了呼叫,連續多個 substantive turn 沒有推播也沒有任何警告。
 # 環境變數是宣告,不是證據;**這個 session 裡真的成功呼叫過一次** 才是不可辯駁的證據。
 # 掃整份 transcript(不只本 turn)找 `"name":"PushNotification"` 的 tool_use:
-#   有 → 能力確定存在 → 從此每個 substantive turn 都要檢查(這正是本 session 的情況)
+#   有 → 能力確定存在 → 從此要檢查(這正是本 session 的情況;哪些回合要求推播見下面 PUSH_USER_TURN 那段)
 #   沒有 → 維持 nonblocking(不對沒有這個 tool 的 runtime 誤報)
 # **能力要看「這一個 agent」的工具清單,不是 provider 宣告(2026-12-14,BL-338 evidence[14];M37:provider 有 ≠ 這個 runtime 有)**。
 # providers.json 的 capabilities.pushNotification 是整個 provider 的宣告,Claude 的每個 runtime(協調者、子代理、headless、雲端子 session)
@@ -1340,8 +1340,9 @@ NOTIFICATION_AVAILABLE=0
 # (feedback_push_always_call.md:「registry／adapter 沒宣告、runtime 不提供、或證明不了有沒有」= nonblocking)。
 # 工具清單從對話紀錄讀:deferred_tools_delta 的 addedNames / removedNames 依序累加(push_tool_surface)。
 #   present → 照舊要求;unknown(紀錄裡沒有清單)→ 照舊(provider 宣告或觀察到的呼叫)。
-# 子代理:hook 輸入帶 agent_id(scripts/run-provider-hook.mjs 轉交)→ 讀它自己的紀錄 <主紀錄去掉 .jsonl>/subagents/agent-<id>.jsonl;
-# 讀不到 = 能力不可證 → 不要求(同記憶檔「不可證 = nonblocking」)。觀察到的呼叫也只看這一個 agent 自己的紀錄。
+# **子代理與派出去的工作階段一律不要求(2027-01-01;規則正本 rules/work-process.md「派工單」)**:它們推播 = 使用者的手機被每一台各響一次,
+# 結果改寫信給協調者。認法:hook 輸入的 agent_id(子代理)/ dispatched_session(入口判的,判法寫在 scripts/run-provider-hook.mjs
+# dispatchedSessionEvidence),或紀錄本身是子代理的(清單那幾筆都標 isSidechain=true)。真的去呼叫由 check_session_message_route.sh 擋。
 # **「延遲載入清單沒提到」≠「這個 runtime 沒有」(2026-12-15,BL-533 A#3;M37 代理)**:清單只列延遲載入的工具,
 # 平台若把 PushNotification 改成一開始就載入,它就不會出現在任何一筆 deferred_tools_delta —— 舊寫法把這種情況判成
 # absent,主 session 的推播閘就被靜默關掉、零報錯。現在只認兩種**直接證據**關掉主 session 的閘:
@@ -1349,10 +1350,7 @@ NOTIFICATION_AVAILABLE=0
 #   missing = 這份紀錄裡呼叫過 PushNotification、平台回「No such tool available」(工具真的不存在,push_call_evidence)。
 # 清單在、卻從沒提到它(unmentioned)→ 不當成沒有,照 provider 宣告(GOVERNANCE_PUSH_NOTIFICATION_AVAILABLE)。
 # 真的沒有這個工具的主 session 被要求時,BLOCKER 的修法寫明「照樣呼叫一次,回 No such tool 就是直接證據」→ 下一輪起不再要求。
-# 子代理(帶 agent_id,或紀錄本身是子代理的:清單那幾筆都標 isSidechain=true)照舊只認 present —— 子代理的清單沒有它是常態
-#(2026-12-13 晚 11 份子代理紀錄都沒有,BL-338 evidence[16]),不能拿主 session 的規則套。
-AGENT_ID=$(jq -r '.agent_id // "" | strings' <<< "$INPUT" 2>/dev/null || true)
-case "$AGENT_ID" in *[!A-Za-z0-9_-]*) AGENT_ID="" ;; esac
+PUSH_DISPATCHED=$(jq -r 'if (.agent_id // "") != "" or (.dispatched_session // "") != "" then 1 else 0 end' <<< "$INPUT" 2>/dev/null || echo 0)
 push_tool_surface() {
   local transcript="${1:-}"
   [ -n "$transcript" ] && [ -f "$transcript" ] || { echo unknown; return 0; }
@@ -1420,31 +1418,27 @@ with open(sys.argv[1], encoding="utf-8", errors="ignore") as fh:
 print(last[1])
 PY
 }
-PUSH_TRANSCRIPT="$TRANSCRIPT_PATH"
-if [ -n "$AGENT_ID" ]; then
-  PUSH_TRANSCRIPT=""
-  if [ -n "$TRANSCRIPT_PATH" ] && [ -f "${TRANSCRIPT_PATH%.jsonl}/subagents/agent-${AGENT_ID}.jsonl" ]; then
-    PUSH_TRANSCRIPT="${TRANSCRIPT_PATH%.jsonl}/subagents/agent-${AGENT_ID}.jsonl"
-  fi
-fi
-PUSH_SURFACE_RAW=$(push_tool_surface "$PUSH_TRANSCRIPT")
+PUSH_SURFACE_RAW=$(push_tool_surface "$TRANSCRIPT_PATH")
 PUSH_SURFACE="${PUSH_SURFACE_RAW%%:*}"
-PUSH_SUBAGENT_RECORD=0
-[ -n "$AGENT_ID" ] && PUSH_SUBAGENT_RECORD=1
-case "$PUSH_SURFACE_RAW" in *:sidechain) PUSH_SUBAGENT_RECORD=1 ;; esac
-PUSH_CALL_STATE=$(push_call_evidence "$PUSH_TRANSCRIPT")
+case "$PUSH_SURFACE_RAW" in *:sidechain) PUSH_DISPATCHED=1 ;; esac
+PUSH_CALL_STATE=$(push_call_evidence "$TRANSCRIPT_PATH")
 PUSH_CALL_OBSERVED=0
 [ "$PUSH_CALL_STATE" = "observed" ] && PUSH_CALL_OBSERVED=1
 [ "$PUSH_CALL_OBSERVED" = "1" ] && NOTIFICATION_AVAILABLE=1
 if [ "$PUSH_CALL_OBSERVED" = "0" ]; then
   [ "$PUSH_CALL_STATE" = "missing" ] && NOTIFICATION_AVAILABLE=0
   [ "$PUSH_SURFACE" = "removed" ] && NOTIFICATION_AVAILABLE=0
-  [ "$PUSH_SUBAGENT_RECORD" = "1" ] && [ "$PUSH_SURFACE" != "present" ] && NOTIFICATION_AVAILABLE=0
 fi
 # 範圍(2026-11-21,工作包 E7;交接 process-audit 根因 8):從 WAKE_START_LINE 算起 = 最後一則 user 本人訊息或背景通知
 # (lib/_turn_boundary.sh)。Stop hook 回饋不切 —— 舊寫法把回饋當成新回合,「推播 → 被別的 hook 擋 → 補正回覆」會被誤擋
-# (11-18 17:27:04、17:27:15、18:06:40 三次,擋下前 9 到 54 秒其實已經推播過);背景通知照舊切,通知叫醒的回覆沒人在看。
-if [ "$NOTIFICATION_AVAILABLE" = "1" ] && [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRANSCRIPT_PATH" ] && [ "${WAKE_START_LINE:-0}" -gt 0 ]; then
+# (11-18 17:27:04、17:27:15、18:06:40 三次,擋下前 9 到 54 秒其實已經推播過)。
+# **只要求使用者自己那則訊息開始的回合(2027-01-01 AI 提,2027-01-02 user 同意,原話 → feedback_push_always_call.md)**:最後叫醒的是背景工作完成、別台訊息或排程(wake)→ 不要求,
+# 改由 AI 自己判(要使用者決定 / 動手,或使用者在等的結果好了才推;規則住 CLAUDE.md「推播」)。改前這種回合也擋:實查一位協調者的對話紀錄,
+# 12 次推播有 11 次在被叫醒的回合。被叫醒之後使用者又在中途送訊息進來(USER_SAID_LINES 有更後面的一行)→ 使用者在等回覆,照舊要求。
+PUSH_LAST_SAID=$(tail -n 1 <<< "$USER_SAID_LINES")
+PUSH_USER_TURN=0
+if [ "${PUSH_LAST_SAID:-0}" -gt 0 ] && [ "$PUSH_LAST_SAID" -ge "${WAKE_START_LINE:-0}" ]; then PUSH_USER_TURN=1; fi
+if [ "$NOTIFICATION_AVAILABLE" = "1" ] && [ "$PUSH_DISPATCHED" != "1" ] && [ "$PUSH_USER_TURN" = "1" ] && [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRANSCRIPT_PATH" ] && [ "${WAKE_START_LINE:-0}" -gt 0 ]; then
   # 長度一律算位元組(2026-11-21,E2-SIB 同族第 9 處):${#var} 在 UTF-8 語系算字、在 C 語系(正式環境)算位元組,
   # 同一則 100 個中文字的回覆,測試判「不實質」、正式環境判「實質」。照正式環境的意思固定成位元組。
   ASSISTANT_LEN=$(printf '%s' "$LAST_ASSISTANT" | wc -c | tr -d ' ')
@@ -1501,7 +1495,7 @@ PY
       # BLOCKER 機械強制；禁 P1 WARN soft signal」升級。**只要求 call**，harness 自行決定要不要
       # 真的送出(terminal 有焦點時它會回「Not sent — redundant」，那仍算已 call)。
       CRITICAL_PUSH_GAP=1
-      WARNINGS="${WARNINGS}\n  • PushNotification gap:current adapter 已宣告 push-notification capability，但本 turn substantive output 無 tool call trace。per governance/memory/feedback_push_always_call.md，有能力時必 call；terminal-focused suppression 由 harness 自決。"
+      WARNINGS="${WARNINGS}\n  • PushNotification gap:current adapter 已宣告 push-notification capability，但本 turn substantive output 無 tool call trace。per CLAUDE.md「推播」，使用者自己那則訊息開始的回合有能力時必 call；terminal-focused suppression 由 harness 自決。"
     fi
   fi
 fi
@@ -1758,7 +1752,7 @@ if [ "${CRITICAL_PUSH_GAP:-0}" = "1" ] && [ -n "$LAST_ASSISTANT" ]; then
   if stop_block_allowed M6 "$LAST_ASSISTANT" 3; then
     REASON=$(printf '%s' \
       "PUSH-NOTIFICATION BLOCKER(M6):本 turn 是 substantive output 但沒有 PushNotification tool call trace。" \
-      "工作流程規範(governance/memory/feedback_push_always_call.md):registered runtime 具 push-notification capability 時,substantive turn 結尾必 call。" \
+      "工作流程規範(CLAUDE.md「推播」;偏好與經過 → governance/memory/feedback_push_always_call.md):使用者直接對話的工作階段,使用者自己那則訊息開始的回合有實質產出,結尾必 call。" \
       "結束前 call PushNotification(一行、200 字內、講對方現在會想知道的事)。harness 若因 terminal 有焦點回「Not sent — redundant」仍算已 call,不必重試。" \
       "你的工具清單若真的沒有 PushNotification:照樣呼叫一次,平台回「No such tool available」就是這個 runtime 沒有它的直接證據,之後不再要求(BL-533 A#3)。")
     governance_stop_block M6 "$REASON"

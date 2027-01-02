@@ -95,14 +95,14 @@ import { draftShapeProblems, SHARED_DRAFT_FILES } from '../../../gates/static/me
 import { ciCostSnapshot, ciJobCost, MERGE_POINT_LEDGER } from '../../../lib/defense-health.mjs'
 import { PRECOMMIT_HANDOFFS, precommitHandoffProblems } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { codeLines, FOOTPRINT_REASON, HOOK_CLOSURE_REASON, HOOK_FULL_TO_CI, HOOK_RUNNER, HOOK_SELF_REASON, HOOK_SUITE_DIR, HOOK_SUITE_LINE, HOOK_TREE, hookClosureOf, isHookSuiteLine, localCommand, hookReferences, hookSuiteInputs, referenceClosure, selectHookSuites } from '../../../gates/static/ci-steps-for-changes.mjs'
-import { browserFootprintHit, SPEC_FILE, specReadsOfSource, browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nodeTestGlobFiles, resolveExtensionless, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, selfChanges, scannableSource, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges, premergeBaseProblems, PRODUCT_TEMPLATE_SNAPSHOT, scopeReport, settleBaseEvidence, snapshotRegeneratedInWorktree, versionOnlyChange } from '../../../gates/static/ci-steps-for-changes.mjs'
+import { browserFootprintHit, SPEC_FILE, specReadsOfSource, browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nodeTestGlobFiles, resolveExtensionless, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, selfChanges, scannableSource, scriptsOfCommand, sourceAt, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges, premergeBaseProblems, PRODUCT_TEMPLATE_SNAPSHOT, scopeReport, settleBaseEvidence, snapshotRegeneratedInWorktree, versionOnlyChange } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from '../../../lib/ci-shard-count.mjs'
 import { maskComments } from '../../../lib/source-comments.mjs'
 import { isGateMember } from '../../../lib/gate-meta-test-inventory.mjs'
-import { gateMetaCommandTargets } from '../../../lib/script-placement.mjs'
+import { SELFTEST_BASELINE_MARK } from '../../../lib/script-placement.mjs'
 import { runNodeWherePermissionBitsBind } from '../../../lib/permission-bits.mjs'
 import { baseCandidates } from '../../../gates/static/story-layer-drift-invariant.mjs'
-import { COVERAGE_BASELINE, coreLaneFitsPr, expandedCiCommandText, hitText, INVENTORY, memberClosure, NIGHTLY_ONLY, nightlyHarnessCandidates, nightlyHarnessShards, nightlyOnlyRemainder, nightlyParts, nightlyPartsToRerun, prepareNightlyHarnessEnvironment, recordSeconds, runNightlyHarnessMember, SECONDS, selectNightlyHarness, spawnedScripts, UNRECORDED_SECONDS } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
+import { COVERAGE_BASELINE, coreLaneFitsPr, expandedCiCommandText, hitText, INVENTORY, memberClosure, NIGHTLY_ONLY, nightlyHarnessCandidates, nightlyHarnessShards, nightlyOnlyRemainder, nightlyParts, nightlyPartsToRerun, prepareNightlyHarnessEnvironment, ranInCi, recordSeconds, runNightlyHarnessMember, SECONDS, selectNightlyHarness, spawnedScripts, UNRECORDED_SECONDS, withinSeconds } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
 
@@ -407,7 +407,7 @@ const readRepoText = (f) => { try { return readFileSync(join(ROOT, f), 'utf8') }
   // 合回點(--merge-point,0.1.0-beta.168 mpstatic):改到的檔對不到的跨包連帶效應(行號位移 / 帳本少一筆 / 待辦沒回寫 / 兩包加起來超過行數上限)。
   // 規格核對必修 1 + 協調者 12-19 判定:只收「掃整個 repo / 讀共用檔」的行、一行一個單位;matrix / CI 專屬環境變數的行不收;沒有逐行樣本交 CI;
   // 整組預算 B = P × CI 中位數(check-placement mergePointBudget)
-  const anchors = ['node scripts/gates/static/backlog-reconcile.mjs auto', 'npm run test:owner-claims', 'npm run test:release-notes-coverage',
+  const anchors = ['node scripts/gates/static/backlog-reconcile.mjs auto', 'npm run test:owner-claims', 'npm run test:public-surface',
     'node scripts/gates/static/schedule-deferral-gate.mjs --base=origin/main', 'node scripts/gates/static/governance-build-graph.mjs --check', 'npm run test:gate-reachability']
   const TREE = 'bash packages/design-system/ds-canonical/hooks/check_file_size_budget.sh --check-tree < /dev/null'
   const mpOpts = { readText: readRepoText, closureOf: (f) => footprint([f]).closure }
@@ -416,7 +416,7 @@ const readRepoText = (f) => { try { return readFileSync(join(ROOT, f), 'utf8') }
   const collected = mp.picked.flatMap((s) => (s.mergePointLines ?? []).map((line) => ({ s, line, key: mergePointLineKey(s, line) })))
   check('合回點 --merge-point 收哪幾行:只收「掃整個 repo / 讀共用檔」(含 check_file_size_budget.sh --check-tree)、一行一個單位;matrix / CI 專屬環境變數、瀏覽器、對不出讀什麼的不收;對照:只看改到的檔挑不到', () => {
     const lines = (p) => p.picked.flatMap((s) => s.commands)
-    // 0.1.0-beta.168 三個錨(2438fe472 R1 backlog-reconcile、5484a24c3 C6(b) owner-claims、5f2865fe1 帳本 3 筆 release-notes-coverage)、協調者 12-19 實測必含的另三支、
+    // 0.1.0-beta.168 三個錨(2438fe472 R1 backlog-reconcile、5484a24c3 C6(b) owner-claims、5f2865fe1 帳本 3 筆發版說明涵蓋,現在由 test:public-surface 判)、協調者 12-19 實測必含的另三支、
     // 與 T3「兩包加起來超過檔案行數上限」的 --check-tree —— 清單照 lineCrossKind 算、不手寫,這裡只驗算出來的有包含它們
     for (const line of [...anchors, TREE]) {
       assert.ok(steps.some((s) => s.commands.includes(line)), `量具:真 ci.yml 有「${line}」`)
@@ -1226,6 +1226,23 @@ for (const [list, bad] of [
   check('候選:逐支 suite 成員 + direct + core lane 單支預算放得進 PR 的(含 nightlyOnly);整包 suite / 建置 lane / 單支預算超過 lane 預設 / PR 已點名(含 npm 別名)不算', () => assert.deepEqual(got, [
     'infra/governance/test/b.test.mjs@members-suite', 'scripts/test-a.mjs@members-suite', 'scripts/test-direct.mjs@direct', 'scripts/test-night-gate.mjs@gate-meta core', 'scripts/test-pr-gate.mjs@gate-meta core',
   ]))
+  // 2027-01-02:同一支閘的現況與自測 PR 已經直接跑了,夜間那一格不再跑第二次(以前同一個紅印在兩個 job)
+  check('兩面 PR 都直接跑了就不挑:現況行 + --selftest 行、或自測第一格就是現行原始碼;對照組:少任何一行、帶別的參數、後面接 | 或 ||、測試檔還驗別的 → 照挑', () => {
+    const G = 'scripts/gates/static/x-invariant.mjs'
+    const H = 'scripts/gates/static/y-invariant.mjs'
+    const T = 'scripts/tests/gates/static/test-x-invariant.mjs'
+    const shared = (...gates) => ['#!/usr/bin/env node', '// 說明', "import { runGateSelftestMeta } from '../../../lib/gate-selftest-meta.mjs'", '', ...gates.map((g) => `runGateSelftestMeta('${g}')`)].join('\n')
+    const both = `npm run a node ${G} && node ${G} --selftest`
+    const first = `${SELFTEST_BASELINE_MARK})`
+    const picked = (ci, path, files = {}) => !ranInCi(ci, path, (p) => files[p] ?? '')
+    assert.deepEqual([
+      picked(both, G), picked(`node ${G} --selftest`, G, { [G]: first }), picked(both, T, { [T]: shared(G) }), picked(`${both}\nnode ${H} --selftest`, T, { [T]: shared(G, H), [H]: first }),
+    ], [false, false, false, false], '兩面都有卻還挑')
+    assert.deepEqual([
+      picked(`node ${G}`, G), picked(`node ${G} --selftest`, G), picked(`node ${G} --quick && node ${G} --selftest`, G), picked(`node ${G} && node ${G} --selftest --only=a`, G),
+      picked(`node ${G} || true\nnode ${G} --selftest`, G), picked(`node ${G}\nnode ${G} --selftest | tail -1`, G), picked(both, T, { [T]: shared(G, H) }), picked(both, T, { [T]: `${shared(G)}\nassert.ok(1)` }),
+    ], Array(8).fill(true), '少一面卻不挑')
+  })
   // BL-743(0.1.0-beta.168):core lane 不再只收 nightlyOnlyPairs —— 閘的紅面在 PR 跑(--selftest),它的配對 meta-test 仍只在夜間跑(38c6e99db)
   check('BL-743:單支預算超過 lane 預設的 core 成員留夜間(對照組:跟 test-pr-gate 同 lane、同樣不在 nightlyOnlyPairs,只差預算)—— 不是候選,在留夜間清單(nightlyOnlyRemainder)附由 inventory 算出的理由;NIGHTLY_ONLY 的照它自己的理由列', () => {
     assert.ok(!got.some((c) => c.startsWith('scripts/test-slow-gate.mjs')))
@@ -1235,7 +1252,7 @@ for (const [list, bad] of [
     assert.match(rest[2].reason, /單支預算 5 秒超過預設 2 秒/)
     assert.ok(coreLaneFitsPr({ memberTimeoutMs: 2000 }, 2000) && !coreLaneFitsPr({ memberTimeoutMs: 2000 }, 2001), '界線:等於預設放得進,多 1 毫秒就放不進')
   })
-  // 2026-12-24:core 拆成 core / core-2 / core-3 平行跑。拆出去的那幾支仍是不建 Storybook 的 lane:預算放得進 PR 的照樣是候選、放不進的理由照樣是預算
+  // 2026-12-24:core 拆成 core 與 core-2 起那幾段平行跑。拆出去的那幾支仍是不建 Storybook 的 lane:預算放得進 PR 的照樣是候選、放不進的理由照樣是預算
   check('core 拆成幾段:拆出去的 lane 照宣告的 storybook 認,不照名字 —— 預設預算的成員仍是候選、超過預設的留夜間且理由是預算;對照組:同一條 lane 宣告成 lane-build → 不是候選、理由是要先建 Storybook', () => {
     const lane = (storybook) => ({ id: 'core-2', storybook, memberTimeoutMs: 2000, memberTimeoutOverrides: [{ path: 'scripts/test-split-slow.mjs', timeoutMs: 5000 }], members: ['scripts/test-split-fast.mjs', 'scripts/test-split-slow.mjs'] })
     const of = (storybook) => {
@@ -1425,9 +1442,7 @@ for (const [list, bad] of [
     assert.ok(slow.length > 0, '量具前提:core lane 有單支預算超過預設的成員')
     const browser = realInventory.pairedMeta.lanes.filter((l) => l.storybook !== 'absent').flatMap((l) => l.members)
     assert.ok(browser.length > 100, `量具前提:瀏覽器 lane 成員拿得到資料(只有 ${browser.length} 支)`)
-    // 成員是閘自己時,檔名在 ci.yml 出現多半只是跑現況;共用跑法點名它才算「已點名」
-    const inPr = gateMetaCommandTargets(realText)
-    const want = [...new Set([...NIGHTLY_ONLY.map((e) => e.path), ...slow, ...browser])].filter((p) => !(isGateMember(p) ? inPr.includes(p) : realText.includes(p))).sort()
+    const want = [...new Set([...NIGHTLY_ONLY.map((e) => e.path), ...slow, ...browser])].filter((p) => !ranInCi(realText, p)).sort()
     assert.deepEqual(realRemainder.map((r) => r.path), want)
     for (const r of realRemainder) assert.ok(!realCands.some((c) => c.path === r.path), `${r.path} 同時是候選`)
   })
@@ -1539,20 +1554,30 @@ for (const [list, bad] of [
       assert.deepEqual(notOnce(all, [first.slice(1), ...rest]), [first[0]], '對照組:少一支')
       assert.deepEqual(notOnce(all, [first, [...rest[0], first[0]], ...rest.slice(1)]), [first[0]], '對照組:兩格都有')
     })
-    check('分格:一次挑到全部候選,最重的一格加準備也在 job 上限的七成以內;對照組:照檔名輪流發、最久的那一支再慢三成 → 超過', () => {
+    check('分格:一次挑到全部候選,最重的一格加準備也在 job 上限的七成以內;對照組:照檔名輪流發、有一支自己就放不下 → 超過', () => {
       const { shardOf, load } = nightlyHarnessShards(realCands, cells, seconds)
       assert.equal(shardOf.size, realCands.length)
       assert.ok(Math.max(...load) <= room, `最重的一格約 ${Math.max(...load)} 秒,放得下的是 ${room} 秒 —— 加格數,或把最久的那一支變快`)
       const byTurn = Array.from({ length: cells }, (_, k) => loadOf(realCands.filter((_c, i) => i % cells === k).map((c) => c.path), Object.fromEntries(realCands.map((c) => [c.path, seconds[c.path] ?? 0]))))
       assert.ok(Math.max(...byTurn) > room, `對照組:照檔名輪流發最重的一格 ${Math.max(...byTurn)} 秒,竟然放得下`)
-      const [longest, value] = Object.entries(seconds).sort((a, b) => b[1] - a[1])[0]
-      assert.ok(Math.max(...nightlyHarnessShards(realCands, cells, { ...seconds, [longest]: value * 1.3 }).load) > room, `對照組:${longest} 再慢三成竟然放得下`)
+      const [longest] = Object.entries(seconds).sort((a, b) => b[1] - a[1])[0]
+      assert.ok(Math.max(...nightlyHarnessShards(realCands, cells, { ...seconds, [longest]: room + 1 }).load) > room, `對照組:${longest} 一支就超過一格放得下的,竟然沒被抓到`)
     })
     check('分格:每格各自算,同一份候選與秒數得到同一個分法;沒有紀錄的當最久的那一批,不當 0 秒', () => {
       const of = (n) => [...nightlyHarnessShards(realCands, n, seconds).shardOf].map(([c, k]) => `${c.path}@${k}`)
       assert.deepEqual(of(cells), of(cells))
       const { load } = nightlyHarnessShards([{ path: 'new-a.mjs' }, { path: 'new-b.mjs' }, { path: 'light.mjs' }], 2, { 'light.mjs': 1 })
       assert.deepEqual(load, [UNRECORDED_SECONDS + 1, UNRECORDED_SECONDS])
+    })
+    check('--max-seconds:只收秒數檔記著不超過那個數的,比它久的與沒有紀錄的不收、支數印得出來;沒給 = 全收;寫壞的參數 → 2', () => {
+      const three = [{ path: 'fast.mjs' }, { path: 'slow.mjs' }, { path: 'new.mjs' }]
+      assert.deepEqual(withinSeconds(three, 10, { 'fast.mjs': 10, 'slow.mjs': 11 }), [three[0]])
+      assert.deepEqual(withinSeconds(three, null, {}), three)
+      const fast = realCands.filter((c) => seconds[c.path] <= 10)
+      const r = cli(['--all', '--list', '--max-seconds=10'])
+      assert.deepEqual([r.status, r.stdout.split('\n').flatMap((l) => /^ {2}▸ (\S+?)〔/.exec(l)?.[1] ?? [])], [0, fast.map((c) => c.path)])
+      assert.ok(fast.length > 0 && fast.length < realCands.length && r.stdout.includes(`其餘 ${realCands.length - fast.length} 支交 CI`), r.stdout.split('\n')[0])
+      for (const bad of ['--max-seconds=0', '--max-seconds=x', '--max-seconds=']) assert.equal(cli([bad, '--list']).status, 2, bad)
     })
     check('秒數檔:只有現在的候選,每支都是正數;--record 的讀法:同一支取最久的、沒過的不算、不是候選的拿掉、一行都沒有就丟錯', () => {
       const known = new Set(realCands.map((c) => c.path))
@@ -1684,6 +1709,13 @@ for (const [list, bad] of [
     assert.equal(shardCountFromWorkflow(wf(Array.from({ length: 7 }, (_, k) => `${k}/7`)), 'scripts/g.mjs'), 7)
     assert.equal(shardCountFromWorkflow(wf(['0/2', '1/2'], 'node scripts/g.mjs --shard=${{ matrix.shard }}'), 'scripts/g.mjs'), 2)
   })
+  check('一格再切小片(# ci-shards: M)→ 格數 × M;同一個 job 兩步切法不同、M 寫錯 → 丟錯', () => {
+    const line = (m) => `# ci-parallel: 2\n# ci-shards: ${m}\nnode scripts/g.mjs --selftest --shard="$SHARD"`
+    assert.equal(shardCountFromWorkflow(wf(['0/5', '1/5', '2/5', '3/5', '4/5'], line(6)), 'scripts/g.mjs'), 30)
+    assert.throws(() => shardCountFromWorkflow(wf(['0/2', '1/2'], line('兩片')), 'scripts/g.mjs'), /≥ 2 的整數/)
+    const mixed = wf(['0/2', '1/2'], line(3)); mixed.jobs.a.steps.push({ run: 'node scripts/g.mjs --shard="$SHARD"' })
+    assert.throws(() => shardCountFromWorkflow(mixed, 'scripts/g.mjs'), /小片數不同/)
+  })
   check('找不到帶 --shard 的那一行 / 只在註解 / 兩個 job 切法不同 → 丟錯(不退回寫死的數字)', () => {
     assert.equal(shardCountFromWorkflow(wf([], 'node scripts/g.mjs --shard=0/2\nnode scripts/g.mjs --shard=1/2'), 'scripts/g.mjs'), 2)
     assert.throws(() => shardCountFromWorkflow(wf([], 'node scripts/g.mjs --shard=0/2'), 'scripts/g.mjs'), /應剛好是/)
@@ -1692,9 +1724,9 @@ for (const [list, bad] of [
     const two = wf(['0/2', '1/2']); two.jobs.b = { strategy: { matrix: { shard: ['0/3', '1/3', '2/3'] } }, steps: [{ run: 'node scripts/g.mjs --shard="$SHARD"' }] }
     assert.throws(() => shardCountFromWorkflow(two, 'scripts/g.mjs'), /切法不同/)
   })
-  check('真 ci.yml:照片數判斷自己那一片的閘讀得到分母(4 / 13 / 13 / 19 / 26 / 4 / 2 / 2 / 4)', () => {
+  check('真 ci.yml:照片數判斷自己那一片的閘讀得到分母(4 / 14 / 14 / 20 / 30 / 4 / 2 / 2 / 4)', () => {
     assert.deepEqual(['calendar-month-invariant', 'data-table-click-outside-invariant', 'data-table-panel-reset-clear-invariant', 'escape-and-focus-contract-invariant', 'overlay-nested-dismiss-invariant', 'bulk-action-bar-overflow-invariant', 'datepicker-typeable-open', 'data-table-invariants', 'action-bar-toolbar-invariant']
-      .map((g) => shardCountFromWorkflow(ciDoc, `scripts/gates/browser/${g}.mjs`)), [4, 13, 13, 19, 26, 4, 2, 2, 4])
+      .map((g) => shardCountFromWorkflow(ciDoc, `scripts/gates/browser/${g}.mjs`)), [4, 14, 14, 20, 30, 4, 2, 2, 4])
   })
   // 夜間只跑一片的,其餘那幾片只有 PR 會跑;那一行不見了要在 PR 就紅,不是等夜間讀片數時才丟錯(BL-055)
   const shardedGates = () => [...new Set(['scripts/gates/browser', 'scripts/tests/gates/browser'].flatMap((dir) => readdirSync(join(ROOT, dir)).filter((f) => f.endsWith('.mjs')).flatMap((f) => {
@@ -1916,6 +1948,25 @@ for (const [list, bad] of [
       assert.ok(importClosure(bundle, new Set(), () => false).has(bundle), '對照組失效:不看 .gitignore 也沒收進去')
     } finally { rmSync(join(ROOT, bundle), { force: true }) }
     assert.ok(importClosure('scripts/tests/test-agent-fab-drag-zones.mjs').has('scripts/tests/test-agent-fab-drag-zones.mjs'), '進版控的檔照收')
+  })
+  check('一份原始碼只讀一次、只剖一次;內容變了(大小一樣)、別棵樹的同名檔、刪掉 → 不沿用', () => {
+    const trees = [mkdtempSync(join(tmpdir(), 'source-cache-')), mkdtempSync(join(tmpdir(), 'source-cache-'))]
+    try {
+      const [one, other] = trees.map((dir) => join(dir, 'x.mjs'))
+      writeFileSync(one, 'old')
+      writeFileSync(other, 'two')
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 150) // 剛寫完的不留,等過了那段時間才留
+      let parsed = 0
+      const read = (path) => { const source = sourceAt(path); return source && source.as('probe', (text) => { parsed += 1; return text }) }
+      assert.deepEqual([read(one), read(one), read(one), parsed], ['old', 'old', 'old', 1], '沒變的檔只剖一次')
+      assert.equal(read(other), 'two', '別棵樹的同名檔')
+      writeFileSync(one, 'new')
+      assert.equal(read(one), 'new', '同大小、換內容')
+      writeFileSync(one, 'NEW')
+      assert.equal(read(one), 'NEW', '剛寫完馬上又寫一次,大小也一樣')
+      rmSync(one)
+      assert.deepEqual([sourceAt(one), sourceAt(trees[0])], [null, null], '刪掉的、資料夾')
+    } finally { for (const dir of trees) rmSync(dir, { recursive: true, force: true }) }
   })
   check('分類不到的路徑 / 選 job 的程式本身 / lock → 全套(寧多勿少)', () => {
     const unknown = sel(['zzz-unclassified/new.txt'])
@@ -2715,21 +2766,30 @@ syncBuiltinESMExports()
 
 // BL-1021:首紅紀錄 → 推前先跑。紀錄裡的行要跟 ci.yml 原文一致;不看秒數都收、寫了 notFixed 的不收、實測不讀 Storybook 的不為它建;算法省不到時照樣放本機,而且不說「不值得」
 {
-  const { mergePointLinesOf, stepPrep, lineFingerprint, checkedFirstRed, FIRST_RED_DATA } = await import('../../../gates/static/ci-steps-for-changes.mjs')
-  const { firstRedLines } = await import('../../../lib/check-placement.mjs')
+  const { mergePointLinesOf, stepPrep, lineFingerprint, checkedFirstRed } = await import('../../../gates/static/ci-steps-for-changes.mjs')
+  const { FIRST_RED_DATA, firstRedLines } = await import('../../../lib/check-placement.mjs')
   const { readFileSync } = await import('node:fs')
   const at = (p) => readFileSync(new URL(`../../../../${p}`, import.meta.url), 'utf8')
   const data = JSON.parse(at(FIRST_RED_DATA))
   const red = firstRedLines(data)
   const ci = at('.github/workflows/ci.yml').split('\n').map((l) => l.trim().replace(/^(- )?run: /, ''))
   assert.deepEqual([...red.keys()].filter((line) => !ci.includes(line)), [], 'ci.yml 找不到這幾行,推送前就少跑')
-  assert.equal(red.size, 13)
-  assert.ok(data.reds.some((r) => r.notFixed && !red.has(r.line)), '寫了 notFixed 的不收')
+  // 沒寫 notFixed 的每一行都收、不多收;不寫死行數(名單一長就過期,2027-01-02)。對照組:少收一行、多收寫了 notFixed 的 → 指名它
+  const due = [...new Set(data.reds.filter((r) => !r.notFixed).map((r) => r.line))]
+  const onlyIn = (a, b) => a.filter((line) => !b.includes(line))
+  const listGap = (got) => ({ missed: onlyIn(due, got), extra: onlyIn(got, due) })
+  assert.ok(due.length > 0 && due.length < data.reds.length, `名單 ${data.reds.length} 筆,要收 ${due.length} 行(量具前提:兩種都有)`)
+  assert.deepEqual(listGap([...red.keys()]), { missed: [], extra: [] }, '推送前先跑的名單對不上首紅紀錄')
+  const declined = data.reds.find((r) => r.notFixed && !due.includes(r.line)).line
+  assert.deepEqual(listGap([...due.slice(1), declined]), { missed: [due[0]], extra: [declined] }, '對照組:少收、多收各一行')
+  assert.deepEqual([...firstRedLines({ reds: [{ line: 'a', localSeconds: 1 }, { line: 'b', localSeconds: 900, notFixed: '太久' }] }).keys()], ['a'], '寫了 notFixed 的不收')
   assert.ok(red.get('npm run test:public-surface').seconds > 60, '固定行不受單支秒數擋')
   const sb = { prep: ['npm run build:lib', 'npm run build-storybook'], prepFixed: [], prepEmbedded: ['npm run build:lib', 'npm run build-storybook'] }
   const reads = { closureOf: (f) => [f], readText: () => "'storybook-static'", firstRed: red }
   const unread = [...red].filter(([, row]) => row.noStorybook).map(([l]) => l)
-  assert.equal(unread.length, 11)
+  const measured = due.filter((line) => data.reds.filter((r) => !r.notFixed && r.line === line).every((r) => r.readsStorybook === false))
+  assert.ok(measured.length > 0, '量具前提:名單上有實測不讀 Storybook 的行')
+  assert.deepEqual(unread, [...red.keys()].filter((line) => measured.includes(line)), '實測不讀 Storybook 的行都要認得')
   assert.deepEqual(stepPrep(sb, { ...reads, commands: unread }), ['npm run build:lib'])
   assert.deepEqual(stepPrep(sb, { ...reads, commands: [...unread, 'node scripts/other.mjs'] }), sb.prep, '對照:混到沒實測過的行照舊建')
   // 指紋:腳本一改,「不讀 Storybook」就不算數
@@ -2755,6 +2815,37 @@ syncBuiltinESMExports()
   const picked = localFirstSelection(lines, { ciReadable: true, local: new Map() }, cap, red)
   assert.deepEqual([picked.state, picked.placement.get('k1').place, picked.placement.get('k2').place], ['worth', LOCAL, GITHUB])
   assert.equal(localFirstSelection(lines, { ciReadable: true, local: new Map() }, cap).state, 'none', '對照:沒有首紅紀錄照舊判不值得')
+  // 本機只跑窄版的行:住在瀏覽器步驟、有 shell 結構、要分片變數都照收;自成一個單位、不建東西;同一步其餘的行照舊交 CI
+  const { localFirstLines, runnerUnits } = await import('../../../gates/static/ci-steps-for-changes.mjs')
+  const { existsSync } = await import('node:fs')
+  const narrow = 'node scripts/a.mjs --shard="$SHARD"'
+  const narrowed = firstRedLines({ reds: [{ line: narrow, localSeconds: 5, localCommand: 'node scripts/a.mjs --quick' }] })
+  const wide = { job: 'verify-browser-x', step: 'y', browser: true, env: { SHARD: '${{ matrix.shard }}' }, prep: ['npm run build-storybook'], commands: ['set -e', narrow, 'node scripts/b.mjs'] }
+  const kept = mergePointLinesOf(wide, wide.commands, { firstRed: narrowed })
+  assert.deepEqual(kept, [narrow])
+  assert.deepEqual(mergePointLinesOf(wide, wide.commands, { firstRed: firstRedLines({ reds: [{ line: narrow, localSeconds: 5 }] }) }), [], '對照:沒有窄版的瀏覽器行照舊不收')
+  const chosen = [{ ...wide, mergePointLines: kept }]
+  const [asked] = localFirstLines(chosen, [{ ...wide, commands: [narrow] }], { firstRed: narrowed })
+  assert.deepEqual([asked.whole, asked.prep], [false, []], '窄版不算整步先跑得完,也不用前置')
+  const place = localFirstSelection([asked], { ciReadable: true, local: new Map() }, cap, narrowed).placement
+  const units = runnerUnits(chosen, { mergePoint: true, cheapOnly: true, measurements: { ciReadable: true, local: new Map() }, mergePointPlacement: place, firstRed: narrowed })
+  assert.deepEqual(units.map((u) => [u.index, Boolean(u.skip), u.script]), [[1, false, 'node scripts/a.mjs --quick\n'], [2, true, 'node scripts/a.mjs\n'], [3, true, 'set -e\nnode scripts/b.mjs\n']])
+  assert.deepEqual([units[0].prep, units[0].mustMeasure], [[], true])
+  // 窄版要先建的寫在紀錄裡 → 掛在窄版那一格(執行器先建);整條那一格照舊不建。只准寫執行器自己會跑的前置
+  const built = firstRedLines({ reds: [{ line: narrow, localSeconds: 5, localCommand: 'node scripts/a.mjs --quick', localPrep: ['npm run build:lib'] }] })
+  assert.deepEqual(runnerUnits(chosen, { mergePoint: true, cheapOnly: true, measurements: { ciReadable: true, local: new Map() }, mergePointPlacement: place, firstRed: built }).slice(0, 2).map((u) => u.prep), [['npm run build:lib'], []])
+  const { AUTO_PREP } = await import('../../../gates/static/ci-steps-for-changes.mjs')
+  assert.deepEqual([red.get('npm run test:a11y-corpus').localPrep, [...red.values()].flatMap((r) => r.localPrep).filter((l) => !AUTO_PREP.includes(l))], [['npm run build:lib'], []])
+  // 窄版過了不能讀成整條過了:名字寫明窄版、秒數記在自己的鍵,整條另列「交 PR CI」
+  assert.ok(units[0].step.includes('(窄版):node scripts/a.mjs --quick') && units[0].part !== units[1].part && units[1].skip.includes('整條由 CI 判'))
+  // 整行照跑的首紅行,住在有 shell 結構的步驟也收;同一步沒紅過的行不收
+  const shelled = { job: 'verify-static', step: 'z', env: {}, commands: ['if true; then', 'node scripts/c.mjs', 'fi', 'node scripts/d.mjs'] }
+  assert.deepEqual(mergePointLinesOf(shelled, shelled.commands, { firstRed: firstRedLines({ reds: [{ line: 'node scripts/c.mjs', localSeconds: 1 }] }) }), ['node scripts/c.mjs'])
+  assert.deepEqual(mergePointLinesOf(shelled, shelled.commands, { firstRed: new Map() }), [])
+  // 名單上的每一行,照真的 ci.yml 都收得到(落在有 tmp/ 交接、只在 CI 有的變數那種步驟會靜靜不收)
+  const taken = new Set(steps.flatMap((s) => mergePointLinesOf(s, s.commands, { firstRed: red })).map((l) => l.trim()))
+  assert.deepEqual([...red.keys()].filter((l) => !taken.has(l)), [], '名單上有、推送前卻收不到')
+  for (const [, row] of red) for (const [, file] of (row.localCommand ?? '').matchAll(/node (\S+\.mjs)/g)) assert.ok(existsSync(new URL(`../../../../${file}`, import.meta.url)), `窄版指到不存在的檔:${file}`)
   passed += 1
 }
 

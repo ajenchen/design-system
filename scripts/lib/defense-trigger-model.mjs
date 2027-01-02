@@ -12,13 +12,13 @@
  */
 
 /** 清單 `trigger` 的合法值(與 rule-placement.md 決策表括號裡的值同一組)。 */
-export const TRIGGERS = ['human', 'release', 'scheduled', 'pr-ci', 'ai-mechanical', 'on-demand']
+export const TRIGGERS = ['human', 'release', 'scheduled', 'pr-ci', 'pr-note', 'ai-mechanical', 'on-demand']
 /** 決策表每一題允許的觸發層級;T4 另可排程(PR 預算裝不下,必寫 postSubmitWhy)。service = user 主動叫的服務。 */
 export const REASON_TRIGGERS = {
   T1: ['human'],
   T2: ['release'],
   T3: ['scheduled'],
-  T4: ['pr-ci', 'scheduled'],
+  T4: ['pr-ci', 'scheduled', 'pr-note'],
   T5: ['ai-mechanical'],
   service: ['on-demand'],
 }
@@ -40,19 +40,42 @@ const WIRED_BY_IMPLEMENTERS = new Set(['check', 'husky', 'protection', 'consumer
  * 被讀成 pr-ci),沒有排程 = 不在任何一格(紅,逼它答題);
  * workflow_run(跟著別的 workflow 跑)→ pr-ci 或 release;排程 → scheduled;
  * repository_dispatch / push(本 repo 的發版派工與 main 推送)→ release;只有手動 → human 或 on-demand。
+ * pr-note = 只讀、只寫註記的 PR 流程(BL-1560):不擋合併、結論不是任何人的綠;三個條件見 annotationFlowProblems,任一條不符就不算數。
  * requiredOnPr:這支是不是 PR 必過的那支(呼叫端讀 release-workflow.json;不給 = 當成必過,舊呼叫端相容)。
  */
-export function expectedWorkflowTriggers(events, { requiredOnPr = true } = {}) {
+export function expectedWorkflowTriggers(events, { requiredOnPr = true, annotationOnly = false } = {}) {
   const on = new Set(events)
   if (['pull_request', 'pull_request_target', 'merge_group'].some((event) => on.has(event))) {
     if (requiredOnPr) return ['pr-ci']
-    return on.has('schedule') ? ['scheduled'] : []
+    return [...(on.has('schedule') ? ['scheduled'] : []), ...(annotationOnly ? ['pr-note'] : [])]
   }
   if (on.has('schedule')) return ['scheduled']
   if (on.has('workflow_run')) return ['pr-ci', 'release']
   if (on.has('repository_dispatch') || on.has('push') || on.has('release') || on.has('workflow_call')) return ['release']
   if (on.has('workflow_dispatch')) return ['human', 'on-demand']
   return []
+}
+
+/**
+ * 這支 PR 流程配不配 pr-note(只讀、只寫註記)。回違反的條件;空陣列 = 配。純函式。
+ *   (1) 不在必過清單:不是 PR 必過那支、沒有一個 job 叫必過清單上的名字、也沒被必過那支 `uses:` 引進它的 needs 圖;
+ *   (2) 權限只有讀:頂層有寫 permissions,頂層與每個 job 的每一項都是 read / none;
+ *   (3) 結論沒有人拿來當綠:沒有 workflow_run 跟著它跑、沒有程式點它的檔名。
+ * docs = { 檔名: 解析過的 workflow };code = { 路徑: 去掉註解的程式 }(不含測試與清單自己)。
+ */
+export function annotationFlowProblems(name, { docs = {}, requiredContexts = [], ciWorkflow = null, code = {} } = {}) {
+  const doc = docs[name]
+  if (!doc) return ['讀不到 workflow']
+  const problems = []
+  const jobs = Object.entries(doc.jobs ?? {})
+  if (name === ciWorkflow || jobs.some(([id, job]) => requiredContexts.includes(job?.name ?? id))) problems.push('(1) 在必過清單上')
+  if (JSON.stringify(docs[ciWorkflow]?.jobs ?? {}).includes(`./.github/workflows/${name}`) || Object.keys(doc.on ?? {}).includes('workflow_call')) problems.push('(1) 可被必過 job 的 needs 引到')
+  const readOnly = (p) => p !== null && typeof p === 'object' && Object.values(p).every((v) => v === 'read' || v === 'none')
+  if (!readOnly(doc.permissions) || jobs.some(([, job]) => job?.permissions !== undefined && !readOnly(job.permissions))) problems.push('(2) 權限不是只讀')
+  const followers = Object.entries(docs).filter(([, other]) => (other?.on?.workflow_run?.workflows ?? []).includes(doc.name ?? name)).map(([file]) => file)
+  const readers = Object.entries(code).filter(([, text]) => text.includes(name)).map(([file]) => file)
+  if (followers.length || readers.length) problems.push(`(3) 結論有人在讀:${[...followers, ...readers].join('、')}`)
+  return problems
 }
 
 // 「被 /X 串接」的寫法(auto-chained by / auto-invoked by / Auto-chain by)—— 先抽出來另外驗,剩下的字才判「定期 / 自動」
@@ -219,7 +242,7 @@ const TRIGGER_LANE = { 'pr-ci': 'pr', scheduled: 'scheduled', release: 'release'
  * deviation 兩種:(1) reason 與 trigger 不相容(暫時偏離決策表);(2) 相容、但宣稱的觸發算不到接線(例:計畫指令的參數在任何執行面都沒人跑)。
  * 兩種都進凍結名單。(2) 的列一旦算得到接線 → 紅「已歸位,拿掉 deviation」,名單跟著縮。
  */
-export function judgeDefenses({ rows = [], inventory = [], workflowEvents = {}, skills = {}, checks = {}, reachOf = () => null, knowledgePruneTriggered = false, requiredPrWorkflows = null, hooks = {} } = {}) {
+export function judgeDefenses({ rows = [], inventory = [], workflowEvents = {}, skills = {}, checks = {}, reachOf = () => null, knowledgePruneTriggered = false, requiredPrWorkflows = null, hooks = {}, annotationFlows = {} } = {}) {
   const errors = []
   const deviations = []
   const seen = new Set()
@@ -244,7 +267,9 @@ export function judgeDefenses({ rows = [], inventory = [], workflowEvents = {}, 
     const [kind, name] = [idKind(id), id.slice(id.indexOf(':') + 1)]
     if (kind === 'workflow') {
       const requiredOnPr = !Array.isArray(requiredPrWorkflows) || requiredPrWorkflows.includes(name)
-      const expected = expectedWorkflowTriggers(workflowEvents[name] || [], { requiredOnPr })
+      const note = annotationFlows[name]
+      const expected = expectedWorkflowTriggers(workflowEvents[name] || [], { requiredOnPr, annotationOnly: Array.isArray(note) && !note.length })
+      if (row.trigger === 'pr-note' && note?.length) errors.push(`${id}:不配 pr-note:${note.join(';')}`)
       if (!expected.includes(row.trigger)) {
         errors.push(`${id}:清單寫 ${row.trigger},workflow 的 on:(${(workflowEvents[name] || []).join(', ') || '讀不到'}${requiredOnPr || !(workflowEvents[name] || []).some((event) => /^pull_request|^merge_group$/.test(event)) ? '' : ';有 PR 事件、但不是 PR 必過的那支'})算出來只能是 ${expected.join(' / ') || '(無)'} —— 改了觸發沒同步清單`)
       }

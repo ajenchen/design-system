@@ -1458,8 +1458,15 @@
     },
     {
       "key": "stories|design-system-components-datatable-設計原則--usage-guidance",
-      "change": "0.1.0-beta.168 範例說明改寫",
-      "reason": "2026-12-22 逐張看過 CI run 50956305623(5ef85a9e3)的前後兩張圖:只有範例的標題、說明文字與段落排法不同,文字變短讓下面整段往上;元件本身的框、字級、間距、顏色相同"
+      "change": "0.1.0-beta.170 設計原則補「什麼時候分組、什麼時候換行」",
+      "reason": "「何時用」多兩條(標頭分組、標題換行),「何時不用」多一句,下面整段往下 104。2027-01-01 新舊兩版同一台機器各拍一張看過:只有文字變多,這一頁沒有放表格,元件沒有變。實量(CI run 53059813475):元素 153 → 159、幾何 41、class 19、style 2、像素 106715",
+      "measured": {
+        "elements": "153 → 159",
+        "geo": 41,
+        "class": 19,
+        "style": 2,
+        "pixels": { "within": [8, 112, 800, 620] }
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--sort-panel-states",
@@ -3676,6 +3683,18 @@
         "style": 1,
         "pixels": 0
       }
+    },
+    {
+      "key": "stories|design-system-components-datatable-展示--column-visibility-panel-states",
+      "change": "0.1.0-beta.170 「欄位顯示」面板搜尋不到欄位時讀屏念一句",
+      "reason": "每一塊面板最後多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;data-table-column-visibility-panel.tsx,d84aa4253):平常是空的,搜尋不到欄位時念「沒有符合的欄位」。這一則放三塊面板,多 3 個元素;後面的元素序號往後移,幾何、class、style 的差異數都是位移造成的,畫面像素 0 差。實量:元素 599 → 602、幾何 321、class 257、style 129、像素 0",
+      "measured": {
+        "elements": "599 → 602",
+        "geo": 321,
+        "class": 257,
+        "style": 129,
+        "pixels": 0
+      }
     }
   ],
   "rewrites": [
@@ -4330,6 +4349,14 @@
       "seenIn": "edit|md|hug|t_date",
       "change": "0.1.0-beta.169 BL-1542 換到 React 19,浮層最外面那一層的行內樣式先後不同",
       "reason": "Radix 浮層最外面那一層(react-popper 的 PopperContent)第一次渲染還沒算出位置,--radix-popper-transform-origin 的值是一個空白:React 18 寫進去前先修成空字串(等於沒寫),React 19 照樣寫進去、先佔了位置,之後補上的 z-index 就從它前面換到後面。每一條的名稱與值都相同,只有先後不同;同一組樣式的先後不影響結果,打開浮層裡每個元素算出來的樣式逐項比過也相同。比 style 前先換回基準的先後,值原樣搬回、不寫死,所以數字變了、少一條照樣算有變。實量:編輯格打開浮層的 7 種欄位,幾何 0、class 0、像素 0。其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^dtMountedGround absolute inset-0$",
+      "replacement": "absolute inset-0",
+      "seenIn": "stories|design-system-components-datatable-展示--pinned-columns",
+      "change": "0.1.0-beta.170 BL-1631 快甩時右邊固定欄不再透出底下的灰條",
+      "reason": "固定欄墊底的骨架那一塊掛上 dtMountedGround(lib/scrollbar-film.tsx SkeletonFilm 的 ground),讓它自己帶一層不透明的底,快甩時不再透出中間欄的灰條。它被真的列蓋住,靜止時看不到。整合試合 5f5e9bee9 的 CI(run 53257081631)8 則範例、兩種密度都一樣:元素數不變、幾何 0、style 0、像素 0,只有這一塊的 class 多了這個名字;比 class 前把它換回基準的寫法,其餘差異照算"
     }
   ],
   "added": [

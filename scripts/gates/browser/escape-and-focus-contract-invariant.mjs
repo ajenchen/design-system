@@ -5,11 +5,14 @@
  * @implements packages/design-system/src/components/Tabs/tabs.spec.md#內部結構 「Radix 的 `aria-controls` 必解析到已掛載的 panel」
  * @implements packages/design-system/src/components/Tabs/tabs.spec.md#A11y 預設 「**浮層關掉還回來的焦點不切換分頁**」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#A11y 預設 「焦點停在外面那一個上時,由它當觸發點」
+ * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#A11y 預設 「焦點到的那一下只量那一段,放不下就趕在同一格畫面補開」
+ * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#A11y 預設 「按鍵本身一段字都不量」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#消費者變異點(hook options) 「值的全文一律由整個欄位出、離外框 8px」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#null / undefined 值(2026-07-08 user 拍板 — 半形 hyphen + editable × surface 分流) 「單行欄位放不下就截斷、不折行、不超出框,滑過由整個欄位出全文」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#消費者變異點(hook options) 「清單、日曆、時間面板打開的那一刻,已經出來的提示收掉」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#公開與用法(2026-12-05) 「**`ref` 掛在放字的那一格**,不掛外面整顆」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#`open` 控制而非條件 wrap(canonical) 「掛上時還沒有、之後才換出連結的(交給它的內容換了,或裡面的元件自己換的),焦點第一次進到裡面的那一下當場量完、掛好」
+ * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#`open` 控制而非條件 wrap(canonical) 「緊接著的那次重畫才量,放不下就由 `Tooltip` 補開」
  * @implements packages/design-system/src/components/Combobox/combobox.spec.md#單行溢出 「焦點在「+N」上、全部放得下而「+N」不見了 → 交給這次放回來的第一顆(它的移除鈕或頭像),放回來的都沒有東西可停(唯讀的純文字標籤)→ 交給欄位;停用的欄位自己也停不住 → 交給它原來位置的下一站,沒有才上一站」
  * @implements packages/design-system/src/components/Tag/tag.spec.md#A11y 預設 「握著焦點時變寬、不再截斷 → 焦點留到使用者離開,那之後不進 Tab 序」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Inline Edit — per-column opt-in 「照樣離開編輯、還原選取,只是不呼叫 `onCellCommit`」
@@ -223,12 +226,13 @@
  *   E-menu-footer-arrow 同上,點過「全選」再按 ↓ → 焦點回清單那一邊,接著按 Enter 勾的是反白的那一列,不是再按一次「全選」
  *   E-menu-footer-space 單選 SelectMenu 開著、焦點在底部產品放的按鈕上按空白鍵 → 按到那顆按鈕,不選反白的那一項、清單不收(BL-1048)
  *   F-return-ring-key  用滑鼠關掉對話框、焦點還給開啟者(不畫框)→ 之後按方向鍵畫鍵盤框(單按 Shift 不算);產品的 onFocus / onBlur 沒有多收到一次(BL-1048)
- *   T-truncated-late-link   同一段先是短字、之後才換成連結:Tab 到連結 → 一樣顯示全文(BL-1048)
+ *   T-truncated-late-link   同一段先是短字、之後才換成連結:Tab 到連結、程式把焦點放到連結 → 一樣顯示全文(BL-1048、BL-1617)
  *   T-truncated-inner-link  交進來的內容沒變、裡面的元件自己換出連結:Tab 到連結 → 一樣顯示全文(BL-1241)
  *   T-truncated-host   反過來,焦點停在包著字的那一個上(連結欄位、麵包屑、表格的網址格與標題格):Tab 停上去 → 提示顯示全文(BL-1336)
  *   T-truncated-host-own  同上,產品寫在連結上的 onPointerMoveCapture / onFocusCapture 第一次滑過、第一次拿到焦點就收得到,不被量測的處理蓋掉(BL-1336)
+ *   T-truncated-key    按功能鍵(Esc、方向鍵、PageDown、Home、Shift …)焦點沒動 → 整頁截斷的字一段都不量;產品自己 focus() 到連結 → 只量那一段,提示這一下跑完就有,不等之後的工作(BL-1617、BL-1627)
  *   T-truncated-stops  同上,觸發點是欄位或按鈕自己(選單、前面有頭像的選單、前面有頭像的標籤、日期、日期區間、數字的唯讀,時間、日期、日期區間的編輯,表格可排序的表頭(含停上去才被 ⌄ 擠窄的),智慧代理的標題鈕);而且讀屏不把同一句再當說明念一次(BL-1353)
- *   T-truncated-gap    有框的欄位(單選自己畫的值、人員編輯、有框的連結、日期區間兩端)放不下時,全文離外框 8px:滑過、鍵盤(含 Tab 到畫面外、頁面跟著捲的)、翻到下面都一樣;滑到頭像只出名片(BL-1450)
+ *   T-truncated-gap    有框的欄位(單選自己畫的值、人員編輯、有框的連結、日期區間兩端)放不下時,全文離外框 8px:滑過、鍵盤(含 Tab 到畫面外、頁面跟著捲的)、翻到下面都一樣;滑到頭像只出名片;沒碰過的欄位由程式放上焦點,這一下跑完就有(BL-1450、BL-1627)
  *   T-truncated-tag    單選用標籤顯示,標籤的字放不下(編輯、唯讀、停用 × 三種尺寸):滑過框裡任何一處、鍵盤停上去 → 由整個欄位出全文、離外框 8px,標籤自己不出、不多一個 Tab 停點;清除 × 出它自己的;點標籤照樣開清單,清單開著時不出;放得下不出(BL-1450)
  *   T-tag-cursor       編輯中的單選、複選、選人的標籤:游標跟外框一樣是手指,欄位內可以打字的那一格是文字游標(BL-1450)
  *   T-tag-tip-side     複選的清單往上開時,標籤的全文出在下面、不蓋清單;換行、打字的地方在它下面 → 留在上面(BL-1450)
@@ -500,6 +504,8 @@
  *   CTRL-cmdb(對照)   對話框關著、焦點在頁面上按 ⌘B → 頁面側欄收起、寫 cookie、攔下(量具看得到切換 / cookie / 攔截)
  *   CTRL-scene-swap(對照,量具自己)上一個場景的對話框放慢收起 → 換場景等它真的從頁面拿掉才換(2026-12-24:原本只等「不是開著」,收起動畫還在跑
  *                      就換,對話框收完把焦點還到新場景 —— 有 AppShell 的場景會冒出「跳到主要內容」、蓋住側欄開關,五片裡三片「按不到」)
+ *   CTRL-scene-mouse(對照,量具自己)上一個場景按了鍵、滑鼠停在下一個場景人名會掛上的位置 → 換場景後滑過人名,名片照開(2027-01-01 CI:換場景沒把滑鼠移開,
+ *                      F-hovercard-press 等不到名片;八段結束時滑鼠剛好停在那裡,輪到哪一段在前面看機器快慢)
  *   CTRL-clean / CTRL-button(對照)乾淨的欄位 / 按鈕上第一下 Esc 就關(只量「看得到關閉」,不含焦點去哪)
  *
  * ── 突變 → 該紅的列(--selftest;MUTANTS 是單一來源,這裡是人讀版)──
@@ -601,6 +607,9 @@ import {
   resolveSourceRoot,
   shardFromArgs,
 } from '../../lib/ds-source-harness.mjs'
+import { LOOKED_FRAMES } from '../../lib/held-scroll.mjs'
+import { holdExit } from '../../lib/key-in-gap.mjs'
+import { PageException, pageExceptionControl, productLine, watchPage } from '../../lib/page-exceptions.mjs'
 import { MUTANTS } from '../../lib/escape-and-focus-mutants.mjs'
 import { radixOverlayVersions } from '../../lib/ds-source-harness.mjs'
 import { spreadBySeconds } from '../../lib/spread-by-seconds.mjs'
@@ -4253,6 +4262,17 @@ async function runChecks(page, only, claim = () => true) {
   let partNo = -1
   const check = (id, kind, title, pass, detail) => out.push({ id, kind, title, pass: Boolean(pass), detail, part: partNo })
   const d = makeDriver(page)
+  /**
+   * 由程式把焦點放到 `sel` → [這一下跑完的字, 下一格畫面的字](沒有提示 = null)。
+   * 「這一下跑完」= 同一個工作的微任務:要在這裡就有,下一格才一定趕得上;排到之後的工作才補開,機器忙時下一格先到,只量下一格會時紅時綠(BL-1627)。
+   */
+  const placeFocus = (sel) => page.evaluate(async (sel) => {
+    const tip = () => document.querySelector('[role="tooltip"]')?.textContent ?? null
+    document.querySelector(sel).focus()
+    await null
+    const now = tip()
+    return [now, await new Promise((done) => requestAnimationFrame(() => done(tip())))]
+  }, sel)
   const scene = async (name) => {
     // 上一個場景的浮層若還開著,先關掉、等它從頁面拿掉才換(Radix modal 開著時 body 是 pointer-events:none;直接換掉子樹會把那個狀態留在 body 上)。
     // 只等「不是開著」不夠:收起動畫還在跑,收完要還焦點時舊場景已經不在,焦點會落到新場景(CTRL-scene-swap 守)
@@ -4262,6 +4282,9 @@ async function runChecks(page, only, claim = () => true) {
         const left = await page.evaluate(() => ({ dialog: document.querySelector('#scene-dialog')?.dataset.state ?? null, popover: document.querySelector('#scene-popover')?.dataset.state ?? null, bodyPointerEvents: document.body.style.pointerEvents, scene: document.querySelector('main')?.dataset.scene }))
         throw new InstrumentError(`上一個場景的浮層收不掉(換到 ${name} 之前:${JSON.stringify(left)})`)
       })
+    // 滑鼠先移到空的地方才換:留在原處的話,新場景剛好掛到它底下的東西不算「滑上去」(點擊或按鍵之後才到滑鼠底下的,名片故意不開;hover-card.spec.md「A11y 預設」),
+    // 接著 page.hover 只是在它裡面動,名片永遠等不到。前一段是誰看哪條 lane 先空出來,所以時紅時綠(CTRL-scene-mouse 守)
+    await page.mouse.move(2, 700)
     const n = await page.evaluate((s) => window.__scene(s), name)
     await page.waitForSelector(`main[data-scene="${name}"][data-mount="${n}"]`, { timeout: WAIT_CAP_MS })
       .catch(() => { throw new InstrumentError(`場景 ${name} 沒掛上`) })
@@ -4310,15 +4333,10 @@ async function runChecks(page, only, claim = () => true) {
   }
   /** 固定等待,在頁面裡計時:產品在這之前排的、不比它長的計時一定先到,機器多慢都一樣(從外面等,頁面卡住時會先等完) */
   const outwait = (ms) => page.evaluate((ms) => new Promise((done) => { setTimeout(done, ms) }), ms) // 固定等待:這就是「等滿 ms」那支本身;為什麼要等滿,寫在每個呼叫的地方
-  /** `selector` 的收起動畫停在第一格,`go()` 才往下播(照產品自己的長度):要在「還在收」的時候做的事做完再放,機器多慢都落在裡面 */
-  const holdExit = async (selector) => {
-    const style = await page.addStyleTag({ content: `${selector} { animation-play-state: paused !important }` })
-    return { go: () => style.evaluate((el) => el.remove()) }
-  }
   /** 按 Esc 收起 `selector` 那一層(記在 `window.__node`),收起動畫停在第 `ms` 毫秒(要在「收到一半」時又打開)。先掛好才按:按完再另一次來回去停,慢的機器上動畫已經播完、節點拆了(2026-12-30 CI)。回真的停在那一格沒有 */
   const escapeHalfway = async (selector, ms) => {
     await page.evaluate((sel) => { window.__node = document.querySelector(sel) }, selector)
-    const exit = await holdExit(`${selector}[data-state="closed"]`)
+    const exit = await holdExit(page, `${selector}[data-state="closed"]`)
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => window.__node.dataset.state === 'closed', null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('按 Esc 沒有開始收起') })
     const halfway = await page.evaluate((at) => { const going = window.__node.getAnimations(); going.forEach((a) => { a.pause(); a.currentTime = at }); return window.__node.isConnected && going.length > 0 }, ms)
@@ -4684,6 +4702,24 @@ async function runChecks(page, only, claim = () => true) {
     const got = await f2Cell(sheet, col, keys); const want = [true, false, sheet ? '表格' : '格', calls, JSON.stringify(value)]
     ;(JSON.stringify(got) === JSON.stringify(want) ? cellF2 : cellF2Wrong).push(`${sheet ? '試算表 ' : ''}${col} ${got.join('、')}`)
   }
+  /**
+   * 在頁面裡做 `press`(會收起浮層),這一下排的下一格畫面扣到浮層收起、焦點交還之後才放。表格在下一格才補還焦點,平常浮層那一步先到;
+   * 機器頓一下,下一格先到就把錯的落點補對了,「表格沒說好落點」那一種弄壞不紅(2027-01-01 隨機暫停瀏覽器重現)
+   */
+  const framesAfterClose = (press) => page.evaluate(async ([press, capMs]) => {
+    const raf = window.requestAnimationFrame, cancel = window.cancelAnimationFrame, held = new Map(); let id = 0
+    window.requestAnimationFrame = (run) => { held.set(--id, run); return id }
+    window.cancelAnimationFrame = (which) => { if (!held.delete(which)) cancel.call(window, which) }
+    const turn = () => new Promise((done) => setTimeout(done)), until = performance.now() + capMs
+    try {
+      new Function(`return (${press})()`)()
+      while (document.querySelector('[data-radix-popper-content-wrapper] > [data-state="open"]') && performance.now() < until) await turn()
+      for (let i = 0; i < 3; i++) await turn()
+    } finally {
+      window.requestAnimationFrame = raf; window.cancelAnimationFrame = cancel
+      for (const run of held.values()) raf.call(window, run)
+    }
+  }, [String(press), WAIT_CAP_MS])
   // ── E-table-cell-time ──(每段回 [選了第一欄還在編輯, 收尾後還在編輯, 焦點, 送了幾次, 值])
   const timeCell = async (sheet, how, end, lag = 0) => {
     await page.evaluate((ms) => { window.__timeLag = ms }, lag)
@@ -4702,7 +4738,7 @@ async function runChecks(page, only, claim = () => true) {
       await page.keyboard.press('ArrowDown'); kept = await first()
       await page.keyboard.press('Tab'); await page.keyboard.press('ArrowDown'); await d.settle()
     }
-    if (end === '確定') await page.evaluate(() => [...document.querySelectorAll('[data-radix-popper-content-wrapper] button')].find((b) => b.textContent.trim() === '確定')?.click())
+    if (end === '確定') await framesAfterClose(() => [...document.querySelectorAll('[data-radix-popper-content-wrapper] button')].find((b) => b.textContent.trim() === '確定')?.click())
     else if (end === '外面') await d.click('[data-time-out]')
     else if (end === '走到確定') { for (let i = 0; i < 6 && !(await page.evaluate(() => document.activeElement?.textContent.trim() === '確定')); i += 1) await page.keyboard.press('Tab'); await page.keyboard.press('Enter') }
     else await page.keyboard.press(end)
@@ -5010,10 +5046,12 @@ async function runChecks(page, only, claim = () => true) {
   const widgetOk = ({ entered, steps: st }, col) => entered.dialog && entered.focusCell === `r1:${col}` && /^(A|BUTTON)/.test(entered.active)
     && st.length === 3 && st[0].dialog && st[0].cursorId === `r1:${col}` && st[0].focusCell == null
     && st[1].dialog && !st[1].cursor && !st[2].dialog && neverBody(st)
+  const offCard = async () => { await away(); await page.waitForFunction(() => !document.querySelector('[data-radix-popper-content-wrapper]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('滑鼠移開之後名片收不掉') }) }
   // 不分內容種類:點大頭貼、自訂格的按鈕,焦點一樣在格裡;日期欄打了字 → 日曆、還原字各一下(焦點還在格裡),之後才輪到格
   for (const [col, target] of [['owner', '[role="img"]'], ['act', 'button']]) {
     await scene('tableLink'); await openDialog()
     await d.click(`${DIALOG} [data-cell-id="r1:${col}"] ${target}`)
+    await offCard() // 滑鼠留在大頭貼上滿 700 毫秒名片就打開,第一下 Esc 收的是名片;這裡量的是按下去之後的焦點
     widgetRuns[col] = { entered: await snap('table'), steps: await escapeUntilClosed('table') }
   }
   await scene('tableLink'); await openDialog()
@@ -5655,13 +5693,14 @@ async function runChecks(page, only, claim = () => true) {
     onLink.tip === LONG_LINK_TEXT && onInput.tip === null, { onLink, onInput })
 
   // ── T-truncated-late-link ──(按鈕用 Enter 按,焦點留在按鈕上,再 Tab 到剛換上的連結)
-  await d.focus('[data-trunc-load]')
-  await d.press('Enter')
-  await waitSel('[data-trunc-late]', '短字沒有換成連結')
-  await d.settle()
+  const swapIn = async () => { await d.focus('[data-trunc-load]'); await d.press('Enter'); await waitSel('[data-trunc-late]', '短字沒有換成連結'); await d.settle() }
+  // 先由程式放(量過一次就不再是「第一次進到裡面」),重新掛一份再用 Tab 走
+  await swapIn()
+  const placed = await placeFocus('[data-trunc-late]')
+  await scene('truncatedLink'); await swapIn()
   await d.press('Tab'); const onLate = await tip()
   needs(onLate.on === LONG_LINK_TEXT, 'Tab 沒有走到後來才換上的連結', onLate)
-  check('T-truncated-late-link', 'contract', '截斷的字先是短字、之後才換成連結:Tab 到連結 → 提示顯示全文(修前:不出提示)', onLate.tip === LONG_LINK_TEXT, onLate)
+  check('T-truncated-late-link', 'contract', '截斷的字先是短字、之後才換成連結:Tab 到連結 → 提示顯示全文;程式把焦點放上去 → 下一格畫面就有全文(修前:不出提示)', onLate.tip === LONG_LINK_TEXT && placed.join() === [LONG_LINK_TEXT, LONG_LINK_TEXT].join(), { onLate, placed })
 
   // ── T-truncated-inner-link ──(焦點還在上一條連結上;換出來的連結排在它後面,再 Tab 一次就到)
   await page.evaluate(() => window.__innerLink('#inner'))
@@ -5684,6 +5723,22 @@ async function runChecks(page, only, claim = () => true) {
   const crumbFocus = await crumbGets((link) => link.evaluate((el) => el.focus()))
   await away()
   check('T-truncated-host-own', 'contract', '產品在麵包屑連結上寫的 onPointerMoveCapture / onFocusCapture,第一次滑過、第一次拿到焦點就收得到(BL-1336)', crumbMove.got.includes('move') && crumbFocus.got.join() === 'focus', { crumbMove, crumbFocus })
+  // T-truncated-key:數誰讀了截斷字的寬(DS 量截斷就是讀它)。先按鍵,再由程式把焦點放到麵包屑的連結
+  await scene('truncatedLink'); await scene('truncatedHost'); await page.evaluate(() => { window.__crumbGot = [] })
+  await d.focus('[data-host-before]')
+  await page.evaluate(() => {
+    const own = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollWidth'), read = new Set()
+    Object.defineProperty(Element.prototype, 'scrollWidth', { ...own, get() { if (this.matches('.truncate')) read.add(this.textContent); return own.get.call(this) } })
+    window.__measured = () => { const got = [...read]; read.clear(); return got }
+    window.__measuredOff = () => Object.defineProperty(Element.prototype, 'scrollWidth', own)
+  })
+  const byKey = {}
+  for (const key of ['Shift', 'Control', 'Escape', 'ArrowDown', 'ArrowRight', 'PageDown', 'PageUp', 'Home', 'End', 'F2']) { await d.press(key); byKey[key] = await page.evaluate(() => window.__measured()) }
+  const moved = await placeFocus('[data-host="crumb"] a')
+  const movedRead = await page.evaluate(() => { const got = window.__measured(); window.__measuredOff(); return got })
+  needs([...Object.values(byKey).flat(), ...movedRead].includes(LONG_LINK_TEXT), '從頭到尾沒有讀過麵包屑的字寬 —— 數寬度的量具沒接上', { byKey, movedRead })
+  check('T-truncated-key', 'contract', '按功能鍵、焦點沒動 → 整頁截斷的字一段都不量;程式把焦點放到連結 → 只量那一段,下一格畫面就有全文(修前:按任何功能鍵都整頁一起量)',
+    Object.values(byKey).every((got) => !got.length) && movedRead.join() === LONG_LINK_TEXT && moved.join() === [LONG_LINK_TEXT, LONG_LINK_TEXT].join(), { byKey, movedRead, moved })
   await scene('truncatedLink'); await scene('truncatedHost'); await page.evaluate(() => { window.__crumbGot = [] })
   await d.focus('[data-host-before]')
   const hostStops = []
@@ -5775,7 +5830,9 @@ async function runChecks(page, only, claim = () => true) {
   for (const how of ['key', 'mouse']) for (const name of ['own-edit', 'person-edit', 'link-edit', 'link-readonly', 'range-readonly']) {
     if (name !== 'own-edit' || how === 'mouse') await scene('truncatedFrames')
     if (how === 'key') { await d.focus('[data-host-before]'); await d.press('Enter') } else await page.click('[data-host-before]')
-    await page.evaluate((name) => { const f = document.querySelector(`[data-host="input-${name}"] [data-field-mode]`); (f.matches('[tabindex="0"]') ? f : f.querySelector('a[href], [tabindex="0"]')).focus() }, name)
+    const stop = `[data-host="input-${name}"] [data-field-mode]`
+    const [now] = await placeFocus(`${stop}[tabindex="0"], ${stop} :is(a[href], [tabindex="0"])`)
+    if (how === 'key') (placed.now ??= []).push(`${name} ${now ? '有' : '沒有'}`)
     await d.settle()
     ;(placed[how] ??= []).push(await page.evaluate((name) => `${name} ${window.tipGap(document.querySelector(`[data-host="input-${name}"] [data-field-mode]`))}`, name))
   }
@@ -5819,7 +5876,7 @@ async function runChecks(page, only, claim = () => true) {
   gaps.narrowed = await whileOpen('wide-edit', () => { document.querySelector('[data-host="input-wide-edit"]').style.width = '160px' })
   const STOPS = 'range-readonly 8,own-edit 8,bare-edit 8,code-edit 8,second-edit 8,own-readonly 8,bare-readonly 8,code-readonly 8,second-readonly 8,person-edit 8,sole-edit 8,link-edit 8,link-readonly 8,range-edit 8,range-edit 8,own-top 8'
   check('T-truncated-gap', 'contract', '有框的欄位放不下時,全文由整個欄位出、離外框 8px:單選自己畫的值(包不包截斷元件都一樣;出的是被截斷的那段字,不是選項名稱)、人員編輯、有框的連結、日期區間兩端,滑過與鍵盤一樣,翻到下面也一樣;滑到頭像只出名片、滑到清除 × 只出它自己的;提示開著時換了另給的全文、欄位變窄多截一段,字跟著換(修前:滑過離框 2px、滑到字以外沒有)',
-    gaps.fullSwapped === `${LONG_LINK_TEXT}甲 → ${LONG_LINK_TEXT}乙` && gaps.narrowed === `${LONG_LINK_TEXT} → 會計部月結對帳 ${LONG_LINK_TEXT}` && gaps.toAvatar === '' && gaps.onClear.startsWith('清除') && !gaps.onClear.includes('|') && stopGaps.join() === STOPS && placed.key.every((s) => s.endsWith(' 8')) && placed.mouse.every((s) => s.endsWith(' null')) && Object.entries(gapWant).every(([name, spots]) => Object.entries(spots).every(([spot, want]) => gaps[name][spot] === want)), { gaps, placed, stopGaps })
+    gaps.fullSwapped === `${LONG_LINK_TEXT}甲 → ${LONG_LINK_TEXT}乙` && gaps.narrowed === `${LONG_LINK_TEXT} → 會計部月結對帳 ${LONG_LINK_TEXT}` && gaps.toAvatar === '' && gaps.onClear.startsWith('清除') && !gaps.onClear.includes('|') && stopGaps.join() === STOPS && placed.key.every((s) => s.endsWith(' 8')) && placed.now.every((s) => s.endsWith(' 有')) && placed.mouse.every((s) => s.endsWith(' null')) && Object.entries(gapWant).every(([name, spots]) => Object.entries(spots).every(([spot, want]) => gaps[name][spot] === want)), { gaps, placed, stopGaps })
   for (const [name, spots] of Object.entries(frameWant)) { frames[name] = {}; for (const spot of Object.keys(spots)) frames[name][spot] = await slideOver(name, spot, { cut: !name.startsWith('fits'), tip: spots[spot] !== '' }) }
   frames.toAvatar = await slideOver('person-readonly', 'text', { then: 'avatar' })
   // 頭像 → 名片出來 → 路過名字、滑進名片:停在名片裡,提示不出、名片還在
@@ -5838,14 +5895,16 @@ async function runChecks(page, only, claim = () => true) {
   await part(STYLED, async () => {
   // ── T-truncated-tag ──(標籤原本不收滑鼠,滑過看不到全文;收了之後點它還要能開清單,清單開著時不出)
   await scene('truncatedTag')
-  /** part = 滑到哪(平常 = 標籤中間);距離從單選的外框、複選的標籤算 */
-  const overTag = async (name, { wait = 2500, part = 'tag' } = {}) => {
-    await page.mouse.move(VIEWPORT.width - 9, VIEWPORT.height - 9)
+  /** part = 滑到哪(平常 = 標籤中間);held = 提示已經由鍵盤叫出來、本來就該留著,不等它收;距離從單選的外框、複選的標籤算 */
+  const overTag = async (name, { wait = 2500, part = 'tag', held = false } = {}) => {
+    await away(); await page.mouse.move(VIEWPORT.width - 4, 4) // Radix 離開那一下先留一塊緩衝區(指標到提示之間),再動到那一塊外面才收
+    // 上一個要先收完:機器頓一下,下面那個等待看到的是還在淡出的上一個,新的還沒出就讀(2027-01-01 隨機暫停瀏覽器重現);平常也可能讀到一直沒收的上一個
+    if (!held) await page.waitForFunction(() => !document.querySelector('[role="tooltip"]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('滑過標籤:上一個提示收不掉') })
     const at = await page.evaluate(([name, part]) => {
       const host = document.querySelector(`[data-host="tag-${name}"]`), text = host.querySelector('[data-tag-text]'), frame = host.querySelector('[data-field-mode]').getBoundingClientRect(), r = part === 'frame' ? { ...frame.toJSON(), left: frame.right - 6 } : (part === 'clear' ? host.querySelector('[data-field-clear] button') : text.closest('[data-tag-root]')).getBoundingClientRect()
       return { x: part === 'frame' ? r.left : r.left + r.width / 2, y: r.top + r.height / 2, cut: text.scrollWidth > text.clientWidth }
     }, [name, part])
-    await page.mouse.move(at.x, at.y, { steps: 3 })
+    await page.mouse.move(at.x, at.y) // 一步到位:分段走會踩過別欄,剛收掉一個的 300 毫秒內,別欄的提示不等就出
     await page.waitForFunction(() => document.querySelector('[role="tooltip"]'), null, { timeout: wait }).catch(() => {}) // 滑過停 500 才出;不該出的等滿才算
     await d.settle()
     return { ...at, tip: await page.evaluate((name) => { const tips = [...document.querySelectorAll('[role="tooltip"]')], host = document.querySelector(`[data-host="tag-${name}"]`); return tips.map((t) => t.textContent).join('|') + (tips.length ? ` ${window.tipGap(host.querySelector('[data-value-by-field]') ? host.querySelector('[data-field-mode]') : host.querySelector('[data-tag-root]'))}` : '') }, name) }
@@ -5895,7 +5954,7 @@ async function runChecks(page, only, claim = () => true) {
   const openTip = {}
   for (const [name, key] of [['long', 'Enter'], ['long', 'ArrowDown'], ['up', 'Enter'], ['up', 'ArrowDown']]) {
     const state = () => page.evaluate((name) => `提示 ${document.querySelectorAll('[role="tooltip"]').length}、清單${document.querySelector(`[data-host="tag-${name}"] [role="combobox"]`).getAttribute('aria-expanded') === 'true' ? '開' : '關'}`, name)
-    await d.focus(`[data-host="tag-${name}"] [role="combobox"]`); await overTag(name)
+    await d.focus(`[data-host="tag-${name}"] [role="combobox"]`); await overTag(name, { held: true })
     const before = await state()
     await d.press(key); await d.settle()
     openTip[`${name} ${key}`] = `${before} → ${await state()}`
@@ -6375,6 +6434,7 @@ async function runChecks(page, only, claim = () => true) {
     if (how === 'mouse') await d.click(OPENER)
     else { await d.focus(OPENER); if (how === 'key') await d.press('Enter') }
     if (how !== 'focus') await waitSel('[data-away-layer][data-state="open"]', '列上的「⋯」沒打開')
+    if (how !== 'focus' && !(await settleAfterInteraction(page, { frames: LOOKED_FRAMES })).ok) throw new InstrumentError('選單打開後一直在變,等不到看過了才捲走')
     const box = await page.evaluate(() => { const r = document.querySelector('[data-row-index="2"]').getBoundingClientRect(); window.__held = document.activeElement; return { x: r.left + 40, y: r.bottom + 120 } })
     await page.mouse.move(box.x, box.y)
   }
@@ -6926,19 +6986,21 @@ async function runChecks(page, only, claim = () => true) {
   await part(STYLED, async () => {
   const reopenFromAlert = async (name) => {
     await scene(name)
-    // 收起動畫拉長:機器再忙,第二次打開也趕在它播完之前(對話框沿用同一個節點,才會改記成從 Alert 打開的)
-    const slow = await page.addStyleTag({ content: '#scene-dialog[data-state="closed"] { animation-duration: 5s !important }' })
+    // 收起動畫停住:機器再忙,第二次打開也趕在它播完之前(對話框沿用同一個節點,才會改記成從 Alert 打開的)
+    const exit = await holdExit(page, '#scene-dialog[data-state="closed"]')
     // 弄壞時頁面會丟「Maximum call stack」:這裡自己收下來判,不讓它變成整趟的頁面例外
     await page.evaluate(() => { window.__loopErrors = []; window.addEventListener('error', window.__onLoopError = (e) => { window.__loopErrors.push(e.message); e.preventDefault() }) })
     await d.focus('[data-open]'); await d.press('Enter'); await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開')
     await d.focus('[data-act="done"]')
     await page.evaluate(() => { window.__loopNode = document.querySelector('#scene-dialog') })
     await page.keyboard.press('Escape')
-    await page.waitForFunction(() => document.activeElement.matches('[data-act="update"]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('對話框關閉後,產品沒有把焦點放到 Alert 的按鈕') })
+    const onAlert = () => page.waitForFunction(() => document.activeElement.matches('[data-act="update"]'), null, { timeout: WAIT_CAP_MS })
+    // 停著的時候焦點沒過來 = 產品播完才還焦點:放它播完再接著走,下面的 `reopened` 判它紅
+    await onAlert().catch(async () => { await exit.go(); await onAlert() }).catch(() => { throw new InstrumentError('對話框關閉後,產品沒有把焦點放到 Alert 的按鈕') })
     await page.keyboard.press('Enter')
     await waitSel(`${DIALOG}[data-state="open"]`, '從 Alert 的按鈕沒有再打開對話框')
     const reopened = await page.evaluate(() => window.__loopNode === document.querySelector('#scene-dialog')) // 收起那一刻就還焦點,才趕得上在動畫播完之前再打開
-    await slow.evaluate((el) => el.remove())
+    await exit.go()
     await d.focus('[data-act="done"]'); await d.press('Enter')
     await page.waitForSelector(`${DIALOG}, [data-act="update"]`, { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('按「完成」之後對話框或 Alert 還在') })
     await d.settle(); await d.focusStable()
@@ -7148,7 +7210,7 @@ async function runChecks(page, only, claim = () => true) {
   const escTabRun = async (key, open, contentSel, next, inside) => {
     await scene('leave')
     await open()
-    const exit = await holdExit('[data-radix-popper-content-wrapper] [data-state="closed"]')
+    const exit = await holdExit(page, '[data-radix-popper-content-wrapper] [data-state="closed"]')
     try {
       await page.evaluate(() => window.__exitWatch())
       await page.keyboard.press('Escape')
@@ -7203,7 +7265,7 @@ async function runChecks(page, only, claim = () => true) {
       await page.evaluate(({ key, hold }) => window.__openByCode[key](hold), { key: c.key, hold: !!c.hold })
     } else { await d.focus(`[data-exit-trigger="${c.key}"]`); await d.press('Enter') }
     await waitSel(`${probe}[data-state="open"]`, `${c.key} 沒開`)
-    const exit = await holdExit(`${probe}[data-state="closed"]`)
+    const exit = await holdExit(page, `${probe}[data-state="closed"]`)
     try {
       await page.evaluate((sel) => window.__exitWatchFor(sel), probe)
       await c.close()
@@ -7235,7 +7297,7 @@ async function runChecks(page, only, claim = () => true) {
     await waitSel('[data-nest-host][data-state="open"]', `${key}:外層沒開`)
     await d.focus('[data-nest-more]'); await d.press('Enter')
     await waitSel('[data-nest-probe][data-state="open"]', `${key}:裡層沒開`)
-    const exit = await holdExit('[data-nest-probe][data-state="closed"]')
+    const exit = await holdExit(page, '[data-nest-probe][data-state="closed"]')
     // 裡層離開畫面的那一刻(同一個微任務)再按一下 Tab:外層的焦點圈要等後面的計時器才恢復,真的按鍵打不準這段,用送出的事件
     await page.evaluate(() => {
       const probe = document.querySelector('[data-nest-probe]')
@@ -7316,7 +7378,7 @@ async function runChecks(page, only, claim = () => true) {
     await scene('modalExit')
     await d.focus(opener); await d.press('Enter')
     await waitSel(`${probe}[data-state="open"]`, `${key} 沒開`)
-    const exit = await holdExit(`${probe}[data-state="closed"]`)
+    const exit = await holdExit(page, `${probe}[data-state="closed"]`)
     try {
       await page.evaluate((sel) => window.__exitWatchFor(sel), probe)
       await page.keyboard.press('Escape')
@@ -8206,6 +8268,18 @@ async function runChecks(page, only, claim = () => true) {
     }, dy)
     await d.settle()
   }
+  // 選單只把 1 秒內接著打的字算成同一串(Radix 的計時);機器太忙、兩鍵真的隔超過 1 秒時,打進去的是兩串,不是元件跳錯:等那一串過期再打一次,一直太慢 = 量不到
+  const typeAhead = async (text) => {
+    for (let tries = 0; tries < 5; tries += 1) {
+      await page.evaluate(() => { const at = window.__typedAt = []; window.__typedStop = new AbortController(); addEventListener('keydown', () => at.push(performance.now()), { capture: true, signal: window.__typedStop.signal }) })
+      await page.keyboard.type(text, { delay: 30 })
+      const gap = await page.evaluate(() => { window.__typedStop.abort(); return Math.max(...window.__typedAt.slice(1).map((at, i) => at - window.__typedAt[i])) })
+      if (gap < 1000) return
+      await page.waitForFunction(() => performance.now() - window.__typedAt.at(-1) > 1100)
+      await d.press('Home') // 從同一個地方再打
+    }
+    throw new InstrumentError(`打「${text}」打了 5 次,兩鍵都隔超過 1 秒,量不到打字跳到項目`)
+  }
   const long = {}
   const longStyle = await page.addStyleTag({ content: STYLE })
   try {
@@ -8223,7 +8297,7 @@ async function runChecks(page, only, claim = () => true) {
         await d.press('End'); got.end = await listState()
         await d.press('ArrowUp'); got.beforeEnd = await listState()
         await d.press('Home'); got.home = await listState()
-        if (kind === 'menu') { await page.keyboard.type('e59', { delay: 30 }); await d.settle(); got.typed = await listState() }
+        if (kind === 'menu') { await typeAhead('e59'); await d.settle(); got.typed = await listState() }
         await scrollToMiddle(); got.middle = await listState()
         got.edited = []
         for (const n of [30, 31, 30, 0]) { await page.evaluate((count) => window.__addBins(count), n); await d.settle(); got.edited.push(await listState()) }
@@ -8250,7 +8324,7 @@ async function runChecks(page, only, claim = () => true) {
             return state
           }
           if (kind === 'menu') {
-            got.typedMidway = await midway(() => page.keyboard.type('e59', { delay: 30 }))
+            got.typedMidway = await midway(() => typeAhead('e59'))
           }
           await scrollBy(1e6); got.bottom = await listState()
           got.backMidway = await midway(() => scrollBy(-64))
@@ -9090,9 +9164,15 @@ async function runChecks(page, only, claim = () => true) {
     await scene('hoverCardFocus')
     await waitSel(`${DIALOG}[data-state="open"]`, '對話框沒開'); await d.focus('[data-search]')
     await page.mouse.move(2, 700); await page.hover(`[data-person="${who}"]`); await waitSel(PERSON_CARD, '滑過沒開名片')
+    // 收起的那一刻就記下來,不等收完再回頭看:收起後又自己打開的(0.7 秒後)正是這一條要抓的,機器慢過那 0.7 秒時回頭只看得到又開著的那一張,會說成「沒收起」
+    await page.evaluate((card) => {
+      window.__cardShut = false
+      const ref = new WeakRef(document.querySelector(card))
+      new MutationObserver((_, o) => { if (ref.deref()?.isConnected && ref.deref().dataset.state === 'open') return; window.__cardShut = true; o.disconnect() }).observe(document, { childList: true, subtree: true, attributeFilter: ['data-state'] })
+    }, PERSON_CARD)
     if (press) await d.click(`[${press}="${who}"]`)
     await leave()
-    await page.waitForFunction((card) => !document.querySelector(card), PERSON_CARD, { timeout: 3000 }).catch(() => needs(false, `名片沒收起(${who} / ${press})`))
+    await page.waitForFunction(() => window.__cardShut, null, { timeout: 3000 }).catch(() => needs(false, `名片沒收起(${who} / ${press})`))
     await d.settle()
     const now = await page.evaluate(() => {
       const el = document.activeElement
@@ -9144,7 +9224,7 @@ async function runChecks(page, only, claim = () => true) {
     last: await afterRowGone('陳大文', 'data-card-remove'),
     plain: await afterRowGone('李美玲', 'data-card-remove', null, 'hoverCardRowsPlain'),
     others: await afterRowGone('李美玲', 'data-card-act', () => drop('李美玲')),
-    fading: await afterRowGone('李美玲', 'data-card-act', async () => { const exit = await holdExit('[data-person-card][data-state="closed"]'); await away(); await page.waitForSelector('[data-person-card][data-state="closed"]', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => needs(false, '名片沒有淡出')); await drop('李美玲'); await exit.go() }),
+    fading: await afterRowGone('李美玲', 'data-card-act', async () => { const exit = await holdExit(page, '[data-person-card][data-state="closed"]'); await away(); await page.waitForSelector('[data-person-card][data-state="closed"]', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => needs(false, '名片沒有淡出')); await drop('李美玲'); await exit.go() }),
     menu: await afterRowGone('李美玲', 'data-card-more', async () => { await waitSel('[role="menu"][data-state="open"]', '名片裡的選單沒開'); await d.click('[data-menu-remove]'); await away() }),
     dialog: await afterRowGone('李美玲', 'data-card-out', () => inConfirm(() => d.click('[data-out-yes]'))),
     dialogOthers: await afterRowGone('李美玲', 'data-card-out', () => inConfirm(async () => { await drop('李美玲'); await d.click('[data-out] button[aria-label="關閉"]') })),
@@ -9216,7 +9296,7 @@ async function runChecks(page, only, claim = () => true) {
     }),
     // 淡出停在第一格才滑進去,滑完才讓它收完
     fading: await reopens(async () => {
-      const at = await page.locator('[data-card-act]').boundingBox(), exit = await holdExit('[data-person-card][data-state="closed"]')
+      const at = await page.locator('[data-card-act]').boundingBox(), exit = await holdExit(page, '[data-person-card][data-state="closed"]')
       await page.mouse.move(2, 700); await page.waitForSelector('[data-person-card][data-state="closed"]', { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => needs(false, '名片沒有淡出'))
       await page.mouse.move(at.x + 4, at.y + 4); needs(await page.evaluate(() => !!document.querySelector('[data-person-card][data-state="closed"]')), '滑進去時名片已經收完')
       await exit.go(); await page.waitForSelector('[data-person-card]', { state: 'detached', timeout: WAIT_CAP_MS }).catch(() => needs(false, '名片一直沒收完'))
@@ -9563,6 +9643,19 @@ async function runChecks(page, only, claim = () => true) {
   await slow.evaluate((el) => el.remove())
   needs(swap.closingAt !== null && swap.swappedAt !== null, '對話框沒有「正在收」那一段,或沒換場景 —— 收得慢的情境沒造出來', swap)
   check('CTRL-scene-swap', 'control', '對照(量具自己):上一個場景的對話框放慢到 1.2 秒才收完 → 換上新場景時它已經從頁面拿掉', swap.left === null, swap)
+  // ── CTRL-scene-mouse ──(量具自己:上一段最後一下點擊或按鍵時,滑鼠停在哪裡都不影響下一個場景)
+  await scene('hoverCardReturn')
+  const spot = await page.locator('[data-plain]').boundingBox()
+  await scene('outside')
+  await page.mouse.move(spot.x + 5, spot.y + 5); await d.press('Shift')
+  const stood = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y), [spot.x + 5, spot.y + 5])
+  await scene('hoverCardReturn')
+  const opening = await holdTimers(700)
+  await page.hover('[data-plain]')
+  const asked = await opening.asked()
+  await opening.fire('all'); await opening.end()
+  const landed = { stood, asked, open: !!(await page.$('[data-card-plain]')) }
+  check('CTRL-scene-mouse', 'control', '對照(量具自己):上一個場景按了鍵、滑鼠停在下一個場景人名會掛上的位置 → 換場景後滑過人名,名片照開', landed.stood && landed.asked === 1 && landed.open, landed)
   })
 
   await part(async () => {
@@ -9829,15 +9922,15 @@ async function needStamp(page, want, when) {
 }
 
 /** 走一份:開乾淨的頁、只走這幾段 */
-async function walk(page, code, want, only, nos) {
-  const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene="ctrl"]')
+async function walk(page, code, want, only, nos, steps = runChecks) {
+  const { pageErrors, dispose } = await mountHarness(page, code, 'main[data-scene="ctrl"]'), watch = watchPage(page, pageErrors)
   try {
     await needStamp(page, want, '開頁之後')
-    const { checks } = await runChecks(page, only, (no) => nos.has(no))
+    const { checks } = await watch.judge(() => steps(page, only, (no) => nos.has(no)))
     await needStamp(page, want, '走完之後')
-    if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
     return checks
   } finally {
+    watch.dispose()
     dispose()
   }
 }
@@ -9956,6 +10049,8 @@ try {
     }
   } else {
     const problems = []
+    // 頁面丟例外判產品紅:走這支自己的那一趟驗(跟基準同一片)
+    if ((!SHARD || SHARD.k === 0) && !LOCKED18 && !ONLY) problems.push(...await pageExceptionControl({ open: async () => { const b = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }); return { page: await (await b.newContext({ viewport: VIEWPORT })).newPage(), close: () => b.close() } }, go: async (p, steps) => walk(p, `${await bundle(null)}\n;window.__variant = '對照'`, '對照', null, new Set(), steps) }))
     // 基準只在不分片或第 0 片跑(見 SHARD 的說明);其他片 contractIds = null,靜態覆蓋也由第 0 片驗
     let contractIds = null
     const withBaseline = !SHARD || SHARD.k === 0
@@ -10032,7 +10127,10 @@ try {
     }
   }
 } catch (error) {
-  if (error instanceof InstrumentError) {
+  if (error instanceof PageException) {
+    console.error(productLine(error))
+    process.exitCode = 1
+  } else if (error instanceof InstrumentError) {
     console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
     process.exitCode = 1
   } else {

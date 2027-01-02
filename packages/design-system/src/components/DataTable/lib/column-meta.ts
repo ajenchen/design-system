@@ -65,6 +65,15 @@ export function columnValueReader(col: ColumnValueSource): ((row: unknown) => un
 }
 
 /**
+ * 欄定義攤平成一欄一欄(標頭分組 `dataTableColumnGroup` 的子欄拿出來,順序不變)。沒有分組就回同一個陣列,讀它的 memo 不會多跑。
+ * DataTable 主體、排序面板、篩選面板都走這一支:只看最外層的話,組裡的欄整個不見。
+ */
+export function leafColumnDefs<C>(columns: readonly C[]): C[] {
+  const inner = (c: C) => (c as { columns?: readonly C[] }).columns
+  return columns.some(inner) ? columns.flatMap((c) => { const kids = inner(c); return kids ? leafColumnDefs(kids) : [c] }) : (columns as C[])
+}
+
+/**
  * 取 column 的 header 定義(可為 string / React node / function — TanStack 規約)。
  *
  * 注意:本 helper 不執行 header function。consumer 若需 rendered string,

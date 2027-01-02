@@ -2517,6 +2517,8 @@ if (operation !== 'write') {
     if (typeof rawToolInput[field] === 'string') compactToolInput[field] = rawToolInput[field]
   }
 }
+// BL-1548:背景代理的報告在它自己呼叫 SubagentHandback 的 message;只為這個工具轉交,別的工具的 message(例:傳訊)不帶進來
+if (tool === 'SubagentHandback' && typeof rawToolInput.message === 'string') compactToolInput.message = rawToolInput.message
 // Keep question details only for the dedicated PreToolUse registration.
 if (event === 'PreToolUse' && selectedRegistrations.some(({ descriptor }) => descriptor.hook === 'check_user_question.sh')) {
   compactToolInput.questions = rawToolInput.questions
@@ -2547,6 +2549,75 @@ const changedFiles = hookInput.records.map((record) => {
     ...(source.replace_all === true ? { replace_all: true } : {}),
   }
 })
+
+// 這個工作階段是不是別的工作階段派出去的(2027-01-01;user:「你可以請你的子session若沒有要我決定的事情不要一直傳手機推播通知給我嗎？」;
+// 規則正本 rules/work-process.md「派工單」)。hook 拿到的對話紀錄只有尾端一段,長對話看不到第一則,所以在入口判、只把結論轉交。
+// 平台的直接欄位(get_session 的 lineage.depth)不在 hook 輸入與對話紀錄裡(2027-01-01 實查),改認下面幾種(M37:都是代理):
+//   peer   = 第一則訊息的來源欄位寫明是別的代理送的(turnOrigin / origin.kind = peer);
+//   prompt = 第一則訊息有派工單規定要寫的那一行;brief = 它指到的 .md 有那一行。兩邊同一支判斷(hasDispatchRulesLine):
+//            「共用規則:<路徑/>work-process.md「派工單」」整句都在才算;只提到檔名與段名、或緊接在引號後面(引用它)都不算 ——
+//            使用者貼給新協調者的交接訊息、協調者的交接檔都會這樣提到它,認成派出去的 = 使用者收不到推播。
+//   seed   = 第一則訊息是開工作階段的工具(create_session)帶進來的:紀錄寫 clientPlatform = claude_code_mcp_seed(2027-01-01 在派出去的一台讀到;
+//            欄位沒有公開文件,換版可能變 → 變了就退回上面幾種)。派工漏寫那一行也認得出來;使用者之後自己在那一台打過字(spokenByUser,整份紀錄都看)→ 不算。
+// 會分開的情況:不是那個工具開的、派工又沒寫那一行或換句話講 → 判不出,照使用者直接對話(派工單另有「不推播」一條);使用者自己貼一份派工單開工、
+// 引用時沒加引號、或後來直接在派出去的那一台說話 → 仍算派出去的;使用者請 AI 用那個工具開一台給他自己用,他打第一句之前也算。讀不到、解析不了 → 空字串(hook 放行)。
+// 紀錄從壓縮摘要開始(真正的第一則不在了)→ 也判不出:摘要的來源欄位沿用上一回合的,不是第一則的(2027-01-01 核對)。
+const DISPATCH_RULES_LINE = /(?<![「『"'`“‘])共用規則\s*[:：]\s*`?(?:[^\s`「」]*\/)?work-process\.md`?\s*「派工單」/u
+const hasDispatchRulesLine = (text) => DISPATCH_RULES_LINE.test(text)
+const DISPATCH_HEAD_BYTES = 4 * 1024 * 1024
+const DISPATCH_BRIEF_BYTES = 1024 * 1024
+function readHead(path, maximumBytes) {
+  const handle = openSync(path, fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0) | (fsConstants.O_NONBLOCK ?? 0))
+  try {
+    const info = fstatSync(handle)
+    if (!info.isFile()) return ''
+    const body = Buffer.allocUnsafe(Math.min(info.size, maximumBytes))
+    return body.subarray(0, readSync(handle, body, 0, body.length, 0)).toString('utf8')
+  } finally {
+    closeSync(handle)
+  }
+}
+/** 這一筆是不是使用者自己打的:一般訊息,或 AI 忙時打的(排隊訊息是 attachment、沒有 role;形狀見 hooks/lib/_turn_boundary.sh)。 */
+function spokenByUser(record) {
+  const queued = record?.type === 'attachment' ? record.attachment : null
+  if (queued) return queued.type === 'queued_command' && queued.commandMode === 'prompt' && queued.isMeta !== true && queued.origin?.kind === 'human'
+  return (record?.type ?? 'user') === 'user' && record?.message?.role === 'user' && (record.turnOrigin === 'human' || record.origin?.kind === 'human')
+}
+/** 認出 seed 之後才看整份:他第一次打字可能在開頭那 4MB 之後。讀不完就當他打過(不擋)。 */
+function userSpoke(transcriptPath) {
+  try {
+    return readHead(transcriptPath, Infinity).split('\n').some((line) => {
+      if (!line.includes('"human"')) return false
+      try { return spokenByUser(JSON.parse(line)) } catch { return false }
+    })
+  } catch { return true }
+}
+function dispatchedSessionEvidence(transcriptPath) {
+  if (typeof transcriptPath !== 'string' || !isAbsolute(transcriptPath.trim())) return ''
+  let head
+  try { head = readHead(transcriptPath.trim(), DISPATCH_HEAD_BYTES) } catch { return '' }
+  for (const line of head.split('\n')) {
+    if (!line.includes('"role":"user"')) continue
+    let record
+    try { record = JSON.parse(line) } catch { continue }
+    if ((record?.type ?? 'user') !== 'user' || record.message?.role !== 'user') continue
+    if (record.isCompactSummary === true) return ''
+    const fromPeer = record.turnOrigin === 'peer' || record.origin?.kind === 'peer'
+    if (!fromPeer && record.isMeta === true) continue
+    const content = record.message.content
+    const text = typeof content === 'string' ? content
+      : Array.isArray(content) ? content.map((item) => (item?.type === 'text' && typeof item.text === 'string' ? item.text : '')).join('\n') : ''
+    if (!text.trim()) continue
+    if (fromPeer) return 'peer'
+    if (hasDispatchRulesLine(text)) return 'prompt'
+    const briefs = [...new Set(text.match(/[^\s`「」『』"'()（）<>,，。;；:：、]+\.md(?![\w-])/gu) ?? [])].slice(0, 8)
+    if (briefs.some((brief) => {
+      try { return hasDispatchRulesLine(readHead(resolve(PROJECT_ROOT, brief), DISPATCH_BRIEF_BYTES)) } catch { return false }
+    })) return 'brief'
+    return record.clientPlatform === 'claude_code_mcp_seed' && !userSpoke(transcriptPath.trim()) ? 'seed' : ''
+  }
+  return ''
+}
 
 function copyOptionalString(target, key, value) {
   if (value === undefined || value === null) return
@@ -2583,6 +2654,11 @@ if (typeof input.agent_id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(input.ag
 // 讀同意時再對那一筆(scripts/lib/user-prompt-quotes.mjs consentPromptProvenance)。共用欄位(hooks.md「Common input fields」);
 // 形狀不對就不轉交 —— 收據沒有它就不算數(fail closed),不會更鬆。
 if (event === 'UserPromptSubmit' && typeof input.prompt_id === 'string' && /^[A-Za-z0-9_-]{8,128}$/.test(input.prompt_id)) normalizedBase.prompt_id = input.prompt_id
+// 只有問推播的兩支要:Stop(stop_self_audit.sh Mechanism 6)與 PreToolUse 推播(check_session_message_route.sh)。
+if (event === 'Stop' || tool === 'PushNotification') {
+  const dispatched = dispatchedSessionEvidence(input.transcript_path)
+  if (dispatched) normalizedBase.dispatched_session = dispatched
+}
 if (event === 'SessionStart' && typeof input.source === 'string' && /^[a-z]{1,32}$/.test(input.source)) normalizedBase.source = input.source
 // N47 ①(2026-10-07 複核):Bash 指令在 provider 延續的工作目錄裡執行,相對路徑要依它解析。原本這裡沒有轉交
 // cwd,hook 只能退回專案根目錄 —— 於是在 packages/design-system 底下下 `sed -i … src/x.tsx` 經正式入口放行、

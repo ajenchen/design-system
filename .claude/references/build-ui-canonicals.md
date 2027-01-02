@@ -45,7 +45,7 @@
 
 一般 JSX `<table>`、只有 `contentEditable`、只有名為 `sanitize*` 的 passthrough、缺 table-family allowlist，或未在輸出前 sanitize，全部仍是 violation。機械閘 SSOT：`check_consumer_app_invariants.sh` Pattern 10。
 
-**範例也是程式**:範例說它在示範 DataTable / Menu,就要 render 真的那個元件,不可用 raw `<table>` / `<button>` 假裝,否則使用端會照抄錯的做法。`check_story_invariants.sh` R1 寫入時擋;教學真的需要 raw primitive → `// @anatomy-exempt: <reason>`(檔首)/ `// @anatomy-exempt-next`(下一行)。
+**範例也是程式**:範例要 render 真的那個元件,照 `rules/story-rules.md`「禁止自製控制項」。`check_story_invariants.sh` R1 寫入時擋;教學真的需要 raw primitive → `// @anatomy-exempt: <reason>`(檔首)/ `// @anatomy-exempt-next`(下一行)。
 
 ## Layout primitive 特別子集(建立 pattern-level 新元件前 mechanical 掃)
 

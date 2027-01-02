@@ -20,6 +20,7 @@
 
 import * as React from 'react'
 import { originFromInsetLayer, toLocalRect, VIEWPORT_ORIGIN } from '@/design-system/lib/fixed-layer-origin'
+import { listen } from '@/design-system/lib/listen'
 import { watchShift } from '@/design-system/lib/watch-shift'
 import { ownCell, ownClosest } from './lib/own-table'
 import { POINTER_FOCUS_ATTR } from '@/design-system/lib/pointer-focus-guard'
@@ -213,8 +214,7 @@ function useReactiveRect(containerRef: React.RefObject<HTMLElement | null>, enab
       })
     }
     const onScroll = () => { scrolledAtRef.current = performance.now(); force() }
-    window.addEventListener('scroll', onScroll, { capture: true, passive: true })
-    window.addEventListener('resize', force, { passive: true })
+    const offs = [listen(window, 'scroll', onScroll, { capture: true, passive: true }), listen(window, 'resize', force, false)]
     const container = containerRef.current
     let ro: ResizeObserver | null = null
     if (container && typeof ResizeObserver !== 'undefined') {
@@ -222,8 +222,7 @@ function useReactiveRect(containerRef: React.RefObject<HTMLElement | null>, enab
       ro.observe(container)
     }
     return () => {
-      window.removeEventListener('scroll', onScroll, { capture: true } as EventListenerOptions)
-      window.removeEventListener('resize', force)
+      for (const off of offs) off()
       if (ro) ro.disconnect()
       if (rafId !== null) cancelAnimationFrame(rafId)
     }
@@ -287,12 +286,8 @@ function useHoveredCell(
     const handleMouseOver = (e: MouseEvent) => setHoveredCellId(ownClosest(container, e.target as HTMLElement | null, '[data-cell-id]')?.dataset.cellId ?? null)
     const handleMouseLeave = () => setHoveredCellId(null)
 
-    container.addEventListener('mouseover', handleMouseOver)
-    container.addEventListener('mouseleave', handleMouseLeave)
-    return () => {
-      container.removeEventListener('mouseover', handleMouseOver)
-      container.removeEventListener('mouseleave', handleMouseLeave)
-    }
+    const offs = [listen(container, 'mouseover', handleMouseOver, false), listen(container, 'mouseleave', handleMouseLeave, false)]
+    return () => { for (const off of offs) off() }
   }, [enabled, containerRef])
 
   return hoveredCellId
@@ -337,11 +332,10 @@ function useCellControlFocusMark(layerRef: React.RefObject<HTMLDivElement | null
       )
     }
     const schedule = () => { if (!raf) raf = requestAnimationFrame(read) }
-    const events = ['focusin', 'focusout', 'keydown', 'pointerdown'] as const
-    for (const type of events) outer.addEventListener(type, schedule, true)
+    const off = listen(outer, 'focusin focusout keydown pointerdown', schedule)
     read()
     return () => {
-      for (const type of events) outer.removeEventListener(type, schedule, true)
+      off()
       if (raf) cancelAnimationFrame(raf)
       layer.removeAttribute(CELL_CONTROL_FOCUS_ATTR)
     }

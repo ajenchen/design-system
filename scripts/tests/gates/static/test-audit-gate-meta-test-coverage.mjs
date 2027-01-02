@@ -32,7 +32,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { browserMetaTestsInBrowserlessJobs, classifyRedSurfaces, RED_SURFACES } from '../../../gates/static/audit-gate-meta-test-coverage.mjs'
-import { selftestScriptInvocations, workflowJobRunTexts, workflowRunText, workflowTriggers } from '../../../lib/workflow-invocation-surface.mjs'
+import { resolveWorkflowInvocationSurface, selftestScriptInvocations, workflowJobRunTexts, workflowRunText, workflowTriggers } from '../../../lib/workflow-invocation-surface.mjs'
 import { workflowTriggers as textTriggers } from '../../../lib/script-placement.mjs'
 
 const ROOT = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../../..'))
@@ -61,6 +61,20 @@ assert.equal(workflowRunText(workflow('node scripts/x.mjs')).includes('test-env-
 assert.deepEqual(sel(workflowRunText(workflow('>-\n          node scripts/a-invariant.mjs\n          --selftest'))), ['a-invariant.mjs'], '`run: >-` 折行要還原成同一條指令')
 assert.deepEqual(sel(workflowRunText(workflow('|\n          # node scripts/a-invariant.mjs --selftest\n          node scripts/b-invariant.mjs # --selftest'))), [], '整行註解與行尾註解都不算')
 assert.deepEqual(workflowJobRunTexts('on: push\njobs:\n  a:\n    steps:\n      - run: npm run x\n      - uses: y\n  b:\n    uses: z\n'), { a: 'npm run x', b: '' }, '逐 job 分開;沒有 run 的 job 是空字串')
+// 「有沒有人跑」(gate-reachability-invariant)走同一段文字:把執行那一行搬到步驟名稱、環境變數或註解,就是沒人跑
+const steps = (...lines) => `on: pull_request\njobs:\n  j:\n    steps:\n${lines.map((line) => `      ${line}\n`).join('')}`
+const reached = (source) => [...resolveWorkflowInvocationSurface({ workflows: { 'w.yml': source }, packageScripts: { 'test:foo': 'node scripts/gates/static/foo-invariant.mjs' } }).scripts]
+for (const [why, source, want] of [
+  ['run 跑它', steps('- run: npm run test:foo'), ['foo-invariant.mjs']],
+  ['只在步驟名稱', steps('- name: npm run test:foo', '  run: echo hi'), []],
+  ['只在步驟的環境變數', steps('- run: echo hi', '  env:', '    NOTE: npm run test:foo'), []],
+  ['只在註解', steps('# npm run test:foo', '- run: echo hi'), []],
+  ['只在別的 action 的輸入', steps('- uses: a/b@1', '  with:', '    version: npm run test:foo'), []],
+  ['changesets/action 拿 version 去跑', steps('- uses: changesets/action@1', '  with:', '    version: env -u X npm run test:foo'), ['foo-invariant.mjs']],
+  ['changesets/action 的標題', steps('- uses: changesets/action@1', '  with:', '    title: npm run test:foo'), []],
+  ['整份預設的 shell 包著它跑', `defaults:\n  run:\n    shell: node scripts/wrap.mjs --shell {0}\n${steps('- run: echo hi')}`, ['wrap.mjs']],
+]) assert.deepEqual(reached(source), want, `有沒有人跑:${why}`)
+assert.throws(() => reached('on: push\njobs: [\n'), 'YAML 讀不懂要丟例外,不當成沒人跑')
 assert.deepEqual(workflowTriggers('on: pull_request\njobs: {}\n'), ['pull_request'])
 assert.deepEqual(workflowTriggers('on: [push, schedule]\njobs: {}\n'), ['push', 'schedule'])
 assert.deepEqual(workflowTriggers(workflow('x', 'schedule:\n    - cron: "0 3 * * *"')), ['schedule'])

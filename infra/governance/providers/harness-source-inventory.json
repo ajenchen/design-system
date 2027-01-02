@@ -25,7 +25,7 @@
     "entries": [
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs",
-        "sha256": "8c718cabfb31668fc9abc4c831ab43a8687c6d45e4bed5971ad5cb0b431875fa",
+        "sha256": "4de80e35b2302df8f47004d9480e2af02db866d630282343a8b7d0853f960dc7",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_substantive_edit_approval_preflight.sh",
           "packages/design-system/ds-canonical/hooks/lib/_turn_boundary.sh",
@@ -38,7 +38,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/ask-route.mjs",
-        "sha256": "620ce4188ac6931fdd18ba0a942fc39c02c13706d3a48048241a910a6cde8821",
+        "sha256": "27ee194c65addfd697dbb0f8e258b8d7f4a88fd80f56312b4b9dae7e269eecc7",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_user_question.sh",
           "packages/design-system/ds-canonical/hooks/stop_self_audit.sh",
@@ -71,7 +71,7 @@
       },
       {
         "path": "packages/design-system/ds-canonical/hooks/lib/review-page-guard.mjs",
-        "sha256": "964747540f14b3f0aff43ea347dfad7b4f0aaa8efb813f3e7ca9274c567f25a8",
+        "sha256": "1d9609beb6385d335e49a625c3e5255f60d6fe752c072ea527e23b63bdc15ac1",
         "consumers": [
           "packages/design-system/ds-canonical/hooks/check_review_page_publish.sh",
           "packages/design-system/ds-canonical/hooks/tests/test_check_review_page_publish.sh"
@@ -283,6 +283,7 @@
         "kind": "members"
       },
       "members": [
+        "scripts/tests/test-consumer-content-debt.mjs",
         "scripts/tests/test-consumer-governance.mjs"
       ]
     },
@@ -937,26 +938,10 @@
         ],
         "totalTimeoutMs": 2400000,
         "members": [
-          "scripts/gates/browser/command-highlight-gone-invariant.mjs",
-          "scripts/gates/browser/control-value-invariant.mjs",
-          "scripts/gates/browser/drag-announcement-invariant.mjs",
           "scripts/gates/browser/field-group-columns-invariant.mjs",
-          "scripts/gates/browser/field-view-font-size-invariant.mjs",
-          "scripts/gates/browser/hidden-return-invariant.mjs",
-          "scripts/gates/browser/hidden-return-views-invariant.mjs",
           "scripts/gates/browser/i18n-en-us-labels-invariant.mjs",
           "scripts/gates/browser/inline-edit-link-invariant.mjs",
-          "scripts/gates/browser/modifier-keys-invariant.mjs",
-          "scripts/gates/browser/no-change-no-notify-invariant.mjs",
-          "scripts/gates/browser/overlay-cover-anchor-invariant.mjs",
-          "scripts/gates/browser/overlay-density-lock-invariant.mjs",
-          "scripts/gates/browser/overlay-follow-anchor-invariant.mjs",
-          "scripts/gates/browser/overlay-height-ssot-invariant.mjs",
           "scripts/gates/browser/overlay-placement-ssot-invariant.mjs",
-          "scripts/gates/browser/picker-open-invariant.mjs",
-          "scripts/gates/browser/safari-row-shell-invariant.mjs",
-          "scripts/gates/browser/sortable-list-invariant.mjs",
-          "scripts/gates/browser/unit-test-dom-invariant.mjs",
           "scripts/gates/static/agent-panel-dismissable-layer-invariant.mjs",
           "scripts/gates/static/anatomy-chip-palette-invariant.mjs",
           "scripts/gates/static/calendar-render-contract-invariant.mjs",
@@ -1012,6 +997,7 @@
           "scripts/tests/gates/static/test-check-tar-upstream.mjs",
           "scripts/tests/gates/static/test-check-three-layer-stories.mjs",
           "scripts/tests/gates/static/test-checkbox-group-handcraft-invariant.mjs",
+          "scripts/tests/gates/static/test-ci-rerun-cell.mjs",
           "scripts/tests/gates/static/test-ci-steps-for-changes.mjs",
           "scripts/tests/gates/static/test-closed-git-foreign-owner-invariant.mjs",
           "scripts/tests/gates/static/test-compat-policy-invariant.mjs",
@@ -1033,7 +1019,6 @@
           "scripts/tests/gates/static/test-owner-claims-invariant.mjs",
           "scripts/tests/gates/static/test-propose-discipline-ci-invariant.mjs",
           "scripts/tests/gates/static/test-public-surface-invariant.mjs",
-          "scripts/tests/gates/static/test-release-notes-coverage-invariant.mjs",
           "scripts/tests/gates/static/test-repository-hygiene-invariant.mjs",
           "scripts/tests/gates/static/test-script-placement-invariant.mjs",
           "scripts/tests/gates/static/test-status-color-invariant.mjs",
@@ -1133,6 +1118,32 @@
           "scripts/tests/gates/browser/test-data-table-click-outside-invariant.mjs",
           "scripts/tests/gates/browser/test-data-table-panel-reset-clear-invariant.mjs",
           "scripts/tests/test-audit-consumer-a11y.mjs"
+        ]
+      },
+      {
+        "id": "core-4",
+        "storybook": "absent",
+        "membership": "declared",
+        "memberTimeoutMs": 180000,
+        "memberTimeoutOverrides": [],
+        "totalTimeoutMs": 3000000,
+        "members": [
+          "scripts/gates/browser/command-highlight-gone-invariant.mjs",
+          "scripts/gates/browser/control-value-invariant.mjs",
+          "scripts/gates/browser/drag-announcement-invariant.mjs",
+          "scripts/gates/browser/field-view-font-size-invariant.mjs",
+          "scripts/gates/browser/hidden-return-invariant.mjs",
+          "scripts/gates/browser/hidden-return-views-invariant.mjs",
+          "scripts/gates/browser/modifier-keys-invariant.mjs",
+          "scripts/gates/browser/no-change-no-notify-invariant.mjs",
+          "scripts/gates/browser/overlay-cover-anchor-invariant.mjs",
+          "scripts/gates/browser/overlay-density-lock-invariant.mjs",
+          "scripts/gates/browser/overlay-follow-anchor-invariant.mjs",
+          "scripts/gates/browser/overlay-height-ssot-invariant.mjs",
+          "scripts/gates/browser/picker-open-invariant.mjs",
+          "scripts/gates/browser/safari-row-shell-invariant.mjs",
+          "scripts/gates/browser/sortable-list-invariant.mjs",
+          "scripts/gates/browser/unit-test-dom-invariant.mjs"
         ]
       }
     ]

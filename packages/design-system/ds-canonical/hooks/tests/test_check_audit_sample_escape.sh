@@ -231,10 +231,36 @@ expect_pass_silent "BR3. 只寫 --brief 全文 → 放行"
 run_hook "Agent" "規格 = \`node scripts/generators/backlog.mjs --brief BL-011\`。
 這包負責第 20–21 列。"
 expect_pass_silent "BR4. 列號寫在別一行(沒有 --brief)→ 放行(逐行判;README 第 11 條「靠人」那一段照實寫)"
+# 點名待辦就要帶 --brief(2027-01-02,BL-314 (2)):只看開頭那一行(prompt 或它指到的交接檔)
+run_hook "Agent" "任務:0.1.0-beta.170 的 BL-1076 那一包先疊到表格修好版上試合,並當它的核對者。"
+expect_block "BR17. 開頭那一行點名編號、整份沒有 --brief → block" "派工點名待辦卻沒帶規格全文"
+run_hook "Agent" "任務:0.1.0-beta.170 的 BL-1076 那一包,當它的核對者。
+規格 = \`node scripts/generators/backlog.mjs --brief BL-1076\` 的全文。"
+expect_pass_silent "BR18. 同一則補上 --brief 全文 → 放行"
+run_hook "Agent" "任務:整理規則檔。
+範圍:這一版做完的 BL-1461、BL-1573;BL-1605 由別台做。"
+expect_pass_silent "BR19. 編號只在內文(背景)→ 放行"
+run_hook "Agent" "共用規則:work-process.md「派工單」。任務:BL-1640 的規格核對。"
+expect_block "BR22. 共用規則與任務寫在同一行、點名編號、沒有 --brief → block" "派工點名待辦卻沒帶規格全文"
+run_hook "Agent" "共用規則:work-process.md「派工單」。任務:BL-1640 的規格核對,規格 = --brief BL-1640 的全文。"
+expect_pass_silent "BR23. 同一行補上 --brief 全文 → 放行"
+run_hook "Agent" "共用規則:work-process.md「派工單」。只讀,不推播。
+任務:BL-1640 的規格核對。"
+expect_block "BR24. 共用規則後面接別的話、下一行才點名編號、沒有 --brief → block" "派工點名待辦卻沒帶規格全文"
+run_hook "Agent" "共用規則:work-process.md「派工單」。只讀,不推播。
+任務:整理規則檔。"
+expect_pass_silent "BR25. 共用規則後面接別的話、下一行沒點名 → 放行"
+run_hook "Agent" "共用規則:packages/design-system/ds-canonical/rules/work-process.md「派工單」。任務:BL-1640 的規格核對。"
+expect_block "BR26. 共用規則寫完整路徑、同一行點名編號、沒有 --brief → block" "派工點名待辦卻沒帶規格全文"
 mkdir -p "$BUDGET_TMP/tmp/notes"
 printf '# 派工單\n\n%s\n' "$ANCHOR_LINE" >"$BUDGET_TMP/tmp/notes/x-brief.md"
 run_hook "Agent" "讀 $BUDGET_TMP/tmp/notes/x-brief.md 照做,回報用中文。"
 expect_block "BR5. prompt 指到的 tmp/ 交接檔(絕對路徑)裡指定第幾列 → block" "派工單只准引 --brief 全文"
+printf '\n# SEL:單選欄在窄排裡(BL-1377、1378)\n\n把寬度修好。\n' >"$BUDGET_TMP/tmp/notes/x-named.md"
+run_hook "Agent" "讀 $BUDGET_TMP/tmp/notes/x-named.md 照做,回報用中文。"
+expect_block "BR20. 交接檔標題點名編號(0.1.0-beta.169 派工檔的寫法)、兩處都沒有 --brief → block" "派工點名待辦卻沒帶規格全文"
+run_hook "Agent" "讀 $BUDGET_TMP/tmp/notes/x-named.md 照做。規格 = --brief BL-1377 與 BL-1378 的全文。"
+expect_pass_silent "BR21. 交接檔標題點名、prompt 帶 --brief → 放行"
 BR_PAYLOAD=$(jq -n --arg cwd "$BUDGET_TMP" '{hook_event_name:"PreToolUse", cwd:$cwd, tool_name:"Agent", tool_input:{prompt:($b + "\n先讀「tmp/notes/x-brief.md」再開工")}}' --arg b "$FULL_BUDGET")
 set +e
 BR_STDERR=$(printf '%s' "$BR_PAYLOAD" | GOVERNANCE_READ_ONLY=1 bash "$HOOK" 2>&1 >/dev/null)
@@ -438,9 +464,9 @@ mkdir -p "$BUDGET_TMP/locks/check.q/3-c"
 printf '#!/bin/bash\nD=$LOCK_ROOT/locks\n' >"$BUDGET_TMP/bench/withlock.sh"
 ev_hook "讀 tmp/ev/sub/withlock-real-brief.md 照做" '{"load1":2,"freeMemGB":16,"cpus":8}'
 expect_block "EV7e. withlock.sh 的 D= 是變數(讀不出路徑)→ 量具失效擋,不猜" "讀不到 check 鎖佇列"
-ev_hook "幫我核對 BL-750 的規格,回報用白話中文。" '{"load1":17,"freeMemGB":16,"cpus":8}'
+ev_hook "幫我核對 BL-750 的規格(--brief BL-750 全文),回報用白話中文。" '{"load1":17,"freeMemGB":16,"cpus":8}'
 expect_block "EV8. 找不到 schedule.json → 預設核心數 × 2;負載 17、8 核 → block" "預設:核心數 8 × 2"
-ev_hook "幫我核對 BL-750 的規格,回報用白話中文。" '{"load1":15,"freeMemGB":0.1,"cpus":8}'
+ev_hook "幫我核對 BL-750 的規格(--brief BL-750 全文),回報用白話中文。" '{"load1":15,"freeMemGB":0.1,"cpus":8}'
 expect_pass_silent "EV9. 找不到 schedule.json、負載 15 < 16 → 放行(預設不看記憶體;EV8 的另一面)"
 ev_hook "讀 tmp/ev/brief.md 照做
 @dispatch-env-allow: 只讀規格核對,不跑任何檢查" '{"load1":12.5,"freeMemGB":0.2,"cpus":8}'
@@ -637,6 +663,22 @@ cw_runner "$BUDGET_TMP" "先讀 tmp/notes/r6.md 再開工"
 expect_block "CW1. 真入口:cwd 在別的資料夾、交接檔只在那裡 → 讀得到、擋" "派工單只准引 --brief 全文"
 cw_runner "$CW_ROOT" "先讀 tmp/notes/r6.md 再開工"
 expect_pass_silent "CW2. 真入口:cwd 是專案根、那裡沒有這份檔 → 放行(CW1 的另一面)"
+
+# HB:背景代理的報告走它自己呼叫的 SubagentHandback(BL-1548)。走真入口:入口只轉交列出的欄位,少了 message 這裡就會綠不起來
+hb_runner() { # <工具> <message>
+  local payload
+  payload=$(jq -n --arg cwd "$CW_ROOT" --arg tn "$1" --arg m "$2" '{hook_event_name:"PostToolUse", session_id:"hb-test", cwd:$cwd, tool_name:$tn, tool_input:{message:$m}, tool_response:{status:"async_launched"}}')
+  set +e
+  STDERR_TEXT=$(cd "$CW_ROOT" && printf '%s' "$payload" | CLAUDE_PROJECT_DIR="$CW_ROOT" node scripts/run-provider-hook.mjs --provider claude --hook check_audit_sample_escape.sh 2>&1 >/dev/null)
+  EXIT=$?
+  set -e
+}
+hb_runner SubagentHandback "audit 完成:DS-wide 範圍,sampled components only"
+expect_block "HB1. 真入口:背景代理交回的報告自己說只看了抽樣 → 擋" "AUDIT NO-SAMPLE ESCAPE CLAUSE BLOCKER"
+hb_runner SubagentHandback "audit 完成:DS-wide 66 個元件全部看過"
+expect_pass_silent "HB2. 真入口:全部看過的報告 → 放行(HB1 的另一面)"
+hb_runner Agent "audit DS-wide sampled components only"
+expect_pass_silent "HB3. 真入口:別的工具的 message 不轉交、不判"
 
 echo ""
 echo "=== Summary ==="

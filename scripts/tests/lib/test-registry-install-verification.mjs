@@ -45,6 +45,7 @@ import {
   UsageError,
   advanceProblems,
   closedUpgradeProvenanceProblems,
+  failureExcerpt,
   productUpgradeProblems,
   trustRegistryTestKey,
   upgradeAuditSummary,
@@ -93,6 +94,15 @@ import { findConsumerUiIssues } from '../../lint-ds-internal-imports.mjs'
 import { sha512sumsText } from '../../gates/static/verify-fresh-consumer-from-packed-release.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
+
+test('一步失敗時,真正的錯不會被後面一長串打包提醒擠掉;輸出很長也有上限', () => {
+  const warning = ['\u001b[33m', '(!) Some chunks are larger than 500 kB after minification. Consider:', '- Using dynamic import() to code-split the application', '- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\u001b[39m']
+  const output = [...Array(300).fill('✓ 前面的步驟'), 'AssertionError [ERR_ASSERTION]: 返回後 3 秒內沒有回到清單', '  expected: list', 'npm error Lifecycle script `build` failed with error:', ...Array(20).fill(warning).flat()].join('\n')
+  const shown = failureExcerpt(output)
+  assert.ok(!output.split('\n').slice(-40).join('\n').includes('AssertionError'), '前提:只看最後 40 行時看不到')
+  for (const line of ['AssertionError [ERR_ASSERTION]: 返回後 3 秒內沒有回到清單', '  expected: list', 'npm error Lifecycle script']) assert.ok(shown.includes(line), `要看得到「${line}」;實得:\n${shown}`)
+  assert.ok(failureExcerpt(Array.from({ length: 5000 }, (_, i) => `✗ 第 ${i} 條`).join('\n')).split('\n').length < 260, '有上限')
+})
 
 test('DS release exercises the built starter menus only during its own fresh audit', () => {
   const dir = mkdtempSync(join(tmpdir(), 'ri-menus-'))
@@ -302,6 +312,9 @@ test('斷網升級跑產品自己的 sync-all(BL-1508):沒升上去要帶出它�
   const blocked = { ready: false, diagnostics: [{ ruleId: 'GOV-UPGRADE-005', severity: 'INFO', message: '去看文件' }, { ruleId: 'GOV-UPGRADE-008', severity: 'BLOCKER', message: 'npm lock differs' }] }
   assert.deepEqual(productUpgradeProblems(step(1, blocked), expected), ['0.1.0-beta.168 建的產品自己的 npm run sync-all -- --apply --to 0.1.0-beta.169 沒有升上去(結束碼 1):GOV-UPGRADE-008 npm lock differs'])
   assert.match(productUpgradeProblems(step(1, '不是 JSON'), expected)[0], /最後一行$/)
+  // 錯誤在前、後面一長串提醒:只留最後幾行就看不到它
+  const buried = ['npm error code ENOTFOUND', 'npm error network 連不到鏡像', ...Array.from({ length: 60 }, (_, i) => `npm warn 提醒 ${i}`)].join('\n')
+  assert.match(productUpgradeProblems({ ...step(1, '不是 JSON'), output: buried }, expected)[0], /連不到鏡像/)
   assert.equal(productUpgradeProblems(step(0, { ready: false, provenance }), expected).length, 1, '結束碼 0 但報告沒說升好 = 紅')
   for (const [change, needle] of [
     [{ lane: 'github-release' }, 'npm-registry-signature 車道'],

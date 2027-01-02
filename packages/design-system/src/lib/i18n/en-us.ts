@@ -290,9 +290,12 @@ export const EN_US_LABELS = {
     resetToDefaultDone: 'Columns reset to default',
     searchAriaLabel: 'Search columns',
     searchPlaceholder: 'Search columns…',
+    emptyText: 'No matching columns',
     showAll: 'Show all',
     showAllDone: 'All columns shown',
     showColumn: 'Show column',
+    hideGroup: 'Hide group',
+    showGroup: 'Show group',
     title: 'Columns',
   },
   // Where / And / Or 照 MUI X 英文(研究 158 第 1 節;中文預設 2026-12-01 起「當 / 且 / 或」)。

@@ -64,11 +64,12 @@
  *   node scripts/gates/browser/calendar-outside-dismiss-invariant.mjs --root=<dir>   改量另一棵原始碼(修改前的基準樹 / 範圍內最新依賴的樹)
  */
 import { lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
+import { PageException, freezeNow, pageExceptionControl, productLine, unheardControl, watchPage } from '../../lib/page-exceptions.mjs'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../../lib/launch-browser.mjs'
 import { InstrumentError, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, radixOverlayVersions, mutantFor, replaceOnce, resolveSourceRoot } from '../../lib/ds-source-harness.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
-/** `--shard=<k>/<n>`:同 overlay-cover-anchor-invariant.mjs(一趟數十秒,只在第 0 片跑) */
+/** `--shard=<k>/<n>`:一趟數十秒,不值得分片,整支只在第 0 片跑 */
 const SHARD = (() => {
   const raw = process.argv.find((a) => a.startsWith('--shard='))?.slice('--shard='.length)
   if (raw == null) return null
@@ -614,9 +615,9 @@ async function runTitleChecks(page, checks) {
 async function runClockChecks(page, checks) {
   for (const [view, name] of [['week', '週'], ['day', '日']]) {
     const id = `N-${view}`
-    await page.clock.setFixedTime(new Date(2026, 2, 12, 9, 0, 0))
+    await freezeNow(page, new Date(2026, 2, 12, 9, 0, 0))
     await showScene(page, { kind: 'clock', key: id, view: 'month' }, '[data-calendar-view="month"], [role="grid"]')
-    await page.clock.setFixedTime(new Date(2026, 2, 12, 14, 0, 0))
+    await freezeNow(page, new Date(2026, 2, 12, 14, 0, 0))
     await page.click(`[data-calendar-toolbar] [role="radio"]:has-text("${name}")`, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${id}:切不到${name}檢視`) })
     await page.waitForSelector(`[data-calendar-view="${view}"] [data-calendar-now]`, { state: 'attached', timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError(`${id}:沒有現在線`) })
     await nextFrames(page)
@@ -631,17 +632,17 @@ async function runClockChecks(page, checks) {
 
 const BLOCKS = { dismiss: runDismissChecks, focus: runFocusChecks, turn: runTurnChecks, title: runTitleChecks, clock: runClockChecks }
 
-async function runVariant(page, label, mutate, blocks = Object.keys(BLOCKS)) {
+async function runVariant(page, label, mutate, blocks = Object.keys(BLOCKS), steps = async (to, checks) => { for (const block of blocks) await BLOCKS[block](to, checks) }) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'calendar-outside-dismiss-harness.tsx', mutate })
   mutate?.assertApplied?.()
-  const { pageErrors, dispose } = await mountHarness(page, code, '#ready')
+  const { pageErrors, dispose } = await mountHarness(page, code, '#ready'), watch = watchPage(page, pageErrors)
   try {
     await page.addStyleTag({ content: STYLE })
     const checks = []
-    for (const block of blocks) await BLOCKS[block](page, checks)
-    if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
+    await watch.judge(() => steps(page, checks))
     return { label, checks }
   } finally {
+    watch.dispose()
     dispose()
   }
 }
@@ -682,6 +683,10 @@ try {
     const baseline = await runVariant(page, `現行原始碼(selftest 基準 = 一趟完整判定,必須全綠)= ${rootLabel}`, null)
     report(baseline)
     const problems = []
+    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟、在停住「現在」之後驗(跟基準同一片)。後面三種全部閘共用,只有這支驗(every)
+    problems.push(...await pageExceptionControl({ every: true, open: async () => { const b = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }); return { page: await (await b.newContext({ viewport: VIEWPORT })).newPage(), close: () => b.close() } }, go: (p, steps) => runVariant(p, '對照', null, [], async (to) => { await freezeNow(to, new Date(2026, 2, 12, 9, 0, 0)); await steps() }) }))
+    // mountHarness 兜底的那道網(掛了沒有人看例外 → 結束時判產品紅),全部閘共用,在這支驗一次
+    problems.push(...await unheardControl())
     if (redIds(baseline.checks).length) { console.log(verdictRedLine(redIds(baseline.checks))); problems.push(`現行原始碼本身就紅(${redIds(baseline.checks).join(' / ')}),突變的紅燈無法歸因`) }
     const contractIds = baseline.checks.filter((c) => c.kind === 'contract').map((c) => c.id)
     const covered = new Set()
@@ -710,7 +715,10 @@ try {
     }
   }
 } catch (error) {
-  if (error instanceof InstrumentError) {
+  if (error instanceof PageException) {
+    console.error(productLine(error))
+    process.exitCode = 1
+  } else if (error instanceof InstrumentError) {
     console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
     process.exitCode = 1
   } else throw error

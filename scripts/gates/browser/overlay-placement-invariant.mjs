@@ -6,6 +6,9 @@
  * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「左右側用現在的寬 —— 左右側放不下時還有下方、上方可去」
  * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「不換回左右側:要不要回去,拿這次打開以來最寬的一次判」
  * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「同一格最多換 10 次擺法,剩的下一輪再判」
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「**看得到的第一格就在停下來的那一側**(關掉再打開時)」
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「上次剛打開(5 格畫面內)就換過擺法的,這次先不露出來,等那一次更新一起露出來」
+ * @implements packages/design-system/src/tokens/elevation/elevation.spec.md#擺放 「開著一陣子才換的(縮放視窗、內容晚到)不算,照舊直接露出來」
  * @implements packages/design-system/src/components/Command/command.spec.md#邊界案例 「打字之後使用者還沒動手 → 反白第一個符合項,清單在最上面;遠端的結果晚一步到、分幾次到也一樣」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「`PageUp` / `PageDown` 不接,清單也不捲」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#搜尋關鍵字何時保留、何時清空 「整列看得到:選項全部回來時清單捲剛好缺的量,遠端搜尋的選項晚一步才回來也一樣」
@@ -75,6 +78,10 @@
  *            L-half-closed-holds = 改開在下方的收到一半又打開 → 照新的寬停好、記號在,之後推觸發點、縮視窗不換側;
  *            L-side-self-narrow = 內容第一次提交太寬、掛上後自己收窄到右側放得下 → 照新的寬重判,停在右側;
  *            L-side-own-width = 開在左右側、內容在左側寬右側窄:觸發點推到右側放得下的地方 → 換到右側就停,不被拉回左側;
+ *            L-reopen-late-wide = 內容在 effect 裡才變寬、右側放不下改開在下方:點一下關掉再打開 → 看得到的第一格就在下方(只在 React 18 量:
+ *            React 19 的這種更新跟擺位置同一輪做完,畫不出那一格,弄壞也不會紅);
+ *            L-reopen-late-turn = 同一種小窗,開著一陣子之後內容才變寬而改開在下方:關掉再打開 → 一格都沒藏(同樣只在 React 18 量);
+ *            L-reopen-switched-off = 同一種小窗,打開的同一刻產品把它改成不換側 → 看得見(同樣只在 React 18 量);
  *            L-chase-alive = 虛擬錨點跟著浮層走、判定永遠停不下來 → 頁面照樣有回應。
  *            對照列 C-list-below-fits:欄位在上半部 → 先到、晚到都開在下面。
  *            S-reopen-after-scroll = 剛捲完就關掉、馬上在別處打開 → 第一格就擺對(不等上一份的捲動停下)。
@@ -146,8 +153,10 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { DEFAULT_BROWSER_LANES, lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
+import { holdExit, holdTimers, mustHaveHeld } from '../../lib/key-in-gap.mjs'
+import { PageException, pageExceptionControl, productLine, watchPage } from '../../lib/page-exceptions.mjs'
 import { INSTRUMENT_FAIL_MARKER, closeBrowserBetweenRounds, installPendingTimerLedger, launchBrowserOrSkip, untilSettled } from '../../lib/launch-browser.mjs'
-import { InstrumentError, POPPER_NO_REASSERT_ENV, REACT19_TEMPLATE, REACT_DEV_ENV, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, mountHarness, mutantFor, radixOverlayVersions, replaceOnce, resolveSourceRoot, shardFromArgs } from '../../lib/ds-source-harness.mjs'
+import { InstrumentError, POPPER_NO_REASSERT_ENV, REACT19_TEMPLATE, REACT_DEV_ENV, REPO_ROOT, WAIT_CAP_MS, bundleDsHarness, compileDsCss, heardPage, mountHarness, mutantFor, radixOverlayVersions, replaceOnce, resolveSourceRoot, shardFromArgs } from '../../lib/ds-source-harness.mjs'
 
 const SELFTEST = process.argv.includes('--selftest')
 /**
@@ -165,6 +174,8 @@ const POINTER_GAP = 2
 const TOL = 1
 const WIDE = { width: 1440, height: 900 }
 const SMALL = { width: 400, height: 640 }
+/** 正在收起的那一個浮層:要「收到一半」時先停住它的收起動畫(holdExit),不數格數 */
+const CLOSING = '[data-radix-popper-content-wrapper] > [data-state="closed"]'
 /** D 列:手機寬度;高度取放不下整個面板的值,才量得到面板裡面捲 */
 const NARROW = { width: 390, height: 560 }
 /** 右鍵選單那一列按下去的指標座標(左右置中:兩側都放不下) */
@@ -330,7 +341,7 @@ const MUTANTS = [
     id: 'popover-no-placement',
     what: 'PopoverContent 不經共用擺放(左右都放不下只翻對側、欄位類選單不判 align)',
     file: 'components/Popover/popover.tsx',
-    expectRed: ['V-popover', 'P-popover', 'L-side-stays', 'L-side-holds', ...F_END_IDS, 'S-own-max-height', 'S-exact-fit', 'S-inner-cap-changes', 'S-endless-scroll', 'S-reopen-after-scroll', 'L-late-options', 'L-typing-stays', 'L-cleared-shows-all', 'L-grow-once', 'L-visible-area', 'L-shrunk-holds', 'L-wide-by-side', 'L-half-closed-holds'],
+    expectRed: ['V-popover', 'P-popover', 'L-side-stays', 'L-side-holds', ...F_END_IDS, 'S-own-max-height', 'S-exact-fit', 'S-inner-cap-changes', 'S-endless-scroll', 'S-reopen-after-scroll', 'L-late-options', 'L-typing-stays', 'L-cleared-shows-all', 'L-grow-once', 'L-visible-area', 'L-shrunk-holds', 'L-wide-by-side', 'L-half-closed-holds', 'L-reopen-late-wide', 'L-reopen-late-turn'],
     apply: (src) => replaceOnce(src, /enabled: !coverAnchor, side, align, sideOffset, avoidCollisions, collisionPadding, fieldAlign,/, 'enabled: false, side, align, sideOffset, avoidCollisions, collisionPadding, fieldAlign,'),
   },
   {
@@ -413,11 +424,14 @@ const MUTANTS = [
   },
   {
     id: 'tooltip-live-at-mount-relayed',
-    what: 'Tooltip 掛上時就活著的觸發點也走轉接(0.1.0-beta.165 合回點 83af2bcb 的寫法):span 掛上那一個 commit 身上沒有 Radix 的 handler,'
+    what: 'Tooltip 掛上時就活著的觸發點也走轉接(0.1.0-beta.165 合回點 83af2bcb 的寫法)、接上之後又不補開:span 掛上那一個 commit 身上沒有 Radix 的 handler,'
       + '那一刻收到的焦點開不了提示',
     file: 'components/Tooltip/tooltip.tsx',
+    // 現在有兩道:掛上時就活著的直接包、走轉接的接上之後補開(2027-01-02 BL-1617)。只弄壞第一道,第二道會補開,提示照樣出得來 → 兩道一起弄壞才重現。
+    // 只弄壞第二道由 escape-and-focus-contract-invariant.mjs 的 truncated-host-measured-late 證明會紅
     expectRed: ['T-focus-on-mount'],
-    apply: (src) => replaceOnce(src, /  const \[mountedLive\] = React\.useState\(live\)\n/, '  const [mountedLive] = React.useState(false)\n'),
+    apply: (src) => replaceOnce(replaceOnce(src, /  const \[mountedLive\] = React\.useState\(live\)\n/, '  const [mountedLive] = React.useState(false)\n'),
+      /        if \(opensOnFocus\(event\)\) flushSoon\(.*\n/, ''),
   },
   {
     id: 'tooltip-no-fallback-provider',
@@ -432,6 +446,13 @@ const MUTANTS = [
     file: 'components/Tooltip/tooltip.tsx',
     expectRed: ['T-provider-shared'],
     apply: (src) => replaceOnce(src, /return insideProvider \? tooltip : <TooltipProvider>/, 'return <TooltipProvider>'),
+  },
+  {
+    id: 'tooltip-no-scan-window',
+    what: '掃描窗口沒了(`skipDelayDuration` 是 0):滑到相鄰那顆又要等 0.5 秒 —— 這時一個計時都扣不到,要報產品不對,不是「沒量到」',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['T-provider-shared'],
+    apply: (src) => replaceOnce(src, /skipDelayDuration = MOTION_DELAY_SKIP_MS/, 'skipDelayDuration = 0'),
   },
   {
     id: 'tooltip-yields-to-held-outer',
@@ -534,6 +555,31 @@ const MUTANTS = [
     apply: (src) => replaceOnce(replaceOnce(src, /\n +else if \(next\) \{ delete next\.fallbackSide[^\n]*/, ''), / && !\(node\.dataset\.sideFallback && !open\.widest\)/, ''),
   },
   {
+    id: 'reopen-shows-first-side',
+    what: '上次打開後換過擺法,這次打開也直接露出來 —— React 18 先照窄的寬在右側畫一格,再跳到下方',
+    file: 'lib/overlay-placement.ts',
+    // 只有 React 18:effect 裡的更新(Default)比擺位置的同步重繪晚一輪;React 19 兩種一起做完
+    react18Only: true,
+    expectRed: ['L-reopen-late-wide'],
+    apply: (src) => replaceOnce(src, /\n    hold\(pace\.turned \|\| 0\)/, ''),
+  },
+  {
+    id: 'reopen-hides-after-late-turn',
+    what: '開著一陣子才換的擺法(縮放視窗、內容晚到)也記成剛打開就換 —— 下次打開白白先藏一格(0.1.0-beta.170 做到一半時的寫法)',
+    file: 'lib/overlay-placement.ts',
+    react18Only: true,
+    expectRed: ['L-reopen-late-turn'],
+    apply: (src) => replaceOnce(src, /pace\.seen = seen/, 'pace.turned = pace.seen = seen'),
+  },
+  {
+    id: 'switched-off-stays-hidden',
+    what: '藏著的時候被停用,外殼的透明沒放回來 —— 小窗開著卻一直看不見(BL-1574 第一版)',
+    file: 'lib/overlay-placement.ts',
+    react18Only: true,
+    expectRed: ['L-reopen-switched-off'],
+    apply: (src) => replaceOnce(src, /node\?\.parentElement\?\.style\.setProperty\("opacity", active && held/, 'if (active) node?.parentElement?.style.setProperty(\"opacity\", held'),
+  },
+  {
     id: 'half-closed-width-lost',
     what: '關掉或關到一半又打開時,拿跟著 data-side-fallback 變窄的寬重新記 —— 判回左右側,又多換一次側',
     file: 'lib/overlay-placement.ts',
@@ -545,13 +591,13 @@ const MUTANTS = [
     what: '關到一半又打開,拿掉上次的記號之後不再判一次 —— 停在沒有記號、寬也沒記到的半套狀態,觸發點或視窗一動才跳',
     file: 'lib/overlay-placement.ts',
     expectRed: ['L-half-closed-holds'],
-    apply: (src) => replaceOnce(src, /lockedSide, placement\?\.stale, attach/, 'lockedSide, attach'),
+    apply: (src) => replaceOnce(src, /judgedBy, placement\?\.stale, held, attach/, 'judgedBy, held, attach'),
   },
   {
     id: 'first-commit-width-kept',
     what: '第一次提交的寬也記成最寬的一次 —— 內容掛上後自己收窄、右側放得下了,還停在下方;關掉再打開也又多換一次側',
     file: 'lib/overlay-placement.ts',
-    expectRed: ['L-side-self-narrow', 'L-wide-by-side', 'L-half-closed-holds'],
+    expectRed: ['L-side-self-narrow', 'L-wide-by-side', 'L-half-closed-holds', 'L-reopen-late-turn'],
     apply: (src) => replaceOnce(src, /if \(placed\) (open\.widest = [^\n]*)([^]*?)if \(placed\) open\.side = ([^\n]*)[^]*?else if \(next\) [^\n]*/, '$1$2open.side = next?.fallbackSide ?? (placed ? $3 : undefined)'),
   },
   {
@@ -665,7 +711,7 @@ const MUTANTS = [
     file: 'lib/overlay-placement.ts',
     expectRed: ['L-moved-rejudges'],
     apply: (src) => replaceOnce(replaceOnce(src, /edges: visibleEdgesOf\(node, viewport\),/, 'edges: ((open as any).spot ??= { ...visibleEdgesOf(node, viewport), rect: reference.rect }),'),
-      /verticalSide\(\{ anchor: reference\.rect,/, 'verticalSide({ anchor: (size.edges as any).rect,'),
+      /verticalSide\(\{ \.\.\.at,/, 'verticalSide({ ...at, anchor: (size.edges as any).rect,'),
   },
   {
     id: 'list-keeps-stale-scroll',
@@ -1023,6 +1069,25 @@ function HalfClosedScene({ card, narrows }) {
     </>
   )
 }
+/** 使用者點開、按 Esc 關:內容第一次提交寬 120(右側放得下),effect 裡變成 360(左右都放不下);wait:掛上時不變,等 window.__lateWiden() 才變 */
+function LateWide({ onWide, wait }) {
+  const [wide, setWide] = React.useState(false)
+  React.useEffect(() => { if (wait) window.__lateWiden = () => setWide(true); else { setWide(true); onWide() } }, [])
+  return <div data-late="" style={{ width: wide ? 360 : 120, height: 60 }}>內容</div>
+}
+/** off:第二次打開起,內容變寬的同一個 effect 裡產品把小窗改成  avoidCollisions={false} (不再換側),關掉後改回來 */
+function LateWideScene({ off, wait }) {
+  const opened = React.useRef(0), [free, setFree] = React.useState(false)
+  return (
+    <>
+      <style>{'[data-radix-popper-content-wrapper] > :has([data-late]) { width: max-content !important; min-width: 0 !important; max-width: none !important }'}</style>
+      <Popover onOpenChange={(open) => { if (!open) setFree(false) }}>
+        <PopoverTrigger asChild><button data-anchor="" style={{ position: 'fixed', left: 200, top: 200, width: 80, height: 32 }}>開</button></PopoverTrigger>
+        <PopoverContent side="right" avoidCollisions={!free}><LateWide wait={wait} onWide={() => { if (off && opened.current++) setFree(true) }} /></PopoverContent>
+      </Popover>
+    </>
+  )
+}
 /** 內容第一次提交寬 360(左右都放不下),掛上後自己收成 120(右側放得下);when = 在哪個時機收 */
 function SelfNarrow({ when }) {
   const [wide, setWide] = React.useState(true), narrow = () => setWide(false)
@@ -1113,6 +1178,7 @@ function Scene() {
   if (s.kind === 'sideways') return <SidewaysScene key={s.family} {...s} />
   if (s.kind === 'self-narrow') return <SelfNarrowScene key={JSON.stringify(s)} {...s} />
   if (s.kind === 'half-closed') return <HalfClosedScene key={JSON.stringify(s)} {...s} />
+  if (s.kind === 'late-wide') return <LateWideScene key={JSON.stringify(s)} off={s.off} wait={s.wait} />
   if (s.kind === 'restless') return <RestlessScene key={JSON.stringify(s)} {...s} />
   if (s.kind === 'date-time') return <DateTimeScene key={s.which} which={s.which} />
   if (s.kind === 'side') return <SideScene family={s.family} vw={s.vw} />
@@ -1145,8 +1211,10 @@ createRoot(document.getElementById('root')).render(<TooltipProvider><main id="re
 const RADIX_TREE = radixOverlayVersions(SOURCE_ROOT)
 const treeReactMajor = Number.parseInt(RADIX_TREE.react ?? '0', 10)
 const REACT19_FROM = treeReactMajor >= 19 ? null : REACT19_TEMPLATE
+/** 只在 React 18 的樹上量的列(19 畫不出那一格):19 的樹沒有這一列,別的突變也不必紅它 */
+const REACT18_ROWS = ['L-reopen-late-wide', 'L-reopen-late-turn', 'L-reopen-switched-off']
 /** 突變該紅的列:T 列在 React 18 的樹上另有 `-react19` 那一趟,同一個突變兩趟都要紅;`react18Only` 的突變只紅 React 18 那一趟 */
-const wantedRed = (m) => m.expectRed.flatMap((id) => (id.startsWith('T-') && REACT19_FROM && !m.react18Only ? [id, `${id}-react19`] : [id])).sort()
+const wantedRed = (m) => m.expectRed.filter((id) => treeReactMajor < 19 || !REACT18_ROWS.includes(id)).flatMap((id) => (id.startsWith('T-') && REACT19_FROM && !m.react18Only ? [id, `${id}-react19`] : [id])).sort()
 
 /**
  * A 列的 harness:Popover 同時有 `PopoverAnchor virtualRef` 與 `PopoverTrigger`(workspace 回報的寫法),一般模式 / StrictMode / Activity 由藏到顯
@@ -1290,7 +1358,7 @@ document.body.appendChild(ready)
 async function runAnchorChecks(page, code) {
   const checks = []
   const check = (id, kind, title, pass, detail) => checks.push({ id, kind, title, pass: !!pass, detail })
-  const { pageErrors, dispose } = await mountHarness(page, code, '#anchor-ready')
+  const { dispose } = await mountHarness(page, code, '#anchor-ready')
   try {
     await page.addStyleTag({ content: STYLE })
     const frames = (n) => page.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f) }), n)
@@ -1389,7 +1457,7 @@ async function runAnchorChecks(page, code) {
     const attach = { normal: normal.refAttach, strict: strict.refAttach, activity: activity.refAttach }
     check('C-anchor-react19-replay', 'control', 'harness 是 React 19 開發版、真的會重掛 ref:一般模式 ref 掛 1 次、StrictMode 2 次、Activity 藏了再顯 2 次(React 18 只重跑 effect,A 列量不到)',
       Number.parseInt(react, 10) >= 19 && attach.normal === 1 && attach.strict === 2 && attach.activity === 2, { react, attach })
-    void pageErrors
+    heardPage(page)
     return checks
   } finally {
     dispose()
@@ -1548,7 +1616,7 @@ document.body.appendChild(ready)
 async function runTriggerChecks(page, code, { react19 = false } = {}) {
   const checks = []
   const check = (id, kind, title, pass, detail) => checks.push({ id: react19 ? `${id}-react19` : id, kind, title: react19 ? `[React 19] ${title}` : title, pass: !!pass, detail })
-  const { pageErrors, dispose } = await mountHarness(page, code, '#trigger-ready')
+  const { dispose } = await mountHarness(page, code, '#trigger-ready')
   try {
     const frames = (n) => page.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f) }), n)
     const runCase = async (which, strict) => {
@@ -1628,6 +1696,10 @@ async function runTriggerChecks(page, code, { react19 = false } = {}) {
     const bareRuns = [await runBare(false), await runBare(true)]
     check('T-provider-missing', 'contract', '外層沒有 TooltipProvider:放不下的唯讀 Input 畫得出來、滑過看得到全文;切換可編輯 / 唯讀 / 停用時輸入框是同一個元素、焦點還在(一般模式與 StrictMode;BL-816)',
       bareRuns.every((r) => r.ok), bareRuns.map(({ id, present, shown, steps, errors }) => ({ id, present, shown, steps, errors })))
+    // 掃描窗口 = 第一顆關掉後 300 毫秒(Tooltip 的 `skipDelayDuration`)。機器慢時指標還沒走到第二顆,窗口就過了,量不到「共用」:
+    // 先扣住那個計時,第二顆開了才放(2026-12-31、2027-01-01 誤紅:重來三次也會三次都太慢)
+    // @value-source: packages/design-system/src/tokens/motion/motion.spec.md 「| `MOTION_DELAY_SKIP_MS` | `300ms` |」
+    const SCAN_WINDOW_MS = 300
     const runScan = async (strict) => {
       const id = await page.evaluate((s) => window.__tMount('scan', s), strict)
       await frames(6)
@@ -1637,6 +1709,7 @@ async function runTriggerChecks(page, code, { react19 = false } = {}) {
       await page.hover(at('匯出'))
       if (!await waitOpen('匯出')) throw new InstrumentError(`${id}:第一顆的提示沒打開,量不到掃描窗口`)
       const first = await stateOf('匯出')
+      const scanWindow = await holdTimers(page, SCAN_WINDOW_MS)
       // 連續移動(跟真的滑鼠一樣):瞬移只送一次 pointermove,那一次還在 Radix「正往提示內容移動」的保護期內、不算進觸發點
       const box = await (await page.$(at('列印'))).boundingBox()
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 12 })
@@ -1644,7 +1717,9 @@ async function runTriggerChecks(page, code, { react19 = false } = {}) {
       const opened = await waitOpen('列印')
       const second = await stateOf('列印')
       const effects = await page.evaluate((h) => window.__tEffects[h] ?? 0, id)
+      const held = await scanWindow.release()
       await unmount(id)
+      if (second === 'instant-open') mustHaveHeld(held, `${id}:第一顆關掉後的掃描窗口`) // 第二顆不對 = 產品紅,不管有沒有扣到
       return { id, first, second, opened, effects, ok: first === 'delayed-open' && second === 'instant-open' }
     }
     const scanRuns = [await runScan(false), await runScan(true)]
@@ -1711,7 +1786,7 @@ async function runTriggerChecks(page, code, { react19 = false } = {}) {
     check('C-trigger-strict-dev', 'control', 'harness 是 React 開發版、StrictMode 真的重跑:StrictMode 那幾掛的掛載 layout effect 跑 2 次、一般模式 1 次',
       Object.entries(effects).every(([id, n]) => n === (id.endsWith('-strict') ? 2 : 1)), { react, ...effects })
     // pageerror 與頁內 error 事件是同一批(轉接停不下來時 React 丟的錯),已記在 T 列的實得;這裡不另判儀器失效
-    void pageErrors
+    heardPage(page)
     return checks
   } finally {
     dispose()
@@ -2072,18 +2147,23 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
     ]) {
       const seen = []
       for (const content of contents) {
-        await scene({ kind: 'scrolled', left: 180, ...content }, { width: SMALL.width, height: 420 })
-        await page.waitForSelector('[data-probe="content"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('Popover 沒有打開') })
-        await settle('[data-probe="content"]')
         const at = `[data-probe="content"] ${content.shape ? '[data-area]' : '[data-slot="surface-body"]'}`, area = page.locator(at)
-        const startedAt = await area.evaluate((el, top) => new Promise((moving) => {
-          el.addEventListener('scroll', () => moving(el.scrollTop), { once: true })
-          el.scrollTo({ top, behavior: 'smooth' })
-        }), goal)
-        await page.setViewportSize({ width: SMALL.width, height: 380 })
-        const resizedAt = await area.evaluate((el) => el.scrollTop)
-        // 變矮之後讀到 0 = 位置被夾掉了,那正是要抓的;「真的在捲」看變矮之前
-        if (!(startedAt > 0 && resizedAt < goal)) throw new InstrumentError(`${id}:視窗變矮時不在捲動途中(${startedAt} → ${resizedAt})—— 情境沒造出來`)
+        // 瀏覽器的平滑捲約半秒就播完、停不住:機器頓一下,視窗變矮時已經捲完,要驗的情境不存在。整個關掉重開、再造到成立為止;判定只判成立的那一次,紅了不重來
+        let startedAt, resizedAt
+        for (const until = Date.now() + WAIT_CAP_MS; ;) {
+          await scene({ kind: 'scrolled', left: 180, ...content }, { width: SMALL.width, height: 420 })
+          await page.waitForSelector('[data-probe="content"]', { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('Popover 沒有打開') })
+          await settle('[data-probe="content"]')
+          startedAt = await area.evaluate((el, top) => new Promise((moving) => {
+            el.addEventListener('scroll', () => moving(el.scrollTop), { once: true })
+            el.scrollTo({ top, behavior: 'smooth' })
+          }), goal)
+          await page.setViewportSize({ width: SMALL.width, height: 380 })
+          resizedAt = await area.evaluate((el) => el.scrollTop)
+          // 變矮之後讀到 0 = 位置被夾掉了,那正是要抓的;「真的在捲」看變矮之前
+          if (startedAt > 0 && resizedAt < goal) break
+          if (Date.now() > until) throw new InstrumentError(`${id}:視窗變矮時不在捲動途中(${startedAt} → ${resizedAt})—— 情境沒造出來`)
+        }
         await page.waitForFunction(([selector, top]) => document.querySelector(selector).scrollTop === top, [at, goal], { timeout: 3000 }).catch(() => {})
         seen.push({ ...content, startedAt, resizedAt, end: await area.evaluate((el) => el.scrollTop) })
       }
@@ -2213,9 +2293,11 @@ async function runChecks(page, { shotsDir = null, label = '' } = {}) {
     await page.emulateMedia({ reducedMotion: 'no-preference' }) // 要有收合動畫才停得到一半
     try {
       await openVertical(LOW)
+      const exit = await holdExit(page, CLOSING)
       await page.evaluate((x) => new Promise((done) => { window.__scene({ ...x, closed: true }); requestAnimationFrame(() => requestAnimationFrame(done)) }), { kind: 'vertical', ...LOW, big: false })
       if (!(await page.evaluate(() => document.querySelector('[data-probe="content"]')?.dataset.state === 'closed'))) throw new InstrumentError('L-reopen-rejudges:沒有停在收到一半 —— 情境沒造出來')
       const at = await show({ ...LOW, big: false })
+      await exit.go()
       if (!(await node())) throw new InstrumentError('L-reopen-rejudges:收到一半又打開,換了一個節點 —— 情境沒造出來')
       reopened.push({ how: '收到一半又打開', at })
     } finally { await page.emulateMedia({ reducedMotion: 'reduce' }) }
@@ -2457,17 +2539,12 @@ async function runSidewaysChecks(page, settle) {
   const kept = await show({ w: NARROW }), box = await page.locator(PANEL).boundingBox()
   const to = { x: box.x + box.width - 20, y: box.y + 150 }, STEPS = 10
   // Radix 的斜移保護只有 300 毫秒(離開入口起算),滑鼠要在那之前走過下一列。這一段先扣住那個計時、進到子選單才放:慢機走得再久都還在保護時間內(2026-12-30 CI:走過下一列時已經超過 300 毫秒)
-  await page.evaluate(() => {
-    const set = window.setTimeout, clear = window.clearTimeout, list = []
-    let id = -1, asked = 0
-    window.setTimeout = (run, ms, ...args) => { if (ms !== 300) return set.call(window, run, ms, ...args); asked += 1; list.push({ id: --id, run: () => run(...args) }); return id }
-    window.clearTimeout = (which) => { const at = list.findIndex((one) => one.id === which); if (at < 0) clear.call(window, which); else list.splice(at, 1) }
-    window.__releaseGrace = () => { window.setTimeout = set; window.clearTimeout = clear; delete window.__releaseGrace; for (const one of list) one.run(); return asked }
-  })
+  const grace = await holdTimers(page, 300)
   for (let i = 1; i <= STEPS; i += 1) { await page.mouse.move(from.x + (to.x - from.x) * i / STEPS, from.y + (to.y - from.y) * i / STEPS); await page.evaluate(() => new Promise((done) => requestAnimationFrame(done))) }
-  if (!await page.evaluate(() => window.__releaseGrace())) throw new InstrumentError('L-side-diagonal:離開入口時沒有排 300 毫秒的斜移保護 —— 要扣住的計時對不上,這一列又會看機器快慢')
+  const held = await grace.release()
   await settle('[role="menu"]') // 保護時間過了,被驗的就是「過了也沒關」
   const open = await page.locator('[role="menu"][data-state="open"]').count() // 正在收的不算開著
+  if (kept.side === 'left' && open === 2) mustHaveHeld(held, 'L-side-diagonal:離開入口時的斜移保護')
   check('L-side-diagonal', '子選單留在左側時,滑鼠從入口往左下斜著移、經過下一列,進到子選單 → 子選單一直開著', kept.side === 'left' && open === 2, { kept, open })
   await page.mouse.move(1, 1)
   return checks
@@ -2475,14 +2552,18 @@ async function runSidewaysChecks(page, settle) {
 
 /** 凍住的頁面會拖住後面每一列(沙箱裡整個瀏覽器是同一個行程),所以自己開一個瀏覽器,凍住就關掉重開;凍住 = 等多久都沒有回應,照共用的等待上限等 */
 async function runRestlessChecks(code) {
-  let browser = null, page = null, errors = []
-  const close = async () => { await closeBrowserBetweenRounds(browser); browser = null }
+  let watch = null
+  return restlessChecks(code, (one) => { watch = one }).catch(async (error) => { throw watch ? await watch.blame(error) : error })
+}
+async function restlessChecks(code, watching) {
+  let browser = null, page = null, watch = null
+  const close = async () => { watch?.dispose(); await closeBrowserBetweenRounds(browser); browser = null }
   const ready = async () => {
     if (!browser) {
       browser = await launch()
       page = await openPage(browser)
       await page.setViewportSize({ width: 480, height: 640 })
-      errors = (await mountHarness(page, code, '#ready')).pageErrors
+      watching(watch = watchPage(page, (await mountHarness(page, code, '#ready')).pageErrors))
       await page.addStyleTag({ content: STYLE })
     }
   }
@@ -2499,16 +2580,58 @@ async function runRestlessChecks(code) {
     }, step)
     await page.evaluate((s) => window.__scene(s), { kind: 'half-closed', ...scene })
     await page.waitForFunction((width) => document.querySelector('[data-half]')?.offsetWidth === width, scene.narrows ? 120 : 360)
-    const seen = { ...scene, opened: await run('open'), reopened: await run('reopen'), moved: await run('move') }
+    const seen = { ...scene, opened: await run('open') }, exit = await holdExit(page, CLOSING)
+    seen.reopened = await run('reopen')
+    await exit.go()
+    seen.moved = await run('move')
     await page.setViewportSize({ width: 472, height: 640 })
     seen.shrunk = await run('shrink')
     await page.setViewportSize({ width: 480, height: 640 })
-    if (errors.length) throw new InstrumentError(`頁面例外:${errors.join(' | ')}`)
+    watch.check()
+    return seen
+  }
+  /** 點開 → 看得到的每一種樣子(還沒擺、外殼透明的不算)與擺好了卻藏著的格數,再按 Esc 關掉;第一次打開不算,之後 `times` 次才記。
+   * wait:內容等 10 格過後才變寬(換到下方),看下一次打開有沒有白白先藏 */
+  const readLateWide = async (times, { off = false, wait = false } = {}) => {
+    await ready()
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.evaluate((s) => window.__scene(s), { kind: 'late-wide', off, wait })
+    const seen = []
+    for (let i = 0; i <= times; i++) {
+      await page.evaluate(() => {
+        const shown = window.__lateWide = []
+        shown.hidden = 0
+        const look = () => {
+          // 尺寸通知在版面算完、畫出來之前叫:這時看到的就是這一格會畫的
+          const paint = new ResizeObserver(() => {
+            paint.disconnect()
+            const box = document.querySelector('[data-radix-popper-content-wrapper]'), at = box?.getBoundingClientRect()
+            if (at?.bottom > 0 && getComputedStyle(box).opacity === '0') shown.hidden++
+            else if (at && at.bottom > 0 && shown.at(-1) !== box.firstElementChild.dataset.side) shown.push(box.firstElementChild.dataset.side)
+          })
+          paint.observe(document.body)
+          if (window.__lateWide === shown) requestAnimationFrame(look)
+        }
+        requestAnimationFrame(look)
+      })
+      await page.mouse.click(240, 216)
+      if (wait) await page.evaluate(async () => {
+        for (let n = 0, all = 0; n < 10 && all < 600; all++, n += Number(window.__lateWide.length > 0)) await new Promise((next) => requestAnimationFrame(next))
+        window.__lateWiden()
+      })
+      await page.waitForFunction((end) => document.querySelector('[data-late]')?.offsetWidth === 360 && window.__lateWide.at(-1) === end, off && i ? 'right' : 'bottom', { timeout: WAIT_CAP_MS }).catch(() => {})
+      const shown = await page.evaluate(() => { const list = window.__lateWide; window.__lateWide = null; return { sides: list.join(' → '), hidden: list.hidden } })
+      if (i) seen.push(wait ? shown : shown.sides)
+      await page.keyboard.press('Escape')
+      await page.waitForFunction(() => !document.querySelector('[data-radix-popper-content-wrapper]'), null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('L-reopen-late-wide:Popover 沒有關掉') })
+    }
+    watch.check()
     return seen
   }
   const read = async (scene) => {
     await ready()
     await page.emulateMedia({ reducedMotion: scene.again === 'closing' ? 'no-preference' : 'reduce' }) // 要有收起動畫才停得到一半
+    const exit = scene.again === 'closing' ? await holdExit(page, CLOSING) : null
     // 打開之後一格一格看:每一格在哪一側
     let timer
     const seen = await Promise.race([
@@ -2542,8 +2665,9 @@ async function runRestlessChecks(code) {
       new Promise((done) => { timer = setTimeout(() => done(null), WAIT_CAP_MS) }),
     ])
     clearTimeout(timer)
-    if (!seen) await close()
-    if (errors.length) throw new InstrumentError(`頁面例外:${errors.join(' | ')}`)
+    if (seen) await exit?.go()
+    else await close()
+    watch.check()
     const sides = seen?.sides
     return { ...scene, frozen: !seen, turns: sides?.filter((side, i) => i && side !== sides[i - 1]).length, late: seen?.late, back: seen?.back, self: seen?.self ?? undefined, broken: seen?.broken, end: sides?.at(-1) }
   }
@@ -2556,6 +2680,8 @@ async function runRestlessChecks(code) {
   const narrowed = []
   // React 18 的 useEffect 在擺好之後才跑:那時已經改到下方,照「左右側改到上下之後,內容變窄 → 不換回左右側」留著,不是這一列要量的 → 只在 19 量
   for (const family of ['popover', 'hovercard', 'tooltip', 'submenu']) for (const when of ['layout', 'microtask', ...(treeReactMajor >= 19 ? ['effect'] : [])]) narrowed.push(await read({ kind: 'self-narrow', family, when }))
+  // React 19 畫不出那一格:弄壞也不會紅,綠燈是零證據 → 只在 18 量
+  const late = treeReactMajor < 19 ? await readLateWide(20) : null, turned = late && await readLateWide(5, { wait: true }), off = late && await readLateWide(3, { off: true })
   const chase = await read({ side: 'bottom', chase: true })
   await close()
   return [
@@ -2563,11 +2689,12 @@ async function runRestlessChecks(code) {
     { id: 'L-half-closed-holds', kind: 'contract', title: '開在右側、寬 360 放不下改開在下方,收到一半又打開(小窗、名片;寬固定、打開後自己收成 120)→ 照新的寬停好:寬的在下方且帶著 data-side-fallback、窄的回右側;再推一下觸發點、縮窄視窗都不換側', pass: half.every((m) => m.opened.side === 'bottom' && m.opened.mark === 'bottom' && [m.reopened, m.moved, m.shrunk].every((at) => at.turns === 0 && at.side === (m.narrows ? 'right' : 'bottom') && at.mark === (m.narrows ? null : 'bottom'))), detail: half },
     { id: 'L-side-self-narrow', kind: 'contract', title: '開在右側、內容第一次提交寬 360 左右都放不下,掛上後自己收成 120(小窗、名片、提示、子選單 × 在哪個時機收)→ 照新的寬重判,停在右側', pass: narrowed.every((m) => !m.frozen && m.self?.width === 120 && m.self.beside && !m.self.turned), detail: narrowed },
     { id: 'L-side-own-width', kind: 'contract', title: '開在左右側、內容在左側寬右側窄(小窗、名片):觸發點推到右側放得下的地方 → 換到右側就停,不被拉回左側', pass: own.every((m) => !m.frozen && m.turns === 1 && m.late === 0 && m.end === 'right'), detail: own },
+    ...(late ? [{ id: 'L-reopen-late-wide', kind: 'contract', title: '開在右側、內容在 effect 裡變寬而改開在下方,關掉再點開 20 次 → 每次看得到的第一格就在下方', pass: late.every((m) => m === 'bottom'), detail: late }, { id: 'L-reopen-late-turn', kind: 'contract', title: '同一種小窗,開著 10 格之後內容才變寬而改開在下方,關掉再點開 5 次 → 每次擺好就露出來,一格都沒藏', pass: turned.every((m) => m.sides === 'right → bottom' && !m.hidden), detail: turned }, { id: 'L-reopen-switched-off', kind: 'contract', title: '同一種小窗,第二次起打開的同一刻產品把它改成 `avoidCollisions={false}` → 每次都看得見、停在右側,不會一直透明', pass: off.every((m) => m.split(' → ').at(-1) === 'right'), detail: off }] : []),
     { id: 'L-chase-alive', kind: 'contract', title: '虛擬錨點跟著浮層走、判定永遠停不下來 → 頁面照樣有回應', pass: !chase.frozen, detail: chase },
   ]
 }
 
-async function runVariant(page, label, mutate, opts, anchorDepEnv) {
+async function runVariant(page, label, mutate, opts, anchorDepEnv, steps = runChecks) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: HARNESS, harnessName: 'overlay-placement-harness.tsx', mutate })
   // T、A 兩支 harness 自己掛一般 / StrictMode(/ Activity)對照:ownsReactMode,--react19-strict 那一趟不再包一層(ds-source-harness.mjs REACT19_STRICT)
   const triggerCode = await bundleDsHarness({ root: SOURCE_ROOT, harness: TRIGGER_HARNESS, harnessName: 'tooltip-trigger-relay-harness.tsx', ownsReactMode: true, mutate, depEnv: REACT_DEV_ENV })
@@ -2575,13 +2702,13 @@ async function runVariant(page, label, mutate, opts, anchorDepEnv) {
   const triggerCode19 = REACT19_FROM ? await bundleDsHarness({ root: SOURCE_ROOT, harness: TRIGGER_HARNESS, harnessName: 'tooltip-trigger-relay-harness.tsx', ownsReactMode: true, mutate, depEnv: REACT_DEV_ENV, resolveFrom: REACT19_FROM }) : null
   const anchorCode = await bundleDsHarness({ root: SOURCE_ROOT, harness: ANCHOR_HARNESS, harnessName: 'popover-virtual-anchor-harness.tsx', ownsReactMode: true, mutate, depEnv: anchorDepEnv ? [REACT_DEV_ENV, anchorDepEnv] : REACT_DEV_ENV, resolveFrom: REACT19_FROM ?? undefined })
   mutate?.assertApplied?.()
-  const { pageErrors, dispose } = await mountHarness(page, code, '#ready')
+  const { pageErrors, dispose } = await mountHarness(page, code, '#ready'), watch = watchPage(page, pageErrors)
   let checks
   try {
     await page.addStyleTag({ content: STYLE })
-    checks = await runChecks(page, opts)
-    if (pageErrors.length) throw new InstrumentError(`頁面例外:${pageErrors.join(' | ')}`)
+    checks = await watch.judge(() => steps(page, opts))
   } finally {
+    watch.dispose()
     dispose()
   }
   const restlessChecks = await runRestlessChecks(code)
@@ -2633,6 +2760,8 @@ try {
     }
   } else {
     const problems = []
+    // 頁面丟例外判產品紅:走這支自己的那一趟驗(跟基準同一片)
+    if (!SHARD || SHARD.k === 0) problems.push(...await pageExceptionControl({ open: async () => { const b = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }); return { page: await (await b.newContext({ viewport: WIDE })).newPage(), close: () => b.close() } }, go: (p, steps) => runVariant(p, '對照', null, undefined, undefined, steps) }))
     const covered = new Set()
     const skipped = (m) => m.react18Only && !REACT19_FROM
     // null = 基準;排第一個,所以只在第 0 片(或不分片)
@@ -2685,7 +2814,10 @@ try {
     }
   }
 } catch (error) {
-  if (error instanceof InstrumentError) {
+  if (error instanceof PageException) {
+    console.error(productLine(error))
+    process.exitCode = 1
+  } else if (error instanceof InstrumentError) {
     console.error(`\n✗ ${INSTRUMENT_FAIL_MARKER}:${error.message} —— 不是產品裁決,但這一趟不能算通過`)
     process.exitCode = 1
   } else {

@@ -15,9 +15,13 @@
  * 清單的量法與 audit-a11y.mjs 同一份:index.json 裡 type === 'story' 的全部 id,經 scripts/lib/a11y-gate.mjs 的
  * createA11yStoryCorpus 排序去重(基線寫入與 --gate 比對用的也是它)—— 不另寫一份「哪些 story 算數」(M17)。
  *
- * 用法:node scripts/gates/browser/a11y-corpus-invariant.mjs [--static=<dir>] [--selftest]
+ * 用法:node scripts/gates/browser/a11y-corpus-invariant.mjs [--static=<dir>] [--index-only] [--selftest]
+ *   --index-only(推送前本機用,BL-1021):不讀建置,當場用 `storybook index` 列出現在的 story 清單(約 6 秒)再比 —— 同一份設定、同一個篩法,
+ *   只少了「建置是不是這個 commit」那一半,那一半由 CI 判。2026-12-31 run 52963412109 加了三則 story 沒更新基線,要等建置完才紅。
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createA11yStoryCorpus } from '../../lib/a11y-gate.mjs'
@@ -79,9 +83,14 @@ function main() {
     console.log('✓ a11y-corpus selftest:加一則 / 刪一則 / 改名各紅並點名,相同綠,四種儀器失效不讀成通過')
     return
   }
-  const staticDir = resolve(ROOT, args.find((a) => a.startsWith('--static='))?.slice('--static='.length) ?? 'storybook-static')
-  requireStorybookBuild(join(staticDir, 'index.json'))
+  const listed = args.includes('--index-only') ? mkdtempSync(join(tmpdir(), 'a11y-corpus-index-')) : null
+  const staticDir = listed ?? resolve(ROOT, args.find((a) => a.startsWith('--static='))?.slice('--static='.length) ?? 'storybook-static')
+  if (!listed) requireStorybookBuild(join(staticDir, 'index.json'))
   try {
+    if (listed) {
+      const run = spawnSync(process.execPath, ['--', join(ROOT, 'node_modules/storybook/dist/bin/dispatcher.js'), 'index', '--disable-telemetry', '--quiet', '-c', join(ROOT, '.storybook'), '-o', join(listed, 'index.json')], { cwd: ROOT, encoding: 'utf8' })
+      if (run.status !== 0 || !existsSync(join(listed, 'index.json'))) throw new InstrumentError(`storybook index 沒有列出 story 清單(結束碼 ${run.status}):${`${run.stderr}${run.stdout}`.trim().split('\n').slice(-3).join(' / ').slice(0, 400)}`)
+    }
     const built = builtStoryIds(JSON.parse(readFileSync(join(staticDir, 'index.json'), 'utf8')))
     if (!existsSync(join(ROOT, BASELINE))) throw new InstrumentError(`找不到 ${BASELINE}`)
     const baseline = baselineStoryIds(JSON.parse(readFileSync(join(ROOT, BASELINE), 'utf8')))
@@ -91,12 +100,13 @@ function main() {
       for (const id of r.missing) console.error(`  − 基線有、建置沒有:${id}`)
       for (const id of r.unexpected) console.error(`  + 建置有、基線沒有:${id}`)
       console.error('修:加 / 刪 / 改名 story 後跑 `npm run build-storybook && npm run a11y:check -- --baseline-write --new-only`(只掃新的那幾則),把新基線跟這次改動一起 commit(commit 訊息寫為什麼)。')
-      process.exit(1)
+      process.exitCode = 1
+      return
     }
     console.log(`✓ a11y-corpus:基線與建置的 story 清單相同(${built.storyIds.length} 則)`)
   } catch (e) {
-    if (e instanceof InstrumentError) { console.error(`${INSTRUMENT_FAIL_MARKER} a11y-corpus:${e.message}`); process.exit(2) }
+    if (e instanceof InstrumentError) { console.error(`${INSTRUMENT_FAIL_MARKER} a11y-corpus:${e.message}`); process.exitCode = 2; return }
     throw e
-  }
+  } finally { if (listed) rmSync(listed, { recursive: true, force: true }) }
 }
 if (isDirectRun(import.meta.url)) main()

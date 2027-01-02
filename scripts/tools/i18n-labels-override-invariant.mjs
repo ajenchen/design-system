@@ -64,6 +64,7 @@ import { mkdtempSync, writeFileSync, existsSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { INSTRUMENT_FAIL_MARKER, launchBrowserOrSkip } from '../lib/launch-browser.mjs'
+import { PageException, freshPage, pageExceptionControl, productLine, watchPage } from '../lib/page-exceptions.mjs'
 import { InstrumentError, REPO_ROOT, bundleDsHarness, dsSourceDir, makeDriver, mountHarness, mutantFor, replaceOnce, resolveSourceRoot } from '../lib/ds-source-harness.mjs'
 import { isDirectRun } from '../lib/direct-run.mjs'
 
@@ -354,12 +355,12 @@ async function pressIn(page, driver, name, what) {
 }
 
 /** 決策卡互動後的字:{ 區塊: { previous?, error } } */
-async function measureInteractive(page, mutate) {
+async function measureInteractive(page, mutate, steps = null) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: BROWSER_PROBE, harnessName: 'i18n-labels-override-browser-probe.tsx', mutate })
-  const { pageErrors, dispose } = await mountHarness(page, code, '[data-probe-ready]')
+  const { pageErrors, dispose } = await mountHarness(page, code, '[data-probe-ready]'), watch = watchPage(page, pageErrors)
   const driver = makeDriver(page)
   const out = {}
-  try {
+  await watch.judge(steps ? () => steps(page) : async () => {
     for (const prefix of ['i18n', 'default']) {
       // 兩題步進:按「下一題」→ 第二題 footer 有兩顆(上一題 + 送出);再按「送出」(複選一項都沒勾)→ errorMulti
       const steps = `${prefix}-steps`
@@ -382,8 +383,7 @@ async function measureInteractive(page, mutate) {
       await driver.waitFor(`!!document.querySelector('[data-probe="${other}"] [role="alert"]')`, `${other} 出現錯誤訊息`)
       out[other] = { error: (await readSection(page, other))?.alert ?? null }
     }
-    if (pageErrors.length) throw new InstrumentError(`瀏覽器頁面例外:${pageErrors[0]}`)
-  } finally { dispose() }
+  }).finally(() => { watch.dispose(); dispose() })
   for (const [name, v] of Object.entries(out)) if (!v.error) throw new InstrumentError(`${name} 的錯誤訊息是空的 —— 量具沒在看`)
   return out
 }
@@ -452,11 +452,11 @@ const OV_CSS = '.overflow-x-auto{overflow-x:auto}.overflow-y-hidden{overflow-y:h
   + '.relative{position:relative}.absolute{position:absolute}.shrink-0{flex-shrink:0}button{white-space:nowrap}'
 
 /** Tabs / ChipGroup 的溢出工具鈕讀屏名稱:{ 區塊: { left, right, menu } };量不到(沒溢出、箭頭沒出來)= 儀器失效 */
-async function measureOverflowLabels(page, mutate) {
+async function measureOverflowLabels(page, mutate, steps = null) {
   const code = await bundleDsHarness({ root: SOURCE_ROOT, harness: OV_PROBE, harnessName: 'i18n-labels-override-overflow-probe.tsx', mutate })
-  const { pageErrors, dispose } = await mountHarness(page, code, '[data-ov-ready]')
+  const { pageErrors, dispose } = await mountHarness(page, code, '[data-ov-ready]'), watch = watchPage(page, pageErrors)
   const driver = makeDriver(page)
-  try {
+  return watch.judge(steps ? () => steps(page) : async () => {
     await page.addStyleTag({ content: OV_CSS })
     await driver.settle()
     // 捲動區要真的放不下;捲到中間 → 左右箭頭同時出現(useScrollEdges 聽 scroll 事件)
@@ -473,13 +473,12 @@ async function measureOverflowLabels(page, mutate) {
       right: s.querySelector('[data-overflow-arrow="right"] button')?.getAttribute('aria-label') ?? null,
       menu: s.querySelector('button[aria-haspopup]')?.getAttribute('aria-label') ?? null,
     }])))
-    if (pageErrors.length) throw new InstrumentError(`瀏覽器頁面例外:${pageErrors[0]}`)
     for (const [name, v] of Object.entries(out)) {
       const want = name.endsWith('-menu') ? v.menu : v.left && v.right
       if (!want) throw new InstrumentError(`${name}:${name.endsWith('-menu') ? '⌄' : '左右箭頭'}沒有畫出來 —— 量具沒在看(${JSON.stringify(v)})`)
     }
     return out
-  } finally { dispose() }
+  }).finally(() => { watch.dispose(); dispose() })
 }
 
 /** 打包(可帶突變)→ node 執行 → { 場景: html };任何一步失敗 = 儀器失效 */
@@ -655,7 +654,7 @@ const MUTANTS = [
     apply: (src) => replaceOnce(src, /labels\.range\(rangeStart, rangeEnd, total\)/, 'labels.range(rangeStart, rangeEnd, rangeEnd)') },
   { id: 'datatable-not-forwarded', what: 'DataTable 不轉發 pagination 的 labels / prevAriaLabel / nextAriaLabel(= 2026-11-26 前)', file: DATA_TABLE,
     expectRed: ['DT-range', 'DT-size', 'DT-prev', 'DT-next'],
-    apply: (src) => replaceOnce(src, /\s+labels=\{paginationOpts\?\.labels\}\s+prevAriaLabel=\{paginationOpts\?\.prevAriaLabel\}\s+nextAriaLabel=\{paginationOpts\?\.nextAriaLabel\}/, '') },
+    apply: (src) => replaceOnce(src, /\{\.\.\.\{ showTotal, pageSizeOptions, labels: pagerLabels, prevAriaLabel, nextAriaLabel \}\}/, '{...{ showTotal, pageSizeOptions }}') },
   { id: 'thinking-hardcoded', what: 'AgentThinking 標題寫死(= 2026-11-26 前)', file: AGENT,
     expectRed: ['T-prop-thinking', 'T-prop-done', 'T-i18n-thinking', 'T-i18n-done', 'T-prop-over-i18n', 'I-nest-other-key', 'I-nest-same-key'],
     apply: (src) => replaceOnce(src, /\{thinking \? titleThinking : titleDone\}/, "{thinking ? '思考中' : '思考過程'}") },
@@ -839,6 +838,8 @@ async function main() {
     return
   }
   const problems = []
+  // 頁面丟例外判產品紅:走這支自己的那一趟驗(兩段各驗一次)
+  for (const part of [measureInteractive, measureOverflowLabels]) problems.push(...await pageExceptionControl({ open: freshPage(() => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })), go: (p, steps) => part(p, undefined, steps) }))
   if (baseRed.length) problems.push(`基準(現行原始碼)就紅:${baseRed.map((r) => r.id).join(' / ')}`)
   const covered = new Set()
   for (const m of MUTANTS) {
@@ -862,6 +863,7 @@ const isMain = isDirectRun(import.meta.url)
 if (isMain) {
   main().then(() => browser?.close()).catch(async (error) => {
     await browser?.close().catch(() => {})
+    if (error instanceof PageException) { console.error(productLine(error)); process.exit(1) }
     if (error instanceof InstrumentError) { console.error(`${INSTRUMENT_FAIL_MARKER} i18n-labels-override:${error.message}`); process.exit(2) }
     console.error(error)
     process.exit(1)

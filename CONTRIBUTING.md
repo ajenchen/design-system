@@ -11,7 +11,7 @@
 
 ## Release(canonical five-step machine workflow)
 
-Release 的 machine SSOT 是 `infra/governance/release-workflow.json`:`pr-checks → merge → publish → readback → consumer` 五步全 AUTO;公開入口只有 `npm run release:auto`(安全續跑)與 `npm run release:status`(唯讀)。發版說明的「新增 / 行為與畫面變更 / 破壞性變更」三段由 `scripts/tools/release-github-release.mjs` 從變更帳本 `packages/design-system/ds-changes.json` 產生,GitHub 自動產生的 PR 清單接在後面;帳本怎麼寫 → `packages/design-system/ds-canonical/references/props-naming.md`「相容政策」。無 changeset 流程(stale changesets 已於 2026-05-29 清除,per commit `0146e02f`)。
+Release 的 machine SSOT 是 `infra/governance/release-workflow.json`:`pr-checks → merge → publish → readback → consumer` 五步全 AUTO;公開入口與各自用途見 `packages/design-system/ds-canonical/skills/standard-release/SKILL.md`。發版說明的「新增 / 行為與畫面變更 / 破壞性變更」三段由 `scripts/tools/release-github-release.mjs` 從變更帳本 `packages/design-system/ds-changes.json` 產生,GitHub 自動產生的 PR 清單接在後面;帳本怎麼寫 → `packages/design-system/ds-canonical/references/props-naming.md`「相容政策」。無 changeset 流程(stale changesets 已於 2026-05-29 清除,per commit `0146e02f`)。
 
 ### Release flow
 

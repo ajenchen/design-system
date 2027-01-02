@@ -10,7 +10,7 @@ This file contains Claude Code mechanics only. Shared product rules, SSOT pointe
 
 ## Discovery surfaces
 
-- `.claude/skills/**` is the generated Claude view of the same classified workflows published to `.agents/skills/**`. Change the DS canonical skill and regenerate; never maintain two versions by hand.
+- `.claude/skills/**` is the generated Claude view of the same classified workflows published to `.agents/skills/**`. Change the DS canonical skill and regenerate; never maintain two versions by hand. Pointer files for skills shipped by other packages are covered in `AGENTS.md`.
 - `.claude/settings.json` registers the two provider-neutral thin adapters in `governance/bin/`.
   The dispatcher invokes the exact-version npm governance payload; deleting or retiring the Claude
   discovery surface cannot remove the shared launcher substrate used by other providers.
@@ -53,4 +53,5 @@ Review the resulting diff and merge only through the protected upgrade PR after 
   independently signed target-bound evidence and external enforcement readback.
 - Newly generated `.claude/skills/**` are discovered on the next session. Do not use `/clear` as a substitute for a reviewed upgrade.
 
-For preview, Netlify, app creation, handoff, and product workflow, follow `README.md`; those rules are provider-neutral.
+For preview, Netlify, app creation, and product workflow, follow `README.md`; for handoff, use the
+`delivery-handoff` skill. Those rules are provider-neutral.
