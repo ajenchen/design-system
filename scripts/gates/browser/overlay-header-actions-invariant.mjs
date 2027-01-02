@@ -462,6 +462,7 @@ requireFreshStorybookBuild(S, [
   'packages/design-system/src/components/DataTable/data-table-column-visibility-panel.tsx',
   'packages/design-system/src/components/DataTable/data-table-sort-manager.tsx',
   'packages/design-system/src/components/DataTable/data-table-filter-panel.tsx',
+  'packages/design-system/src/components/DataTable/lib/panel-bulk-action.tsx',
   'packages/design-system/src/components/DataTable/data-table.stories.tsx',
 ])
 const sv = await startA11yStaticServer({ rootDirectory: S, defaultFile: 'iframe.html' })
