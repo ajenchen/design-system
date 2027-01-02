@@ -74,16 +74,18 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, hide = fals
   let reactSeen = false
   const DOC_TEXT = /^document-(?:text|h[1-4]|heading|caption(?:-warn)?|label(?:-[a-z]+)?|list|table|summary|quote|pre(?:-text)?|code(?:-small)?|link)$/
   const TEXT_TAG = new Set(['P', 'SPAN', 'STRONG', 'EM', 'B', 'I', 'CODE', 'A', 'PRE', 'UL', 'OL', 'LI', 'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TH', 'TD', 'CAPTION', 'SUMMARY', 'BLOCKQUOTE'])
+  const ROWS = new Set(['TR', 'THEAD', 'TBODY', 'TFOOT'])
   const styled = Boolean(document.querySelector('[class*="document-"]'))
   const owner = (el) => { for (let f = fiberOf(el)?.return; f; f = f.return) if (COMPONENT.has(f.tag)) return f; return null }
   const styledText = (el) => {
     if (el.matches('.document-inline a, .document-inline code')) return true
     let by = owner(el)
-    for (let n = el; n; n = n.parentElement) {
+    let below = null
+    for (let n = el; n; below = n, n = n.parentElement) {
       const o = owner(n)
       if (o !== by && o?.alternate !== by) {
-        // 說明頁的小工具(Th / Td …)包在樣式名裡面:往上接著看;別的元件(說明句裡夾的 Button)→ 不是說明字
-        if (!by || !(doc.has(by.type) || doc.has(by.elementType))) return false
+        // 說明頁的小工具(Th / Td …)包在樣式名裡面:往上接著看;範例檔把表格的一列拆成自己的元件(最外層就是 <tr>)也是,它只排列;別的元件(說明句裡夾的 Button)→ 不是說明字
+        if (!by || !(doc.has(by.type) || doc.has(by.elementType) || ROWS.has(below?.tagName))) return false
         by = o
       }
       if ([...n.classList].some((c) => DOC_TEXT.test(c))) return true
@@ -150,6 +152,13 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, hide = fals
   }
   const story = document.getElementById('storybook-root')
   const CLEAR = /^rgba\(.*, 0\)$|^transparent$/
+  const isPainted = (el) => { const cs = getComputedStyle(el); return !CLEAR.test(cs.backgroundColor) || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none' || (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) || ['Top', 'Right', 'Bottom', 'Left'].some((side) => cs[`border${side}Style`] !== 'none' && parseFloat(cs[`border${side}Width`]) > 0) }
+  // 沒畫東西、寬度由外面給的包層(格子裡包著元件的那個 div):格子變寬它就變寬,看得到的一樣都沒變。不記它的寬度,裡面每一塊自己的寬度與位置照記
+  const fillsWidth = (el) => {
+    const cs = getComputedStyle(el)
+    return el.children.length > 0 && !el.ownerSVGElement && ['block', 'flex', 'grid'].includes(cs.display) && String(el.computedStyleMap?.().get('width')) === 'auto'
+      && !isPainted(el) && ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && ['::before', '::after'].every((which) => ['none', 'normal'].includes(getComputedStyle(el, which).content))
+  }
   const outline = []
   const texts = []
   // 一段字的行框:行內、裡面只有字的那種(行內程式碼、連結)連自己的底色與內距一起算;其餘只取字。清單的圓點不是文字節點,另加清單左緣到字之間那一格
@@ -189,7 +198,7 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, hide = fals
     const shape = el.namespaceURI?.endsWith('/svg') ? [cs.stroke, cs.strokeWidth, cs.fill, ...SHAPE.map((a) => el.getAttribute(a) ?? ''), ...(inSvg && el.tagName !== 'text' ? BOX.map((a) => el.getAttribute(a) ?? '') : [])].join(',') : ''
     const field = ['INPUT', 'TEXTAREA'].includes(el.tagName) ? getComputedStyle(el, '::placeholder').color : ''
     const look = [el.tagName, boxStyle(cs), own ? textStyle(cs) : '', field, still && !boxless ? near(b.height) : '', shape, ...pseudo]
-    const width = still && !boxless ? near(b.width) : ''
+    const width = still && !boxless && !fillsWidth(el) ? near(b.width) : ''
     const top = (k) => (k.still && still ? near(k.top - b.top) : '')
     const left = (k) => (k.still && still ? near(k.left - b.left) : '')
     const s = hashText([...look, setWidth(el), text ? '' : width, '(', ...kids.map((k) => `${k.s}@${top(k)}${text ? `~${k.place}` : `/${left(k)}`}${Math.min(k.right, down.clip) > b.right + 1 ? '>' : ''}`), ')'].join('|'))
@@ -227,7 +236,6 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, hide = fals
   // 說明表格的格子是說明排版,不是範例:格子跟著說明字變寬變高,裡面的元件沒變。元件自己的表格(最近的 table 沒有 document-table)照算範例
   // 整塊都由說明頁排版元件畫的(色樣、圖例),或說明表格的格子裡沒有任何元件:也不是範例
   // 格子裡由範例檔自己畫的色塊、外框仍是範例(顏色對照表就是這樣畫的);說明排版元件畫的不是
-  const isPainted = (el) => { const cs = getComputedStyle(el); return !CLEAR.test(cs.backgroundColor) || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none' || (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) || ['Top', 'Right', 'Bottom', 'Left'].some((side) => cs[`border${side}Style`] !== 'none' && parseFloat(cs[`border${side}Width`]) > 0) }
   const drawnByDoc = (el) => [el, ...el.querySelectorAll('*')].every((n) => doc.has(writer(n)) || (el.closest('.document-table') && byPage(n) && (FURNITURE.has(n.tagName) ? !n.style.backgroundColor && !n.style.backgroundImage : !isPainted(n))))
   const docCell = (el) => ['TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TH', 'TD', 'COLGROUP', 'COL'].includes(el.tagName) && Boolean(el.closest('table')?.classList.contains('document-table'))
   const visit = (el) => {
@@ -320,7 +328,7 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, hide = fals
     const plans = els.map((el) => {
       const cs = getComputedStyle(el)
       const set = []
-      for (const [name, none] of [['clip-path', 'none'], ['mask-image', 'none'], ['mask-border-source', 'none'], ['-webkit-mask-box-image-source', 'none'], ['clip', 'auto'], ['filter', 'none'], ['content-visibility', 'visible']]) if (cs.getPropertyValue(name) && cs.getPropertyValue(name) !== none) set.push([name, none])
+      for (const [name, none] of [['clip-path', 'none'], ['mask-image', 'none'], ['mask-border-source', 'none'], ['-webkit-mask-box-image-source', 'none'], ['clip', 'auto'], ['filter', 'none'], ['content-visibility', 'visible']]) if (cs.getPropertyValue(name) && cs.getPropertyValue(name) !== none && !(el === page && name === 'filter' && window.__greyText)) set.push([name, none]) // __greyText = 量的時候自己掛的濾鏡(example-align.mjs),裁不到東西
       const contain = cs.contain.replace('strict', 'size layout style').replace('content', 'layout style').replace(/\bpaint\b/, '').trim() || 'none'
       if (contain !== cs.contain) set.push(['contain', contain])
       if (el !== page && (cs.overflowX !== 'visible' || cs.overflowY !== 'visible')) {
@@ -368,7 +376,7 @@ export const EXAMPLE_ROOTS_PROBE = async ({ docChunks, mark = false, hide = fals
   const { cells: sheetCells, pads, own: ownPads, words: wordNodes, SIDES } = styled ? sheetOf() : { cells: [], pads: [], own: [], words: [], SIDES: [] }
   // foreign = 不是說明排版、也不是這一頁的範例檔寫的(元件自己的外框);包著整頁的那幾層(Storybook 的外層)不算
   const byDoc = (el) => doc.has(writer(el)) || [...el.classList].some((c) => c.startsWith('document-'))
-  if (expose) window.__examplePage = { docEls, hidden, isPainted, SKIP, cells: sheetCells, words: wordNodes, SIDES, outside, unclip, stillCuts, DETAILS_OPEN, byDoc, foreign: (el) => !byDoc(el) && !byPage(el) && !el.contains(pageTop) }
+  if (expose) window.__examplePage = { docEls, hidden, isPainted, fillsWidth, SKIP, cells: sheetCells, words: wordNodes, SIDES, outside, unclip, stillCuts, DETAILS_OPEN, byDoc, foreign: (el) => !byDoc(el) && !byPage(el) && !el.contains(pageTop) }
   if (!mark) return { roots, boxes, outline, texts: said, census, docText, sheet: { pads, own: ownPads, words: wordNodes.map((n) => n.data) } }
 
   for (const n of document.querySelectorAll('[data-review-root], [data-review-click]')) { n.removeAttribute('data-review-root'); n.removeAttribute('data-review-click') }
