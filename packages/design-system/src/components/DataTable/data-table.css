@@ -363,7 +363,8 @@
    這不是「線」:凍結邊界線照舊是 1px 偽元素(下方 `.dtPanelBoundary*`),不用陰影畫。
    表頭那一列不改(高一列、黏頂,不隨直向捲動重畫)。主閘 I28 比的是兩邊「實底相同、上面疊的層數與顏色相同」,不比寫法。 */
 /* `.dtMountedGround` = 已掛載的列底下那一塊(data-table.tsx `mounted`;2026-12-23):蓋住墊底的骨架,顏色要跟沒有骨架底時一模一樣,
-   所以疊的是同樣那幾層、同一種畫法。它跟著換列改位置,重畫的範圍只有它自己。 */
+   所以疊的是同樣那幾層、同一種畫法。它跟著換列改位置,重畫的範圍只有它自己。
+   釘選欄墊底的骨架也掛它(lib/scrollbar-film.tsx `SkeletonFilm` 的 `ground`),理由寫在那裡。 */
 .dtMountedGround {
   background-color: var(--dt-underlay, var(--canvas));
 }
