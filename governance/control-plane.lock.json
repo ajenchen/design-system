@@ -10,7 +10,7 @@
   "contractDigest": "sha256:0d6cc32cbbff00d291c9bee21a9997ed5bb4c21e28f79c3f3e196573af3cd218",
   "files": [
     {
-      "hash": "sha256:e5e87b435344d9b708ba9a6fe481bae2b42672688e53d93cd6701668c999f6bc",
+      "hash": "sha256:ae963db21bd899fac21ec9440d6dae8fe313e3c603509e442e79109bbec08027",
       "mode": "0644",
       "path": "PROVENANCE.md",
       "size": 55405,
@@ -38,7 +38,7 @@
       "type": "file"
     },
     {
-      "hash": "sha256:0c1b033249d05f22f2fba8b27baa532af03cf840229e794496c36476b3c3438c",
+      "hash": "sha256:89e1981f52a0c0614d5f7ba8678376769485a87d14fd347c7c9d768d9ab4e6cb",
       "mode": "0644",
       "path": "control-plane.json",
       "size": 132579,
@@ -66,7 +66,7 @@
       "type": "file"
     }
   ],
-  "inputDigest": "sha256:9424dda719462c6f49a3e2c512f05dc8aa633ccba383df7a1a9c186077730cc8",
+  "inputDigest": "sha256:fb0416fe0c53092b5738967f91cca91e40bd79dd5bc361c27f15545479a5e031",
   "outputDirectory": "governance/generated",
   "role": "ds-author",
   "schemaVersion": 2,
@@ -518,7 +518,7 @@
       ]
     }
   ],
-  "snapshotDigest": "sha256:dba7a43981d0a5490a0648e2dfc1620542231f74ad997dc32009626e707d9e71",
+  "snapshotDigest": "sha256:0db1bc05831cc953a06f44c8d063be5247ec3aec11f05d6e4509a7f4216121ad",
   "sources": [
     {
       "hash": "sha256:faad219ed05afe9ebf489b541e08f8a6305b4f62a82bdc44b2183f0971c945ad",
@@ -667,7 +667,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:5d2a2ec6c75a3ce16a7a0fa8bae18902881fd9abea7a02b756497453bf0773a3",
+      "hash": "sha256:09cb18892f29e09ac4f7fbcea0adae3b134f878e8b4754f5c341458640f1eff5",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3082,7 +3082,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 1,
-      "hash": "sha256:b87daa1ab87c54eea2e836fef9273ee4b90711c748894f86f9c5c2c97a51f652",
+      "hash": "sha256:9e89bc3ae741ab887e5c2a3e03006b3bb4b5bd6d0bd83d64ba2bcd720d29bbae",
       "id": "provider-neutral-merge-point-ledger",
       "mode": "0755",
       "ownerRepo": "design-system",
