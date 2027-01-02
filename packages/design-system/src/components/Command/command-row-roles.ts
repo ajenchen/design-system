@@ -78,7 +78,7 @@ export function useListTabStop(tabIndex: number | undefined, activeOptionOf: (li
     judge()
     if (tabIndex !== undefined) return
     const observer = new MutationObserver(judge)
-    observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-disabled', 'data-disabled-reason'] })
+    observer.observe(root, { childList: true, subtree: true, attributeFilter: ['aria-disabled', 'data-disabled-reason'] })
     return () => observer.disconnect()
   }, [tabIndex])
   const onSpace = (event: React.KeyboardEvent<HTMLDivElement>) => {
