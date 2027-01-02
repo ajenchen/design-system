@@ -42,24 +42,24 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "59f9645476f6c256edf9ebfad14d5230150bd9e514360f8686d76a0a8ce5f99b",
+    "forkCorpusLockSha256": "875ee850d72fe8b7096102cfcdc604523127ba613f10980a94d1c56f0bd71a8c",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "bdc2825555478cb737407089644f4e0fe6034a91e3147f37da784dff28fc19c1",
     "providerInventorySha256": "7e5eca3887fc2b74b65dc7c0211590b5d3994e732103306cadc11cede017de69",
     "executionRuntimeSha256": "c64a78417a5123c364971b7d9f6610f891f71a4d569a032ad145d4ae33e4d6ab",
-    "commonInstructionSha256": "c2465971dc5db416edc95c3a7712d6d8cf45844ff9dbccd0b4049e2fc1eceb3d",
+    "commonInstructionSha256": "4787dc2564c0daa58637937fef68706bfc8be8ce2b11aa4a3c0b238e60d10ef2",
     "providerArtifactDigests": {
       "claude": {
-        "instructionSha256": "a4186d6163ebb4648e868bcdc70e2c51d3cf7f621fb44de9f373ee93145434f3",
+        "instructionSha256": "e68f439d4e62d31ccbdfcc9e14e9f7b0986fa3f623df12415d17ee2f2ff22345",
         "hookSha256": "c77294149d5fbefa0f9a5b8bb00ecfcb563a0c13cbc48a85511f19091b189d1a",
-        "skillsSha256": "6efb9abf609118410c8cc07a9e96f70ac16420edf452179daa9b2cb11947d4a3",
+        "skillsSha256": "907f35366913f37eb74f4e7bedee218379ba92b995419e3b49e202acad112ddb",
         "treeDigests": {}
       },
       "codex": {
-        "instructionSha256": "c2465971dc5db416edc95c3a7712d6d8cf45844ff9dbccd0b4049e2fc1eceb3d",
+        "instructionSha256": "4787dc2564c0daa58637937fef68706bfc8be8ce2b11aa4a3c0b238e60d10ef2",
         "hookSha256": "673ed8a90b039f37d3900619f74293842542b2b574fbf54c99ea4bcd5ea71898",
-        "skillsSha256": "3d636b4e52785832f43b2d08582dc94d8818dfad94f6c3f4c4713a94a081f519",
+        "skillsSha256": "1bfadaa863340e878bd586960389026bebd756fa3deba8cd3b91bb2705709051",
         "treeDigests": {}
       },
       "generic": {
@@ -74,7 +74,7 @@
     },
     "governanceCheckSha256": "0ae1f7e8180d488d52a4da4a2adbc7e4182500ca4240cd51c8c47047694ef190",
     "utilityRegistrySha256": "0bf3d20a395a05026ab8771060beaadd45a9298fea100ed1b8ec339c7fcf5cf4",
-    "sharedSkillsSha256": "7c49952f5a164df5f8b1554206fd99a5b064dff213295e483c388efd8715ba84",
+    "sharedSkillsSha256": "a98308183865f60da3f828450ffcc9ed9da5ef7b8644a728e29c6130d997b349",
     "sharedSkillCount": 13,
     "requiredScripts": {
       "audit:a11y": "node scripts/audit-consumer-a11y.mjs",

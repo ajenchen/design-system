@@ -51,4 +51,5 @@ Review the resulting diff and merge only through the protected upgrade PR after 
   independently signed target-bound evidence and external enforcement readback.
 - Newly generated `.claude/skills/**` are discovered on the next session. Do not use `/clear` as a substitute for a reviewed upgrade.
 
-For preview, Netlify, app creation, handoff, and product workflow, follow `README.md`; those rules are provider-neutral.
+For preview, Netlify, app creation, and product workflow, follow `README.md`; for handoff, use the
+`delivery-handoff` skill. Those rules are provider-neutral.

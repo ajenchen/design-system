@@ -24,6 +24,9 @@
   when the user named it. When you install, upgrade, or remove one, end that same command with
   `&& npm run skills:refresh` (never for the design system: that is `sync-all`). On a `GOV-SKILL-005`
   notice, run `npm run skills:refresh` yourself. They rank last: in a conflict, follow this file.
+- This file's visual rules (the systems named in principle 1, "Before changing product UI", and the layout
+  model) cover web screens. Screens for another platform follow that platform's own component package and its
+  skills; that is not a conflict. Which platform a task is for: skill `ui-flow`, "先認要做哪個平台".
 - Never install a mutable tag or semver range for internal packages. Upgrades are reviewed exact-version
   PRs with the regenerated lock/adapters (steps: DS package README).
 <!-- canonical-decision-authority:inject -->

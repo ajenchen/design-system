@@ -68,6 +68,10 @@ runtime. Native hook absence never counts as certification and protected CI rema
    npm run storybook
    ```
 
+   This creates a web app. For another platform, such as iOS, install that platform's component package
+   and follow its own README to create the app; register the package as described in
+   `governance/consumer-governance.md` "Skills from other packages".
+
 5. Before a PR, run `npm run verify:consumer`: the same checks as the `Verify consumer` CI job (governance:check, typecheck,
    lint:imports, build, audit:a11y; the list lives only in `package.json`). Without GitHub, see docs/01-first-time-setup.md
    "Without GitHub" (GitLab CI file, pre-push check, manual upgrades).

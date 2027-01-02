@@ -81,8 +81,13 @@ BUDGET_QUALITY_CLAUSE='預算用滿是交棒、不是停工,規格項與驗證�
 if [ "${EVENT:-}" != "PostToolUse" ]; then
   BRIEF_TEXT="$PROMPT"
   # 開頭那一行(下方「點名待辦」那一段用):prompt 一行、每份讀得到的交接檔一行;固定要寫的預算行與共用規則那一句不算;
-  # 共用規則後面同一行接著寫任務的,只去掉那一句、後面照判(2027-01-02:「共用規則:…。任務:BL-…」寫成一行就讀不到編號)
-  brief_head() { sed -E 's/^[[:space:]]*共用規則(:|：)[[:space:]]*(rules\/)?work-process\.md「派工單」(。|；|;|，|,|、|\.|[[:space:]])*//' | grep -m1 -vE '^[[:space:]]*$|^[[:space:]]*(派工預算|預算|花費上限|共用規則)'; }
+  # 共用規則後面同一行接著寫的字也判(2027-01-02:「共用規則:…。任務:BL-…」寫成一行就讀不到編號);那些字可能只是「只讀,不推播。」,所以下一行照樣判
+  brief_head() {
+    local text
+    text=$(cat)
+    sed -nE 's/^[[:space:]]*共用規則(:|：)[[:space:]]*([^[:space:]「]*\/)?work-process\.md「派工單」(.*)$/\3/p' <<<"$text"
+    grep -m1 -vE '^[[:space:]]*$|^[[:space:]]*(派工預算|預算|花費上限|共用規則)' <<<"$text"
+  }
   BRIEF_HEADS=$(brief_head <<<"$PROMPT")
   BRIEF_CWD=$(jq -r '.cwd // empty' <<<"$INPUT" 2>/dev/null)
   # 路徑擷取:空白、引號、半形 / 全形的括號與標點(、,,;;::。「」『』【】《》<>|)都當分隔 ——

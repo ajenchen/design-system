@@ -31,7 +31,7 @@ Dim 40/41/42(title canonical / name jargon / placeholder)由 `node scripts/gates
 
 `/design-system-audit --deep` Phase 1 前必跑 Phase 0.5(`scripts/tools/audit-preflight.mjs`),輸出三件:全部 DS 檔案清單、全部設計原則清單(M-rule + spec traits + rules + hook + SKILL)、每條原則對應哪個稽核維度(沒有就標「NO COVER (gap)」)。存在 `governance-runtime/evidence/audit/preflight/audit-preflight-{date}.json`,絕對路徑由 `scripts/lib/governance-runtime-evidence.mjs` 解析。
 
-**User 原話 2026-05-15**:「你完整稽核之前應該會先全面盤查全部檔案和所有設計原則對吧?我記得之前我有命令你要在 infra 定義這件事」+「上面的都完成之後,就去確保所有 infra 要求的任何設計準則在設計系統進階稽核都會全面涵蓋,並要確保現在和未來都會自動涵蓋」+「確保現在和未來都會自動涵蓋,當有新的準則就務必更新設計系統進階稽核的內容」
+**User 原話 2026-05-15**:「你完整稽核之前應該會先全面盤查全部檔案和所有設計原則對吧?我記得之前我有命令你要在 infra 定義這件事」+「上面的都完成之後,就去確保所有 infra 要求的任何設計準則在設計系統進階稽核都會全面涵蓋,並要確保現在和未來都會自動涵蓋,當有新的準則就務必更新設計系統進階稽核的內容」
 
 ## Mechanical enforcement
 

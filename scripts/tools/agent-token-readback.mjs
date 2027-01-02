@@ -142,7 +142,7 @@
 //   也算進 covers(packageTrailerCommits → mergePointCoverage),並另記 coversByTrailer = [{ sha, packages }](讀者據此分得出哪幾個
 //   不是 merge commit、合回的是哪幾包;尾行點名的包不在 --packages → 不寫)。讀者那一半(lib/defense-health.mjs classifyMergePoints
 //   與寫入者共用 branchMergeCommits / packageTrailerCommits,帶尾行的 commit 也要被涵蓋)。
-//   別台機器做的包(G-04 / G-14 / G-31):交件前在那一台跑 node scripts/tools/agent-token-readback.mjs --usage-for=<草稿.json> [--since=<ISO>] [--until=<ISO>] [--agents=<代理>[,<代理>]] [--dry-run]
+//   別台機器做的包(G-04 / G-14 / G-31):交件前在那一台跑 node scripts/tools/agent-token-readback.mjs --usage-for=<草稿.json> [--since=<ISO>] [--until=<ISO>] [--agents=<代理識別>[,<代理識別>]] [--dry-run]
 //   —— 自動找這個工作階段的對話紀錄,把花費、牆鐘、實作與核對各幾支寫進草稿 usage(讀不到寫 { unmeasured: 理由 });merge-point --apply 存進
 //   alignments 那一包的列,--record 在這台沒有那一包的對話紀錄時用它(兩邊都沒有 → usageUnmeasured 寫理由)。
 //   這一包是某幾支子代理做的(協調者同時還在做別的事)→ 加 --agents=<代理識別>:只算它們與它們再派出去的,主 session 與別包的代理不算。

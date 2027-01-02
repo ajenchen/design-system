@@ -9,7 +9,7 @@
 | 匯出名 | `name` | 放什麼 |
 |---|---|---|
 | `Overview` | 功能總覽 | 一句話說明功能；規模（幾個畫面、幾個對話框、支援哪些選項）；給誰看、各自看哪裡；用了幾個現成元件、新增幾個、無障礙還有幾項要人看 |
-| `UIFlow` | 操作流程 | 有 `/ui-flow` 畫布的步驟放連結，沒有的放手寫的 Mermaid；兩種都有就都放 |
+| `UIFlow` | 操作流程 | 有 `/ui-flow` 畫布的步驟放連結，沒有的放手寫的 Mermaid（怎麼放進頁面照 [flow-diagram](flow-diagram.md)「集成 Storybook」）；兩種都有就都放 |
 | `Inventory` | 元件清單 | [inventory-checklist](inventory-checklist.md) 產出的表 |
 | `Screens` | 逐頁畫面 | 每個畫面真實 story 的預覽與連結 |
 | `SpecSheets` | 逐頁規格 | 下面的範本，一個畫面一份 |
