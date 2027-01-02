@@ -46101,6 +46101,19 @@
           "at": "2027-01-02T09:00:04.886Z"
         },
         {
+          "pkg": "coord-14",
+          "goals": {"G1":"不適用","G2":"滿足","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"滿足","G10":"部分","G11":"不適用","G12":"滿足","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"滿足","G18":"不適用","G19":"不適用","G20":"不適用"},
+          "items": {"G10":"BL-804"},
+          "basis": {"a":0,"b":3,"c":1,"derived":[{"decision":"專案排程範例搜尋、篩選時把樹全部展開","item":"BL-1640","shown":"看不到:只是範例自己的搜尋怎麼寫,表格元件的畫面沒有改"}]},
+          "derivedShown": [{"decision":"欄位標題分組建議只分一層","shown":"看不到:只是給產品的用法建議,巢狀照樣做得到,元件沒有改","ref":"packages/design-system/src/components/DataTable/data-table-header.spec.md 「**建議只分一層**【AI 推導】」"},{"decision":"欄位顯示面板照組排:組名一列、組裡的欄縮進去一層、不能收合","shown":"看過:2026-12-31 成品頁「欄位顯示面板照組排」那一張","ref":"packages/design-system/src/components/DataTable/data-table-header.spec.md 「組名一列,組裡的欄縮進去一層(24px,同 TreeView 的縮排:把手 16 + 間距 8),不能收合【AI 推導】」;成品頁留言 2026-12-31T15:21:18Z(整則),問的是「這一頁照現在的樣子收，可以嗎？」","quote":"照你建議"},{"decision":"停住時排序、篩選,先照換掉之前看得到幾列去掛","shown":"看不到:停住的畫面逐像素相同,少掛的是看不到的列,只是排序後早一點畫好","ref":"packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「**停住時排序、篩選換掉整批列,不照估計高多掛**」"},{"decision":"捲到最底載入更多,新的列照樣一次掛滿 10 列","shown":"看不到:跟上一版的做法一樣,試過別的寫法沒有收","ref":"packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「**捲到最底載入更多,新的列照樣一次掛滿 10 列**」"},{"decision":"篩選條件、排序、顯示哪些欄照舊放在畫表格的那一層","shown":"看不到:只是範例程式的狀態放在哪裡,面板與表格長相沒有變","ref":"packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「篩選條件、排序、顯示哪些欄會改到表格,照舊放在那一層【AI 推導,依同機實測】」"},{"decision":"右邊固定欄的骨架自己墊一層不透明的底","shown":"看不到:停住與一般捲動的畫面都沒有變;快捲時原本會閃約 0.03 秒的灰條不再透出來(2027-01-02「這一版看得到的改變」頁第 3 張也用文字告訴過他)","ref":"packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md 「`.ag-grid-pinned-left-cells` / `.ag-grid-pinned-right-cells`)【AI 推導】」"},{"decision":"往上平滑捲的路上補位置,跟換資料時用同一支","shown":"看不到:內部走同一支程式;看得到的結果(往上捲回最上面到得了)2027-01-02 手感頁他已看過、說用這一版","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「往上平滑捲的路上補位置用同一個 `scrollWithContent`【AI 推導 2026-12-31】」"},{"decision":"按鍵本身不量字有沒有被截掉","shown":"看不到:只是少做白工,提示什麼時候出、長相都沒有變","ref":"packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md 「先量就得猜焦點會去哪,猜不準就整頁一起量」"},{"decision":"由程式放焦點時,全文提示在同一格畫面就畫好","shown":"看不到:只早一格畫面(平常的電腦約 0.02 秒),提示的長相與什麼時候出都沒有變","ref":"packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md 「有框的欄位同一條(`lib/flush-soon.ts` `flushSoon`)」"},{"decision":"選單打開後 12 個影格(約 0.2 秒)內,觸發鈕被捲到看不到就收起;只管用指標打開的","shown":"看過:2027-01-02「這一版看得到的改變」頁第 1 張(改前改後並排的圖),他回要他決定的那一題,兩個都放","ref":"packages/design-system/src/components/DropdownMenu/dropdown-menu.spec.md 「12 個影格是沿用「算停下」的同一個數,沒有比過別的值」;原話與出處:session c761f80b 2027-01-02T09:11:57Z(對話,他本人;前半是他貼回來的題目);回的是「這一版看得到的改變」頁 https://claude.ai/artifact/2Ua67tDMV6chmyfeh3TTjs 要他決定的那一題,兩個改變是頁上第 1 張與第 2 張,建議是「都放」","quote":"這兩個改變都放進 0.1.0-beta.170，可以嗎？照你建議"},{"decision":"列裡按 End、Home 由表格直接捲到,翻頁鍵按完馬上按也到得了","shown":"看過:2027-01-02「這一版看得到的改變」頁第 2 張(改前改後並排的圖),他回要他決定的那一題,兩個都放","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「按完翻頁鍵、動畫剛跑完而頁面還在換列時,接著按的 End、Home 會被瀏覽器丟掉」;原話與出處:session c761f80b 2027-01-02T09:11:57Z(對話,他本人;前半是他貼回來的題目);回的是「這一版看得到的改變」頁 https://claude.ai/artifact/2Ua67tDMV6chmyfeh3TTjs 要他決定的那一題,兩個改變是頁上第 1 張與第 2 張,建議是「都放」","quote":"這兩個改變都放進 0.1.0-beta.170，可以嗎？照你建議"},{"decision":"直接捲到之後的短時間內,使用者一動就馬上放手","shown":"看不到:使用者自己捲、按鍵、按下滑鼠都照他的,跟上一版一樣;這一條是為了不擋住他","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「守著的時候使用者又按鍵、轉滾輪、按下指標,馬上放手,停在他動了之後的地方,焦點與格游標照樣捲到看得到;表身沒在滑時叫的 」"},{"decision":"表身沒在滑時叫 focusCell 不守位置,產品接著寫的捲動位置留得住","shown":"看不到:跟上一版一樣(169 是 10 次都留得住);守位置是這一版才加的,停著叫用不到","ref":"packages/design-system/src/components/DataTable/data-table.spec.md 「沒在滑就不守,焦點放好之後產品寫的留得住」"},{"pkg":"table-round-2","decision":"長表(虛擬捲動)焦點在列裡的勾選框或按鈕時,Home、End 由表格直接捲到最上面、最下面,不再由瀏覽器滑過去","shown":"看過:2027-01-02「這一版看得到的改變」頁第 2 張,改前會滑過去、改後直接到,兩張圖並排;他回那一題說兩個都放","quote":"這兩個改變都放進 0.1.0-beta.170，可以嗎？照你建議","ref":"session c761f80b 2027-01-02T09:11:57Z(對話,他本人;前半是他貼回來的題目);回的是「這一版看得到的改變」頁 https://claude.ai/artifact/2Ua67tDMV6chmyfeh3TTjs 要他決定的那一題,兩個改變是頁上第 1 張與第 2 張,建議是「都放」"},{"pkg":"table-round-2","decision":"還在快捲就用滑鼠或觸控點列上的「⋯」,那一列在選單剛打開的 12 個影格(約 0.2 秒)內就捲走 → 選單直接收起,焦點還給那顆鈕、表格停在原地","shown":"看過:2027-01-02「這一版看得到的改變」頁第 1 張,改前選單飄在旁邊、改後收起來,兩張圖並排;他回那一題說兩個都放","quote":"這兩個改變都放進 0.1.0-beta.170，可以嗎？照你建議","ref":"session c761f80b 2027-01-02T09:11:57Z(對話,他本人;前半是他貼回來的題目);回的是「這一版看得到的改變」頁 https://claude.ai/artifact/2Ua67tDMV6chmyfeh3TTjs 要他決定的那一題,兩個改變是頁上第 1 張與第 2 張,建議是「都放」"},{"pkg":"table-round-2","decision":"列剛出現、產品自己寫的程式就把鍵盤焦點放上去,字被截掉時第一次就跳全文提示","shown":"看不到:他說不要,已改回不自動浮出,跟上一版一樣(裡面包著連結的字以前會浮出,也一併不浮出)","ref":"packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md 「剛換頁、剛搜尋完或剛打開頁面才出現的字,程式把焦點放上去,第一次不出」;原話:session c761f80b 2027-01-02T11:25:45Z(對話,他本人;回的是「鍵盤換頁後,第一筆的全名要不要自動浮出來」那一題)"}],
+          "consumerImpact": {"files":7,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":true,"receipts":[{"path":"receipt4.json","diffs":32,"unexplained":0},{"path":"receipt-menu4.json","diffs":0,"unexplained":0}]},
+          "budget": {"agents":1,"tokens":500000,"wallMinutes":60,"governanceSharePercent":60,"source":"協調者自己做,核對另派一位沒參與的"},
+          "returns": {"count":0},
+          "review": {"reports":1,"overreach":null,"reason":"~/r170/out/coord14/review.md:沒寫「做多 N 處」","usage":{"agents":["a1254608e8685460d#2027-01-02T08:47:00Z..2027-01-02T10:12:30Z"],"tokens":{"input":80,"output":78207,"cacheRead":8724085,"cacheWrite":1215784,"total":10018156,"fresh":1294071},"wallMinutes":30.18}},
+          "at": "2027-01-02T13:51:06.636Z"
+        },
+        {
           "pkg": "coord-9",
           "goals": {"G1":"部分","G2":"不適用","G3":"不適用","G4":"部分","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
           "items": {"G1":"BL-1538","G4":"BL-338"},
@@ -46229,16 +46242,17 @@
         },
         {
           "pkg": "goal-review",
-          "goals": {"G1":"不適用","G2":"滿足","G3":"滿足","G4":"不適用","G5":"部分","G6":"不適用","G7":"滿足","G8":"滿足","G9":"不適用","G10":"滿足","G11":"滿足","G12":"滿足","G13":"不適用","G14":"部分","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "goals": {"G1":"不適用","G2":"滿足","G3":"不適用","G4":"不適用","G5":"部分","G6":"不適用","G7":"滿足","G8":"滿足","G9":"不適用","G10":"滿足","G11":"滿足","G12":"不適用","G13":"不適用","G14":"部分","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
           "items": {"G5":"BL-1645","G14":"BL-1456"},
-          "basis": {"a":0,"b":1,"c":1,"derived":[{"decision":"夜間整套跟分支檢查搶機器,接到 BL-804,不另開一項","item":"BL-804","shown":"看不到:只影響檢查排隊,畫面不變"}]},
+          "basis": {"a":0,"b":0,"c":1,"derived":[{"decision":"只有產品程式連續捲才碰得到的那一種,算進「不改壞既有好的」的部分達標,不算違反","item":"BL-1640","shown":"看不到:只是核對的判定,畫面不變"}]},
           "consumerImpact": {"files":0,"unmeasured":false},
           "stateCompare": {"required":false,"submitted":false,"receipts":[]},
-          "budget": {"agents":1,"tokens":3000000,"metric":"fresh","wallMinutes":300,"governanceSharePercent":100,"source":"派工沒寫花費上限與牆鐘上限;花費與牆鐘是估計,含三次補差額"},
-          "usage": {"agents":["a1254608e8685460d#2027-01-02T03:30:00Z..2027-01-02T08:42:47Z"],"tokens":{"input":330,"output":222806,"cacheRead":39195114,"cacheWrite":1879605,"total":41297855,"fresh":2102741},"wallMinutes":279.27,"roles":{"implement":0,"review":1},"perRole":{"implement":{"fresh":0,"total":0},"review":{"fresh":2102741,"total":41297855}},"split":null,"stops":{},"preToolStops":{},"preToolNotRun":249},
+          "budget": {"agents":1,"tokens":600000,"metric":"fresh","wallMinutes":20,"governanceSharePercent":100,"source":"協調者寫大約 15 分鐘;花費是估計"},
+          "usage": {"agents":["a1254608e8685460d#2027-01-02T10:12:30Z..2027-01-02T10:15:05Z"],"tokens":{"input":10,"output":18379,"cacheRead":1385617,"cacheWrite":26511,"total":1430517,"fresh":44900},"wallMinutes":2.47,"roles":{"implement":0,"review":1},"perRole":{"implement":{"fresh":0,"total":0},"review":{"fresh":44900,"total":1430517}},"split":null,"stops":{},"preToolStops":{},"preToolNotRun":6},
           "returns": {"count":0},
           "review": {"reports":1,"overreach":null,"reason":"~/r170/out/goal-review/report.md:沒寫「做多 N 處」","usage":{"unmeasured":"~/r170/out/goal-review/report.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for)"}},
-          "at": "2027-01-02T09:00:04.886Z"
+          "derivedShown": [{"decision":"夜間整套跟分支檢查搶機器,接到 BL-804,不另開一項","item":"BL-804","shown":"看不到:只影響檢查排隊,畫面不變","at":"2027-01-02T09:00:04.886Z"}],
+          "at": "2027-01-02T13:51:06.636Z"
         },
         {
           "pkg": "goals",
@@ -46633,6 +46647,10 @@
         {
           "goal": "G20",
           "packages": [{"pkg":"block-verdicts","item":"BL-894"},{"pkg":"package-skills","item":"BL-1611"},{"pkg":"records","item":"BL-894"},{"pkg":"refine","item":"BL-894"}]
+        },
+        {
+          "goal": "G10",
+          "packages": [{"pkg":"coord-14","item":"BL-804"},{"pkg":"gap-closeout","item":"BL-1199"}]
         },
         {
           "goal": "G3",
