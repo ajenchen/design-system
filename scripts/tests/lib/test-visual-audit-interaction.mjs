@@ -641,7 +641,12 @@ test('review example pixels:只有規格表內距或說明文字變才證得出;
   }
   const said = (style, inner = '主要文字 Primary 0123') => ({ cell: `${CARD}<div class="document-caption" style="${style}">${inner}</div>` })
   const cellPad = (where) => [30, 22].map((px) => ({ css: `.document-table > ${where} { padding-left: ${px}px }` }))
+  // 元件的字自成一層 → 柔邊從彩色變灰階。別的系統沒有彩色柔邊,兩張本來就一樣,不是反例
+  const FRINGES = process.platform === 'linux'
+  const LAYER = 'will-change: transform'
+  const label = (text, style = '', css = '') => ({ cell: `<div class="box"><button class="card"><span>${text}</span></button></div>`, css: `.card span { display: inline-block; ${style} } ${css}` })
   const FACES = [
+    ...(FRINGES ? [['元件的字自成一層', label('新增任務 Primary', LAYER), label('新增任務 Primary')]] : []),
     ['灰階字色差 1', said('color: #565656'), said('color: #555555')], ['斜體', said('font-style: italic'), said('')], ['字體', said('font-family: monospace'), said('')], ['粗細', said('font-weight: 700'), said('')],
     ['底線', said('text-decoration: underline'), said('')], ['透明度', said('opacity: .8'), said('')], ['清單圓點', { cell: `${CARD}<ul class="document-list"><li>一</li></ul>`, css: 'li::marker { color: #aaa }' }, { cell: `${CARD}<ul class="document-list"><li>一</li></ul>` }],
     ['灰字連結', said('', '<a class="document-link" href="#" style="color: #777">總覽</a>'), said('', '<a class="document-link" href="#" style="color: #555">總覽</a>')],
@@ -649,10 +654,13 @@ test('review example pixels:只有規格表內距或說明文字變才證得出;
     ['圖形字', said('', '■ 實心'), said('', '□ 實心')], ['一格的內距', ...cellPad('tbody > tr:first-child > td:last-child')], ['一欄的內距', ...cellPad('* > tr > *:last-child')], ['有元件的格的內距', ...cellPad('tbody > tr > td:has(.card)')],
   ]
   for (const [n, [what, now, was = {}]] of FACES.entries()) {
-    const more = n % 2 || /格|欄/.test(what) ? { name: '主要按鈕(整頁只放一顆)' } : { pad: 8.3 } // 只中幾格的那幾題要配「只換字」:內距一起變時別格會先擋下
-    const { proven, bytes } = await prove(was, { ...now, ...more })
-    assert.notDeepEqual(bytes, (await measure({ ...was, ...more })).bytes, `對照:${what}真的看得出來(不然這一題不是反例)`)
-    assert.equal(proven, false, `${what}跟著${more.pad ? '內距' : '字'}一起變:不該證得出`)
+    const [name, pad] = [{ name: '主要按鈕(整頁只放一顆)' }, { pad: 8.3 }]
+    const covers = /自成一層/.test(what) ? [name, pad] : [n % 2 || /格|欄/.test(what) ? name : pad] // 只中幾格的那幾題要配「只換字」:內距一起變時別格會先擋下
+    for (const more of covers) {
+      const { proven, bytes } = await prove(was, { ...now, ...more })
+      assert.notDeepEqual(bytes, (await measure({ ...was, ...more })).bytes, `對照:${what}真的看得出來(不然這一題不是反例)`)
+      assert.equal(proven, false, `${what}跟著${more.pad ? '內距' : '字'}一起變:不該證得出`)
+    }
   }
   // 只變了內距或字,元件卻被排版連帶改到:換回去逐像素一樣,要靠換值前後元件自己有沒有變
   const row = (text) => `<div style="display: flex; justify-content: space-between; width: 400px"><p class="document-caption">${text}</p>${CARD}${CARD}</div>`
@@ -761,6 +769,7 @@ test('review example pixels:只有規格表內距或說明文字變才證得出;
     ['元件的漸層釘在畫面上', ...words((t) => ({ name: t, css: '.card { background: linear-gradient(90deg, #06c, #c00) fixed !important }' }), '短', LONG)],
     ['元件裡面(影子 DOM)的漸層釘在畫面上', ...words((t) => ({ name: t, cell: '<div data-own role="button" style="width: 80px"><template shadowrootmode="open"><i style="display: block; height: 24px; background: linear-gradient(90deg, #06c, #c00) fixed"></i></template></div>' }), '短', LONG)],
     ['滑桿鈕的底圖釘在畫面上(換色的點不到一成)', ...words((t) => ({ name: t, css: '.r { appearance: none; width: 100px; height: 28px; margin: 0; background: #dde } .r::-webkit-slider-thumb { appearance: none; width: 10px; height: 14px; border: 0; background: linear-gradient(90deg, #06c, #c00 400px) fixed }', cell: '<input type="range" data-own class="r" value="50">' }), '短', LONG)],
+    ...(FRINGES ? [['格子變窄,元件的字才自成一層', ...pads(label('新增', '', `${FIX}${BOX}@container (max-width: 115px) { .box .card span { ${LAYER} } }`))]] : []),
     ['格子變窄,圖說換色', ...pads({ css: `${FIX}${BOX}@container (max-width: 115px) { .box p { color: #c00 !important } }`, cell: boxed })],
     ['圖說的字級跟著格寬', ...pads({ css: `${FIX}${BOX}.box p { font-size: 9cqw }`, cell: boxed })],
     ['格子變窄,圖說前面多一點', ...pads({ css: `${FIX}${BOX}@container (max-width: 115px) { .box p::before { content: '・' } }`, cell: boxed })],

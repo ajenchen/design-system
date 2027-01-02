@@ -39,13 +39,15 @@ function sameLine(a, b, [left, top, width, height]) {
 }
 
 /**
- * 頁面裡跑:讓字一律用灰階柔邊畫;`true` 進來 = 放回原樣。CI 與拍標準圖的容器開著彩色柔邊,元件藏起來之後整頁的分層變了,別處的說明字會從灰階換成彩色。
- * 整頁掛一個不改顏色的濾鏡,瀏覽器就只用灰階。頁面自己掛了濾鏡(本來就是灰階,蓋掉會看不出濾鏡變了)、有東西因此走位,就照原樣拍 —— 只會多問,不會少問。
+ * 頁面裡跑:字改用灰階柔邊畫(on = true)或放回原樣(false)。只給「藏掉東西前後」要互比的那幾張用:CI 與拍標準圖的容器開著彩色柔邊,元件藏起來之後整頁的分層變了,
+ * 別處的說明字會從灰階換成彩色。兩版互比的顏色不准從這幾張讀 —— 元件自己的字從彩色變灰階(自成一層)也是元件變了,用了就看不出來。
+ * 整頁掛一個不改顏色的濾鏡,瀏覽器就只用灰階。頁面自己掛了濾鏡(本來就是灰階)、有東西因此走位,就照原樣拍 —— 只會多問,不會少問。
  */
-const greyText = (undo = false) => {
+const greyText = (on) => {
+  if (on === Boolean(window.__greyText)) return
   const where = () => [...document.body.querySelectorAll('*')].map((el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].join() }).join('|')
   const off = () => { document.adoptedStyleSheets = [...document.adoptedStyleSheets].filter((sheet) => sheet !== window.__greyText); delete window.__greyText }
-  if (undo) return off()
+  if (!on) return off()
   if (getComputedStyle(document.documentElement).filter !== 'none') return
   const before = where()
   window.__greyText = new CSSStyleSheet()
@@ -76,7 +78,7 @@ async function freshShot(page, options = {}) {
  */
 export async function measureExamples(page, options) {
   const shot = () => freshShot(page)
-  await page.evaluate(greyText)
+  await page.evaluate(greyText, true)
   try {
     const plain = await shot()
     const measure = await page.evaluate(EXAMPLE_ROOTS_PROBE, { ...options, hide: true })
@@ -87,7 +89,7 @@ export async function measureExamples(page, options) {
     return { ...measure, texts: measure.texts.map((text, n) => ({ ...text, under: text.lines.map((line) => onlyColour(bare, line)), clear: text.lines.map((line) => kept[n] && sameLine(plain, alone, line)) })) }
   } finally {
     await page.evaluate(() => window.__showExampleCaptions?.())
-    await page.evaluate(greyText, true)
+    await page.evaluate(greyText, false)
   }
 }
 
@@ -459,8 +461,8 @@ const rgbaHash = (png) => createHash('sha256').update(`${png.width}x${png.height
 /** 兩個顏色(RGBA)差最多的那一色差多少。 */
 const apart = (m, n) => Math.max(...[24, 16, 8, 0].map((bit) => Math.abs(((m >>> bit) & 255) - ((n >>> bit) & 255))))
 
-/** 拿掉元件前後不一樣的那些點(差 1 / 255 是瀏覽器重新切圖塊的誤差,會落在說明表格自己的圓角上,不算),分給最近的那一塊:unit → { ink: 相對位置與顏色…, depth: 每一點跟拿掉時差多少, reach: 最遠畫到框外幾像素, over: 左上右下各凸出框外多少 }。boxes = 每一塊的框(null = 看不見)。 */
-export function inkOf(withThings, bare, boxes, clip = null) {
+/** 拿掉元件前後不一樣的那些點(差 1 / 255 是瀏覽器重新切圖塊的誤差,會落在說明表格自己的圓角上,不算),分給最近的那一塊:unit → { ink: 相對位置與顏色…, depth: 每一點跟拿掉時差多少, reach: 最遠畫到框外幾像素, over: 左上右下各凸出框外多少 }。boxes = 每一塊的框(null = 看不見);seen = 顏色從哪一張讀(預設第一張)。 */
+export function inkOf(withThings, bare, boxes, clip = null, seen = withThings) {
   const origin = boxes.map((box) => box && [Math.floor(box[0] + 1 / 128), Math.floor(box[1] + 1 / 128)])
   const found = boxes.map(() => [])
   const depth = boxes.map(() => [])
@@ -483,7 +485,7 @@ export function inkOf(withThings, bare, boxes, clip = null) {
     reach[best] = Math.max(reach[best], far)
     const at = boxes[best]
     for (const [k, out] of [at[0] - x, at[1] - y, x + 1 - at[2], y + 1 - at[3]].entries()) if (out >= 1 && out > over[best][k]) over[best][k] = out // 不到 1 = 框邊自己那一點的柔邊
-    found[best].push(`${x - origin[best][0]},${y - origin[best][1]},${colour}`)
+    found[best].push(`${x - origin[best][0]},${y - origin[best][1]},${seen.data.readUInt32BE(i * 4)}`)
     depth[best].push(apart(colour, behind))
   }
   return found.map((one, n) => ({ ink: one.join(' '), depth: depth[n], reach: reach[n], over: over[n] }))
@@ -492,6 +494,7 @@ export function inkOf(withThings, bare, boxes, clip = null) {
 /**
  * 同一塊搬到別處再拍:一成以上的點換了顏色(任一色差超過 2 / 255),或有一點差得很多(超過 32 / 255)= 樣子跟著位置變。
  * 柔邊換位置會差幾點、每點差一點點(真頁 21 張量到 20 次:最多 0.8% 的點、每點最多差 12 / 255),漸層整片會差 1;那兩種再搬回同一個位置比。
+ * 邊界:瀏覽器每 256 像素切一塊畫,圓角 8 以上的元件搬家前後只有一邊跨過塊邊時,圓角的柔邊會差到 70,這裡會多問一次(真頁沒遇到)。放寬門檻會漏掉「底圖釘在畫面上、只佔幾點」的,所以照舊問。
  */
 function tiedToPlace(a, b) {
   const points = ({ ink }) => (ink ? ink.split(' ').map((point) => { const [x, y, colour] = point.split(','); return [`${x},${y}`, Number(colour)] }) : [])
@@ -512,10 +515,10 @@ export async function shootSwapped(page, entry, side, { docChunks, settle }) {
   await page.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks, expose: true })
   const ready = await page.evaluate(SWAP_SETUP, { ...other, changed, side })
   if (ready.problem) return ready
-  await page.evaluate(greyText)
   const { width, height } = page.viewportSize()
-  const shot = async (how = {}, clip = null) => { const boxes = await page.evaluate((one) => window.__swap.look(one), how); return { png: await freshShot(page, clip ? { clip } : {}), boxes } }
-  const whole = async (tall) => { const all = []; for (let top = 0; top < tall; top += height) all.push((await shot({ by: [0, -top] })).png); return all }
+  // grey:拿掉元件前後互比的用灰階畫字;要跟另一版、或換值前後互比顏色的照原樣畫(greyText)
+  const shot = async (how, clip = null, grey = true) => { await page.evaluate(greyText, grey); const boxes = await page.evaluate((one) => window.__swap.look(one), how); return { png: await freshShot(page, clip ? { clip } : {}), boxes } }
+  const whole = async (tall) => { const all = []; for (let top = 0; top < tall; top += height) all.push((await shot({ by: [0, -top] }, null, false)).png); return all }
   const asis = await whole(ready.tall)
   await page.evaluate(() => { window.__swap.look({}) }) // 翻頁拍完先回到最上面再量位置
   const facts = await page.evaluate(() => window.__swap.facts())
@@ -539,11 +542,13 @@ export async function shootSwapped(page, entry, side, { docChunks, settle }) {
     const touched = [] // 沒換的字本來就跟元件碰在一起(影子落在標題上、字緊接著色樣):記下那一行畫出來的樣子,兩版要一模一樣
     for (let top = 0; top < tall; top += height) {
       const [a, b] = [await shot({ by: [0, -top] }), await shot({ by: [0, -top], bare: true })]
+      let seen = null // 那一行的樣子要跟另一版互比:從照原樣的那一張讀
       for (const [x, y, w, h, i] of covered(a.png, b.png, top)) {
         if (changed.includes(i)) return { legible: '元件跟說明文字疊在一起' }
+        seen ??= (await shot({ by: [0, -top] }, null, false)).png
         const [left, up] = [Math.max(0, Math.round(x) - GLYPH_OVERHANG), Math.max(0, Math.round(y - top) - GLYPH_OVERHANG)]
         const part = new PNG({ width: Math.min(width - left, Math.round(w) + 2 * GLYPH_OVERHANG), height: Math.min(height - up, Math.round(h) + 2 * GLYPH_OVERHANG) })
-        PNG.bitblt(a.png, part, left, up, part.width, part.height, 0, 0)
+        PNG.bitblt(seen, part, left, up, part.width, part.height, 0, 0)
         touched.push(`${i}:${rgbaHash(part)}`)
       }
       before.push(b.png)
@@ -565,9 +570,10 @@ export async function shootSwapped(page, entry, side, { docChunks, settle }) {
       const around = [0, 1].map((axis) => Math.max(0, Math.floor(Math.min(...list.map((i) => boxes[i][axis] + by[axis] - (axis ? top : 0))) - reach - 2)))
       const until = [0, 1].map((axis) => Math.min([width, height][axis], Math.ceil(Math.max(...list.map((i) => boxes[i][axis + 2] + by[axis] - (axis ? top : 0))) + reach + 2)))
       const clip = reach !== null ? { x: around[0], y: around[1], width: until[0] - around[0], height: until[1] - around[1] } : null
-      const [a, b] = [await shot({ by: [by[0], by[1] - top] }, clip), await shot({ by: [by[0], by[1] - top], bare: true }, clip)]
+      const at = { by: [by[0], by[1] - top] }
+      const [seen, a, b] = [await shot(at, clip, false), await shot(at, clip), await shot({ ...at, bare: true }, clip)] // 哪些點是元件的:灰階那兩張比;那些點的顏色:照原樣那一張讀
       if (list.some((i) => !near(a.boxes[i][0], boxes[i][0] + by[0]) || !near(a.boxes[i][1], boxes[i][1] + by[1] - top))) return '元件不跟著頁面搬,拍不到同一個位置'
-      const found = inkOf(a.png, b.png, a.boxes, clip)
+      const found = inkOf(a.png, b.png, a.boxes, clip, seen.png)
       for (const i of list) ink.set(i, found[i])
     }
     return ink
