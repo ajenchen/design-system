@@ -992,7 +992,7 @@ try {
     const problems = []
     const withBaseline = !SHARD || SHARD.k === 0
     if (withBaseline) problems.push(...declaredCoverageProblems())
-    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟驗(跟基準同一片)
+    // 頁面丟例外判產品紅:走這支自己的那一趟驗(跟基準同一片)
     if (withBaseline && !VERSION_DEPENDENT) problems.push(...await pageExceptionControl({ open: freshPage(() => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }), { viewport: VIEWPORT }), go: (p, steps) => runVariant(p, '對照', null, steps) }))
     const mine = VERSION_DEPENDENT ? MUTANTS.filter((m) => m.versionDependent) : MUTANTS.filter((m, i) => !SHARD || i % SHARD.n === SHARD.k)
     if (VERSION_DEPENDENT && versions.deferOutside == null) throw new InstrumentError('這棵樹讀不出 Popover 是否延到 click 才判點外 —— 版本相依突變該紅哪幾列無從決定')

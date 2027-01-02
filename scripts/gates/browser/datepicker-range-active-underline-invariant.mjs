@@ -764,7 +764,7 @@ try {
         + `鍵盤外框 ${by('kframe')}、沒有線 ${by('noline')}、截斷 ${by('truncate')};像素比 ${DPRS.join(' / ')}),對照 ${result.checks.length - contract.length} 列綠`)
     }
   } else {
-    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟驗(自己開瀏覽器)
+    // 頁面丟例外判產品紅:走這支自己的那一趟驗(自己開瀏覽器)
     const problems = await pageExceptionControl({ go: (_, steps) => runOnce(1, undefined, null, STYLE, steps) })
     let baseline = null, contract = null
     const takeBaseline = (result) => {

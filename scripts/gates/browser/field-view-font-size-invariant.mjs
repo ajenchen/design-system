@@ -608,7 +608,7 @@ try {
   } else {
     const baseline = await runVariant(page, '現行原始碼(selftest 基準,必須全綠)', null)
     report(baseline)
-    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟驗
+    // 頁面丟例外判產品紅:走這支自己的那一趟驗
     const problems = [...gaps, ...await pageExceptionControl({ open: freshPage(() => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })), go: (p, steps) => runVariant(p, '對照', null, steps) })]
     // 完整性檢查的對照:名單逐一少一支,必須剛好點名那一支;多一支不存在的,也要點名
     for (const { what, now, listed } of COVERAGE) {

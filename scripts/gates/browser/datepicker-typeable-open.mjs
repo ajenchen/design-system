@@ -681,8 +681,8 @@ async function sourceSection(selftest){
       rows.push([`對照組「${m.title}」剛好紅 ${m.red.join(' / ')}`,JSON.stringify([...red].sort())===JSON.stringify([...m.red].sort()),red.map(id=>`${id}:${res[id]}`).join(' | ')||'(無)'])
     }
     else if(selftest) rows.push(['selftest:不突變的 H 段就紅了(先修產品,對照組才有意義)',false,''])
-    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟驗(只在第 0 片)
-    if(selftest&&(!SHARD||SHARD.k===0)){ const wrong=await pageExceptionControl({go:(_,steps)=>runH([Object.keys(H_ROWS)[0]],undefined,steps)}); rows.push(['對照:H 段途中頁面丟例外 = 產品紅,當掉與等不到 = 沒量到',!wrong.length,wrong.join(' | ')]) }
+    // 頁面丟例外判產品紅:走這支自己的那一趟驗(只在第 0 片)
+    if(selftest&&(!SHARD||SHARD.k===0)){ const wrong=await pageExceptionControl({go:(_,steps)=>runH([Object.keys(H_ROWS)[0]],undefined,steps)}); rows.push(['對照:H 段途中頁面丟例外 = 產品紅',!wrong.length,wrong.join(' | ')]) }
   } catch(e) { if(!(e instanceof InstrumentError)) throw e; console.error(e instanceof PageException?productLine(e):`✗ INSTRUMENT-FAIL H 段:${e.message}`); process.exit(1) }
   return rows
 }

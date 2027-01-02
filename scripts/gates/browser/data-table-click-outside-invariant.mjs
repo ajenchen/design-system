@@ -1824,7 +1824,7 @@ try {
     }
   } else {
     const problems = []
-    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟驗(跟基準同一片)
+    // 頁面丟例外判產品紅:走這支自己的那一趟驗(跟基準同一片)
     if (OWNER) problems.push(...await pageExceptionControl({ open: async () => { const b = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }); return { page: await (await b.newContext({ viewport: VIEWPORT })).newPage(), close: () => b.close() } }, go: (p, steps) => runVariant(p, '對照', null, STYLE, steps) }))
     const mine = MUTANTS.filter((_, i) => !SHARD || shardOfMutant(i, SHARD.n) === SHARD.k)
     if (!OWNER) console.log(`· 分片 ${SHARD.k}/${SHARD.n}:${mine.length} 個突變;基準與靜態覆蓋只在第 ${1 % SHARD.n} 片跑`)

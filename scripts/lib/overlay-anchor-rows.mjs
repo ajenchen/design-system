@@ -1172,7 +1172,7 @@ export async function runOverlayAnchor(part, { root, selftest, launch }) {
     const known = Object.values(PARTS).flatMap((each) => each.groups.flat())
     const problems = MUTANTS.filter((m) => !m.expectRed.length || (m.only && !known.includes(m.only)))
       .map((m) => `${m.id}:${m.expectRed.length ? `沒有「${m.only}」這一站` : '沒寫該紅哪幾列'}`)
-    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟驗
+    // 頁面丟例外判產品紅:走這支自己的那一趟驗
     problems.push(...await pageExceptionControl({ open: freshPage(launch, { viewport: VIEWPORT, reducedMotion: 'reduce' }), go: (p, steps) => walkVariant(p, '對照', bundleVariant(root, null), stops, style, steps) }))
     const covered = new Set()
     let allIds, contractIds

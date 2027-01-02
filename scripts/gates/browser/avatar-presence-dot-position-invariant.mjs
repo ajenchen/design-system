@@ -399,7 +399,7 @@ try {
   } else {
     const baseline = await runVariant(page, '現行原始碼(selftest 基準,必須全綠)', null)
     report(baseline)
-    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟驗
+    // 頁面丟例外判產品紅:走這支自己的那一趟驗
     const problems = await pageExceptionControl({ open: freshPage(() => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })), go: (p, steps) => runVariant(p, '對照', null, steps) })
     const baseRed = redIds(baseline.checks)
     if (baseRed.length) {

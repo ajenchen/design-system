@@ -683,8 +683,8 @@ try {
     const baseline = await runVariant(page, `現行原始碼(selftest 基準 = 一趟完整判定,必須全綠)= ${rootLabel}`, null)
     report(baseline)
     const problems = []
-    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟、在停住「現在」之後驗(跟基準同一片)
-    problems.push(...await pageExceptionControl({ open: async () => { const b = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }); return { page: await (await b.newContext({ viewport: VIEWPORT })).newPage(), close: () => b.close() } }, go: (p, steps) => runVariant(p, '對照', null, [], async (to) => { await freezeNow(to, new Date(2026, 2, 12, 9, 0, 0)); await steps() }) }))
+    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟、在停住「現在」之後驗(跟基準同一片)。後面三種全部閘共用,只有這支驗(every)
+    problems.push(...await pageExceptionControl({ every: true, open: async () => { const b = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }); return { page: await (await b.newContext({ viewport: VIEWPORT })).newPage(), close: () => b.close() } }, go: (p, steps) => runVariant(p, '對照', null, [], async (to) => { await freezeNow(to, new Date(2026, 2, 12, 9, 0, 0)); await steps() }) }))
     // mountHarness 兜底的那道網(掛了沒有人看例外 → 結束時判產品紅),全部閘共用,在這支驗一次
     problems.push(...await unheardControl())
     if (redIds(baseline.checks).length) { console.log(verdictRedLine(redIds(baseline.checks))); problems.push(`現行原始碼本身就紅(${redIds(baseline.checks).join(' / ')}),突變的紅燈無法歸因`) }

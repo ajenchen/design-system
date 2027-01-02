@@ -838,7 +838,7 @@ async function main() {
     return
   }
   const problems = []
-  // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟驗(兩段各驗一次)
+  // 頁面丟例外判產品紅:走這支自己的那一趟驗(兩段各驗一次)
   for (const part of [measureInteractive, measureOverflowLabels]) problems.push(...await pageExceptionControl({ open: freshPage(() => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })), go: (p, steps) => part(p, undefined, steps) }))
   if (baseRed.length) problems.push(`基準(現行原始碼)就紅:${baseRed.map((r) => r.id).join(' / ')}`)
   const covered = new Set()

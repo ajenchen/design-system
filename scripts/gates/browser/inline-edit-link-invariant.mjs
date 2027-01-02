@@ -237,7 +237,7 @@ try {
       }
       return done
     }))).flat()
-    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟驗
+    // 頁面丟例外判產品紅:走這支自己的那一趟驗
     verdicts.push(...(await pageExceptionControl({ go: (_, steps) => run(undefined, steps) })).map((line) => ({ ok: false, line: `✗ ${line}` })))
     for (const v of verdicts) console.log(v.line)
     const bad = verdicts.filter((v) => !v.ok).length

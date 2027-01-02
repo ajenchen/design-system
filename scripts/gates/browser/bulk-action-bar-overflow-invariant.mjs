@@ -1330,7 +1330,7 @@ try {
     if (twice.length) throw new InstrumentError(`突變名重複:${twice.join('、')}`)
     const unclaimed = CHECK_IDS.filter((id) => !MUTANTS.some((m) => m.redWhen(id)))
     if (unclaimed.length) throw new InstrumentError(`${unclaimed.join(' / ')} 沒有任何突變宣告會弄紅它 —— 它的綠燈是零證據`)
-    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟驗(只在第 0 片)
+    // 頁面丟例外判產品紅:走這支自己的那一趟驗(只在第 0 片)
     if (!SHARD || SHARD.k === 0) problems.push(...await pageExceptionControl({ open: freshPage(() => launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' })), go: (p, steps) => runVariant(p, '對照', null, steps) }))
   }
   if (SHARD) {

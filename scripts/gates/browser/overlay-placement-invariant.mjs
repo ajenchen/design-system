@@ -2757,7 +2757,7 @@ try {
     }
   } else {
     const problems = []
-    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟驗(跟基準同一片)
+    // 頁面丟例外判產品紅:走這支自己的那一趟驗(跟基準同一片)
     if (!SHARD || SHARD.k === 0) problems.push(...await pageExceptionControl({ open: async () => { const b = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }); return { page: await (await b.newContext({ viewport: WIDE })).newPage(), close: () => b.close() } }, go: (p, steps) => runVariant(p, '對照', null, undefined, undefined, steps) }))
     const covered = new Set()
     const skipped = (m) => m.react18Only && !REACT19_FROM

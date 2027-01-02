@@ -6,7 +6,8 @@
  *
  * 用法:`mountHarness` 之後 `const watch = watchPage(page, pageErrors)`,要量的整段包進 `watch.judge(() => …)`,收尾 `watch.dispose()`;
  * 閘最外層的 catch 先認 `PageException`、印 `productLine(error)`。一列一列自己判的用 `take()` / `gone()`。
- * 每支用 `pageExceptionControl` 走自己的流程驗一次(對照)。
+ * 每支用 `pageExceptionControl` 走自己的流程驗「頁面丟例外 = 產品紅」(對照)。其餘三種判的是這裡的 `blame` / `gone`,跟是哪一支無關:
+ * 只由 calendar-outside-dismiss 帶 `every: true` 驗一次,不在每一支各開三次瀏覽器(2027-01-02)。
  * 沒有用 `watchPage` 的掛載由 `mountHarness` 兜底(ds-source-harness.mjs 的 unheard):丟了沒有人看,程式結束時判產品紅;對照 = `unheardControl`。
  */
 import { execFile } from 'node:child_process'
@@ -61,6 +62,7 @@ export const storyThrew = (error) => ['storybook-error', 'render-errored'].inclu
   || (error.kind === 'render-health' && /page exceptions=/.test(error.reason) && !/critical resource/.test(error.reason))
 
 const throwLate = (page) => page.evaluate(() => new Promise((done) => { setTimeout(() => { setTimeout(done); throw new Error('對照用的例外') }) }))
+/** 第一種每支都驗(那一趟有沒有包進 `judge`);後面三種全部閘共用,`every: true` 的那一支驗 */
 const CASES = [
   ['頁面丟例外', throwLate, true],
   ['頁面丟例外,後面的步驟跟著走不下去', async (page) => { await throwLate(page); await page.evaluate(() => document.querySelector('#gone').textContent) }, true],
@@ -87,17 +89,17 @@ export async function freezeNow(page, at) {
 }
 /** `pageExceptionControl` 的 `open`:每次開一個新瀏覽器的新分頁(對照會把它弄當掉) */
 export const freshPage = (launch, context = {}) => async () => { const browser = await launch(); return { page: await (await browser.newContext(context)).newPage(), close: () => browser.close() } }
-/** 對照:`open()` 開一個新分頁 → { page, close }(閘的那一趟自己開瀏覽器的不用給);`go(page, steps)` = 這支閘自己的那一趟,只把「量」換成 `steps(量的那一頁)`。回傳不符的幾條 */
-export async function pageExceptionControl({ open = async () => ({ page: null, close: () => {} }), go }) {
-  const wrong = []
-  for (const [what, steps, product] of CASES) {
+/** 對照:`open()` 開一個新分頁 → { page, close }(閘的那一趟自己開瀏覽器的不用給);`go(page, steps)` = 這支閘自己的那一趟,只把「量」換成 `steps(量的那一頁)`;`every` = 連共用的三種一起驗。回傳不符的幾條 */
+export async function pageExceptionControl({ open = async () => ({ page: null, close: () => {} }), go, every = false }) {
+  const wrong = [], cases = every ? CASES : CASES.slice(0, 1)
+  for (const [what, steps, product] of cases) {
     const { page, close } = await open()
     const error = await go(page, (own = page) => steps(own)).then(() => null, (e) => e)
     await close()
     const said = error instanceof PageException ? productLine(error) : ''
     if (!error || (error instanceof PageException) !== product || said.includes(INSTRUMENT_FAIL_MARKER) || (product && !said.includes('對照用的例外'))) wrong.push(`對照「${what}」:判成${!error ? '通過' : error instanceof PageException ? '產品紅' : '沒量到'},應為${product ? '產品紅' : '沒量到'}(${String(error?.message).split('\n')[0]})`)
   }
-  if (!wrong.length) console.log(`\n· 頁面例外的對照:${CASES.length} 種都判對(丟例外 = 產品紅;等不到、當掉 = 沒量到)`)
+  if (!wrong.length) console.log(every ? `\n· 頁面例外的對照:${cases.length} 種都判對(丟例外 = 產品紅;等不到、當掉 = 沒量到)` : '\n· 頁面例外的對照:丟例外 = 產品紅,判對')
   return wrong
 }
 

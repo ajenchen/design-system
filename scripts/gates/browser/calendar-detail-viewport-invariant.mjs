@@ -380,7 +380,7 @@ async function runSelftest() {
     // 本閘的基準是原始碼打包的範例頁,判定模式量的是 storybook-static,兩趟都要跑
     const baseline = await runVariant('對照組基準 = 現行原始碼打包的範例頁(必須全綠;與判定模式量的 storybook 不是同一趟)', null)
     report(baseline)
-    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟驗
+    // 頁面丟例外判產品紅:走這支自己的那一趟驗
     const problems = await pageExceptionControl({ open: freshPage(() => launchBrowserOrSkip({}, { hint: 'calendar-detail-viewport-invariant --selftest 不需要 storybook 建置,只需要 Chromium' })), go: (p, steps) => runVariant('對照', null, p, steps) })
     if (redIds(baseline.checks).length) problems.push(`現行原始碼本身就紅(${redIds(baseline.checks).join(' / ')}),突變的紅燈無法歸因`)
     const covered = new Set()

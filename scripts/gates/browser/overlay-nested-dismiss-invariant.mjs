@@ -3157,7 +3157,7 @@ try {
     }
   } else {
     const problems = []
-    // 頁面丟例外判產品紅、當掉與等不到判沒量到:走這支自己的那一趟驗(跟基準同一片)
+    // 頁面丟例外判產品紅:走這支自己的那一趟驗(跟基準同一片)
     if ((!SHARD || SHARD.k === 0) && !LOCKED18 && !VERSION_DEPENDENT && !ONLY) problems.push(...await pageExceptionControl({ open: async () => { const b = await launchBrowserOrSkip({}, { hint: '這支閘不需要 storybook 建置,只需要 Chromium' }); return { page: await (await b.newContext({ viewport: VIEWPORT })).newPage(), close: () => b.close() } }, go: (p, steps) => runVariant(p, '對照', null, undefined, null, steps) }))
     // 基準只在不分片或第 0 片跑(見 SHARD 的說明);其他片 contractIds = null,靜態覆蓋也由第 0 片驗
     let contractIds = null
