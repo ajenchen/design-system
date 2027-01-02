@@ -6242,15 +6242,17 @@ function DataTableInner<TData extends RowData>(
         // (勾選框原生切換)—— 焦點在格上時 Space 沒有規定,不加。修前這裡把這兩種格整個排除,按了沒反應。
         // 「值裡有開啟目標」的格(網址 / 可開啟的文字欄,lib/navigate-valued.ts)格裡沒有控件時(title 沒有 onRowOpen 或沒有字 = 一般文字格)
         // 照其他可編輯格進編輯;url 沒有控件時本來就不能編輯(可編輯的網址格一定有鉛筆),也不會進。
-        // 唯讀格沒有東西可進 → 不動。起點可能已經在畫面外(範圍擴遠了、自己捲走了):先捲回來再進,疊在格子上面的編輯器不會自己捲。
-        // 裝控件的格要等那一列掛上才看得到有沒有控件,交給 focusCell 的逐幀等
-        if (meta?.type && (isCellEditable(meta, row.original) || cellHasOpenTarget(meta.type, row.getValue(curColId), meta, row.original))) {
+        const editable = isCellEditable(meta, row.original)
+        // 有沒有控件看格裡實際畫了什麼(展開箭頭、字前的按鈕也算),不照值猜;那一列沒掛上就看不到 → 交給 focusCell 的逐幀等,捲回來掛上再看
+        const cursorCell = ownCell(tableRef.current, selectedCellId)
+        if ((meta?.type === 'boolean' || isNavigateValuedType(meta?.type)) && (!cursorCell || cursorCell.querySelector(CELL_WIDGET_SELECTOR))) {
           e.preventDefault()
-          if (meta.type === 'boolean' || isNavigateValuedType(meta.type)) setCellFocusRequest({ cellId: selectedCellId, rowIndex: cursorRowIndex!, enter: () => enterCellEdit(curRowId, curColId) })
-          else {
-            scrollCellIntoView(selectedCellId, cursorRowIndex!)
-            enterCellEdit(curRowId, curColId)
-          }
+          setCellFocusRequest({ cellId: selectedCellId, rowIndex: cursorRowIndex!, enter: () => { if (editable) enterCellEdit(curRowId, curColId) } })
+        } else if (editable && meta?.type) {
+          e.preventDefault()
+          // 起點可能已經在畫面外(範圍擴遠了、自己捲走了):先捲回來再進,疊在格子上面的編輯器不會自己捲
+          scrollCellIntoView(selectedCellId, cursorRowIndex!)
+          enterCellEdit(curRowId, curColId)
         }
         return
       }
