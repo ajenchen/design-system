@@ -3987,7 +3987,7 @@ const ROADMAP_DATA: RoadmapItem[] = [
 // 大量 roadmap row 衍生用的真實工作範疇後綴（避免 "(#N)" 佔位符計數）
 const ROADMAP_SCOPES = ['行動版', '桌面版', 'API 層', '後台管理', '資料遷移', '效能優化', '無障礙改善', '國際化', '監控告警', '權限控管']
 
-// Roadmap shared columns helper(主 demo + 5 stress stories 共用)
+// 專案排程範例的欄位定義
 function useRoadmapColumns(idWidth = 100) {
   const col = createDataTableColumnHelper<RoadmapItem>()
   return React.useMemo(
@@ -4024,7 +4024,7 @@ function useRoadmapColumns(idWidth = 100) {
 //   - Sort manager(DataTableSortManager 多欄條件)
 //   - Column visibility(Popover + checkbox per column)
 //   - Selection + bulk actions(BulkActionBar)
-//   - Pinned columns(left=id,right=shipped)
+//   - Pinned columns(left=id)
 //   - Spreadsheet overlay(experimentalSpreadsheetOverlay + Contract 8/15)
 //   - 500 rows + virtualization(per fold-in BigData)
 //   - Inline edit(per Contract 12)
@@ -4134,7 +4134,7 @@ export const RoadmapAllInOne: StoryObj<{ idColumnWidth: number }> = {
       })
     }
 
-    // Issue 7:enableColumnReorder handler(對齊 ColumnReorder canonical L256-265)
+    // Issue 7:enableColumnReorder handler(對齊 ColumnReorder 那一則)
     const handleColumnReorder = (sourceId: string, targetId: string, position: 'before' | 'after') => {
       setColumnOrder((prev) => {
         // 用既有 column accessorKey 順序作 fallback initial
@@ -4203,9 +4203,7 @@ export const RoadmapAllInOne: StoryObj<{ idColumnWidth: number }> = {
               {/* Issue 3(2026-05-10)+ F1 fix(2026-05-10):primitive
                   `<DataTableColumnVisibilityPanel>` + columnOrder/onColumnOrderChange wired
                   →  panel 內啟 drag handle(per user 抓:為什麼還會有偏移?為什麼沒 drag?(轉述))。
-                  Roadmap 跟 WithBulkActions(L1050+ 設計準則)現在對齊 — panel 內 drag 是
-                  primary reorder UX,DataTable header drag handle 是 secondary parallel
-                  affordance。 */}
+                  跟「批次操作」那一則同一種寫法:面板裡拖曳排欄序。 */}
               <DataTableColumnVisibilityPanel
                 columns={columns.map((c) => ({
                   id: ((c as any).accessorKey ?? (c as any).id) as string,
