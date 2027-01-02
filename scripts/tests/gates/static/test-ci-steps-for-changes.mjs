@@ -99,6 +99,7 @@ import { browserFootprintHit, SPEC_FILE, specReadsOfSource, browserJobsToScope, 
 import { shardCountFromWorkflow } from '../../../lib/ci-shard-count.mjs'
 import { maskComments } from '../../../lib/source-comments.mjs'
 import { isGateMember } from '../../../lib/gate-meta-test-inventory.mjs'
+import { SELFTEST_BASELINE_MARK } from '../../../lib/script-placement.mjs'
 import { runNodeWherePermissionBitsBind } from '../../../lib/permission-bits.mjs'
 import { baseCandidates } from '../../../gates/static/story-layer-drift-invariant.mjs'
 import { COVERAGE_BASELINE, coreLaneFitsPr, expandedCiCommandText, hitText, INVENTORY, memberClosure, NIGHTLY_ONLY, nightlyHarnessCandidates, nightlyHarnessShards, nightlyOnlyRemainder, nightlyParts, nightlyPartsToRerun, prepareNightlyHarnessEnvironment, ranInCi, recordSeconds, runNightlyHarnessMember, SECONDS, selectNightlyHarness, spawnedScripts, UNRECORDED_SECONDS, withinSeconds } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
@@ -1232,7 +1233,7 @@ for (const [list, bad] of [
     const T = 'scripts/tests/gates/static/test-x-invariant.mjs'
     const shared = (...gates) => ['#!/usr/bin/env node', '// 說明', "import { runGateSelftestMeta } from '../../../lib/gate-selftest-meta.mjs'", '', ...gates.map((g) => `runGateSelftestMeta('${g}')`)].join('\n')
     const both = `npm run a node ${G} && node ${G} --selftest`
-    const first = '現行原始碼(selftest 基準)'
+    const first = `${SELFTEST_BASELINE_MARK})`
     const picked = (ci, path, files = {}) => !ranInCi(ci, path, (p) => files[p] ?? '')
     assert.deepEqual([
       picked(both, G), picked(`node ${G} --selftest`, G, { [G]: first }), picked(both, T, { [T]: shared(G) }), picked(`${both}\nnode ${H} --selftest`, T, { [T]: shared(G, H), [H]: first }),

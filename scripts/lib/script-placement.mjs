@@ -112,6 +112,11 @@ const NPM_RUN = /\bnpm\s+run(?:-script)?\s+(?:(?:--silent|-s|--if-present)\s+)*(
 
 /** 閘的共用跑法(現況必綠 + 對照組必紅)當指令用時的入口;夜間分道的閘成員與 CI 都這樣叫:`node <入口> <閘的路徑>` */
 export const GATE_META_ENTRYPOINT = 'scripts/lib/gate-selftest-meta.mjs'
+/**
+ * 閘的 --selftest 開頭就是一趟現行原始碼的完整判定時,那一格標題的開頭。要認這種閘的程式都引這個常數:
+ * 把這串字抄進自己的原始碼,就會被當成那種閘(2027-01-02 夜間紅過一次)。
+ */
+export const SELFTEST_BASELINE_MARK = '現行原始碼(selftest 基準'
 const GATE_META_COMMAND = new RegExp(String.raw`(^|[^A-Za-z0-9_.@-])${escapeRegExp(GATE_META_ENTRYPOINT)}[ \t]+(scripts\/(?:[A-Za-z0-9_.@-]+\/)*[A-Za-z0-9_.@-]+\.mjs)(?![A-Za-z0-9_.@/-])`, 'g')
 
 /** 一段指令文字經共用跑法跑的閘(repo 相對路徑,照出現先後、去重)。只提到閘、或閘自己帶 --selftest 跑,不算 */

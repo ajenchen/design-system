@@ -80,7 +80,7 @@ import { changedFiles, ciSteps, footprint, footprintHit, GLOBAL, importClosure, 
 import { gateMetaLaneMemberBudgets, gateMetaMemberArgs, gateMetaMemberReported, isGateMember } from '../../lib/gate-meta-test-inventory.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
-import { GATE_META_ENTRYPOINT, gateMetaCommandTargets } from '../../lib/script-placement.mjs'
+import { GATE_META_ENTRYPOINT, SELFTEST_BASELINE_MARK, gateMetaCommandTargets } from '../../lib/script-placement.mjs'
 import { describeEscaped, runChild } from '../../lib/member-process.mjs'
 import { spreadBySeconds } from '../../lib/spread-by-seconds.mjs'
 import { summarizeOutput } from '../../lib/failure-lines.mjs'
@@ -105,12 +105,12 @@ export function expandedCiCommandText(doc, scripts) {
 const mentionedIn = (text, path) => new RegExp(`(^|[\\s'"=])(?:\\./)?${path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[\\s'";]|$)`, 'm').test(text)
 /**
  * 這支閘的兩面(現況綠、弄壞會紅)PR 都已經直接跑了:ci.yml 有一行不帶參數跑它、也有一行只帶 --selftest 跑它;
- * 或只跑 --selftest,而閘自己的自測第一格就是現行原始碼(印「現行原始碼(selftest 基準」)。帶別的參數、後面接「|」或「||」(結束碼不是它的)的不算。
+ * 或只跑 --selftest,而閘自己的自測第一格就是現行原始碼(印 SELFTEST_BASELINE_MARK)。帶別的參數、後面接「|」或「||」(結束碼不是它的)的不算。
  */
 function bothFacesInCi(text, gate, readText) {
   const escaped = gate.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const args = [...text.matchAll(new RegExp(`(?:^|\\s)node (?:\\./)?${escaped}([^\\n;&|]*)(\\|)?`, 'gm'))].filter((m) => !m[2]).map((m) => m[1].trim())
-  return args.includes('--selftest') && (args.includes('') || readText(gate).includes('現行原始碼(selftest 基準'))
+  return args.includes('--selftest') && (args.includes('') || readText(gate).includes(SELFTEST_BASELINE_MARK))
 }
 /** 測試檔整支只有共用跑法(除了 import 與不帶選項的 runGateSelftestMeta('<閘>') 沒有別的程式)→ 它跑的閘;還驗別的 → 空 */
 function onlySharedRunner(source) {

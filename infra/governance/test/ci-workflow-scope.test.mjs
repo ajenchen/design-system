@@ -15,7 +15,7 @@ import { checkUiFlow } from '../../../scripts/lib/ui-flow-deploy-check.mjs'
 import { PINNED as CJK_FONT, decide as cjkFontDecide, download as downloadCjkFont, fcListHasFamily, verifyDeb } from '../../../scripts/gates/static/ci-install-cjk-font.mjs'
 import { CJK_EM_RANGE, expectedCjkFamily, judgeCjkFont } from '../../../scripts/lib/cjk-font-probe.mjs'
 import { browserJobsToScope, commandLines, FAN_IN_JOB, FULL_SUITE_BASE_WAIT_MS, FULL_SUITE_JOB, SCOPE_JOB, scopeCondition, scriptsOfCommand, selectableJobs } from '../../../scripts/gates/static/ci-steps-for-changes.mjs'
-import { managedScriptPathsOnDisk } from '../../../scripts/lib/script-placement.mjs'
+import { SELFTEST_BASELINE_MARK, managedScriptPathsOnDisk } from '../../../scripts/lib/script-placement.mjs'
 import { runParallelScript, shardFactor } from '../../../scripts/lib/ci-parallel-lines.mjs'
 import { onlyNotMeasured, PASSED_SO_FAR_LINE, redsSoFar, reportNotMeasured, TAIL_LINES } from '../../../scripts/lib/product-red-lines.mjs'
 import { laneFailureSummary, laneLine, redLines } from '../../../scripts/gates/static/ds-range-latest-root.mjs'
@@ -1040,7 +1040,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 從腳本的標記反推名單(不寫死):ci.yml 的指令行與 package.json 的別名都只准出現 --selftest 那一種形狀。
   {
     // scripts/ 第一層與分類子資料夾的每支程式(scripts/lib/script-placement.mjs);file = repo 相對路徑
-    const baselineGates = managedScriptPathsOnDisk(ROOT).filter((f) => f.endsWith('.mjs') && readFileSync(resolve(ROOT, f), 'utf8').includes('現行原始碼(selftest 基準'))
+    const baselineGates = managedScriptPathsOnDisk(ROOT).filter((f) => f.endsWith('.mjs') && readFileSync(resolve(ROOT, f), 'utf8').includes(SELFTEST_BASELINE_MARK))
     assert.ok(baselineGates.length >= 8, `「selftest 基準 = 一趟完整判定」的閘應至少 8 支,實得 ${baselineGates.length}(標記字樣改了就跟著改這裡)`)
     const pkgScripts = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')).scripts
     const ciCommands = source.split('\n').filter((line) => !/^\s*#/.test(line))
