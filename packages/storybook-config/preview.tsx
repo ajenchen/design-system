@@ -190,7 +190,7 @@ export const sharedAfterEach: Preview['afterEach'] = [
 ]
 
 // ── 整頁主題:工具列「主題」經 DS 的 setDocumentTheme 寫(BL-358;規則 design-system tokens/color/color.spec.md「主題」)──
-// `<html data-theme>` 只有一個寫入者:這裡不自己 setAttribute,換的那一刻由 setDocumentTheme 暫停全頁 transition、下一幀恢復。
+// `<html data-theme>` 只有一個寫入者:這裡不自己 setAttribute,換的那一刻由 setDocumentTheme 暫停全頁 transition、新主題畫出來之後才恢復。
 // 範例自己管主題(例:產品的設定頁,範例內選 Light / Dark / 跟著系統)→ story 或 meta 寫 `parameters: { themes: { disable: true } }`,
 // 這裡就不寫主題:這裡的版面階段排在範例子樹的版面階段之後,照工具列寫會把範例掛載時寫的主題蓋掉,之後工具列一切換又蓋一次
 //(BL-358 evidence[1])。參數名照 Storybook addon-themes 的 `parameters.themes.disable`(它的全域鍵同樣叫 `theme`),

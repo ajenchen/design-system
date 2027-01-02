@@ -460,7 +460,8 @@ export function sameAdvisoryContent(via, row) {
 // 所以拿掉的每一列在現行修補層上都會被報出 —— 不會出現「列還在、但已不被報出」而應紅卻綠(BL-194 第二步)。
 // tar 8.x 不可行(round5:npm 11.19.0 的 pacote / libnpmdiff / lib/utils/tar.js 用的 7.x 串流 API 在 8.0.5 全部失敗)。
 // 每列的證據在 governance/planning/2026-12-02-tar-advisories-evidence.md(逐則表、各輪實跑方法與結果、下游安裝實證);產生惡意封存的程式不進 repo。
-// accepted-risk:user 2026-12-02(10 則)、2026-12-03(xm6h / 9hmx,待辦 BL-212)、2026-12-05(9239)與 2026-12-08(5qxq / 343g)的原話見各列 userQuote /
+// accepted-risk:user 2026-12-02(10 則)、2026-12-03(xm6h / 9hmx,待辦 BL-212)、2026-12-05(9239)、2026-12-08(5qxq / 343g)
+// 與 2026-12-30 兩次(round16 的 11 則;round17 的 4 則,其中 3 則當時還沒進公告庫)的原話見各列 userQuote /
 // quoteSource 前段(都是有條件的同意);到期 2027-04-13 自動擋(待辦 BL-193)。原本到期 2026-12-16,2026-12-06 user 同意延到 2027-01-13,
 // 2026-12-22 user 再同意延期,同日同意到 2027-04-13;延期的原話接在每列 quoteSource 後段(TAR_ACCEPTED_RISK_EXTENSION_*),舊原話與出處照舊不動。
 const NPM_RUNTIME_ROOT_NODE = 'node_modules/npm'

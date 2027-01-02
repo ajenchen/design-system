@@ -29,7 +29,7 @@
     "visual-audit:headed": "node scripts/gates/browser/visual-audit.mjs --auto-start --headed",
     "ds:migrate": "node packages/design-system/tools/codemods/cli.mjs",
     "visual-baseline:review": "node packages/design-system/tools/visual-baseline/cli.mjs",
-    "composition-fidelity": "node scripts/gates/browser/composition-fidelity-visual-diff.mjs",
+    "composition-fidelity": "node scripts/gates/browser/composition-fidelity-visual-diff.mjs --require-mappings",
     "icons:scan": "node scripts/tools/scan-asymmetric-icons.mjs",
     "devmode:test": "node scripts/tests/test-devmode-visual.mjs",
     "hooks:test": "bash packages/design-system/ds-canonical/hooks/tests/run-all.sh",
