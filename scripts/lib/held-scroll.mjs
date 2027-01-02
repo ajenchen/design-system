@@ -63,8 +63,8 @@ export const blockOnceScrolling = (page, { after, hold, early = false }) => page
 const mouse = (cdp, type, at, rest) => cdp.send('Input.dispatchMouseEvent', { type, ...at, ...rest })
 /** 在 `at`({ x, y })轉一格滾輪;不等瀏覽器處理完就接著做別的時,把回傳的 promise 收著最後一起等 */
 export const wheelAt = (cdp, at, deltaY = 400) => mouse(cdp, 'mouseWheel', at, { deltaX: 0, deltaY })
-/** 在 `at` 原地按一下左鍵(不找元素、不等它停住) */
-export const pressAt = async (cdp, at) => { for (const type of ['mousePressed', 'mouseReleased']) await mouse(cdp, type, at, { button: 'left', clickCount: 1 }) }
+/** 在 `at` 原地按一下左鍵(不找元素、不等它停住)。按下與放開連著送,不等按下處理完:主執行緒卡住時,等到了才放開會落在捲走之後的另一列上,不成一次點擊(點了才換成欄位的格子就打不開) */
+export const pressAt = (cdp, at) => Promise.all(['mousePressed', 'mouseReleased'].map((type) => mouse(cdp, type, at, { button: 'left', clickCount: 1 })))
 /**
  * 甩到一半就在原地按下:一開始捲就把主執行緒卡住,滾輪與按下都在卡住時送到 —— 按下去那一刻畫面還沒換列,每一次都按得中,跟機器快慢無關(照真人的時序,按中的機會看運氣)。
  * 指標先移到 `at`。`wait` = 最後一格滾輪之後多久才按。用的人:data-table-row-under-pointer-invariant.mjs(甩完點「⋯」)、shoot-review-pictures.mjs(`fling` 那一步)。

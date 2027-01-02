@@ -167,10 +167,10 @@ async function flingThenOpen() {
         }, { capture: true, signal })
         // 滾輪只往下送,按下之後任何一次往上就是收起時跳回去。逐次記:跳完滾輪還會把它帶下去,只看最後停在哪看不出來
         addEventListener('scroll', () => { const p = window.__pressed; if (p) { p.back = Math.max(p.back, p.far - top()); p.far = Math.max(p.far, top()) } }, { capture: true, signal })
-        // 停下來沒有選單,要分得出「打開過、收起了」與「根本沒打開」
-        const seen = new MutationObserver(() => { if (window.__pressed && document.querySelector(menu)) window.__pressed.opened = true })
+        // 停下來沒有選單,要分得出「打開過、收起了」與「根本沒打開」。看加進來過什麼,不看現在有沒有:打開那一刻就已經看不到的,同一步就收掉了
+        const seen = new MutationObserver((changes) => { if (window.__pressed && changes.some((c) => [...c.addedNodes].some((n) => n.matches?.(menu) || n.querySelector?.(menu)))) window.__pressed.opened = true })
         seen.observe(document.body, { childList: true, subtree: true }); signal.addEventListener('abort', () => seen.disconnect())
-      }, [cell ?? MORE, MENU])
+      }, [cell ?? MORE, '[data-radix-popper-content-wrapper]'])
       if (key) await page.evaluate(({ x, y }) => document.elementFromPoint(x, y).closest('button[aria-haspopup="menu"]').focus({ preventScroll: true }), at)
       // 鍵盤的不卡:焦點跟著那一列走;一開始捲就按,那時最多捲了 240px、最下面那一列一定還在,跟機器快慢無關。小步捲那一列才不會一下就被拆掉,看得出有沒有往回跳
       if (!key) await flingThenPress(page, cdp, at, { wait })
