@@ -3699,137 +3699,326 @@
     {
       "key": "stories-lg|design-system-components-datatable-展示--roadmap-all-in-one",
       "change": "0.1.0-beta.170 範例搜尋或篩選到 0 筆時讀屏念一句",
-      "reason": "這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。後面的元素序號往後移,幾何、class、style 的差異數都是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 2603 → 2604、像素 0"
+      "reason": "這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。後面的元素序號往後移,幾何、class、style 的差異數都是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 2603 → 2604、像素 0",
+      "measured": {
+        "elements": "2603 → 2604",
+        "geo": 20,
+        "class": 5,
+        "style": 2,
+        "pixels": 0
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--with-bulk-actions",
       "change": "0.1.0-beta.170 範例搜尋或篩選到 0 筆時讀屏念一句",
-      "reason": "這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。後面的元素序號往後移,幾何、class、style 的差異數都是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 445 → 446、像素 0"
+      "reason": "這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。後面的元素序號往後移,幾何、class、style 的差異數都是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 445 → 446、像素 0",
+      "measured": {
+        "elements": "445 → 446",
+        "geo": 21,
+        "class": 4,
+        "style": 2,
+        "pixels": 0
+      }
     },
     {
       "key": "stories-lg|design-system-components-datatable-展示--with-bulk-actions-contract",
       "change": "0.1.0-beta.170 範例搜尋或篩選到 0 筆時讀屏念一句",
-      "reason": "這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。後面的元素序號往後移,幾何、class、style 的差異數都是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 445 → 446、像素 0"
+      "reason": "這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。後面的元素序號往後移,幾何、class、style 的差異數都是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 445 → 446、像素 0",
+      "measured": {
+        "elements": "445 → 446",
+        "geo": 21,
+        "class": 4,
+        "style": 2,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-agentpanel-展示--unsaved-changes-guard",
       "change": "0.1.0-beta.170 任務清單範例搜不到時讀屏念一句",
-      "reason": "這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。後面的元素序號往後移,幾何、class、style 的差異數都是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 481 → 482、像素 0"
+      "reason": "這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。後面的元素序號往後移,幾何、class、style 的差異數都是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 481 → 482、像素 0",
+      "measured": {
+        "elements": "481 → 482",
+        "geo": 188,
+        "class": 146,
+        "style": 34,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-agentpanel-展示--url-registry-demo",
       "change": "0.1.0-beta.170 任務清單範例搜不到時讀屏念一句",
-      "reason": "這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。後面的元素序號往後移,幾何、class、style 的差異數都是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 372 → 373、像素 0"
+      "reason": "這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。後面的元素序號往後移,幾何、class、style 的差異數都是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 372 → 373、像素 0",
+      "measured": {
+        "elements": "372 → 373",
+        "geo": 89,
+        "class": 48,
+        "style": 12,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-agentpanel-展示--url-registry-demo-fab-probe",
       "change": "0.1.0-beta.170 任務清單範例搜不到時讀屏念一句",
-      "reason": "這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。後面的元素序號往後移,幾何、class、style 的差異數都是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 373 → 374、像素 0"
+      "reason": "這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。後面的元素序號往後移,幾何、class、style 的差異數都是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 373 → 374、像素 0",
+      "measured": {
+        "elements": "373 → 374",
+        "geo": 90,
+        "class": 50,
+        "style": 12,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-appshell-展示--agent-overlay",
       "change": "0.1.0-beta.170 議題表範例篩選選得到每一欄,搜不到時讀屏念一句",
-      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 641 → 732、像素 0"
+      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 641 → 732、像素 0",
+      "measured": {
+        "elements": "641 → 732",
+        "geo": 300,
+        "class": 267,
+        "style": 127,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-appshell-展示--aside-empty-with-footer",
       "change": "0.1.0-beta.170 議題表範例篩選選得到每一欄,搜不到時讀屏念一句",
-      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 553 → 644、像素 0"
+      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 553 → 644、像素 0",
+      "measured": {
+        "elements": "553 → 644",
+        "geo": 227,
+        "class": 206,
+        "style": 101,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-appshell-展示--aside-footer-composer",
       "change": "0.1.0-beta.170 議題表範例篩選選得到每一欄,搜不到時讀屏念一句",
-      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 563 → 654、像素 0"
+      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 563 → 654、像素 0",
+      "measured": {
+        "elements": "563 → 654",
+        "geo": 237,
+        "class": 216,
+        "style": 104,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-appshell-展示--aside-header-tabs",
       "change": "0.1.0-beta.170 議題表範例篩選選得到每一欄,搜不到時讀屏念一句",
-      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 583 → 674、像素 0"
+      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 583 → 674、像素 0",
+      "measured": {
+        "elements": "583 → 674",
+        "geo": 257,
+        "class": 234,
+        "style": 111,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-appshell-展示--aside-nothing-selected",
       "change": "0.1.0-beta.170 議題表範例篩選選得到每一欄,搜不到時讀屏念一句",
-      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 546 → 637、像素 0"
+      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 546 → 637、像素 0",
+      "measured": {
+        "elements": "546 → 637",
+        "geo": 220,
+        "class": 200,
+        "style": 101,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-appshell-展示--coexisting-dialog",
       "change": "0.1.0-beta.170 議題表範例篩選選得到每一欄,搜不到時讀屏念一句",
-      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 611 → 702、像素 0"
+      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 611 → 702、像素 0",
+      "measured": {
+        "elements": "611 → 702",
+        "geo": 267,
+        "class": 243,
+        "style": 110,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open",
       "change": "0.1.0-beta.170 議題表範例篩選選得到每一欄,搜不到時讀屏念一句",
-      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 693 → 784、像素 0"
+      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 693 → 784、像素 0",
+      "measured": {
+        "elements": "693 → 784",
+        "geo": 270,
+        "class": 246,
+        "style": 114,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-overlay",
       "change": "0.1.0-beta.170 議題表範例篩選選得到每一欄,搜不到時讀屏念一句",
-      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 730 → 821、像素 0"
+      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 730 → 821、像素 0",
+      "measured": {
+        "elements": "730 → 821",
+        "geo": 307,
+        "class": 273,
+        "style": 132,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar",
       "change": "0.1.0-beta.170 議題表範例篩選選得到每一欄,搜不到時讀屏念一句",
-      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 718 → 809、像素 0"
+      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 718 → 809、像素 0",
+      "measured": {
+        "elements": "718 → 809",
+        "geo": 270,
+        "class": 246,
+        "style": 114,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-appshell-展示--coexisting-dialog-open-start-app-bar-overlay",
       "change": "0.1.0-beta.170 議題表範例篩選選得到每一欄,搜不到時讀屏念一句",
-      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 725 → 816、像素 0"
+      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 725 → 816、像素 0",
+      "measured": {
+        "elements": "725 → 816",
+        "geo": 275,
+        "class": 251,
+        "style": 114,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-appshell-展示--four-regions",
       "change": "0.1.0-beta.170 議題表範例篩選選得到每一欄,搜不到時讀屏念一句",
-      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 620 → 711、像素 0"
+      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 620 → 711、像素 0",
+      "measured": {
+        "elements": "620 → 711",
+        "geo": 296,
+        "class": 269,
+        "style": 123,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-appshell-展示--layers-inside-menu",
       "change": "0.1.0-beta.170 議題表範例篩選選得到每一欄,搜不到時讀屏念一句",
-      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 491 → 582、像素 0"
+      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 491 → 582、像素 0",
+      "measured": {
+        "elements": "491 → 582",
+        "geo": 187,
+        "class": 173,
+        "style": 84,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-appshell-展示--layers-outside-menu",
       "change": "0.1.0-beta.170 議題表範例篩選選得到每一欄,搜不到時讀屏念一句",
-      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 491 → 582、像素 0"
+      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 491 → 582、像素 0",
+      "measured": {
+        "elements": "491 → 582",
+        "geo": 187,
+        "class": 173,
+        "style": 84,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-appshell-展示--long-table-with-agent-entry",
       "change": "0.1.0-beta.170 議題表範例每一欄補上類型",
-      "reason": "外框這則範例用的議題表替每一欄補上欄位類型(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,25 列各多 15 個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 1185 → 1560、像素 0"
+      "reason": "外框這則範例用的議題表替每一欄補上欄位類型(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,25 列各多 15 個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 1185 → 1560、像素 0",
+      "measured": {
+        "elements": "1185 → 1560",
+        "geo": 679,
+        "class": 596,
+        "style": 299,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-appshell-展示--menu-overlay",
       "change": "0.1.0-beta.170 議題表範例篩選選得到每一欄,搜不到時讀屏念一句",
-      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 650 → 741、像素 0"
+      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 650 → 741、像素 0",
+      "measured": {
+        "elements": "650 → 741",
+        "geo": 308,
+        "class": 288,
+        "style": 141,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-appshell-展示--primary-header",
       "change": "0.1.0-beta.170 議題表範例篩選選得到每一欄,搜不到時讀屏念一句",
-      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 551 → 642、像素 0"
+      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 551 → 642、像素 0",
+      "measured": {
+        "elements": "551 → 642",
+        "geo": 226,
+        "class": 205,
+        "style": 102,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-appshell-展示--primary-sidebar",
       "change": "0.1.0-beta.170 議題表範例篩選選得到每一欄,搜不到時讀屏念一句",
-      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 552 → 643、像素 0"
+      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 552 → 643、像素 0",
+      "measured": {
+        "elements": "552 → 643",
+        "geo": 226,
+        "class": 205,
+        "style": 102,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-appshell-展示--primary-sidebar-with-tabs",
       "change": "0.1.0-beta.170 議題表範例篩選選得到每一欄,搜不到時讀屏念一句",
-      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 567 → 658、像素 0"
+      "reason": "範例的議題表替每一欄補上欄位類型,「篩選」才選得到那一欄(app-shell.stories.tsx,d6b9548d9);有類型的文字格照可編輯表格的排法多包幾層,每一列多十幾個元素、文字盒高 21 → 23、上緣少 1,字畫在同一個位置。另外這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。元素序號往後移,幾何、class、style 的差異數大多是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 567 → 658、像素 0",
+      "measured": {
+        "elements": "567 → 658",
+        "geo": 228,
+        "class": 208,
+        "style": 104,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--roadmap-all-in-one",
       "change": "0.1.0-beta.170 範例搜尋或篩選到 0 筆時讀屏念一句",
-      "reason": "這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。後面的元素序號往後移,幾何、class、style 的差異數都是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 3019 → 3020、像素 0"
+      "reason": "這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。後面的元素序號往後移,幾何、class、style 的差異數都是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 3019 → 3020、像素 0",
+      "measured": {
+        "elements": "3019 → 3020",
+        "geo": 20,
+        "class": 5,
+        "style": 2,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--with-bulk-actions",
       "change": "0.1.0-beta.170 範例搜尋或篩選到 0 筆時讀屏念一句",
-      "reason": "這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。後面的元素序號往後移,幾何、class、style 的差異數都是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 445 → 446、像素 0"
+      "reason": "這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。後面的元素序號往後移,幾何、class、style 的差異數都是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 445 → 446、像素 0",
+      "measured": {
+        "elements": "445 → 446",
+        "geo": 21,
+        "class": 4,
+        "style": 2,
+        "pixels": 0
+      }
     },
     {
       "key": "stories|design-system-components-datatable-展示--with-bulk-actions-contract",
       "change": "0.1.0-beta.170 範例搜尋或篩選到 0 筆時讀屏念一句",
-      "reason": "這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。後面的元素序號往後移,幾何、class、style 的差異數都是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 445 → 446、像素 0"
+      "reason": "這個範例搜尋或篩選到一筆都沒有時會說找不到,表格後面多一個只給讀屏念的節點(role=status、sr-only、絕對定位 1px;stories-helpers/scene/no-match.tsx,73225b67c):有資料時是空的。後面的元素序號往後移,幾何、class、style 的差異數都是位移造成的,畫面像素 0 差。量到(對 0.1.0-beta.169):元素 445 → 446、像素 0",
+      "measured": {
+        "elements": "445 → 446",
+        "geo": 21,
+        "class": 4,
+        "style": 2,
+        "pixels": 0
+      }
     }
   ],
   "rewrites": [

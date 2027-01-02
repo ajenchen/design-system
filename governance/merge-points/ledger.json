@@ -38554,6 +38554,222 @@
           "steps": [{"job":"full-suite","jobName":"Full suite(合併前 exact head 全套)","step":"Every job of the full suite must have succeeded"},{"job":"verify-authority-candidate","jobName":"Verify authority candidate without credentials","step":"Execute protected-base governance policy against candidate data"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (0/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (1/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (2/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (3/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (4/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (5/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-escape-focus-control","jobName":"Verify browser(escape and focus contract control group) (2/10)","step":"Escape and focus contract — control group (browser)"},{"job":"verify-browser-escape-focus-control","jobName":"Verify browser(escape and focus contract control group) (5/10)","step":"Escape and focus contract — control group (browser)"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (a)","step":"Registered test scripts nothing was running"},{"job":"verify","jobName":"Verify(tsc + tests + compile + build)","step":"Every verify job must have succeeded"}]
         }
       }
+    },
+    {
+      "id": "170-mp20",
+      "at": "2027-01-02T13:44:13.627Z",
+      "version": "0.1.0-beta.170",
+      "head": "0baab4617a9b6949653908b448f5a3f79f35a87f",
+      "covers": [
+        "cd2c245fcb4937d2d68c4cb0464110123857982e",
+        "0c042526b39c2237f8737073cd7a01ec3e86a85f",
+        "73225b67c3e14d3855138f4fa79398b675b0df30",
+        "1779ed4307cf38df179cb37f45b829aa61e66642",
+        "344ab553da1f734a33198fe2fee9b67b6b5ab099",
+        "372047c124b4166ab4444203d48ec6a7fca7e6b3",
+        "61fbbd95182de8b08d867ff4cbf8126b6a0b6d89",
+        "2a0166dafb5ac1c986cf826219ce99cabd150f7c",
+        "08da3e9141ebf734b3a7912bb050355190c1c789",
+        "6bfff25c7772344122d6899293b346326e2ca732",
+        "323015acdba4084da1ebdf085bd7d6ba793b7aa9",
+        "ad6d6f16dce45a9fa6a475c90d561ec92e2df93d",
+        "c4e1e46d72f813b7aef45e2fae39bf0dd394f911",
+        "0ee8d9d93ca1a2f6d7372d187cdbbb0a638202ee",
+        "a53396cfbbccd446992d4d40d59e69e3963b50a8",
+        "0baab4617a9b6949653908b448f5a3f79f35a87f"
+      ],
+      "coversByTrailer": [
+        {
+          "sha": "cd2c245fcb4937d2d68c4cb0464110123857982e",
+          "packages": ["coord-14"]
+        },
+        {
+          "sha": "0c042526b39c2237f8737073cd7a01ec3e86a85f",
+          "packages": ["coord-14"]
+        },
+        {
+          "sha": "73225b67c3e14d3855138f4fa79398b675b0df30",
+          "packages": ["coord-14"]
+        },
+        {
+          "sha": "1779ed4307cf38df179cb37f45b829aa61e66642",
+          "packages": ["coord-14"]
+        },
+        {
+          "sha": "344ab553da1f734a33198fe2fee9b67b6b5ab099",
+          "packages": ["coord-14"]
+        },
+        {
+          "sha": "372047c124b4166ab4444203d48ec6a7fca7e6b3",
+          "packages": ["coord-14"]
+        },
+        {
+          "sha": "61fbbd95182de8b08d867ff4cbf8126b6a0b6d89",
+          "packages": ["coord-14"]
+        },
+        {
+          "sha": "2a0166dafb5ac1c986cf826219ce99cabd150f7c",
+          "packages": ["coord-14"]
+        },
+        {
+          "sha": "08da3e9141ebf734b3a7912bb050355190c1c789",
+          "packages": ["coord-14"]
+        },
+        {
+          "sha": "6bfff25c7772344122d6899293b346326e2ca732",
+          "packages": ["coord-14"]
+        },
+        {
+          "sha": "323015acdba4084da1ebdf085bd7d6ba793b7aa9",
+          "packages": ["coord-14"]
+        },
+        {
+          "sha": "ad6d6f16dce45a9fa6a475c90d561ec92e2df93d",
+          "packages": ["coord-14"]
+        },
+        {
+          "sha": "c4e1e46d72f813b7aef45e2fae39bf0dd394f911",
+          "packages": ["coord-14"]
+        },
+        {
+          "sha": "0ee8d9d93ca1a2f6d7372d187cdbbb0a638202ee",
+          "packages": ["coord-14"]
+        },
+        {
+          "sha": "a53396cfbbccd446992d4d40d59e69e3963b50a8",
+          "packages": ["coord-14"]
+        },
+        {
+          "sha": "0baab4617a9b6949653908b448f5a3f79f35a87f",
+          "packages": ["coord-15"]
+        }
+      ],
+      "packages": [
+        {
+          "name": "coord-14",
+          "agents": ["a1254608e8685460d","a5de1307c49eaa46f","a609e71a604d458b7","aa8386670e690c797","aff18dbcf15636c60"],
+          "tokens": {"input":622,"output":494804,"cacheRead":69385468,"cacheWrite":5080632,"total":74961526,"fresh":5576058},
+          "wallMinutes": 194.34,
+          "roles": {"implement":2,"review":3},
+          "perRole": {"implement":{"fresh":1749240,"total":20226413,"models":["claude-haiku-5-5","claude-opus-5-6"]},"review":{"fresh":3826818,"total":54735113,"models":["claude-opus-5-6"]}},
+          "split": null,
+          "backlog": [],
+          "models": ["claude-haiku-5-5","claude-opus-5-6"],
+          "stops": {},
+          "preToolStops": {},
+          "preToolNotRun": 437,
+          "budget": null,
+          "over": [],
+          "unmeasured": ["budget"],
+          "requiredFixes": 6,
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        },
+        {
+          "name": "coord-15",
+          "agents": ["a15fd19e8d0e21366","a3c0964f610366b2f","a8d5390b8ae118df1","abde0005b5d0ed1c2","afa1e60e8bdd08f60"],
+          "tokens": {"input":780,"output":618782,"cacheRead":93452047,"cacheWrite":4751116,"total":98822725,"fresh":5370678},
+          "wallMinutes": 191.81,
+          "roles": {"implement":5,"review":0},
+          "perRole": {"implement":{"fresh":5370678,"total":98822725,"models":["claude-opus-5-6"]},"review":{"fresh":0,"total":0,"models":[]}},
+          "split": null,
+          "backlog": ["BL-1618","BL-1619"],
+          "models": ["claude-opus-5-6"],
+          "stops": {},
+          "preToolStops": {},
+          "preToolNotRun": 526,
+          "budget": null,
+          "over": [],
+          "unmeasured": ["budget"],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "這一包到這次推送只有協調者自己的一顆檢查對照修正,七件修正與核對還在做,件數下一筆再記",
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 663,
+          "output": 316455,
+          "cacheRead": 98248699,
+          "cacheWrite": 2056198,
+          "total": 100622015,
+          "fresh": 2373316
+        },
+        "since": "2027-01-02T10:22:00Z",
+        "until": null,
+        "session": "c761f80b-87f7-500f-bd28-d6762c7cb98f",
+        "models": [
+          "claude-opus-5-6"
+        ],
+        "stops": {},
+        "preToolStops": {},
+        "preToolNotRun": 380
+      },
+      "coordinatorAgents": [],
+      "skills": [],
+      "contextCost": {
+        "calls": 1027,
+        "toolCalls": 1759,
+        "contextTokens": 272976225,
+        "over300kTokens": 10679533,
+        "subagentContextTokens": 172670665,
+        "fixedLoad": {
+          "at": "2027-01-02T13:40:44.793Z",
+          "files": ["~/design-system/CLAUDE.md","~/design-system/AGENTS.md","~/design-system/.claude/rules/meta-patterns.md","~/design-system/.claude/rules/work-process.md","~/workspace/CLAUDE.md","~/workspace/AGENTS.md"],
+          "instructionsChars": 57619,
+          "instructionsCjk": 13041,
+          "skillListingChars": 26909,
+          "skillListingCjk": 2501,
+          "estTokens": 54509
+        },
+        "hookContext": {
+          "count": 0,
+          "chars": 0
+        },
+        "hookLatency": {
+          "calls": 21,
+          "p50Ms": 14,
+          "p90Ms": 30,
+          "byEvent": {"SessionStart":{"calls":21,"p50Ms":14,"p90Ms":30}}
+        },
+        "hookLoad": {
+          "start": false,
+          "stopRuns": 0
+        }
+      },
+      "ciCost": {
+        "after": null,
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "170-mp19"
+        },
+        "local": null,
+        "unmeasured": [
+          "合回後(run 53301794508):run 53301794508 還沒跑完(in_progress)—— 跑完才有每個 job 的起訖時間",
+          "本機:沒有取到本次的檢查收據，無法計算本機花費"
+        ]
+      },
+      "ci": {
+        "runId": "53301794508",
+        "firstReadback": "failure",
+        "rounds": null,
+        "roundsRead": {
+          "state": "pending",
+          "rounds": null,
+          "green": false,
+          "runs": [],
+          "reason": "run 53301794508 還沒跑完",
+          "shas": ["0baab4617a9b6949653908b448f5a3f79f35a87f"],
+          "closed": true,
+          "earlier": []
+        },
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [{"job":"full-suite","jobName":"Full suite(合併前 exact head 全套)","step":"Every job of the full suite must have succeeded"},{"job":"verify-browser-datatable-pinned","jobName":"Verify browser(DataTable pinned wheel ratio gate) (a)","step":"DataTable pinned wheel ratio gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (0/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (1/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (2/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (3/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (4/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-browser-datatable-baseline","jobName":"Verify browser(DataTable pixel baseline gate) (5/6)","step":"DataTable pixel baseline gate (browser)"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (a)","step":"Registered test scripts nothing was running"},{"job":"verify","jobName":"Verify(tsc + tests + compile + build)","step":"Every verify job must have succeeded"}]
+        }
+      }
     }
   ],
   "alignments": [
