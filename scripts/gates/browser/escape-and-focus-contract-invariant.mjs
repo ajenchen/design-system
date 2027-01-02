@@ -5879,15 +5879,22 @@ async function runChecks(page, only, claim = () => true) {
     gaps.fullSwapped === `${LONG_LINK_TEXT}甲 → ${LONG_LINK_TEXT}乙` && gaps.narrowed === `${LONG_LINK_TEXT} → 會計部月結對帳 ${LONG_LINK_TEXT}` && gaps.toAvatar === '' && gaps.onClear.startsWith('清除') && !gaps.onClear.includes('|') && stopGaps.join() === STOPS && placed.key.every((s) => s.endsWith(' 8')) && placed.now.every((s) => s.endsWith(' 有')) && placed.mouse.every((s) => s.endsWith(' null')) && Object.entries(gapWant).every(([name, spots]) => Object.entries(spots).every(([spot, want]) => gaps[name][spot] === want)), { gaps, placed, stopGaps })
   for (const [name, spots] of Object.entries(frameWant)) { frames[name] = {}; for (const spot of Object.keys(spots)) frames[name][spot] = await slideOver(name, spot, { cut: !name.startsWith('fits'), tip: spots[spot] !== '' }) }
   frames.toAvatar = await slideOver('person-readonly', 'text', { then: 'avatar' })
-  // 頭像 → 名片出來 → 路過名字、滑進名片:停在名片裡,提示不出、名片還在
-  await slideOver('person-readonly', 'avatar', { tip: false })
+  // 頭像 → 名片出來 → 路過名字、滑進名片:停在名片裡,提示不出、名片還在。離開頭像 200 毫秒名片就收(motion.ts MOTION_DELAY_CLOSE_MS),
+  // 機器忙時滑鼠趕不到、名片先收了:走超過 200 才沒有名片就重來,三次都這樣 = 沒量到;夠快還是沒有才算紅(2027-01-02 雲端撞到)
   const CARD = '[data-radix-popper-content-wrapper]:not(:has([role="tooltip"]))'
-  await page.waitForSelector(CARD, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('truncatedFrames:頭像的名片沒有出來') })
-  const path = await page.evaluate((card) => { const name = document.querySelector('[data-host="input-person-readonly"] .truncate').getBoundingClientRect(), r = document.querySelector(card).getBoundingClientRect(); return [[name.left + 20, name.top + name.height / 2], [r.left + r.width / 2, r.top + r.height / 2]] }, CARD)
-  for (const [x, y] of path) await page.mouse.move(x, y, { steps: 3 })
-  await page.waitForFunction(() => document.querySelector('[role="tooltip"]'), null, { timeout: 1200 }).catch(() => {}) // 該不出:等滿超過 500 才算
-  frames.intoCard = await page.evaluate((card) => `${document.querySelectorAll(card).length} 張名片、${document.querySelectorAll('[role="tooltip"]').length} 個提示`, CARD)
-  await away()
+  for (let turn = 1; ; turn++) {
+    await slideOver('person-readonly', 'avatar', { tip: false })
+    await page.waitForSelector(CARD, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('truncatedFrames:頭像的名片沒有出來') })
+    const path = await page.evaluate((card) => { const name = document.querySelector('[data-host="input-person-readonly"] .truncate').getBoundingClientRect(), r = document.querySelector(card).getBoundingClientRect(); return [[name.left + 20, name.top + name.height / 2], [r.left + r.width / 2, r.top + r.height / 2]] }, CARD)
+    const left = Date.now()
+    for (const [x, y] of path) await page.mouse.move(x, y, { steps: 3 })
+    const took = Date.now() - left
+    await page.waitForFunction(() => document.querySelector('[role="tooltip"]'), null, { timeout: 1200 }).catch(() => {}) // 該不出:等滿超過 500 才算
+    frames.intoCard = await page.evaluate((card) => `${document.querySelectorAll(card).length} 張名片、${document.querySelectorAll('[role="tooltip"]').length} 個提示`, CARD)
+    await away()
+    if (took <= 200 || !frames.intoCard.startsWith('0 ')) break
+    if (turn === 3) throw new InstrumentError(`truncatedFrames:從頭像滑進名片走了 ${took} 毫秒,名片先收了`)
+  }
   check('T-truncated-frame', 'contract', '日期區間、人員(一個人)唯讀與停用,連結停用:字放不下時滑過外框任何一處都只出一個提示、寫的是整個值(日期區間 = 起到訖)、對齊外框;唯讀的頭像只出名片,從名字移過去提示就收、從頭像滑進名片也不出;放在自己是停點的一塊裡也一樣;放得下 → 不出(修前:要滑到字上,日期只出那一端)',
     frames.toAvatar === '' && frames.intoCard === '1 張名片、0 個提示' && Object.entries(frameWant).every(([name, spots]) => Object.entries(spots).every(([spot, want]) => frames[name][spot] === want)), frames)
   })
