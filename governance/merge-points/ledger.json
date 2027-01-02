@@ -36512,51 +36512,56 @@
           "backlog": [],
           "models": [],
           "stops": {},
-          "budget": null,
+          "budget": {"agents":1,"tokens":1500000,"metric":"fresh","wallMinutes":180,"governanceSharePercent":100,"from":"draft"},
           "over": [],
           "unmeasured": ["transcript"],
           "requiredFixes": null,
           "requiredFixesUnmeasured": "核對報告在做的那一台,這台讀不到逐條必修數",
           "returns": null,
-          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns",
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)"
         },
         {
           "name": "skills-check-3",
-          "agents": [],
-          "tokens": null,
-          "wallMinutes": null,
-          "roles": null,
-          "perRole": null,
-          "split": null,
+          "agents": ["f546f13e-e9b1-5963-a835-4f0bc6335773#2027-01-01T11:56:57Z..2027-01-01T13:41:09Z"],
+          "tokens": {"input":194,"output":123666,"cacheRead":44489194,"cacheWrite":404009,"total":45017063,"fresh":527869},
+          "wallMinutes": 102.58,
+          "roles": {"implement":1,"review":0},
+          "perRole": {"implement":{"fresh":527869,"total":45017063},"review":{"fresh":0,"total":0}},
+          "split": {"product":0,"tool":527869,"readOnly":0},
           "backlog": [],
           "models": [],
-          "stops": {},
-          "budget": null,
-          "over": [],
-          "unmeasured": ["transcript"],
+          "stops": {"M6":{"blocks":6,"amended":3,"acted":3,"rewordOnly":0,"noReply":0,"fresh":473679}},
+          "budget": {"agents":1,"tokens":3000000,"metric":"fresh","wallMinutes":40,"governanceSharePercent":100,"from":"draft"},
+          "over": ["wall"],
+          "unmeasured": [],
           "requiredFixes": null,
           "requiredFixesUnmeasured": "核對報告在做的那一台,這台讀不到逐條必修數",
           "returns": null,
-          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns",
+          "preToolStops": {"check_substantive_edit_approval_preflight":{"blocks":3,"retried":0,"switched":0,"acted":3,"rewordOnly":0,"noReply":0,"fresh":15400,"warranted":0,"unwarranted":0}},
+          "preToolNotRun": 0
         },
         {
           "name": "takes-over",
-          "agents": [],
-          "tokens": null,
-          "wallMinutes": null,
-          "roles": null,
-          "perRole": null,
-          "split": null,
+          "agents": ["fd73ba4c-7246-57e4-a997-dcae9ea02c3e#2027-01-01T11:44:20Z..2027-01-01T12:56:32Z"],
+          "tokens": {"input":51,"output":42348,"cacheRead":17771566,"cacheWrite":129645,"total":17943610,"fresh":172044},
+          "wallMinutes": 71.3,
+          "roles": {"implement":1,"review":0},
+          "perRole": {"implement":{"fresh":172044,"total":17943610},"review":{"fresh":0,"total":0}},
+          "split": {"product":0,"tool":172044,"readOnly":0},
           "backlog": [],
           "models": [],
-          "stops": {},
-          "budget": null,
-          "over": [],
-          "unmeasured": ["transcript"],
+          "stops": {"M6":{"blocks":1,"amended":0,"acted":1,"rewordOnly":0,"noReply":0,"fresh":22975}},
+          "budget": {"agents":1,"tokens":1500000,"metric":"fresh","wallMinutes":60,"governanceSharePercent":100,"from":"draft"},
+          "over": ["wall"],
+          "unmeasured": [],
           "requiredFixes": null,
           "requiredFixesUnmeasured": "核對報告在做的那一台,這台讀不到逐條必修數",
           "returns": null,
-          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns",
+          "preToolStops": {},
+          "preToolNotRun": 0
         }
       ],
       "coordinator": {
@@ -36757,21 +36762,250 @@
       "ci": {
         "runId": "53189260464",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 2,
         "roundsRead": {
-          "state": "pending",
-          "rounds": null,
-          "green": false,
-          "runs": [{"id":"53189260464","sha":"3b925be2ffd02a56dfa1ecefdcd8a43c1d8aa2a8","attempts":1,"conclusion":"failure"}],
-          "reason": "還沒綠,這個合回點之後還可能再推",
-          "shas": ["3b925be2ffd02a56dfa1ecefdcd8a43c1d8aa2a8","b326a61da0568bb8273aa20f9ef33105034da3ff"],
-          "closed": false,
+          "state": "measured",
+          "rounds": 2,
+          "green": true,
+          "runs": [{"id":"53189260464","sha":"3b925be2ffd02a56dfa1ecefdcd8a43c1d8aa2a8","attempts":1,"conclusion":"failure"},{"id":"53207060748","sha":"cf1c856713173949a710307a5b31c713fd659c58","attempts":1,"conclusion":"success"}],
+          "shas": ["3b925be2ffd02a56dfa1ecefdcd8a43c1d8aa2a8","b326a61da0568bb8273aa20f9ef33105034da3ff","5d3411be870e5ffde6dbc10940ed522356cb239a","aeef3d9ad6549845aa564438d318bc3390883c4f","cf1c856713173949a710307a5b31c713fd659c58"],
+          "closed": true,
           "earlier": []
         },
         "firstFailures": {
           "state": "measured",
           "attempt": 1,
           "steps": [{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(2/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(3/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-browser-calendar-month","jobName":"Verify browser(calendar month skeleton gate) (2/4)","step":"Calendar event detail stays in viewport —— control group (browser)"},{"job":"verify-browser-datepicker-range-underline","jobName":"Verify browser(DatePicker range active-end underline gate)","step":"DatePicker range active-end underline (browser)"},{"job":"verify-browser-sweeps","jobName":"Verify browser(DS-wide story sweeps) (b)","step":"Avatar presence dot position (browser, DS source harness)"},{"job":"verify-browser-sweeps","jobName":"Verify browser(DS-wide story sweeps) (c)","step":"BulkActionBar overflow collapse, slice 1 of 4 (browser, DS source harness)"},{"job":"verify-browser-escape-focus-control","jobName":"Verify browser(escape and focus contract control group) (0/10)","step":"Escape and focus contract — control group (browser)"},{"job":"verify-browser-field-dialog-steps","jobName":"Verify browser(field, dialog and steps gates + changed-component visual audit) (a)","step":"Field and story-render invariants (browser)"},{"job":"verify-browser-focus-inputs","jobName":"Verify browser(focus, drag, date picker and link input gates) (a)","step":"Drag runtime and DatePicker typeable-open invariants, two slices (browser)"},{"job":"verify-browser-focus-inputs","jobName":"Verify browser(focus, drag, date picker and link input gates) (b)","step":"Focus indicator, text inputs, menu, hover reveal and shell invariants (browser)"},{"job":"verify-browser-nested-dismiss-parts","jobName":"Verify browser(overlay inner parts and spreadsheet) (0/7)","step":"Calendar, inner parts, spreadsheet and panel click-outside (browser)"},{"job":"verify-browser-nested-dismiss-parts","jobName":"Verify browser(overlay inner parts and spreadsheet) (1/7)","step":"Calendar, inner parts, spreadsheet and panel click-outside (browser)"},{"job":"verify-browser-nested-dismiss-parts","jobName":"Verify browser(overlay inner parts and spreadsheet) (3/7)","step":"Calendar, inner parts, spreadsheet and panel click-outside (browser)"},{"job":"verify-browser-nested-dismiss","jobName":"Verify browser(overlay nested dismiss) (0/5)","step":"Nested overlay dismiss (browser)"},{"job":"verify-browser-nested-dismiss","jobName":"Verify browser(overlay nested dismiss) (3/5)","step":"Nested overlay dismiss (browser)"},{"job":"verify-browser-nested-dismiss","jobName":"Verify browser(overlay nested dismiss) (4/5)","step":"Nested overlay dismiss (browser)"},{"job":"verify-browser-overlay-placement","jobName":"Verify browser(overlay placement control group) (0/3)","step":"Overlay placement SSOT (browser)"},{"job":"verify-browser-control-groups","jobName":"Verify browser(virtual cursor + form validation control groups) (a)","step":"Form validation contract control group, slice 1 of 4 with the baseline (browser)"},{"job":"verify-browser-control-groups","jobName":"Verify browser(virtual cursor + form validation control groups) (b)","step":"Labels override channel + overlay story contract — judgment + control groups (browser)"},{"job":"verify","jobName":"Verify(tsc + tests + compile + build)","step":"Every verify job must have succeeded"}]
+        }
+      }
+    },
+    {
+      "id": "170-mp14",
+      "at": "2027-01-02T00:28:03.256Z",
+      "version": "0.1.0-beta.170",
+      "head": "61af688172246283bb3519321093bbb2eb8a4e0f",
+      "covers": [
+        "87e1ae26ec80f0e84d909e73cb62b5917be28829"
+      ],
+      "coversByTrailer": [
+        {
+          "sha": "87e1ae26ec80f0e84d909e73cb62b5917be28829",
+          "packages": ["checks-4","skills-check-3","takes-over","pinned-bleed","platform-first","coord-10"]
+        }
+      ],
+      "packages": [
+        {
+          "name": "checks-4",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {"agents":1,"tokens":1500000,"metric":"fresh","wallMinutes":180,"governanceSharePercent":100,"from":"draft"},
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "合回時只核對沒有必修的紀錄,逐包件數沒另外記",
+          "returns": 2,
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)"
+        },
+        {
+          "name": "skills-check-3",
+          "agents": ["f546f13e-e9b1-5963-a835-4f0bc6335773#2027-01-01T11:56:57Z..2027-01-01T13:41:09Z"],
+          "tokens": {"input":194,"output":123666,"cacheRead":44489194,"cacheWrite":404009,"total":45017063,"fresh":527869},
+          "wallMinutes": 102.58,
+          "roles": {"implement":1,"review":0},
+          "perRole": {"implement":{"fresh":527869,"total":45017063},"review":{"fresh":0,"total":0}},
+          "split": {"product":0,"tool":527869,"readOnly":0},
+          "backlog": [],
+          "models": [],
+          "stops": {"M6":{"blocks":6,"amended":3,"acted":3,"rewordOnly":0,"noReply":0,"fresh":473679}},
+          "preToolStops": {"check_substantive_edit_approval_preflight":{"blocks":3,"retried":0,"switched":0,"acted":3,"rewordOnly":0,"noReply":0,"fresh":15400,"warranted":0,"unwarranted":0}},
+          "preToolNotRun": 0,
+          "budget": {"agents":1,"tokens":3000000,"metric":"fresh","wallMinutes":40,"governanceSharePercent":100,"from":"draft"},
+          "over": ["wall"],
+          "unmeasured": [],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "合回時只核對沒有必修的紀錄,逐包件數沒另外記",
+          "returns": 2
+        },
+        {
+          "name": "takes-over",
+          "agents": ["fd73ba4c-7246-57e4-a997-dcae9ea02c3e#2027-01-01T11:44:20Z..2027-01-01T12:56:32Z"],
+          "tokens": {"input":51,"output":42348,"cacheRead":17771566,"cacheWrite":129645,"total":17943610,"fresh":172044},
+          "wallMinutes": 71.3,
+          "roles": {"implement":1,"review":0},
+          "perRole": {"implement":{"fresh":172044,"total":17943610},"review":{"fresh":0,"total":0}},
+          "split": {"product":0,"tool":172044,"readOnly":0},
+          "backlog": [],
+          "models": [],
+          "stops": {"M6":{"blocks":1,"amended":0,"acted":1,"rewordOnly":0,"noReply":0,"fresh":22975}},
+          "preToolStops": {},
+          "preToolNotRun": 0,
+          "budget": {"agents":1,"tokens":1500000,"metric":"fresh","wallMinutes":60,"governanceSharePercent":100,"from":"draft"},
+          "over": ["wall"],
+          "unmeasured": [],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "合回時只核對沒有必修的紀錄,逐包件數沒另外記",
+          "returns": 2
+        },
+        {
+          "name": "pinned-bleed",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {"agents":0,"tokens":3000000,"metric":"total","wallMinutes":30,"governanceSharePercent":100,"from":"draft"},
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "合回時只核對沒有必修的紀錄,逐包件數沒另外記",
+          "returns": 0,
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)"
+        },
+        {
+          "name": "platform-first",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {"agents":1,"tokens":200000,"metric":"fresh","wallMinutes":20,"governanceSharePercent":0,"from":"draft"},
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "合回時只核對沒有必修的紀錄,逐包件數沒另外記",
+          "returns": 0,
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)",
+          "reviewUnmeasured": "web-or-ios-review.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for)"
+        },
+        {
+          "name": "coord-10",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {"agents":0,"tokens":1500000,"metric":"fresh","wallMinutes":120,"governanceSharePercent":60,"from":"draft"},
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "合回時只核對沒有必修的紀錄,逐包件數沒另外記",
+          "returns": 0,
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)"
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 476,
+          "output": 325443,
+          "cacheRead": 88148142,
+          "cacheWrite": 3201353,
+          "total": 91675414,
+          "fresh": 3527272
+        },
+        "since": "2027-01-01T20:47:05Z",
+        "until": "2027-01-02T00:27:44Z",
+        "session": "7d4473c7-fa78-5429-9b2c-a1a6e4c94603",
+        "models": [
+          "claude-opus-5-6"
+        ],
+        "stops": {
+          "untagged": {"blocks":2,"amended":0,"acted":2,"rewordOnly":0,"noReply":0,"fresh":3253001}
+        },
+        "preToolStops": {},
+        "preToolNotRun": 334
+      },
+      "coordinatorAgents": [
+        "a5c7cd3a501e53790",
+        "abddf3b923bf22243"
+      ],
+      "skills": [],
+      "contextCost": {
+        "calls": 311,
+        "toolCalls": 548,
+        "contextTokens": 105653165,
+        "over300kTokens": 16818735,
+        "subagentContextTokens": 14303194,
+        "fixedLoad": {
+          "at": "2027-01-02T00:21:28.361Z",
+          "files": ["~/design-system/CLAUDE.md","~/design-system/AGENTS.md","~/design-system/.claude/rules/meta-patterns.md","~/design-system/.claude/rules/work-process.md","~/workspace/CLAUDE.md","~/workspace/AGENTS.md"],
+          "instructionsChars": 57619,
+          "instructionsCjk": 13041,
+          "skillListingChars": 26473,
+          "skillListingCjk": 2629,
+          "estTokens": 54436
+        },
+        "hookContext": {
+          "count": 0,
+          "chars": 0
+        },
+        "hookLatency": {
+          "calls": 10,
+          "p50Ms": 10,
+          "p90Ms": 13,
+          "byEvent": {"SessionStart":{"calls":10,"p50Ms":10,"p90Ms":13}}
+        },
+        "hookLoad": {
+          "start": false,
+          "stopRuns": 0
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": ["53218783007"],
+          "wallMinutes": 22.03,
+          "machineMinutes": 568.63,
+          "jobs": {"build-browser-artifact":1.83,"build-reference-artifact":2.48,"container-closed-git":1.87,"governance-control-plane":5.52,"hooks-ci-replay":17.6,"hooks-linux":18.65,"pack-release-candidate":2.77,"verify-authority-candidate":1.47,"verify-browser-a11y":20.65,"verify-browser-control-groups":33.68,"verify-browser-datatable":17.57,"verify-browser-datatable-baseline":36.27,"verify-browser-datatable-perception":22.65,"verify-browser-datatable-pinned":16.28,"verify-browser-field-dialog-steps":32.25,"verify-browser-field-edges":6.05,"verify-browser-interaction":19.03,"verify-browser-layout":16.75,"verify-browser-layout-edges":43.65,"verify-browser-nested-dismiss-parts":68.85,"verify-browser-range-latest":56.72,"verify-browser-searchable-fields":22.08,"verify-fresh-consumer":15.1,"verify-nightly-harness-for-changes":52.42,"verify-static":34.62},
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "170-mp13"
+        },
+        "local": {
+          "receipts": 1,
+          "heads": ["61af688172246283bb3519321093bbb2eb8a4e0f"],
+          "seconds": {"verify-static › Verify the shipped Storybook manifest(全庫行 npm run test:a11y-corpus(窄版))":[6.1],"verify-static › Verify the shipped Storybook manifest(全庫行 npm run check:react-hooks(窄版))":[17.6],"verify-static › Focus and drag invariants (static)(全庫行 node scripts/gates/static/gen-design-system-barrel.mjs(窄版))":[1.1],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/tests/gates/static/test-audit-spec-deadlinks.mjs(窄版))":[3.6],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/tests/gates/static/test-repository-hygiene-invariant.mjs(窄版))":[4.7],"verify-browser-control-groups › Labels override channel + overlay story contract — judgment + control groups (browser)(全庫行 npm run test:overlay-story-contract(窄版))":[4],"hooks-ci-replay › Replay blocking hooks over the DS tree(BL-279)(全庫行 node scripts/gates/static/hook-ci-replay-invariant.mjs --shard=\"$REPLAY_SHARD\" --added-since=\"$REPLAY_ADDED_SINCE\"(窄版))":[143.2],"verify-nightly-harness-for-changes › Nightly-only harness tests whose import closure this change touches(全庫行 node scripts/gates/static/run-nightly-harness-for-changes.mjs --shard=\"$SHARD\"(窄版))":[252.4],"verify-static › Root production app build(全庫行 npm run --silent build)":[5.4],"verify-static › Focus and drag invariants (static)(全庫行 node scripts/gates/static/named-constant-drift-invariant.mjs)":[0.3],"verify-static › Focus and drag invariants (static)(全庫行 npm run test:reciprocal-pointers)":[0.5],"verify-static › Focus and drag invariants (static)(全庫行 node scripts/tests/test-hover-revealed-affordances.mjs)":[0.9],"verify-static › Focus and drag invariants (static)(全庫行 npm run test:date-range-format)":[89.1],"verify-static › Focus and drag invariants (static)(全庫行 node scripts/gates/static/data-table-row-cache-deps-invariant.mjs)":[1.2],"verify-static › Focus and drag invariants (static)(全庫行 node scripts/tests/test-data-table-scroll-outrun.mjs --selftest)":[0.1],"verify-static › Governance records, public surface and release notes invariants (static)(全庫行 node scripts/gates/static/validate-knowledge-prune-run.mjs --commits-only auto)":[7],"verify-static › Governance records, public surface and release notes invariants (static)(全庫行 node scripts/gates/static/backlog-reconcile.mjs auto)":[2.5],"verify-static › Governance records, public surface and release notes invariants (static)(全庫行 node scripts/gates/static/schedule-deferral-gate.mjs --base=origin/main)":[0.3],"verify-static › Governance records, public surface and release notes invariants (static)(全庫行 npm run test:owner-claims)":[6.8],"verify-static › Governance records, public surface and release notes invariants (static)(全庫行 npm run test:public-surface)":[106.6],"verify-static › Governance records, public surface and release notes invariants (static)(全庫行 npm run test:release-notes-coverage)":[22.3],"verify-static › Registered test scripts nothing was running(全庫行 npm run test:gate-reachability)":[68.7],"verify-static › Registered test scripts nothing was running(全庫行 npm run test:gate-control-group)":[62],"verify-static › Registered test scripts nothing was running(全庫行 npm run --silent build:size)":[1.3],"verify-static › Registered test scripts nothing was running(全庫行 npx --no-install size-limit)":[4.1],"verify-static › Registered test scripts nothing was running(全庫行 npm run test:benchmark-citation)":[6.2],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/tests/gates/static/test-audit-data-table-row-mode-ssot.mjs)":[3.5],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/gates/static/consumer-uiux-coverage-invariant.mjs --selftest)":[5.1],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/gates/static/defense-inventory-invariant.mjs --selftest)":[0.4],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/gates/static/audit-linkto-integrity.mjs --check)":[6.2],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/gates/static/script-placement-invariant.mjs)":[0.4],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/gates/static/calendar-geometry-invariant.mjs)":[0.7],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/tests/gates/static/test-exemption-expiry-invariant.mjs)":[3.6],"verify-static › Focused governance and release SSOT checks(全庫行 node --test infra/governance/test/harness-registry.test.mjs)":[35.8],"verify-static › Focused governance and release SSOT checks(全庫行 node scripts/tests/gates/static/test-check-dangling-infra-ref.mjs)":[6.1],"verify-static › Focused governance and release SSOT checks(全庫行 node scripts/gates/static/ds-range-latest-root.mjs --check)":[0.6],"governance-control-plane › Governance control-plane suites(全庫行 node --test infra/governance/test/ci-workflow-scope.test.mjs)":[15.8],"governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 bash packages/design-system/ds-canonical/hooks/check_file_size_budget.sh --check-tree < /dev/null)":[7.8],"governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 node scripts/gates/static/code-quality-audit.mjs --scope=all --check)":[6.8],"governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 npm run --silent test:setup-governance)":[28.7],"governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 node --test scripts/tests/lib/test-deep-audit-ci-attestation.mjs)":[7.3],"前置 › npm run build:lib":[36.4]},
+          "vsCi": {"runHead":"61af688172246283bb3519321093bbb2eb8a4e0f","matched":8,"localSeconds":514.1,"ciSeconds":1798,"ratio":0.29,"onlyLocal":0,"onlyCi":320,"localTotalSeconds":514.1,"steps":[{"job":"verify-static","step":"Focused governance and release SSOT checks","local":42.5,"ci":515,"cells":1},{"job":"verify-static","step":"Registered test scripts nothing was running","local":142.3,"ci":362,"cells":1},{"job":"verify-static","step":"Static gates that used to run only nightly","local":19.9,"ci":222,"cells":1},{"job":"verify-static","step":"Focus and drag invariants (static)","local":92.1,"ci":209,"cells":1},{"job":"verify-static","step":"Governance records, public surface and release notes invariants (static)","local":145.5,"ci":208,"cells":1},{"job":"governance-control-plane","step":"Governance control-plane suites","local":15.8,"ci":153,"cells":1},{"job":"governance-control-plane","step":"Deterministic checks that used to run only in skills / weekly / hooks(BL-279)","local":50.6,"ci":124,"cells":1},{"job":"verify-static","step":"Root production app build","local":5.4,"ci":5,"cells":1}]}
+        },
+        "unmeasured": []
+      },
+      "ci": {
+        "runId": "53218783007",
+        "firstReadback": "success",
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": true,
+          "runs": [{"id":"53218783007","sha":"61af688172246283bb3519321093bbb2eb8a4e0f","attempts":1,"conclusion":"success"}],
+          "shas": ["61af688172246283bb3519321093bbb2eb8a4e0f"],
+          "closed": false,
+          "earlier": []
+        },
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": []
         }
       }
     }
