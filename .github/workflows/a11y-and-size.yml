@@ -180,7 +180,7 @@ jobs:
         run: node scripts/gates/browser/calendar-side-column-align-invariant.mjs
       - name: Header tabs slot geometry (system CJK font)
         if: ${{ !cancelled() && matrix.lane == 'desktop' && steps.ready.outcome == 'success' }}
-        run: node scripts/gates/browser/header-tabs-slot-invariants.mjs
+        run: node scripts/gates/browser/header-tabs-slot-invariants.mjs --browser-only
       # Safari 引擎(BL-1530):表格墊底的骨架在 iPhone 的 Safari 透出來,Chromium 上看不到。同一支在桌面 Safari 與 iPhone 模擬器各跑一次
       - name: Desktop Safari, row skeleton (safaridriver)
         if: ${{ !cancelled() && matrix.lane == 'desktop' && steps.ready.outcome == 'success' }}
@@ -247,4 +247,4 @@ jobs:
         run: node scripts/gates/browser/calendar-side-column-align-invariant.mjs
       - name: Header tabs slot geometry (system CJK font)
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        run: node scripts/gates/browser/header-tabs-slot-invariants.mjs
+        run: node scripts/gates/browser/header-tabs-slot-invariants.mjs --browser-only

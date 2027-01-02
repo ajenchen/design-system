@@ -3818,6 +3818,7 @@ test('平台格:用那台裝好的瀏覽器、不安裝任何東西、Linux 建�
   assert.deepEqual(safari.map((step) => [step.run.match(/--target=(\w+)/)?.[1], step.if.match(/matrix\.lane == '(\w+)'/)?.[1]]), [['macos', 'desktop'], ['ios', 'iphone']])
   for (const step of safari) { assert.doesNotMatch(step.run, /--selftest/); assert.match(step.if, /steps\.ready\.outcome == 'success'/) }
   assert.deepEqual(mac.strategy.matrix.lane, ['desktop', 'iphone'])
+  const { PACKAGES, decide, checkSources } = await import('../../../scripts/lib/platform-checks.mjs')
   // 那幾台不安裝任何東西:套件、建置、測試頁都從 Linux 那一格來(受管安裝的簽章與弱點稽核在那裡跑);瀏覽器用那台裝好的
   const build = jobs['platform-build']
   assert.deepEqual([build['runs-on'], build.steps.filter((step) => step.run === 'npm run --silent setup:dependencies').length], ['ubuntu-24.04', 1])
@@ -3828,12 +3829,16 @@ test('平台格:用那台裝好的瀏覽器、不安裝任何東西、Linux 建�
     assert.deepEqual([needs, env.GOVERNANCE_BROWSER_CHANNEL, env.GOVERNANCE_BROWSER_REQUIRED], [['platform-build'], 'chrome', '1'])
     assert.equal(steps.find((step) => /^actions\/download-artifact@/.test(step.uses ?? '')).with.name, upload.with.name)
     for (const step of steps.slice(ready + 1)) if (step.run) { assert.match(step.if, /^\$\{\{ !cancelled\(\) && .*steps\.ready\.outcome == 'success' \}\}$/, `${id}「${step.name}」:前一支紅了也要跑`) }
+    // 檢查自己用 createRequire 載套件時,靜態 import 看不到:載了傳過去以外的(TypeScript)就要帶 --browser-only 跳過那一段
+    for (const { run = '', name } of steps) for (const file of run.match(/scripts\/gates\/[\w./-]+\.mjs/g) ?? []) {
+      const absent = [...readFileSync(join(ROOT, file), 'utf8').matchAll(/createRequire\([^\n]*?\)\('([^'.][^']*)'\)/g)].map((match) => match[1]).filter((pack) => !PACKAGES.includes(pack))
+      if (absent.length) assert.match(run, /--browser-only\b/, `${id}「${name}」載 ${absent.join('、')},那一台沒有`)
+    }
     // 建置那一格照排程請求閘判;它說不用跑、它紅了、它被略過 → 這一格都不開
     const opens = (result, run) => Boolean(evaluateExpression(jobs[id].if, { github: { event_name: 'schedule' }, needs: { 'platform-build': { result, outputs: { run } } }, cancelled: false }))
     assert.deepEqual([opens('success', 'true'), opens('success', 'false'), opens('success', ''), opens('failure', 'true'), opens('skipped', '')], [true, false, false, false, false], id)
   }
   // 沒變就不跑:只有排程會略過;上次每一格都綠、而且從那次到現在沒改到相關的檔才略過。讀不到、上次紅、從沒開過、commit 拿不到 → 照跑
-  const { decide, checkSources } = await import('../../../scripts/lib/platform-checks.mjs')
   const job = (conclusion, label = 'macos-15') => ({ name: label, conclusion, labels: [label] })
   const ask = async (runs, { event = 'schedule', changed = [], jobsOf = (run) => run.jobs } = {}) => {
     const list = runs.map((run, index) => ({ id: index + 2, head_branch: 'main', head_sha: `${index}`.repeat(40), html_url: 'u', ...run })), compared = []

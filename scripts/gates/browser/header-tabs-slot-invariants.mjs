@@ -90,6 +90,7 @@ const STATIC = resolve(ROOT, process.argv.find((a) => a.startsWith('--build='))?
 // render-level 由下方 STORIES 的「右側面板」那則量 W1 / W2)。
 // 對照組(--selftest):判定表(少 prop / 沒寫理由 / 沒匯出 必紅)+ 真的型別檢查器吃改過的原始碼(拿掉 AppShellAside 的 tabsSlot → 紅、
 // 拿掉轉傳 → 紅、原樣 → 綠)。`--parity-only`:只跑這一段(本機不建 Storybook 時用)。
+// `--browser-only`:不跑這一段(每天的 Mac / Windows 用:型別在哪台都一樣,那兩台也沒有裝 TypeScript;PR 的 CI 不帶這個旗標,兩半都跑)。
 const PARITY_SPEC = join(ROOT, 'packages/design-system/src/patterns/header-canonical/header-canonical.spec.md')
 const PARITY_FILES = {
   Sheet: 'packages/design-system/src/components/Sheet/sheet.tsx',
@@ -221,7 +222,9 @@ async function runParity({ selftest }) {
   if (missing.length) { console.log(`✗ selftest 能力等價:\n  ${missing.join('\n  ')}`); return false }
   return true
 }
-const PARITY_OK = await runParity({ selftest: process.argv.includes('--selftest') })
+const BROWSER_ONLY = process.argv.includes('--browser-only')
+if (BROWSER_ONLY) console.log('⏭  能力等價(規格表 ↔ 元件型別)這一趟不跑(--browser-only):PR 的 CI 每次都跑')
+const PARITY_OK = BROWSER_ONLY || (await runParity({ selftest: process.argv.includes('--selftest') }))
 if (process.argv.includes('--parity-only')) process.exit(PARITY_OK ? 0 : 1)
 
 // 沒有建置 → MISSING-BUILD(缺前置,不是產品裁決;lib/launch-browser.mjs 的共用標記與退出碼)
