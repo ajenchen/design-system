@@ -1792,9 +1792,10 @@ function bindEach(attach: (el: HTMLElement | null) => (() => void) | undefined) 
   }
 }
 const rowPointerPos = { x: NaN, y: NaN, tracked: 0, off: () => {} }
-const onRowPointerMove = (e: PointerEvent | MouseEvent) => { rowPointerPos.x = e.clientX; rowPointerPos.y = e.clientY }
+/** `mouseout` 沒有下一個元素 = 滑鼠離開視窗:忘掉位置。留著的話,慣性還在捲時會把那個位置的列又標亮,滑鼠回來才會熄 */
+const onRowPointerMove = (e: PointerEvent | MouseEvent) => { rowPointerPos.x = e.type === 'mouseout' && !e.relatedTarget ? NaN : e.clientX; rowPointerPos.y = e.clientY }
 function trackRowPointer() {
-  if (rowPointerPos.tracked++ === 0) rowPointerPos.off = listen(window, 'pointermove mousemove', onRowPointerMove)
+  if (rowPointerPos.tracked++ === 0) rowPointerPos.off = listen(window, 'pointermove mousemove mouseout', onRowPointerMove)
   return () => { if (--rowPointerPos.tracked === 0) rowPointerPos.off() }
 }
 
@@ -4173,6 +4174,9 @@ function DataTableInner<TData extends RowData>(
       // 分不出是不是平滑捲沒關係:停的位置相同,挪的多排一次版 —— 所以剛轉過滾輪(`wheelAt`)、表格自己捲的(`drivenAt`)照舊用寫的;往下不挪(終點在下面,補了也追不上)
       const box = instance.scrollElement
       if (!box) return // 上一次重畫可能把表格拿掉了(BL-1599)
+      // 產品剛捲過、捲動事件還沒到:虛擬化器還記著舊位置,照它補列高會捲回原處(剛停下補列那一次最常撞上)→ 先補發一次讓它知道,這一筆不補。
+      // 換資料、換虛擬捲動、藏起來再打開的那一次不算:捲動盒還沒搬,位置本來就不一樣
+      if (options.adjustments !== undefined && !changed && !crossing && !awayRef.current.show && Math.abs(from - instance['_lastSeenOffset']!) > 1 && Math.abs(from - offset) > 1) { box.dispatchEvent(new Event('scroll')); return }
       const keep = withContent && options.adjustments === undefined
       const up = !called && instance.scrollDirection === 'backward' && performance.now() - Math.max(shellRef.current.wheelAt, shellRef.current.drivenAt) > SCROLL_END_MS
       if (!(keep || up) || !scrollWithContent(box, Math.min(offset + (options.adjustments ?? 0), box.scrollHeight - box.clientHeight))) elementScroll(offset, options, instance)
