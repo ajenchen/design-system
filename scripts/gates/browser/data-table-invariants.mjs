@@ -8122,7 +8122,7 @@ function i61Measure(scope) {
  *   (= focusCell 沒放焦點)→「格游標 + 焦點在表格裡」「之後按 ↓」必紅,「找不到的 SKU」「不進編輯」照綠;⑬ 量測頁吞掉表格裡的程式捲動
  *   (= focusCell 沒捲過去)→「一般模式:捲進畫面、焦點落在那一格」必紅。
  * 390 寬另量 Shift+方向鍵(同檔 spec「Keyboard 行為」Shift+↑↓←→ 條「走到畫面外的終點捲進畫面」)與起點在畫面外時按 F2:對照組 = 同一支測試的
- *   SOURCE_BREAKS「⑫ 擴範圍」「⑫ 進編輯」(擴完不捲、進編輯前不捲回起點)→ 五條必紅。
+ *   SOURCE_BREAKS「⑫ 擴範圍」「⑫ 進編輯」(擴完不捲、進編輯前不捲回起點)→ 五條必紅。起點是網址格 / 勾選格、列已卸載的兩條:對照組 =「⑫ 進控件」(不等列掛上)。
  * 範例的排法也在這裡守(2026-12-24):找不到時「前往」仍與輸入框同一行。⑫ 同一則另外把「前往」往下推 25px(= 修前按鈕在 Field 外面、
  *   `items-end` 對到錯誤字底)→「找不到時『前往』仍與輸入框同一行」必紅。 */
 {
@@ -8237,6 +8237,18 @@ function i61Measure(scope) {
     await settleAfterInteraction(page, { frames: 12 })
     const editing = await fcState('SKU-001:name')
     record('I45', '試算表 390 寬:範圍擴到起點離開畫面後按 F2 → 起點捲回畫面、編輯器開在那一格', atEnd.visible && startAway && editing.visible && editing.editors === 1, `${startAway ? '' : 'INSTRUMENT-FAIL 起點還在畫面裡;'}${JSON.stringify(editing)}`)
+    // 起點裝的是控件、那一列已經卸載:按一下就要到(等列掛上再把焦點放到控件),不是進編輯框、也不是要再按一次
+    for (const [label, right, startId, key, widget] of [['網址格', 1, 'PRD-001:t_url', 'F2', 'a[href]'], ['勾選格', 2, 'PRD-001:t_bool', 'Enter', '[role="checkbox"]']]) {
+      await loadStory(firstLineUrl({ size: 'md', cols: ['t_string', 't_url', 't_bool'], editable: true, inlineEdit: true, spreadsheet: true, overlay: true, rowCount: 60, maxHeight: 300 }), '[data-cell-id="PRD-001:t_string"]')
+      await page.click('[data-cell-id="PRD-001:t_string"]')
+      for (let i = 0; i < right; i++) await page.keyboard.press('ArrowRight')
+      const far = await extendTo('Shift+ArrowDown', 30, startId.replace('001', '031'))
+      const gone = !(await fcState(startId)).mounted
+      await page.keyboard.press(key)
+      await settleAfterInteraction(page, { frames: 12 })
+      const at = { ...(await fcState(startId)), onWidget: await page.evaluate(([id, widget]) => document.activeElement.matches(`[data-cell-id="${id}"] ${widget}`), [startId, widget]) }
+      record('I45', `試算表 390 寬:起點是${label}、那一列已經卸載,按一下 ${key} → 起點捲回畫面、焦點在格裡的控件`, far.visible && gone && at.visible && at.onWidget && at.editors === 0, `${gone ? '' : 'INSTRUMENT-FAIL 起點那一列還掛著;'}${JSON.stringify(at)}`)
+    }
     await page.setViewportSize(desktop)
   }
   // 一般模式(價格可就地編輯 → 價格格是 Tab 停靠點)
