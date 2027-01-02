@@ -1334,7 +1334,7 @@ interface ShellMoment {
   lastOffset: number | null; renderOffset: number | null; committedRenderOffset: number | null; committedRenderStart: number; lastRows: readonly unknown[] | null; renderStart: number
   newFull: number; overscan: number; aheadDir: number; lead: number; trail: number; outrun: boolean; outran: number
   batch: boolean; batchRaf: number; speed: number; speedNext: number; rowMs: number; rowMsNext: number; paintedRows: number; busyMs: number; drivenAt: number; wheelAt: number
-  full: Set<string>; fullNow: Set<string>; wide: number
+  full: Set<string>; fullNow: Set<string>; wide: number; seen: number; swapped?: boolean
   wasScrolling: boolean; outrunNext: boolean; batchNext: boolean
   scrollCommit?: boolean; scrolling?: boolean; batchStop?: boolean; shown?: boolean; resized?: boolean; command?: unknown; syncHover?: (() => void) | null
 }
@@ -3685,7 +3685,7 @@ function DataTableInner<TData extends RowData>(
     lastOffset: null, renderOffset: null, committedRenderOffset: null, committedRenderStart: 0, lastRows: null, renderStart: 0,
     newFull: 0, overscan: 5, wasScrolling: false, aheadDir: 1, lead: 0, trail: 0, outrun: false, outrunNext: false, outran: 0,
     batch: false, batchNext: false, batchRaf: 0, speed: 0, speedNext: 0, rowMs: 8, rowMsNext: 8, paintedRows: 0, busyMs: 0, drivenAt: -Infinity, wheelAt: -Infinity,
-    full: new Set<string>(), fullNow: new Set<string>(), wide: 0,
+    full: new Set<string>(), fullNow: new Set<string>(), wide: 0, seen: 0,
   })
   // 虛擬化器實例(useVirtualizer 每次 render 回同一個實例):render 開始時要讀它當下的 isScrolling,實例在下面才建,先用 ref 拿上一輪的
   // (上方密度觀察者也經它拿實例,在切密度那一刻記視窗頂端錨點;BL-180)
@@ -3730,19 +3730,28 @@ function DataTableInner<TData extends RowData>(
     // 停住時列數變了而大半留著(捲到最底載入更多、刪幾列):新的列先只掛 overscan 那麼多,停捲判定的時間過了再補到 10(BL-1619)。
     // 捲到最底時底下本來就沒有列,一次補滿要多畫 10 列,捲軸跟著晚變長。已經掛著的一列都不卸(範圍函式結尾);一開始捲就補滿,捲動中不少掛。
     // 列數沒變(送出一格編輯)不走這條:沒有新的列要掛,只會多重畫一次。
-    if (scrolling) S.wide = S.wide > 1 ? 2 : 1
-    else if (S.wide === 1) S.wide = 2
-    else if (S.wide && S.lastRows !== rows) {
-      let kept = 0
-      for (const r of rowVirtualItemsRef.current) if (S.full.has(rows[r.index]?.id)) kept += 1
-      if (kept * 2 < S.full.size) S.wide = 0
-      else if (S.lastRows?.length !== rows.length) S.wide = 3
+    // 停住時整批列換掉(`swapped`,BL-1618;排序、篩選):沒量過的列照估計高排,列會換行時估得比真的矮,一屏算出來就太多列 —— 多掛的要畫、要量,
+    // 量完又卸。這一次最多掛到「換掉之前看得到幾列」,量到真高之後當場再補一次(提交時 bumpShellTick,同一張畫面),不夠的在那一次補滿。
+    // 捲動還沒停就換掉的不走這條:那條路本來就比較快,不動它。
+    // 有沒有在捲看 `moved`(不含跟著內容補的位置):量到真高把位置往下推的那一段不是使用者捲的,不補滿捲動用的緩衝。
+    const moved = Math.abs(offsetNow - (renderOffsetPrev ?? offsetNow))
+    S.swapped = false
+    if (moved) S.wide = S.wide > 1 ? 2 : 1
+    else if (!scrolling) {
+      if (S.wide === 1) S.wide = 2
+      else if (S.lastRows !== rows) {
+        // 上一次掛著的那幾個位置,現在換成別列的有幾個(上一次是整張都畫的話沒有這種位置 = 0,剛換成虛擬捲動不算換掉)
+        const was = rowVirtualItemsRef.current, gone = was.filter((r) => !S.full.has(rows[r.index]?.id)).length
+        if (gone * 2 > was.length) {
+          S.wide = 0
+          S.swapped = useVirtual
+        } else if (S.wide && S.lastRows?.length !== rows.length) S.wide = 3
+      }
     }
     S.overscan = S.wide === 2 ? Math.max(effectiveOverscan, AG_GRID_ROW_BUFFER) : effectiveOverscan
     // 捲得比重畫快時不多掛(2026-12-17,BL-011;判定與理由在 lib/scroll-outrun.ts,規格 data-table-scroll-performance.spec.md「捲得比重畫快時不多掛」)。
     // 基準讀上一次**已提交**的狀態(`S.outrun`),這一次 render 只寫 `outrunNext`,commit 後才提升 —— 被丟棄的 render 不會把基準蓋掉。
     const rolling = scrolling && useVirtual && activeDragId == null
-    const moved = renderOffsetPrev != null ? Math.abs(offsetNow - renderOffsetPrev) : 0
     S.outrunNext = nextScrollOutrun(S.outrun, {
       scrolling: rolling,
       movedPx: moved,
@@ -3799,6 +3808,7 @@ function DataTableInner<TData extends RowData>(
   // 慢慢捲時結果不變(那些列本來就掛著,一路留到第 10 列);停下來那一次照常補滿。
   const outrunNow = shellRef.current.outrunNext
   const batchNow = shellRef.current.batchNext
+  const swappedNow = shellRef.current.swapped
   // 停下來那一次要把反向那一側補滿:停捲也要讓範圍當場重算。
   const scrollingNow = shellRef.current.scrolling
   // 表頭在捲動盒裡黏頂,虛擬化器的可視高含表頭那一段:最下面有幾列其實在可視窗下緣之外(被表頭頂下去),它們本來就是緩衝,從緩衝裡扣掉。
@@ -3830,6 +3840,11 @@ function DataTableInner<TData extends RowData>(
     })
     S.lead = lead; S.trail = trail
     const from = Math.max(0, range.startIndex - (down ? trail : lead))
+    // 整批列剛換掉:不照估計高多掛(上面 `swapped`)。同一次重畫可能再用舊的那一支算一遍,所以每次都寫、以最後一遍為準
+    const end = range.startIndex + S.seen
+    S.swapped = swappedNow && end < range.endIndex
+    if (S.swapped) range.endIndex = end
+    else S.seen = range.endIndex - range.startIndex
     const to = Math.min(range.count - 1, range.endIndex + Math.max(0, (down ? lead : trail) - rowsBelowFold))
     const out = new Set(always)
     for (let i = from; i <= to; i++) out.add(i)
@@ -3837,7 +3852,7 @@ function DataTableInner<TData extends RowData>(
     for (let i = range.startIndex - AG_GRID_ROW_BUFFER; S.wide > 2 && i <= range.endIndex + AG_GRID_ROW_BUFFER; i++) if (S.full.has(rows[i]?.id)) out.add(i)
     // TanStack 要求索引遞增
     return [...out].filter((i) => i >= 0 && i < range.count).sort((a, b) => a - b)
-  }, [editingRowIndexes, rows, outrunNow, scrollingNow, rowsBelowFold, batchNow, resolvedEstimate])
+  }, [editingRowIndexes, rows, outrunNow, scrollingNow, rowsBelowFold, batchNow, swappedNow, resolvedEstimate])
   useLayoutEffect(() => {
     const S = shellRef.current
     const renderedAtNewOffset = S.committedRenderOffset !== S.renderOffset
@@ -3887,6 +3902,7 @@ function DataTableInner<TData extends RowData>(
     // 那會逼出一次版面計算,不能每次重畫都付。
     if (S.scrollCommit || renderedAtNewOffset) { S.syncHover = null; syncHoverUnderPointer() }
     S.full = S.fullNow
+    if (S.swapped) bumpShellTick()
     // 這段時間裡開始捲的話那一次重畫就補滿了,這裡不用再做
     if (S.wide > 2) setTimeout(() => { if (S.wide > 2) { S.wide = 2; bumpShellTick() } }, SCROLL_END_MS)
   })
