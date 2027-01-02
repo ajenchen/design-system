@@ -102,6 +102,20 @@ const ISSUE_COLUMNS = [
 type IssueScope = 'all' | 'open' | 'done'
 const inScope = (issue: Issue, scope: IssueScope) => scope === 'all' || (scope === 'done' ? issue.status === 'Done' : issue.status !== 'Done')
 
+/**
+ * 工具列上按了開面板的一顆(篩選、排序):text iconOnly(工具列脈絡,action-bar.spec.md「可配置資料操作」),套用條件後維持按下的樣子。
+ * 開著沒由 Popover 自己記(不給 `open`)、面板的 × 也自己會收,開關面板不重畫旁邊的表格(data-table-scroll-performance.spec.md「產品端怎麼給」)。
+ * 這一頁只有兩顆、不包 Toolbar(data-toolbar.tsx);3 顆以上、放不下要收進「⋯」的用那裡的 ToolbarPanelItem。
+ */
+const IssuePanelButton = ({ icon, label, active, children }: { icon: LucideIcon; label: string; active: boolean; children: React.ReactNode }) => (
+  <Popover>
+    <PopoverTrigger asChild>
+      <Button variant="text" size="sm" iconOnly startIcon={icon} aria-label={label} pressed={active} />
+    </PopoverTrigger>
+    <PopoverContent align="end" width="hug" className="p-0">{children}</PopoverContent>
+  </Popover>
+)
+
 // onOpenIssue(並存對話框那幾則):列尾「詳情」改開這一筆的議題詳情對話框(有自己網址的 modal),不開 Right panel
 function IssuesView({ selectedId, onSelectIssue, onOpenIssue, scope = 'all' }: { selectedId?: string; onSelectIssue: (issue: Issue) => void; onOpenIssue?: (issue: Issue) => void; scope?: IssueScope }) {
   // 點列上的「詳情」= 使用者主動要求 Right panel 顯示內容(app-shell.spec.md「版面規則」§4):關著就打開、開著就換看這一筆
@@ -109,8 +123,6 @@ function IssuesView({ selectedId, onSelectIssue, onOpenIssue, scope = 'all' }: {
   const [search, setSearch] = React.useState('')
   const [sorting, setSorting] = React.useState<SortingState>([])
   const [filterTree, setFilterTree] = React.useState<FilterTree>(() => createEmptyFilterTree('flat'))
-  const [filterOpen, setFilterOpen] = React.useState(false)
-  const [sortOpen, setSortOpen] = React.useState(false)
 
   const filtered = React.useMemo(
     () => {
@@ -141,48 +153,12 @@ function IssuesView({ selectedId, onSelectIssue, onOpenIssue, scope = 'all' }: {
           />
         }
       >
-        {/* Filter:text iconOnly(工具列脈絡,action-bar.spec.md「可配置資料操作」)+ Popover wrap real DataTableFilterPanel + pressed prop active state */}
-        <Popover open={filterOpen} onOpenChange={setFilterOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="text"
-              size="sm"
-              iconOnly
-              startIcon={Filter}
-              aria-label="篩選"
-              pressed={isFilterTreeActive(filterTree)}
-            />
-          </PopoverTrigger>
-          <PopoverContent align="end" width="hug" className="p-0">
-            <DataTableFilterPanel
-              columns={ISSUE_COLUMNS as any}
-              value={filterTree}
-              onChange={setFilterTree}
-              onClose={() => setFilterOpen(false)}
-            />
-          </PopoverContent>
-        </Popover>
-        {/* Sort:text iconOnly(同上)+ Popover wrap real DataTableSortManager + pressed active state */}
-        <Popover open={sortOpen} onOpenChange={setSortOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="text"
-              size="sm"
-              iconOnly
-              startIcon={ArrowUpDown}
-              aria-label="排序"
-              pressed={sorting.length > 0}
-            />
-          </PopoverTrigger>
-          <PopoverContent align="end" width="hug" className="p-0">
-            <DataTableSortManager
-              columns={ISSUE_COLUMNS as any}
-              sorting={sorting}
-              onSortingChange={setSorting}
-              onClose={() => setSortOpen(false)}
-            />
-          </PopoverContent>
-        </Popover>
+        <IssuePanelButton icon={Filter} label="篩選" active={isFilterTreeActive(filterTree)}>
+          <DataTableFilterPanel columns={ISSUE_COLUMNS as any} value={filterTree} onChange={setFilterTree} />
+        </IssuePanelButton>
+        <IssuePanelButton icon={ArrowUpDown} label="排序" active={sorting.length > 0}>
+          <DataTableSortManager columns={ISSUE_COLUMNS as any} sorting={sorting} onSortingChange={setSorting} />
+        </IssuePanelButton>
       </DataToolbar>
       {/* DataTable:naked structure,layoutSpace 規則 1B 父層 mx 對齊 chrome 內容左右邊界。
           rowActions:per data-table.spec L153 rowActions canonical(Button text xs iconOnly,固定 24px)+

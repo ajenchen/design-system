@@ -476,7 +476,7 @@ const must = [
   ['整張表開關 enableColumnMenu 交給同一份清單(預設 true)', /enableColumnMenu = true,/],
   ['清單的 enabled = enableColumnMenu', /enabled: enableColumnMenu,/],
   ['「依此欄篩選」看這一欄有沒有關掉篩選', /canFilter: Boolean\(onColumnFilterTrigger\) && columnAllowsFilter\(header\.column\.columnDef\) &&/],
-  ['「自動調整寬度」與欄寬把手看同一支開關', /canAutoFit: canResizeColumn\(header\.column\)[\s\S]*const isResizable = canResizeColumn\(header\.column\)/],
+  ['「自動調整寬度」與欄寬把手看同一支開關', /const isResizable = enableColumnResize && [^\n]*columnAllowsResize\(header\.column\.columnDef\)\n[\s\S]*canAutoFit: isResizable,[\s\S]*disabled=\{!isResizable\}/],
   ['「依此欄篩選…」只在面板選得到這一欄時列(canStartColumnFilter)', /columnDef\) && canStartColumnFilter\(header\.column\.columnDef\.meta\),/],
   ['分隔線只畫在組與組之間', /\{columnMenu\.map\(\(group, groupIndex\) => \([\s\S]{0,80}\{groupIndex > 0 && <DropdownMenuSeparator \/>\}/],
   ['⌄ 選單「升冪排序」:按了經 nextSorting set asc', /case 'sortAscending': return applyHeaderSorting\(header\.column\.id, \{ kind: 'set', direction: 'asc' \}\)/],

@@ -424,11 +424,14 @@ const MUTANTS = [
   },
   {
     id: 'tooltip-live-at-mount-relayed',
-    what: 'Tooltip 掛上時就活著的觸發點也走轉接(0.1.0-beta.165 合回點 83af2bcb 的寫法):span 掛上那一個 commit 身上沒有 Radix 的 handler,'
+    what: 'Tooltip 掛上時就活著的觸發點也走轉接(0.1.0-beta.165 合回點 83af2bcb 的寫法)、接上之後又不補開:span 掛上那一個 commit 身上沒有 Radix 的 handler,'
       + '那一刻收到的焦點開不了提示',
     file: 'components/Tooltip/tooltip.tsx',
+    // 現在有兩道:掛上時就活著的直接包、走轉接的接上之後補開(2027-01-02 BL-1617)。只弄壞第一道,第二道會補開,提示照樣出得來 → 兩道一起弄壞才重現。
+    // 只弄壞第二道由 escape-and-focus-contract-invariant.mjs 的 truncated-host-measured-late 證明會紅
     expectRed: ['T-focus-on-mount'],
-    apply: (src) => replaceOnce(src, /  const \[mountedLive\] = React\.useState\(live\)\n/, '  const [mountedLive] = React.useState(false)\n'),
+    apply: (src) => replaceOnce(replaceOnce(src, /  const \[mountedLive\] = React\.useState\(live\)\n/, '  const [mountedLive] = React.useState(false)\n'),
+      /        if \(opensOnFocus\(event\)\) queueMicrotask\(.*\n/, ''),
   },
   {
     id: 'tooltip-no-fallback-provider',

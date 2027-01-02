@@ -48,17 +48,10 @@ export interface TruncatedTextProps {
   host?: (text: React.ReactElement) => React.ReactElement
 }
 
-// 給了 `host` 的字:按下導覽鍵(Tab、方向鍵 …)的那一刻先量好。表格這類自己搬焦點的地方,在按鍵處理裡就呼叫 focus(),
-// 等焦點到了才量,React 來不及先畫,第一次停上去就沒有提示(BL-1336)。全站一支監聽,量過就退出;捲動、首次渲染照舊不量
-const waitingForKey = new Set<() => void>()
-const wakeOnKey = (event: KeyboardEvent) => { if (event.key.length > 1) waitingForKey.forEach((wake) => wake()) }
-function measureBeforeKeyboardFocus(wake: () => void): () => void {
-  if (!waitingForKey.size) document.addEventListener('keydown', wakeOnKey, true)
-  waitingForKey.add(wake)
-  return () => { waitingForKey.delete(wake); if (!waitingForKey.size) document.removeEventListener('keydown', wakeOnKey, true) }
-}
-
-/** 還沒量過時,由外面那一個在滑過、拿到焦點的當下叫量;產品自己寫在它上面的同名處理先跑,不能被蓋掉 */
+/**
+ * 還沒量過時,由外面那一個在滑過、拿到焦點的當下叫量;產品自己寫在它上面的同名處理先跑,不能被蓋掉。
+ * 按鍵本身不量:先量好的話要猜焦點會去哪,猜不準就整頁一起量(BL-1617、BL-1627)
+ */
 function measuredByHost(el: React.ReactElement<React.DOMAttributes<Element>>, measure: () => void) {
   const { onPointerMoveCapture, onFocusCapture } = el.props
   return React.cloneElement(el, {
@@ -91,8 +84,6 @@ export function TruncatedText({ children, className, tooltip, display = 'inline'
     const raf = requestAnimationFrame(engage)
     return () => cancelAnimationFrame(raf)
   }, [ref, engaged, engage])
-  const hosted = !!host
-  React.useEffect(() => (hosted && !engaged ? measureBeforeKeyboardFocus(engage) : undefined), [hosted, engaged, engage])
   const text = (
     <span ref={ref} data-full-text={typeof tooltip === 'string' ? tooltip : undefined} onPointerMoveCapture={engaged ? undefined : () => flushSync(engage)} onFocusCapture={engaged ? undefined : engage} className={cn('truncate min-w-0', display === 'block' ? 'block' : INLINE_BOX, className)}>
       {children}
@@ -103,7 +94,8 @@ export function TruncatedText({ children, className, tooltip, display = 'inline'
       {/* 裡面的連結拿到鍵盤焦點 → 一樣看得到全文(這個 span 自己聚焦不了) */}
       <TooltipTrigger asChild onFocus={markFocusWithin}>
         {/* 焦點這一條不用 flushSync:使用者按 Tab 時,瀏覽器在捕獲與冒泡兩個監聽之間先跑完 microtask,React 就在那裡同步畫完、量完,冒泡到 Radix 的 onFocus 時
-            提示已經掛好;程式放的焦點(浮層打開、就地編輯)可能正在 React 的 effect 裡,flushSync 在那裡用不了、開發模式會報錯 —— 這時照常排進下一次重畫 */}
+            提示已經掛好;程式放的焦點(表格在按鍵處理裡自己搬、浮層打開、就地編輯)可能正在 React 的 effect 裡,flushSync 在那裡用不了、開發模式會報錯 ——
+            這時照常排進緊接著的那次重畫,量出放不下再由 Tooltip 補開(tooltip.tsx `opensOnFocus`) */}
         {/* 行內那一種只裁左右、不裁上下(overflow-x: clip + overflow-y: visible):行內方塊上下也裁的話基線會改到盒底,跟同一行的字錯開、
             把那一行撐高(CSS 2 visudet「inline-block 的基線」)。父層是 flex 時它本來就是區塊子項,長相不變 */}
         {host ? (engaged ? host(text) : measuredByHost(host(text) as React.ReactElement<React.DOMAttributes<Element>>, engage)) : text}

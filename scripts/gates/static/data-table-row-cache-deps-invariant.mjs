@@ -40,7 +40,6 @@ const rowKey = await import(join(REPO, 'packages/design-system/src/components/Da
 /** 不需要進 epochDeps 的外層變數 + 理由(每一條都是可驗證的事實) */
 const ALLOW_ROW = {
   cellEl: 'render-time helper,本閘已展開其自由變數',
-  colsToIds: 'render-time helper,本閘已展開其自由變數',
   getRegionCells: 'render-time helper,本閘已展開其自由變數',
   isLastInRegion: 'render-time helper,本閘已展開其自由變數',
   renderCellContent: 'render-time helper,本閘已展開其自由變數',
@@ -80,7 +79,7 @@ const PER_ROW_DEPS = {
   isRowSelectable: 'enabled && isRowSelectable != null && !isRowSelectable(row.original)',
   getRowAriaLabel: 'enabled && getRowAriaLabel?.(row.original)',
   getRowHasExtraContent: 'getRowHasExtraContent?.(row.original) === true',
-  rowDragDisabledReasonOf: 'enableRowDrag && ((row.depth ?? 0) === 0 || enableSubRowDrag) && isPrimaryRegion && rowDragDisabledReasonOf(row.id)',
+  rowDragDisabledReasonOf: 'enableRowDrag && (!row.depth || enableSubRowDrag) && isPrimaryRegion && rowDragDisabledReasonOf(row.id)',
 }
 /**
  * 產品的逐列函式(2026-12-19):比每一列的答案、不比函式身分(產品多半傳行內函式,比身分 = 產品每重畫一次整張表掛著的列全部重算)。
@@ -161,10 +160,10 @@ const ROW_IDENTITY_SHAPES = [
   ['同層可展開旗標在 rowEl 算一次、緊接著放進每列依賴', /const siblingExpand = siblingsCanExpand\(row\)\n\s*const deps: unknown\[\] = \[/],
   ['同一個旗標交給 renderRowFresh(畫出來的與依賴比的是同一個值)', /renderRowFresh\(row, idx, isLast, siblingExpand, reads, isThisRowDraggingNow, rowDrop\)/],
   ['拖曳中與落點線交給 renderRowFresh 的值,也在每列依賴裡(它們從參數進去,自由變數檢查看不到;2026-12-31)', /const deps: unknown\[\] = \[row\.original, idx, isLast, cols, rowDrop, isThisRowDraggingNow,/],
-  ['命中時再比第一層欄位值(就地改欄位再傳新陣列也要重畫)', /if \(hit && depsSame && !tableStale && \(hit\.row === row \|\| sameRowData\(hit\.data, row\.original\)\)\)/],
-  ['快取存這一次的列物件與第一層欄位值快照', /rowElCacheRef\.current\.set\(cacheKey, \{[^}\n]*\brow, data: rowDataSnapshot\(row\.original\), rows, reads \}\)/],
-  ['自訂格讀過整張表的列,列清單換了就重畫(2026-12-25)', /const tableStale = hit != null && wholeTableStale\(hit\.reads, hit\.rows, rows\)\n\s*if \(hit && depsSame && !tableStale/],
-  ['沿用的列記下這一代列清單', /hit\.row = row\n\s*hit\.rows = rows/],
+  ['命中時再比第一層欄位值(就地改欄位再傳新陣列也要重畫)', /if \(!kept \|\| [^\n]* \|\| !\(kept\.row === row \|\| sameRowData\(kept\.data, row\.original\)\)\) \{/],
+  ['快取存這一次的列物件與第一層欄位值快照', /rowElCacheRef\.current\.set\(cacheKey, kept = \{[^}\n]*\brow, data: rowDataSnapshot\(row\.original\), rows, reads \}\)/],
+  ['自訂格讀過整張表的列,列清單換了就重畫(2026-12-25)', /if \(!kept \|\| !sameDeps\(kept\.deps, deps\) \|\| wholeTableStale\(kept\.reads, kept\.rows, rows\) \|\| /],
+  ['沿用的列記下這一代列清單', /kept\.row = row\n\s*kept\.rows = rows/],
   ['自訂格(cell 函式)拿到的是會記一筆的 context', /<ConsumerCell key=\{consumerCellKey\(template\)\}[^\n]* reads=\{reads\} \/>/],
   ['純文字的自訂格,字沒變就不重畫(拖外框時每一步整張表都重畫,2026-12-28)', /const CellText = React\.memo\(TruncatedText\)\n[\s\S]*?return <CellText>\{out\}<\/CellText>/],
   ['自訂格(class / memo 元件)拿到的是會記一筆的 context', /flexRender\(template, trackCellContext\(cell\.getContext\(\), \{ current: reads \}\)/],
@@ -237,7 +236,6 @@ const ALLOW_HEADER = {
   SortSlot: '由 headerWraps 二選一的元件(對齊第一行的格 / span);headerWraps 在 headerEpochDeps(BL-1580)',
   columnResizeWires: 'render-time helper,只組欄寬把手的事件回呼:讀的是 ref、恆定的 setter 與 table,事件當下才跑(一欄與一組的把手共用,BL-1580)',
   headerAlign: '由 headerWraps 推出來的 class;headerWraps 在 headerEpochDeps(BL-1580)',
-  colsToIds: 'render-time helper,本閘已展開其自由變數',
   getRegionHeaders: 'render-time helper,本閘已展開其自由變數',
   headerCellEl: 'render-time helper,本閘已展開其自由變數',
   isLastInRegion: 'render-time helper,本閘已展開其自由變數',
@@ -594,11 +592,11 @@ if (SELFTEST) {
   const identityMutants = [
     ['rowEl deps 拿掉 rowStructureKey(row)', (t) => t.replace(', rowStructureKey(row), siblingExpand,', ', siblingExpand,'), 'rowStructureKey(row)'],
     ['rowEl deps 拿掉 siblingExpand', (t) => t.replace(', rowStructureKey(row), siblingExpand,', ', rowStructureKey(row),'), 'siblingExpand'],
-    ['命中時不比第一層欄位值', (t) => t.replace('if (hit && depsSame && !tableStale && (hit.row === row || sameRowData(hit.data, row.original)))', 'if (hit && depsSame && !tableStale)'), '命中時再比第一層欄位值'],
+    ['命中時不比第一層欄位值', (t) => t.replace(' || !(kept.row === row || sameRowData(kept.data, row.original))) {', ') {'), '命中時再比第一層欄位值'],
     ['renderRowFresh 自己另掃同層(不收 rowEl 算好的旗標)', (t) => t.replace('renderRowFresh(row, idx, isLast, siblingExpand, reads, ', 'renderRowFresh(row, idx, isLast, siblingsCanExpand(row), reads, '), '同一個旗標交給 renderRowFresh'],
     ['落點線不進每列依賴(拖過去的列不畫線)', (t) => t.replace('cols, rowDrop, isThisRowDraggingNow, activeDragId', 'cols, isThisRowDraggingNow, activeDragId'), '拖曳中與落點線'],
     ['拖曳中不進每列依賴(被拖的列不變淡)', (t) => t.replace('cols, rowDrop, isThisRowDraggingNow, activeDragId', 'cols, rowDrop, activeDragId'), '拖曳中與落點線'],
-    ['讀過整張表的列也照樣沿用(改前)', (t) => t.replace('wholeTableStale(hit.reads, hit.rows, rows)', 'false'), '自訂格讀過整張表的列'],
+    ['讀過整張表的列也照樣沿用(改前)', (t) => t.replace('wholeTableStale(kept.reads, kept.rows, rows)', 'false'), '自訂格讀過整張表的列'],
     ['純文字的自訂格每次都重畫', (t) => t.replace('<CellText>{out}</CellText>', '<TruncatedText>{out}</TruncatedText>'), '字沒變就不重畫'],
     ['交給 cell 函式時不記', (t) => t.replace(' reads={reads} />', ' reads={{ used: false }} />'), 'cell 函式'],
     ['列清單放回全表依賴(改前)', (t) => t.replace('    cellErrors, onCellCommit, ', '    rows, cellErrors, onCellCommit, '), 'rows:列在 epochDeps'],
