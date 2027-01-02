@@ -41,6 +41,8 @@
 //   node scripts/tools/state-compare.mjs --timing --base=<起點 storybook-static> --head=<修後 storybook-static> [--ref=<更早一版>] [--receipt=<收據.json>]
 //        表格反應快慢的整張表(操作 × 剛打開 / 捲動中 / 剛停下 / 靜止)。量的時候別跑別的重工作:4 核、別的工作也在跑時,一張表實測 37 分,而且大半的格只能寫「看不出來」;機器閒著會快一些。--ref 另比「跟更早那一版比有沒有慢」。
 //        查一格時才用:[--ops=<操作 id,逗號分隔>] [--states=open,scrolling,stopped,idle](這種收據記 whole: false,不算整張表)、[--cpu=4](處理器放慢幾倍)
+//   node scripts/tools/state-compare.mjs --timing --merge=<收據.json,逗號分隔> [--receipt=<整張.json>]
+//        整張要一小時上下;分四台各量一種時候(每台怎麼跑 → timing-shard.sh),再合成整張。少一個數字、多一個、重複、不同版、沒量完 → exit 1 並點名,不記執行紀錄。
 //   node scripts/tools/state-compare.mjs --selftest [--storybook=<storybook-static>](沒給建置只跑純函式那一半,並印「瀏覽器那一半沒量到」)[--source](加跑產品寫法那一段)
 //
 // 格的命名:static / hover-c<欄> / click-c<欄> / tab-<第幾下>;有 `[role=row][data-row-index=0]` 的範例滑過 / 點擊第 0 列的格,
@@ -664,6 +666,27 @@ function printSourceDiff(r, receipt) {
 }
 
 const TIMING_MODE = 'timing'
+/** 整張量過的另存一份在 git 目錄(跟技能執行紀錄同一個根),release:status「防線健康」拿它判這一版的表格量過沒有 */
+async function saveTiming(receipt, timingRecordFile) {
+  const { ensureRuntimeEvidenceRoot, prepareRuntimeEvidenceFile } = await import('../lib/governance-runtime-evidence.mjs')
+  ensureRuntimeEvidenceRoot({ repoRoot: ROOT })
+  const file = prepareRuntimeEvidenceFile({ repoRoot: ROOT, relativePath: timingRecordFile(receipt) })
+  writeFileSync(file, `${JSON.stringify(receipt)}\n`, { mode: 0o600 }); console.log(`執行紀錄 ${file}`)
+}
+/** 分幾台各量一份的收據合成整張(規則 → ../lib/timing-table.mjs mergeTiming)。不開瀏覽器;合不成或大半沒有數字 = 1,不寫紀錄 */
+async function timingMerge() {
+  const [{ mergeTiming, formatTimingTable, timingSummary, timingRecordFile }, { createHash }] = await Promise.all([import('../lib/timing-table.mjs'), import('node:crypto')])
+  const files = arg('merge').split(',').filter(Boolean), texts = files.map((file) => readFileSync(file)), named = (b) => b.version ?? b.commit.slice(0, 9)
+  let receipt
+  try { receipt = mergeTiming(texts.map((text) => JSON.parse(text)), files.map((file, i) => ({ file, sha256: createHash('sha256').update(texts[i]).digest('hex') }))) } catch (error) { console.error(error.message); return 1 }
+  const sides = Object.fromEntries(['base', 'head', 'ref'].filter((side) => receipt[side]).map((side) => [side, named(receipt[side])]))
+  for (const line of [...formatTimingTable(receipt.cells, sides), '', ...timingSummary(receipt.count, { ref: sides.ref ?? null })]) console.log(line)
+  for (const part of receipt.parts) console.log(`合自 ${part.file}(${part.states.join('、')};${part.seconds} 秒,負載 ${part.load.join('–')};sha256 ${part.sha256})`)
+  if (arg('receipt')) { writeFileSync(arg('receipt'), JSON.stringify(receipt, null, 1)); console.log(`收據 ${arg('receipt')}`) }
+  if (!receipt.whole) { console.log('⚠ 大半的格沒有數字,不算量過整張表:不記執行紀錄'); return 1 }
+  await saveTiming(receipt, timingRecordFile)
+  return 0
+}
 /** 表格反應快慢的整張表(操作與判法 → ../lib/timing-table.mjs;怎麼量 → ../lib/timing-measure.mjs)。第一版只印表、寫收據,變慢也回 0;大半的格沒有數字 = 1 */
 async function timing() {
   const dirs = Object.fromEntries(['base', 'head', 'ref'].map((side) => [side, arg(side)]).filter(([, dir]) => dir).map(([side, dir]) => [side, resolve(dir)]))
@@ -708,20 +731,15 @@ async function timing() {
     console.log(`差不到 ${MIN_DIFF_MS} 毫秒的不算變慢;慢 ${ACCEPT_MS} 毫秒或起點的 ${ACCEPT_SHARE * 100}%(取大的)以內就看得出來,才寫「沒變慢」。這次只印表、不擋`)
     for (const doubt of doubts) console.log(`⚠ ${doubt}`)
     if (arg('receipt')) { write(receipt); console.log(`收據 ${arg('receipt')}`) }
-    // 整張量過的另存一份在 git 目錄(跟技能執行紀錄同一個根),release:status「防線健康」拿它判這一版的表格量過沒有
-    if (receipt.whole) {
-      const { ensureRuntimeEvidenceRoot, prepareRuntimeEvidenceFile } = await import('../lib/governance-runtime-evidence.mjs')
-      ensureRuntimeEvidenceRoot({ repoRoot: ROOT })
-      const file = prepareRuntimeEvidenceFile({ repoRoot: ROOT, relativePath: timingRecordFile(receipt) })
-      writeFileSync(file, `${JSON.stringify(receipt)}\n`, { mode: 0o600 }); console.log(`執行紀錄 ${file}`)
-    } else if (all) console.log('⚠ 大半的格沒有數字,不算量過整張表:不記執行紀錄')
+    if (receipt.whole) await saveTiming(receipt, timingRecordFile)
+    else if (all) console.log('⚠ 大半的格沒有數字,不算量過整張表:不記執行紀錄')
     return count.cells && (!all || receipt.whole) && count.missing.length + count.few.length < count.cells ? 0 : 1
   } finally { for (const build of Object.values(builds)) await build.server.stop() }
 }
 
 async function main() {
   if (flag('selftest')) return selftest()
-  if (flag('timing')) return timing()
+  if (flag('timing')) return arg('merge') ? timingMerge() : timing()
   if (flag('shoot')) {
     const sb = arg('storybook'); const out = arg('out'); const source = arg('source')
     if (source && out) {

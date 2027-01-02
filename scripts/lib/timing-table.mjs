@@ -323,15 +323,86 @@ export function timingDoubts(builds) {
 const WATCHED_RE = /^packages\/design-system\/src\/(?:components\/(?:DataTable|Popover|HoverCard|Tooltip|InfoTooltip|DropdownMenu|ContextMenu|Menu|SelectMenu|ScrollArea|Select|Combobox|DatePicker|TimePicker|PeoplePicker|ProfileCard|Dialog|Input|Checkbox)\/|patterns\/(?:overlay-surface|element-anatomy)\/|lib\/(?:overlay-|layout-box|fixed-layer-origin|watch-shift|when-laid-out|listen)|tokens\/(?:elevation|motion)\/overlay-)/
 export const timingWatched = (path) => WATCHED_RE.test(path) && !/\.(?:stories|test|spec)\.[a-z]+$|\.mdx?$/.test(path)
 
+/** 整張表該有的每一個數字(操作 × 時候 × 量什麼),照清單算,不數份數 */
+const plannedKeys = () => MEASURED.flatMap((op) => STATES.flatMap(([state]) => metricsOf(op, state).map((metric) => `${op.id}|${state}|${metric}`)))
+const SAME_SETTINGS = ['tool', 'mode', 'version', 'story', 'cpu', 'minDiffMs', 'accept']
+/**
+ * 分幾台各量一份(`--states`)的收據合成整張。只准照「時候」切:同一種時候的操作共用一頁,拆開量就不是同一種量法。
+ * 不重判、不動門檻:每個數字的判定照各份原來的。少一個、多一個、重複一個,設定或版本不同,沒量完,有沒提交的改動 → 丟錯,點名是哪一個。
+ * sources = 每一份從哪來(檔名與 sha256),跟時間、秒數、負載一起記進 parts,看得出是合的。
+ */
+export function mergeTiming(receipts, sources = []) {
+  const problems = [], from = (i) => sources[i]?.file ?? `第 ${i + 1} 份`, [first] = receipts, side = (r, name) => `${r[name]?.commit ?? '沒有'}`
+  if (receipts.length < 2) throw new Error('合成整張:至少要兩份收據')
+  if (first.version !== TIMING_VERSION) problems.push(`${from(0)} 的量法是第 ${first.version} 版,現在是第 ${TIMING_VERSION} 版`)
+  const seen = new Map()
+  receipts.forEach((r, i) => {
+    for (const key of SAME_SETTINGS) if (JSON.stringify(r[key]) !== JSON.stringify(first[key])) problems.push(`${from(i)} 的 ${key} 跟 ${from(0)} 不同:${JSON.stringify(r[key])} / ${JSON.stringify(first[key])}`)
+    for (const name of ['base', 'head', 'ref']) if (side(r, name) !== side(first, name)) problems.push(`${from(i)} 的 ${name} 跟 ${from(0)} 不是同一版:${side(r, name)} / ${side(first, name)}`)
+    for (const doubt of timingDoubts(r)) problems.push(`${from(i)}:${doubt}`)
+    for (const cell of r.cells ?? []) {
+      const key = `${cell.op}|${cell.state}|${cell.metric}`
+      if (seen.has(key)) problems.push(`${key} 重複:${from(seen.get(key).i)} 與 ${from(i)} 都有`)
+      else seen.set(key, { i, cell })
+      if (Object.values(cell.versus ?? {}).some((v) => v.state === 'open' || v.state === 'again')) problems.push(`${from(i)} 的 ${key} 還沒量完`)
+    }
+  })
+  const planned = plannedKeys()
+  for (const key of planned) if (!seen.has(key)) problems.push(`少了 ${key}`)
+  for (const key of seen.keys()) if (!planned.includes(key)) problems.push(`多了 ${key}(不在清單上)`)
+  for (const [state, label] of STATES) { const parts = new Set([...seen].filter(([, v]) => v.cell.state === state).map(([, v]) => v.i)); if (parts.size > 1) problems.push(`「${label}」拆在 ${[...parts].map(from).join('、')}:同一種時候要在同一份量`) }
+  if (problems.length) throw new Error(`合不成整張(${problems.length} 項):\n${problems.map((line) => `  ✗ ${line}`).join('\n')}`)
+  const cells = planned.map((key) => seen.get(key).cell), count = countTiming(cells), { whole, doubts, parts, ...settings } = first
+  return {
+    ...settings, at: receipts.map((r) => r.at).sort().at(-1), whole: wholeTable(count, { done: true, all: true }),
+    seconds: receipts.reduce((sum, r) => sum + r.seconds, 0), load: receipts.flatMap((r) => r.load),
+    parts: receipts.map((r, i) => ({ ...sources[i], states: [...new Set(r.cells.map((c) => c.state))], at: r.at, seconds: r.seconds, load: [Math.min(...r.load), Math.max(...r.load)] })), count, cells,
+  }
+}
 /** 整張表的執行紀錄放哪(governance-runtime/evidence 底下):一對建置一份,同一對重量就蓋掉舊的 */
 export const TIMING_RECORD_DIR = 'timing-table'
 export const timingRecordFile = ({ base, head }) => `${TIMING_RECORD_DIR}/${[base, head].map((side) => (/^[0-9a-f]{40}$/.test(side.commit ?? '') ? side.commit.slice(0, 12) : 'unknown')).join('-')}.json`
+
+/** 一張假的整張表:每個數字都有,判定有快有慢有看不出來(真的排程與判定,只換掉怎麼量) */
+async function wholeForSelftest() {
+  const random = seeded(11), sides = { base: 'a', head: 'b', ref: 'c' }, slowOps = ['menu', 'bar']
+  const cells = await runTimingTable({ sides, measure: async (side, state, ops) => ops.map((op) => {
+    const values = Object.fromEntries(Object.keys(METRICS).map((metric) => [metric, [20 + random() + (op === 'sort' ? random() * 200 : 0) + (side === 'head' && slowOps.includes(op) ? 40 : 0)]]))
+    return { op, values, asked: {}, why: {} }
+  }) })
+  const build = (letter) => ({ storybook: `/${letter}`, commit: letter.repeat(40), version: letter, dirty: [] }), count = countTiming(cells)
+  return { tool: 't', mode: 'timing', version: TIMING_VERSION, at: '2027-01-02T00:00:00.000Z', story: 's', base: build('a'), head: build('b'), ref: build('c'), whole: wholeTable(count, { done: true, all: true }), cpu: 1, minDiffMs: MIN_DIFF_MS, accept: [ACCEPT_MS, ACCEPT_SHARE], seconds: 40, load: [1, 2], count, cells }
+}
+/** 分份合成整張的對照組:四份齊 → 跟沒切之前逐格相同;弄壞任一種 → 丟錯而且點名 */
+function mergeSelftest(expect, entire) {
+  const shards = () => JSON.parse(JSON.stringify(STATES.map(([state], i) => { const cells = entire.cells.filter((c) => c.state === state); return { ...entire, whole: false, at: `2027-01-02T00:0${i}:00.000Z`, seconds: 10, count: countTiming(cells), cells } })))
+  const merged = mergeTiming(shards().reverse(), [{ file: 'd.json', sha256: 'f' }])
+  expect(entire.whole && entire.count.slow.length && entire.count.ok.length && entire.count.unclear.length && merged.whole && JSON.stringify(merged.cells) === JSON.stringify(entire.cells) && JSON.stringify(merged.count) === JSON.stringify(entire.count) && merged.seconds === 40 && merged.parts.length === 4 && merged.parts[0].sha256 === 'f' && timingRecordFile(merged) === timingRecordFile(entire),
+    `反應快慢:照時候切四份再合 → ${merged.cells.length} 個數字與每一類的格跟沒切之前完全相同(變慢 ${merged.count.slow.length}、沒變慢 ${merged.count.ok.length}、看不出來 ${merged.count.unclear.length})`)
+  const refuses = (what, names, damage) => { const parts = shards(); let said = '(沒擋)'; try { mergeTiming(damage(parts) ?? parts) } catch (error) { said = error.message } expect(names.every((name) => said.includes(name)), `反應快慢:合成整張,${what} → 擋下並點名${names.every((name) => said.includes(name)) ? '' : `;實際:${said.slice(0, 300)}`}`) }
+  refuses('缺一份', ['少了 sort|scrolling|paint', '少了 menu|scrolling|enter'], (p) => p.filter((_, i) => i !== 1))
+  refuses('同一份給兩次', ['hovercell|open|enter 重複'], (p) => [...p, p[0]])
+  refuses('某一份少一個數字', ['(1 項)', '少了 firststop|stopped|block'], (p) => { p[2].cells = p[2].cells.filter((c) => c.op !== 'firststop') })
+  refuses('多出清單上沒有的數字', ['(1 項)', '多了 hovercell|open|tail'], (p) => { p[0].cells.push({ ...p[0].cells[0], metric: 'tail' }) })
+  refuses('同一種時候拆成兩份', ['(1 項)', '「靜止」拆在'], (p) => { const moved = p[3].cells.pop(); p[2].cells.push(moved) })
+  refuses('某一份的新版不是同一個提交', ['(1 項)', '第 4 份 的 head'], (p) => { p[3].head.commit = 'd'.repeat(40) })
+  refuses('某一份沒比更早那版', ['第 2 份 的 ref'], (p) => { delete p[1].ref })
+  refuses('某一份有沒提交的改動', ['(1 項)', 'x.tsx'], (p) => { p[1].head.dirty = ['x.tsx'] })
+  refuses('某一份還沒量完', ['(1 項)', 'hovercell|idle|enter 還沒量完'], (p) => { p[3].cells[0].versus.base.state = 'again' })
+  refuses('某一份放慢了處理器', ['(1 項)', '第 3 份 的 cpu'], (p) => { p[2].cpu = 4 })
+  refuses('某一份是舊的量法', ['第 2 份 的 version'], (p) => { p[1].version = TIMING_VERSION - 1 })
+  refuses('四份都是舊的量法', ['(1 項)', `現在是第 ${TIMING_VERSION} 版`], (p) => { for (const part of p) part.version = TIMING_VERSION - 1 })
+  refuses('只給一份', ['至少要兩份'], (p) => [p[0]])
+  const empty = shards(); for (const part of empty) for (const cell of part.cells) cell.versus.base.state = 'missing'
+  expect(!mergeTiming(empty).whole, '反應快慢:四份都齊、但大半沒有數字 → 照原來的門檻,不算量過整張')
+}
 
 /**
  * 判定與排程的對照組(`state-compare.mjs --selftest` 呼叫,不開瀏覽器)。假的量測照實測到的兩種樣子造:
  * 沒有那種動畫 = 每一下都約 2 毫秒;有 = 2 到 19 毫秒平均散開(等下一格畫面)。跑的是真的排程與真的判定,只換掉「怎麼量」。
  */
 export async function timingSelftest(expect) {
+  mergeSelftest(expect, await wholeForSelftest())
   const quick = (random) => 2 + random(), spread = (random) => 2 + random() * 16.7, later = (one, by) => (random, round) => one(random, round) + by
   const only = ['hovercell'], states = ['idle'], names = { base: 'a', head: 'b' }
   /** shape[side](random, round) → 一下幾毫秒;null = 這一下沒看到 */
