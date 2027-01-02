@@ -95,7 +95,7 @@ import { draftShapeProblems, SHARED_DRAFT_FILES } from '../../../gates/static/me
 import { ciCostSnapshot, ciJobCost, MERGE_POINT_LEDGER } from '../../../lib/defense-health.mjs'
 import { PRECOMMIT_HANDOFFS, precommitHandoffProblems } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { codeLines, FOOTPRINT_REASON, HOOK_CLOSURE_REASON, HOOK_FULL_TO_CI, HOOK_RUNNER, HOOK_SELF_REASON, HOOK_SUITE_DIR, HOOK_SUITE_LINE, HOOK_TREE, hookClosureOf, isHookSuiteLine, localCommand, hookReferences, hookSuiteInputs, referenceClosure, selectHookSuites } from '../../../gates/static/ci-steps-for-changes.mjs'
-import { browserFootprintHit, SPEC_FILE, specReadsOfSource, browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nodeTestGlobFiles, resolveExtensionless, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, selfChanges, scannableSource, scriptsOfCommand, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges, premergeBaseProblems, PRODUCT_TEMPLATE_SNAPSHOT, scopeReport, settleBaseEvidence, snapshotRegeneratedInWorktree, versionOnlyChange } from '../../../gates/static/ci-steps-for-changes.mjs'
+import { browserFootprintHit, SPEC_FILE, specReadsOfSource, browserJobsToScope, ciScopeInputs, FAN_IN_JOB, fanInVerdict, FULL_SUITE_JOB, fullSuiteVerdict, importClosure, interpreterRoot, lineFacts, nodeTestGlobFiles, resolveExtensionless, nextScopeMarker, parseScopeMarker, PRODUCT_INPUTS, scopeCondition, scopeSelf, selfChanges, scannableSource, scriptsOfCommand, sourceAt, selectableJobs, selectForGroups, selectJobs, SCOPE_JOB, wholeRepoScan, workflowChanges, premergeBaseProblems, PRODUCT_TEMPLATE_SNAPSHOT, scopeReport, settleBaseEvidence, snapshotRegeneratedInWorktree, versionOnlyChange } from '../../../gates/static/ci-steps-for-changes.mjs'
 import { shardCountFromWorkflow } from '../../../lib/ci-shard-count.mjs'
 import { maskComments } from '../../../lib/source-comments.mjs'
 import { isGateMember } from '../../../lib/gate-meta-test-inventory.mjs'
@@ -1235,7 +1235,7 @@ for (const [list, bad] of [
     assert.match(rest[2].reason, /單支預算 5 秒超過預設 2 秒/)
     assert.ok(coreLaneFitsPr({ memberTimeoutMs: 2000 }, 2000) && !coreLaneFitsPr({ memberTimeoutMs: 2000 }, 2001), '界線:等於預設放得進,多 1 毫秒就放不進')
   })
-  // 2026-12-24:core 拆成 core / core-2 / core-3 平行跑。拆出去的那幾支仍是不建 Storybook 的 lane:預算放得進 PR 的照樣是候選、放不進的理由照樣是預算
+  // 2026-12-24:core 拆成 core 與 core-2 起那幾段平行跑。拆出去的那幾支仍是不建 Storybook 的 lane:預算放得進 PR 的照樣是候選、放不進的理由照樣是預算
   check('core 拆成幾段:拆出去的 lane 照宣告的 storybook 認,不照名字 —— 預設預算的成員仍是候選、超過預設的留夜間且理由是預算;對照組:同一條 lane 宣告成 lane-build → 不是候選、理由是要先建 Storybook', () => {
     const lane = (storybook) => ({ id: 'core-2', storybook, memberTimeoutMs: 2000, memberTimeoutOverrides: [{ path: 'scripts/test-split-slow.mjs', timeoutMs: 5000 }], members: ['scripts/test-split-fast.mjs', 'scripts/test-split-slow.mjs'] })
     const of = (storybook) => {
@@ -1933,6 +1933,25 @@ for (const [list, bad] of [
       assert.ok(importClosure(bundle, new Set(), () => false).has(bundle), '對照組失效:不看 .gitignore 也沒收進去')
     } finally { rmSync(join(ROOT, bundle), { force: true }) }
     assert.ok(importClosure('scripts/tests/test-agent-fab-drag-zones.mjs').has('scripts/tests/test-agent-fab-drag-zones.mjs'), '進版控的檔照收')
+  })
+  check('一份原始碼只讀一次、只剖一次;內容變了(大小一樣)、別棵樹的同名檔、刪掉 → 不沿用', () => {
+    const trees = [mkdtempSync(join(tmpdir(), 'source-cache-')), mkdtempSync(join(tmpdir(), 'source-cache-'))]
+    try {
+      const [one, other] = trees.map((dir) => join(dir, 'x.mjs'))
+      writeFileSync(one, 'old')
+      writeFileSync(other, 'two')
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 150) // 剛寫完的不留,等過了那段時間才留
+      let parsed = 0
+      const read = (path) => { const source = sourceAt(path); return source && source.as('probe', (text) => { parsed += 1; return text }) }
+      assert.deepEqual([read(one), read(one), read(one), parsed], ['old', 'old', 'old', 1], '沒變的檔只剖一次')
+      assert.equal(read(other), 'two', '別棵樹的同名檔')
+      writeFileSync(one, 'new')
+      assert.equal(read(one), 'new', '同大小、換內容')
+      writeFileSync(one, 'NEW')
+      assert.equal(read(one), 'NEW', '剛寫完馬上又寫一次,大小也一樣')
+      rmSync(one)
+      assert.deepEqual([sourceAt(one), sourceAt(trees[0])], [null, null], '刪掉的、資料夾')
+    } finally { for (const dir of trees) rmSync(dir, { recursive: true, force: true }) }
   })
   check('分類不到的路徑 / 選 job 的程式本身 / lock → 全套(寧多勿少)', () => {
     const unknown = sel(['zzz-unclassified/new.txt'])
@@ -2740,13 +2759,22 @@ syncBuiltinESMExports()
   const red = firstRedLines(data)
   const ci = at('.github/workflows/ci.yml').split('\n').map((l) => l.trim().replace(/^(- )?run: /, ''))
   assert.deepEqual([...red.keys()].filter((line) => !ci.includes(line)), [], 'ci.yml 找不到這幾行,推送前就少跑')
-  assert.equal(red.size, 41)
+  // 沒寫 notFixed 的每一行都收、不多收;不寫死行數(名單一長就過期,2027-01-02)。對照組:少收一行、多收寫了 notFixed 的 → 指名它
+  const due = [...new Set(data.reds.filter((r) => !r.notFixed).map((r) => r.line))]
+  const onlyIn = (a, b) => a.filter((line) => !b.includes(line))
+  const listGap = (got) => ({ missed: onlyIn(due, got), extra: onlyIn(got, due) })
+  assert.ok(due.length > 0 && due.length < data.reds.length, `名單 ${data.reds.length} 筆,要收 ${due.length} 行(量具前提:兩種都有)`)
+  assert.deepEqual(listGap([...red.keys()]), { missed: [], extra: [] }, '推送前先跑的名單對不上首紅紀錄')
+  const declined = data.reds.find((r) => r.notFixed && !due.includes(r.line)).line
+  assert.deepEqual(listGap([...due.slice(1), declined]), { missed: [due[0]], extra: [declined] }, '對照組:少收、多收各一行')
   assert.deepEqual([...firstRedLines({ reds: [{ line: 'a', localSeconds: 1 }, { line: 'b', localSeconds: 900, notFixed: '太久' }] }).keys()], ['a'], '寫了 notFixed 的不收')
   assert.ok(red.get('npm run test:public-surface').seconds > 60, '固定行不受單支秒數擋')
   const sb = { prep: ['npm run build:lib', 'npm run build-storybook'], prepFixed: [], prepEmbedded: ['npm run build:lib', 'npm run build-storybook'] }
   const reads = { closureOf: (f) => [f], readText: () => "'storybook-static'", firstRed: red }
   const unread = [...red].filter(([, row]) => row.noStorybook).map(([l]) => l)
-  assert.equal(unread.length, 25)
+  const measured = due.filter((line) => data.reds.filter((r) => !r.notFixed && r.line === line).every((r) => r.readsStorybook === false))
+  assert.ok(measured.length > 0, '量具前提:名單上有實測不讀 Storybook 的行')
+  assert.deepEqual(unread, [...red.keys()].filter((line) => measured.includes(line)), '實測不讀 Storybook 的行都要認得')
   assert.deepEqual(stepPrep(sb, { ...reads, commands: unread }), ['npm run build:lib'])
   assert.deepEqual(stepPrep(sb, { ...reads, commands: [...unread, 'node scripts/other.mjs'] }), sb.prep, '對照:混到沒實測過的行照舊建')
   // 指紋:腳本一改,「不讀 Storybook」就不算數

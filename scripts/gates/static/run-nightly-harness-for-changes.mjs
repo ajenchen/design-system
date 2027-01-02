@@ -30,7 +30,7 @@
  * 候選(nightlyHarnessCandidates,純函式):
  *   - harness-source-inventory.json suites 裡 execution.kind = members 的成員(canonical-hook-behavioral 是整包 run-all.sh,hook 測試 PR 已在 hooks job 跑)
  *   - direct 的單支
- *   - pairedMeta core lane(= 不建 Storybook 的 lane,storybook: absent:core 與從它拆出來平行跑的 core-2、core-3)裡的 meta-test:audit-gate-meta-test-coverage.baseline.json nightlyOnlyPairs 點名的,
+ *   - pairedMeta core lane(= 不建 Storybook 的 lane,storybook: absent:core 與從它拆出來平行跑的 core-2 起那幾段)裡的 meta-test:audit-gate-meta-test-coverage.baseline.json nightlyOnlyPairs 點名的,
  *     加上單支預算不超過 lane 預設(memberTimeoutMs;沒有 memberTimeoutOverrides 量過比預設慢)的每一支(BL-743,0.1.0-beta.168)。
  *     以前只收 nightlyOnlyPairs(閘自己的紅面只在排程跑的那一類):閘的 --selftest 在 PR 跑,不等於它的配對 meta-test 在 PR 跑 ——
  *     38c6e99db 改 run-all.sh 讓 test-hook-test-fixture-guard-invariant B1 紅,PR 全綠、夜間才看到。單支預算超過預設的照
@@ -139,7 +139,7 @@ export function nightlyHarnessCandidates({ inventory, nightlyOnlyPairs, ciComman
   return [...out.values()].filter((c) => !ranInCi(ciCommandText, c.path) && !excluded.has(c.path)).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
 }
 
-/** core lane = 不建 Storybook 的每一條:認宣告的 storybook,不認名字 —— 名字會因為拆段變多(core、core-2、core-3),認名字會把拆出去的那幾支當成瀏覽器 lane */
+/** core lane = 不建 Storybook 的每一條:認宣告的 storybook,不認名字 —— 名字會因為拆段變多(core、core-2 起那幾段),認名字會把拆出去的那幾支當成瀏覽器 lane */
 const isCoreLane = (lane) => lane.storybook === 'absent'
 
 /**

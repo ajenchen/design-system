@@ -742,6 +742,35 @@ export function lineFacts(line, { functions = new Set(), scripts = pkgScripts, d
 }
 
 /**
+ * 一份原始碼在同一個行程裡只讀一次、每種剖法只做一次(夜間這支測試選 job 一百多次,同一批檔反覆重讀重剖佔掉一半時間)。
+ * 鍵 = 完整路徑(含 root:測試造的別棵樹,同名檔各自一份);內容的身分 = inode + 大小 + 改動時間 + 狀態時間(奈秒),任一樣變了就重讀。
+ * 剛寫完的不留:檔案系統的時間有刻度,同一刻度內再寫一次、大小又一樣,身分看不出來(git 的 racy entry 同一件事)。
+ * 回 { text, as(剖法名, 剖法) };不在、不是檔 → null。
+ */
+const sourceCache = new Map()
+const SETTLED_MS = 100
+export function sourceAt(abs) {
+  const st = statSync(abs, { bigint: true, throwIfNoEntry: false })
+  if (!st?.isFile()) { sourceCache.delete(abs); return null }
+  const id = `${st.dev}:${st.ino}:${st.size}:${st.mtimeNs}:${st.ctimeNs}`
+  const known = sourceCache.get(abs)
+  if (known?.id === id) return known.source
+  const settled = Date.now() - Number(st.ctimeMs) > SETTLED_MS
+  const text = readFileSync(abs, 'utf8')
+  const parsed = new Map()
+  const source = { text, as: (name, parse) => { if (!parsed.has(name)) parsed.set(name, parse(text)); return parsed.get(name) } }
+  if (settled) sourceCache.set(abs, { id, source })
+  else sourceCache.delete(abs)
+  return source
+}
+const sourceOf = (file) => sourceAt(join(ROOT, file))
+/** 三種剖法:找路徑字面用的、拿掉整行註解的、相對路徑的 import */
+const scannableOf = (source) => source.as('scannable', scannableSource)
+const codeLinesOf = (source) => source.as('code', stripCodeCommentLines)
+const IMPORTS = /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g
+const importsOf = (source) => source.as('imports', (text) => [...new Set([...text.matchAll(IMPORTS)].map((m) => m[1].replace(/[?#].*$/, '')))])
+
+/**
  * 腳本的本地 import 閉包(相對路徑的 import / import() / require),含自己。
  * 指定字串的查詢 / 片段(`'../x.mjs?probe'` —— 同一個模組另載一份新實例的寫法)先拿掉再找檔(BL-743,0.1.0-beta.168):
  * test-governance-build-graph 以 `import('../../../generators/build-fork-governance.mjs?runtime-read-closure-probe')` 載入,
@@ -753,7 +782,7 @@ const closureCache = new Map()
  * 照原字找不到檔時照同樣順序補,補到才收;都沒有就回原字(閉包照舊停在那裡)
  */
 export function resolveExtensionless(target) {
-  const isFile = (p) => existsSync(join(ROOT, p)) && statSync(join(ROOT, p)).isFile()
+  const isFile = (p) => Boolean(statSync(join(ROOT, p), { throwIfNoEntry: false })?.isFile())
   if (isFile(target) || /\.[A-Za-z0-9]+$/.test(target.split('/').pop())) return target
   return [`${target}.js`, `${target}.cjs`, `${target}.mjs`, `${target}.json`, `${target}/index.js`].find(isFile) ?? target
 }
@@ -772,13 +801,13 @@ export function gitIgnored(file) {
 export function importClosure(file, seen = new Set(), ignored = gitIgnored) {
   if (seen.has(file)) return seen
   const abs = join(ROOT, file)
-  if (!existsSync(abs) || !statSync(abs).isFile() || ignored(file)) return seen
+  const source = sourceAt(abs)
+  if (!source || ignored(file)) return seen
   seen.add(file)
   if (!/\.(?:mjs|cjs|js)$/.test(file)) return seen
-  const text = readFileSync(abs, 'utf8')
-  for (const m of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g)) {
-    const target = relative(ROOT, resolve(dirname(abs), m[1].replace(/[?#].*$/, '')))
-    importClosure(resolveExtensionless(target), seen, ignored)
+  for (const from of importsOf(source)) {
+    const target = relative(ROOT, resolve(dirname(abs), from))
+    if (!seen.has(target)) importClosure(resolveExtensionless(target), seen, ignored)
   }
   return seen
 }
@@ -793,14 +822,14 @@ export function footprint(files) {
   const globs = new Map()
   for (const f of closure) {
     if (!/\.(?:mjs|cjs|js|sh)$/.test(f)) continue
-    const text = scannableSource(readFileSync(join(ROOT, f), 'utf8'))
-    for (const m of text.matchAll(PATH_LITERAL)) paths.add(m[1].replace(/\/+$/, ''))
-    for (const m of text.matchAll(GLOB_LITERAL)) {
-      const glob = m[1].replace(/\\\//g, '/')
+    const source = sourceOf(f)
+    const text = scannableOf(source)
+    for (const path of source.as('paths', () => [...new Set([...text.matchAll(PATH_LITERAL)].map((m) => m[1].replace(/\/+$/, '')))])) paths.add(path)
+    for (const glob of source.as('globs', () => [...text.matchAll(GLOB_LITERAL)].map((m) => m[1].replace(/\\\//g, '/')))) {
       if (!globs.has(glob)) globs.set(glob, globLiteralRegExp(glob))
     }
     // git ls-files '*.css' 這類:整個 repo 的那一類檔(BL-340;只帶旗標的「每一個檔」另由 wholeRepoScripts 判)
-    if (/\.(?:mjs|cjs|js)$/.test(f)) for (const spec of wholeRepoScan(text).patterns) {
+    if (/\.(?:mjs|cjs|js)$/.test(f)) for (const spec of source.as('wholeRepo', () => wholeRepoScan(text)).patterns) {
       const label = `git ls-files ${spec}`
       if (!globs.has(label)) globs.set(label, pathspecRegExp(spec))
     }
@@ -822,7 +851,8 @@ function enumeratingScripts(files) {
     if (!enumeratingCache.has(f)) {
       let hit = null
       if (/\.(?:mjs|cjs|js|sh)$/.test(f) && existsSync(join(ROOT, f))) {
-        const scan = wholeRepoScan(scannableSource(readFileSync(join(ROOT, f), 'utf8')))
+        const source = sourceOf(f)
+        const scan = source.as('wholeRepo', () => wholeRepoScan(scannableOf(source)))
         if (scan.all || scan.patterns.length) hit = { file: f, scan: scan.all ? 'git ls-files' : `git ls-files ${scan.patterns.join(' ')}` }
       }
       enumeratingCache.set(f, hit)
@@ -833,7 +863,7 @@ function enumeratingScripts(files) {
 const wholeRepoCache = new Map()
 function wholeRepoScripts(files) {
   return [...files].filter((f) => {
-    if (!wholeRepoCache.has(f)) wholeRepoCache.set(f, /\.(?:mjs|cjs|js)$/.test(f) && existsSync(join(ROOT, f)) && scansWholeRepo(scannableSource(readFileSync(join(ROOT, f), 'utf8'))))
+    if (!wholeRepoCache.has(f)) wholeRepoCache.set(f, /\.(?:mjs|cjs|js)$/.test(f) && existsSync(join(ROOT, f)) && scansWholeRepo(scannableOf(sourceOf(f))))
     return wholeRepoCache.get(f)
   })
 }
@@ -881,7 +911,7 @@ const codeOf = (p, text) => (/\.(?:mjs|cjs|js)$/.test(p) ? maskComments(text) : 
 export function specReads(file, fp) {
   for (const p of fp.closure) {
     if (!/\.(?:mjs|cjs|js|sh|json)$/.test(p)) continue
-    if (!specReadsCache.has(p)) specReadsCache.set(p, specReadsOfSource(codeOf(p, scannableSource(readFileSync(join(ROOT, p), 'utf8'))), { listsOther: LISTS_OTHER_FOLDERS.has(p) }))
+    if (!specReadsCache.has(p)) specReadsCache.set(p, specReadsOfSource(codeOf(p, scannableOf(sourceOf(p))), { listsOther: LISTS_OTHER_FOLDERS.has(p) }))
     const { tails, any } = specReadsCache.get(p)
     if (any) return `${p} ${any}`
     const tail = tails.find((x) => file === x || file.endsWith(`/${x}`))
@@ -939,7 +969,7 @@ export function hiddenReads(closure) {
   while (queue.length) {
     const file = queue.pop()
     if (!/^scripts\/.*\.(?:mjs|cjs|js)$/.test(file) || !existsSync(join(ROOT, file))) continue
-    const text = stripCodeCommentLines(readFileSync(join(ROOT, file), 'utf8'))
+    const text = codeLinesOf(sourceOf(file))
     const programs = [...text.matchAll(LAUNCHED)].map((m) => m[1])
     if (/^scripts\/tests\/tools\//.test(file)) programs.push(...gateMetaSelftestTargets(text).filter((target) => /^scripts\/(?:tools|gates)\//.test(target)))
     for (const program of programs) for (const f of importClosure(program)) if (!known.has(f) && !more.has(f)) { more.add(f); queue.push(f) }
@@ -971,7 +1001,7 @@ export function goneReads(files, { launched = [] } = {}) {
   for (const file of files) {
     if (!existsSync(join(ROOT, file))) { missing(file); continue }
     if (!/\.(?:mjs|cjs|js)$/.test(file) || !statSync(join(ROOT, file)).isFile()) continue
-    const text = stripCodeCommentLines(readFileSync(join(ROOT, file), 'utf8'))
+    const text = codeLinesOf(sourceOf(file))
     const at = (target) => relative(ROOT, resolve(dirname(join(ROOT, file)), target.replace(/[?#].*$/, '')))
     for (const m of text.matchAll(LOCAL_IMPORT)) {
       const target = at(m[1])
@@ -986,6 +1016,12 @@ export function goneReads(files, { launched = [] } = {}) {
   }
   goneCache.set(key, gone)
   return gone
+}
+/** files 裡落在 script 的 import 閉包的那幾個;閉包走一次,不是每個檔各走一次 */
+const filesInClosure = (files, script) => {
+  if (!files.length) return []
+  const closure = importClosure(script)
+  return files.filter((f) => closure.has(f))
 }
 /** import 閉包 + 閉包裡還點名著、已經不在的檔 */
 const closureWithGone = (files) => {
@@ -1009,7 +1045,7 @@ export function readsOfLine(line, functions = new Set()) {
   // 共用入口仍要依被呼叫的實際檢查讀取範圍選跑。保留現況檢查與其相依檔。
   for (const file of [...files]) {
     if (!/^scripts\/tests\/gates\/[\w/-]+\.mjs$/.test(file) || !existsSync(join(ROOT, file))) continue
-    const text = stripCodeCommentLines(readFileSync(join(ROOT, file), 'utf8'))
+    const text = codeLinesOf(sourceOf(file))
     if (!text.includes('runGateBaseline(') && !line.startsWith('env GOVERNANCE_BROWSER_REQUIRED=1 ')) continue
     for (const gate of gateMetaSelftestTargets(text)) {
       if (/^scripts\/gates\/[\w/-]+\.mjs$/.test(gate) && !files.includes(gate)) files.push(gate)
@@ -1088,7 +1124,7 @@ export function plan(files, steps, self = { changedLines: new Set(), changedJobs
     if (global.length) whole.add(`共用設定改了(${global.join(', ')})`)
     if ((s.browser ?? s.buildsStorybook) && productInputs.length) whole.add(`瀏覽器 job 的閘掃建置出來的 story / 原始碼;改到 ${productInputs.length} 個產品原始碼 / 建置設定檔(例 ${productInputs[0]})`)
     // BL-527:--run 照 selectHookSuites 只跑改到的檔引用的 hook 測試;挑的程式本身改了 → 這一步照跑全套(同 selectJobs「選 job 的程式本身改了」)
-    const hookSelector = s.commands.some(isHookSuiteLine) ? files.filter((f) => importClosure(SELF_PATH).has(f)) : []
+    const hookSelector = s.commands.some(isHookSuiteLine) ? filesInClosure(files, SELF_PATH) : []
     if (hookSelector.length) whole.add(`${HOOK_SELF_REASON}(${hookSelector.join(', ')})—— 本機照跑 hook 測試全套`)
     // 逐行對:每一行指令自己的腳本 / 別名 / 範圍;只列對得上的那幾行(shell 迴圈那幾步對上任一行就整步列)。
     // shell 結構行(if / for / export / VAR=…)也判(BL-340:以前整行跳過,`export X=$(node scripts/y.mjs)` 的腳本就漏了);只是搬資料的行不產生理由
@@ -1169,6 +1205,13 @@ export function workflowChanges(oldDoc, newDoc) {
 export function selectJobs({ files, doc, self = {}, full = [], draft = false }) {
   const isProduct = (f) => PRODUCT_INPUTS.some((re) => re.test(f)) && !(draft && SPEC_FILE.test(f))
   const jobs = doc?.jobs ?? {}
+  // 每個 job 的準備步驟與 shell 包裝多半是同一組程式:同一次選 job 裡(同步跑完,檔不會中途變)只走一次
+  const closures = new Map()
+  const closureOf = (programs) => {
+    const key = programs.join('\n')
+    if (!closures.has(key)) closures.set(key, closureWithGone(programs))
+    return closures.get(key)
+  }
   const selectable = selectableJobs(doc)
   const fullReasons = [...full]
   const globalFiles = files.filter((f) => GLOBAL.some((re) => re.test(f)))
@@ -1176,7 +1219,7 @@ export function selectJobs({ files, doc, self = {}, full = [], draft = false }) 
   if (self.pkgGlobal) fullReasons.push('package.json 的 scripts 以外欄位改了')
   if (self.workflowTop) fullReasons.push('ci.yml 的 jobs 以外(on / defaults / env / concurrency / permissions)改了')
   for (const j of [SCOPE_JOB, FAN_IN_JOB, FULL_SUITE_JOB]) if (self.workflowJobs?.has(j)) fullReasons.push(`ci.yml 的 ${j} job 改了(選 job / 判結果的那一段)`)
-  const selector = files.filter((f) => importClosure(SELF_PATH).has(f))
+  const selector = filesInClosure(files, SELF_PATH)
   if (selector.length) fullReasons.push(`選 job 的程式本身改了(${selector.join(', ')})`)
   const productInputs = files.filter(isProduct)
   const classified = new Set(files.filter((f) => f === CI_WORKFLOW || f === 'package.json' || GLOBAL.some((re) => re.test(f)) || isProduct(f)))
@@ -1185,7 +1228,7 @@ export function selectJobs({ files, doc, self = {}, full = [], draft = false }) 
     const add = (why) => { if (reasons[key]) reasons[key].add(why) }
     const hitOf = draft && job?.env?.GOVERNANCE_BROWSER_REQUIRED === '1' ? browserFootprintHit : (f, fp) => { const why = footprintHit(f, fp); return { why, known: Boolean(why) } }
     const shell = job?.defaults?.run?.shell ?? doc?.defaults?.run?.shell ?? null
-    const shellClosure = closureWithGone(shell ? scriptsOfCommand(String(shell).replace('{0}', '')).files : [])
+    const shellClosure = closureOf(shell ? scriptsOfCommand(String(shell).replace('{0}', '')).files : [])
     for (const f of files) if (shellClosure.has(f)) { classified.add(f); add(`每一步都經過的 shell 包裝改了(${f})`) }
     if (self.workflowJobs?.has(key)) add('ci.yml 裡這個 job 的定義改了')
     for (const up of buildUpstreams(doc, job)) {
@@ -1200,7 +1243,7 @@ export function selectJobs({ files, doc, self = {}, full = [], draft = false }) 
             if (files.length && r.unknown.length) add(`它等的 job ${up} 有一行對不出它讀什麼(${r.unknown[0]})—— 保守選`)
             continue
           }
-          const closure = closureWithGone(scriptsOfCommand(line).files)
+          const closure = closureOf(scriptsOfCommand(line).files)
           for (const f of files) if (closure.has(f)) { classified.add(f); add(`它等的 job ${up} 的準備步驟的程式改了(${f})`) }
         }
       }
@@ -1210,7 +1253,7 @@ export function selectJobs({ files, doc, self = {}, full = [], draft = false }) 
       const functions = shellFunctions(step.run)
       for (const line of commandLines(step.run)) {
         if (PREP.some((re) => re.test(line))) {
-          const closure = closureWithGone(scriptsOfCommand(line).files)
+          const closure = closureOf(scriptsOfCommand(line).files)
           for (const f of files) if (closure.has(f)) { classified.add(f); add(`準備步驟的程式改了(${f})`) }
           continue
         }

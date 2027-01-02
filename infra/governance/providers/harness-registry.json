@@ -37,7 +37,7 @@
     "path": "infra/governance/providers/harness-source-inventory.json",
     "schemaVersion": 2,
     "kind": "provider-neutral-governance-harness-source-inventory",
-    "sha256": "594811733bbb65f05b912bf6878a343933ad2769c4605e50f8c5c920e00ecd46",
+    "sha256": "99e37a9399432912b0253bb60dda9c9bb22ab7a9b1ffd3cb741d9cd38d6fe2a3",
     "closurePolicy": "every-discovered-source-exactly-one-execution-or-reviewed-exclusion"
   },
   "runner": {
@@ -251,6 +251,15 @@
           "core-3"
         ],
         "timeoutMs": 3960000
+      },
+      {
+        "command": [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "core-4"
+        ],
+        "timeoutMs": 3060000
       }
     ],
     "requiredConsumers": [
@@ -961,6 +970,12 @@
           "scripts/tools/run-gate-meta-tests.mjs",
           "--lane",
           "core-3"
+        ],
+        [
+          "node",
+          "scripts/tools/run-gate-meta-tests.mjs",
+          "--lane",
+          "core-4"
         ],
         [
           "node",
