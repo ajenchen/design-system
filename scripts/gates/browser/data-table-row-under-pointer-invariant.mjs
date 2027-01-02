@@ -4,6 +4,7 @@
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「一趟至少取到 20 幀,而且指標底下至少換過 3 個不同的列,才拿來下判定。」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「不夠的那一趟作廢、換全新頁面重跑,最多 3 趟;每一趟都不夠 = 儀器失效,照樣紅,但不算列沒有反應。」
  * @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「看到「指標在上面卻沒反應」的幀,不管取到幾幀都當場紅,不重跑。」
+ * @implements packages/design-system/src/components/Popover/popover.spec.md#邊界案例 「**才剛打開,錨點就捲到看不到 → 收起,不是藏**」
  * 「指標底下那一列永遠有 hover 反應」不變式(2026-09-11)
  *
  * user 原話:「連 hover table row 的反應都是延遲很久,游標明明到了,table row 的反應卻要等好一陣子」。
@@ -32,12 +33,19 @@
  *   20 幀時那一趟作廢,換全新頁面重跑,最多 3 趟;每一趟都不夠 → 印 INSTRUMENT-FAIL、照樣 exit 1(不算過)。
  *   任何一趟看到「游標在上面卻沒反應」就當場紅,不重跑、也不管取到幾幀。
  *
+ * **甩完還沒停就點那一列的「⋯」(2027-01-02,BL-1629)**:那一列接著就捲走,選單開在看不到的地方、焦點卻在裡面,按 Esc 表格跳回那一列。
+ *   不變式 = 停下來之後要嘛看得到選單,要嘛沒有選單而且按 Esc 位置不變。一開始捲就把主執行緒卡住,滾輪與按下都在卡住時送到 ——
+ *   按下去那一刻表格還沒換列,每一次都點得中,跟機器快慢無關(照真人的時序,點中的機會看運氣)。
+ *   對照組(兩種模式都跑):正常打開、看過了才滾走 —— 照規格只是藏起來、按 Esc 捲回那一列(BL-1234),同一支判定必須讀成「看不到、會跳」;讀不出來 = 上一條的綠燈不算。
+ *   沒點中「⋯」、按下之後表格沒再捲遠 = 儀器失效(照樣紅)。
+ *
  *   node scripts/gates/browser/data-table-row-under-pointer-invariant.mjs [--build=<dir>] [--cpu=4] [--selftest]
  */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { blockOnceScrolling } from '../../lib/held-scroll.mjs'
 import { MAX_ROW_UNDER_POINTER_ATTEMPTS as MAX_ATTEMPTS, MIN_ROW_UNDER_POINTER_FRAMES, MIN_ROWS_PASSED, rowUnderPointerVerdict } from '../../lib/hover-latency-policy.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -107,6 +115,64 @@ async function measureOnce() {
   }
 }
 
+const MENU = '[data-radix-popper-content-wrapper] > [role="menu"][data-state="open"]'
+const FLING_WAITS = [0, 0, 60, 60]
+// 錨點看不到時 Floating UI 每秒再排一次計時器(autoUpdate 的版面位移觀察),看不到的選單開著就永遠有一個在排隊 → 只看版面、不等計時器,影格多等一些
+const MENU_STILL = { frames: 30, pendingTimers: false }
+const scrollTop = (page) => page.evaluate(() => document.querySelector('[data-datatable-hscroll]').scrollTop)
+/** 此刻選單的樣子,再按 Esc 看表格位置動不動 */
+const readMenu = async (page) => {
+  const menu = await page.evaluate((s) => { const el = document.querySelector(s); return !el ? '沒有' : el.hasAttribute('data-anchor-hidden') ? '開著看不到' : '看得到' }, MENU)
+  const before = await scrollTop(page)
+  await page.keyboard.press('Escape'); await untilSettled(page, '按 Esc')
+  const moved = Math.round(await scrollTop(page) - before)
+  return { menu, moved, ok: menu === '看得到' || (menu === '沒有' && moved === 0) }
+}
+/** 甩完點「⋯」:甩幾輪,再量一輪「正常打開、看過了才滾走」當對照 */
+async function flingThenOpen() {
+  const browser = await launchBrowser()
+  try {
+    const page = await browser.newPage({ viewport: { width: 1400, height: 800 } })
+    const cdp = await page.context().newCDPSession(page)
+    await openStory(page, `${server.origin}/iframe.html?id=${STORY}&viewMode=story`, { waitFor: '[data-datatable-hscroll] [data-row-index]', settleFrames: 10, pendingTimers: true, navigationTimeoutMs: 120_000, timeoutMs: 60_000, notFound: server.notFound })
+    if (CPU > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU })
+    /** 回到最頂,指標放到畫面中段那一列的「⋯」上 */
+    const aim = async () => {
+      await page.evaluate(() => { document.activeElement?.blur?.(); document.querySelector('[data-datatable-hscroll]').scrollTop = 0 }); await untilSettled(page)
+      const at = await page.evaluate(() => {
+        const box = document.querySelector('[data-datatable-hscroll]').getBoundingClientRect(), mid = (box.top + Math.min(box.bottom, innerHeight)) / 2
+        const more = [...document.querySelectorAll('[data-datatable-panel="right"] [data-row-index] button[aria-haspopup="menu"]')].map((b) => b.getBoundingClientRect()).find((b) => b.top > mid)
+        return more && { x: more.x + more.width / 2, y: more.y + more.height / 2 }
+      })
+      if (!at) throw new Error(`${INSTRUMENT_FAIL_MARKER} 畫面中段找不到列尾的「⋯」`)
+      await page.mouse.move(at.x, at.y); await untilSettled(page)
+      return at
+    }
+    const wheel = (at) => cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', ...at, deltaX: 0, deltaY: 400 })
+    const press = async (at) => { for (const type of ['mousePressed', 'mouseReleased']) await cdp.send('Input.dispatchMouseEvent', { type, ...at, button: 'left', clickCount: 1 }) }
+    const flings = []
+    for (const wait of FLING_WAITS) {
+      const at = await aim()
+      await page.evaluate(() => addEventListener('pointerdown', (e) => { window.__pressed = { more: !!e.target.closest?.('button[aria-haspopup="menu"]'), top: document.querySelector('[data-datatable-hscroll]').scrollTop } }, { capture: true, once: true }))
+      await blockOnceScrolling(page, { after: 0, hold: 500 })
+      const sent = []
+      for (let i = 0; i < 14; i++) { sent.push(wheel(at)); await new Promise((done) => setTimeout(done, 16)) }
+      await new Promise((done) => setTimeout(done, wait))
+      sent.push(press(at))
+      await Promise.all(sent); await untilSettled(page, '甩完點「⋯」', MENU_STILL)
+      const pressed = await page.evaluate(() => window.__pressed), carried = await scrollTop(page) - pressed.top
+      flings.push({ wait, seen: pressed.more && carried > 1000, pressed, carried, ...await readMenu(page) })
+    }
+    const at = await aim()
+    await press(at); await page.waitForSelector(MENU, { timeout: 10_000 }); await untilSettled(page, '打開選單', MENU_STILL)
+    await page.mouse.move(at.x - 300, at.y); for (let i = 0; i < 5; i++) await wheel({ x: at.x - 300, y: at.y })
+    await untilSettled(page, '滾走', MENU_STILL)
+    return { flings, seenThenGone: await readMenu(page) }
+  } finally {
+    await browser.close()
+  }
+}
+
 let fail = 0
 let instrument = null
 const ck = (name, ok, detail = '') => { console.log(`${ok ? '✓' : '✗'} ${name}${detail ? ' | ' + detail : ''}`); if (!ok) fail++ }
@@ -134,6 +200,12 @@ try {
     else ck('指標完全不動時,底下那一列在整段捲動與補齊期間都有 hover 反應(底色 + data-hovered)', verdict === 'pass', detail)
     break
   }
+  const { flings, seenThenGone } = await flingThenOpen()
+  const unseen = flings.filter((f) => !f.seen)
+  if (unseen.length) instrument ??= new Error(`${INSTRUMENT_FAIL_MARKER} 甩完點「⋯」:${flings.length} 輪裡 ${unseen.length} 輪沒點中、或按下之後表格沒再捲遠 —— 沒量到(${JSON.stringify(unseen[0])})`)
+  const say = ({ menu, moved }) => `選單${menu}、按 Esc 位置差 ${moved}px`
+  if (!SELFTEST) ck('甩完還沒停就點「⋯」:要嘛看得到選單,要嘛沒有選單而且按 Esc 位置不變', flings.every((f) => f.ok), flings.map((f) => `停 ${f.wait}ms:${say(f)}`).join(';'))
+  ck('對照組(正常打開、看過了才滾走:照規格藏起來、按 Esc 捲回那一列):同一支判定必須讀成看不到、會跳', !seenThenGone.ok && seenThenGone.menu === '開著看不到' && seenThenGone.moved < -1000, say(seenThenGone))
 } catch (error) {
   if (!(error instanceof StoryRenderInstrumentError)) throw error
   instrument = error
@@ -148,8 +220,8 @@ if (instrument) {
 if (SELFTEST) {
   // 對照組的成功條件 = 那條斷言量到「沒反應」(fail > 0 代表破壞之後還是全綠 = 儀器該紅沒紅)。
   if (fail > 0) { console.log('\n✗ 對照組:破壞之後仍有斷言沒紅 —— 儀器無效'); process.exit(1) }
-  console.log('\n✓ 對照組:底色改透明後如預期量到沒反應(儀器有效)')
+  console.log('\n✓ 對照組:底色改透明後如預期量到沒反應、滾走的選單讀得出看不到(儀器有效)')
   process.exit(0)
 }
-console.log(fail ? `\n✗ ${fail} 項未通過` : '\n✓ 指標底下的列:全程有 hover 反應')
+console.log(fail ? `\n✗ ${fail} 項未通過` : '\n✓ 指標底下的列:全程有 hover 反應;甩完點「⋯」不留看不到的選單')
 process.exit(fail ? 1 : 0)
