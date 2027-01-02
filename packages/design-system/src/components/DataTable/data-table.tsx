@@ -1334,7 +1334,7 @@ interface ShellMoment {
   lastOffset: number | null; renderOffset: number | null; committedRenderOffset: number | null; committedRenderStart: number; lastRows: unknown; renderStart: number
   newFull: number; overscan: number; aheadDir: number; lead: number; trail: number; outrun: boolean; outran: number
   batch: boolean; batchRaf: number; speed: number; speedNext: number; rowMs: number; rowMsNext: number; paintedRows: number; busyMs: number; drivenAt: number; wheelAt: number; settle?: (() => void) | null
-  full: Set<string>; fullNow: Set<string>; wide: number; seen: number; swapped?: boolean
+  full: Set<string>; fullNow: Set<string>; wide: number; seen: number; swapped?: boolean; left?: number
   wasScrolling: boolean; outrunNext: boolean; batchNext: boolean
   scrollCommit?: boolean; scrolling?: boolean; batchStop?: boolean; shown?: boolean; resized?: boolean; command?: unknown; syncHover?: (() => void) | null
 }
@@ -3756,11 +3756,12 @@ function DataTableInner<TData extends RowData>(
     // 停住時整批列換掉(`swapped`,BL-1618;排序、篩選):沒量過的列照估計高排,列會換行時估得比真的矮,一屏算出來就太多列 —— 多掛的要畫、要量,
     // 量完又卸。這一次最多掛到「換掉之前看得到幾列」,量到真高之後當場再補一次(提交時 bumpShellTick,同一張畫面),不夠的在那一次補滿。
     // 捲動還沒停就換掉的不走這條,照舊:6 欄、限高 600 的表量到它已經比 0.1.0-beta.167 快;1,000 列有換行欄的表放慢 4 倍時仍慢(566 對 701 毫秒),還沒做完(BL-1618)。
-    // 「正在捲」要 `scrolling`、`moved`(不含跟著內容補的位置)都成立:量到真高把位置往下推的那一段 `moved` 是 0,不是使用者捲的,不補滿捲動用的緩衝;
+    // 「正在捲」要 `scrolling`,而且上下(`moved`,不含跟著內容補的位置)或左右(`left`)真的動了:量到真高把位置往下推的那一段 `moved` 是 0,不是使用者捲的,不補滿捲動用的緩衝;
     // 停下那一次重畫常常才看到最後不到一列的那一小段,`moved` 不是 0 但已經停了,要照「停下」補滿。
     const moved = Math.abs(offsetNow - (renderOffsetPrev ?? offsetNow))
     S.swapped = false
-    if (scrolling && moved) S.wide ||= 1
+    const left = centerBodyRef.current?.scrollLeft
+    if (scrolling && (moved || left !== S.left)) S.wide ||= 1
     else if (!scrolling) {
       if (S.wide === 1) S.wide = 2
       else if (S.lastRows !== rows) {
@@ -3772,6 +3773,7 @@ function DataTableInner<TData extends RowData>(
         }
       }
     }
+    S.left = left
     S.overscan = S.wide > 1 ? Math.max(effectiveOverscan, AG_GRID_ROW_BUFFER) : effectiveOverscan
     // 捲得比重畫快時不多掛(2026-12-17,BL-011;判定與理由在 lib/scroll-outrun.ts,規格 data-table-scroll-performance.spec.md「捲得比重畫快時不多掛」)。
     // 基準讀上一次**已提交**的狀態(`S.outrun`),這一次 render 只寫 `outrunNext`,commit 後才提升 —— 被丟棄的 render 不會把基準蓋掉。
