@@ -42,7 +42,7 @@
  *            test-data-table-sort-cycle(純 node、沒有瀏覽器,只能查鍵有出現 —— 審查 A 第 2 輪把欄位 / 方向兩個讀屏名稱對調,它照樣全綠):
  *            這支已經直接打包 DataTableSortManager 原始碼,而且 selftest 要求每一條契約列都被某個突變弄紅過。
  *        (5b) 欄位顯示面板 `labels`(2026-11-26 E9 開放,同一個入口、同一種量法;data-table.spec.md L4「欄位顯示面板的固定零件」那一列):12 個鍵各一格 ——
- *            標題、搜尋框的 placeholder 與讀屏名稱、RotateCcw 鈕的讀屏名稱、底部按鈕兩種字(顯示全部 / 全部隱藏)、每一列拖曳把手與眼睛鈕(兩種狀態)的讀屏名稱、
+ *            標題、搜尋框的 placeholder 與讀屏名稱、RotateCcw 鈕的讀屏名稱、底部按鈕兩種字(顯示全部 / 全部隱藏)、每一列拖曳把手與眼睛鈕(兩種狀態)的讀屏名稱(後面接欄名)、
  *            三句播報(恢復預設、顯示全部、全部隱藏;按下去才量得到);不傳 = 每個位置是出口的預設值(= 開放前寫死的字)。位置按結構找(圖示、輸入框、data-*),不靠字。
  *            對照組:突變 vis-labels-ignored(面板不理 labels = 修前寫死)必須剛好紅這 12 格;vis-labels-wrong-key(標題讀錯鍵)紅標題與預設兩格。
  *        (6) 寬度(2026-11-15 A19;data-table.spec.md「工具面板的寬度」,user 2026-11-11 逐字「此外，所有data table的工具面板應該都要具備可以被
@@ -508,6 +508,13 @@ const MUTANTS = [
     file: VIS,
     expectRed: VIS_LABEL_ROWS,
     apply: (src) => replaceOnce(src, VIS_LABELS_RESOLVE, "const labels = useI18nLabels('data-table-column-visibility-panel', DATA_TABLE_COLUMN_VISIBILITY_PANEL_DEFAULT_LABELS)"),
+  },
+  {
+    id: 'filter-row-delete-unnamed',
+    what: '篩選面板每一條的刪除鈕都只念「刪除」(修前:一排同名,分不出是哪一條)',
+    file: FILTER_GROUP,
+    expectRed: ['filter-row-delete-name'],
+    apply: (src) => replaceOnce(src, /aria-label=\{`\$\{labels\.deleteCondition\}[^}]*\}`\.trim\(\)\}/, 'aria-label={labels.deleteCondition}'),
   },
   {
     id: 'vis-labels-wrong-key',
@@ -1411,7 +1418,7 @@ window.__removal = () => {
  * 欄位顯示面板的每一列:從每一顆「隱藏此欄 / 顯示此欄」往上找,找到「只含這一顆」的最外層 = 那一列(按結構找,不靠 class)。
  * 鎖定欄 = 那顆鈕停用(元件:disabled={locked})。
  */
-const VIS_TOGGLE = 'button[aria-label^="隱藏此欄 "], button[aria-label^="顯示此欄 "]'
+const VIS_TOGGLE = 'button[aria-label^="隱藏此欄"], button[aria-label^="顯示此欄"]'
 function visRows() {
   const host = document.getElementById('scene-host')
   if (!host) return []
@@ -1422,7 +1429,7 @@ function visRows() {
       row,
       label: (row.textContent || '').trim(),
       locked: b.disabled,
-      handle: row.querySelector('[aria-label^="拖曳重排 "]'),
+      handle: row.querySelector('[aria-label^="拖曳重排"]'),
       lock: [...row.querySelectorAll('svg')].some((s) => String(s.getAttribute('class') || '').includes('lucide-lock')),
     }
   })
@@ -1466,7 +1473,7 @@ window.__mark = (kind) => {
       ? [...host.querySelectorAll('[data-panel-add-row] button')].find((b) => (b.textContent || '').trim() === '清除全部')
       : kind === 'toggle'
         // 欄位顯示面板:第一顆可按的「隱藏此欄」(再改一處用)
-        ? [...host.querySelectorAll('button[aria-label^="隱藏此欄 "]')].find((b) => !b.disabled)
+        ? [...host.querySelectorAll('button[aria-label^="隱藏此欄"]')].find((b) => !b.disabled)
         : host.querySelector('[data-panel-add-row] button')
   if (!el) return false
   el.setAttribute('data-press-target', '')
@@ -2273,8 +2280,8 @@ async function runChecks(page) {
     [['key', 'summary', 'status', 'dueDate', 'updatedAt'], 'vis-gone-all', '清單', '清單本身'],
   ]) {
     await scene('vis-nodefault')
-    const row = () => page.evaluate((sel) => { const el = document.activeElement, li = el.closest('[role="presentation"]'); return el === document.body ? 'body' : el.querySelector(':scope > [aria-live]') || !li ? '清單' : `${li.textContent.trim()}${el.matches(sel) ? ':眼睛' : ''}` }, 'button[aria-label^="隱藏此欄 "], button[aria-label^="顯示此欄 "]')
-    await page.evaluate(() => { [...document.querySelectorAll('#scene-host button[aria-label^="隱藏此欄 "]')][1].setAttribute('data-press-target', '') })
+    const row = () => page.evaluate((sel) => { const el = document.activeElement, li = el.closest('[role="presentation"]'); return el === document.body ? 'body' : el.querySelector(':scope > [aria-live]') || !li ? '清單' : `${li.textContent.trim()}${el.matches(sel) ? ':眼睛' : ''}` }, 'button[aria-label^="隱藏此欄"], button[aria-label^="顯示此欄"]')
+    await page.evaluate(() => { [...document.querySelectorAll('#scene-host button[aria-label^="隱藏此欄"]')][1].setAttribute('data-press-target', '') })
     await d.focus('[data-press-target]')
     if (await row() !== '摘要:眼睛') throw new InstrumentError(`(8) 欄位顯示面板:焦點沒停在「摘要」的眼睛鈕(${await row()})`)
     await page.evaluate((ids) => window.__dropCols(ids), gone)
