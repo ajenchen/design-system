@@ -1,3 +1,4 @@
+// @story-baseline: packages/design-system/src/components/Empty/empty.stories.tsx#SearchNoResults
 import { SearchX } from 'lucide-react'
 import { Empty } from '@/design-system/components/Empty/empty'
 
