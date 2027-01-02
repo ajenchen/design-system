@@ -299,6 +299,7 @@ for test_file in "${SUITES[@]}"; do
     echo "" >&2
     echo "❌ FATAL: $test_file wrote into the repository(new nested .git or changed files under $HOOK_TREE):" >&2
     fingerprint_delta "$WRITE_FINGERPRINT_BEFORE" "$WRITE_FINGERPRINT_AFTER" >&2
+    echo "    (shards running at the same time share this tree: if these paths are not $test_file's, grep the other suites for them)" >&2
     exit 1
   fi
 done

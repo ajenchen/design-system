@@ -17,8 +17,9 @@
 set -u
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOOK="$SCRIPT_DIR/../stop_self_audit.sh"
-WORK="$SCRIPT_DIR/fixtures/.push-gate-work"
-rm -rf "$WORK"; mkdir -p "$WORK" || exit 1
+# 不寫在測試樹裡:CI 同一台同時跑好幾片,旁邊那一片的「有沒有寫進 repo」會把這裡的暫存檔算到自己頭上(run-all.sh「Repository-write detector」)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/ht.XXXXXXXX")
+if [ -z "$WORK" ] || [ ! -d "$WORK" ]; then echo "mktemp -d failed" >&2; exit 1; fi
 trap 'rm -rf "$WORK"' EXIT
 
 python3 - "$WORK" <<'PY'

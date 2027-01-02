@@ -1992,7 +1992,7 @@ export function formatDefenseHealthLines(health) {
   if (!zero?.ok) lines.push(`   ⚠️ 零捕獲退場候選:量不到(${zero?.reason || '沒有讀回'})`)
   else {
     lines.push(`   ⓘ 零捕獲退場候選(最近 ${zero.prs} 個 PR 的 ${zero.window} 次 PR CI 有 ${zero.failedRuns} 次失敗、${zero.cancelledRuns} 次被取代;下列步驟在這些 run 裡跑完至少 ${zero.minOpportunities} 次、一次都沒擋過;退不退場交 /knowledge-prune 判,有候選而沒有未結待辦點名 → 合併前停):${zero.candidates.length} 步${zero.prerequisites ? `(不算 ${zero.prerequisites} 個建置前提步驟)` : ''}` +
-      (zero.candidates.length ? `,例 ${zero.candidates.slice(0, 6).join('、')}${zero.candidates.length > 6 ? ' …' : ''}` : ''))
+      (zero.candidates.length ? `:${zero.candidates.join('、')}` : '')) // 全部列:每一步都要判、記一列,只列前幾個就判不全
     if (zero.unmeasured?.length) lines.push(`   ⚠️ 零捕獲量不到(跑完不到 ${zero.minOpportunities} 次,沒觀察到 ≠ 沒擋過,不列候選):${zero.unmeasured.length} 步,例 ${zero.unmeasured.slice(0, 4).map((row) => `${row.key}(${row.opportunities} 次)`).join('、')}${zero.unmeasured.length > 4 ? ' …' : ''}`)
   }
   if (health?.overlap !== undefined) {

@@ -46,15 +46,17 @@
  *
  * 用法: node scripts/gates/static/gate-control-group-invariant.mjs [--selftest] [--update-baseline]
  */
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 import { execFileSync, spawn } from 'node:child_process'
 import { availableParallelism, tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 import { gateMetaCommandTargets, scriptPathsByName } from '../../lib/script-placement.mjs'
-import { staleAnchors } from '../../lib/mutant-anchors.mjs'
 import { splitNulPaths } from '../../lib/git-nul-paths.mjs'
+import { NothingToCheckError, sourceFiles } from '../../lib/source-files.mjs'
 import { maskComments } from '../../lib/source-comments.mjs'
 import { readWorkspaceScripts, resolveWorkflowInvocationSurface, workflowRunText } from '../../lib/workflow-invocation-surface.mjs'
 
@@ -192,6 +194,114 @@ function selftestWaits() {
   return ok
 }
 
+const DS_SRC = 'packages/design-system/src'
+
+// ── 弄壞對照要改的那一段還在不在(靜態;不開瀏覽器) ──
+//
+// 檢查的 --selftest 把 DS 原始碼的某一段換成壞的寫法,用 scripts/lib/ds-source-harness.mjs 的 replaceOnce 找那一段;原始碼改了、找不到
+// (或找到兩處)就丟 SELFTEST-STALE。那要等瀏覽器開起來、輪到那一個突變才知道,而且一次只報一個:2026-12-31 一輪雲端檢查裡
+// 13 格因此變紅(run 52985367616),改一次表格原始碼就要多等一輪。這裡直接讀檢查的程式,把每一段拿去比對現在的原始碼,一次列完。
+//
+// 只判看得懂的:片段是寫死的正規式(或同檔 const 指到的)、改的檔寫得出來、而且這是那個突變的第一次替換(之後幾次改的是改過的內容,
+// 靜態算不出來)。看不懂的列數字,不當成過,照舊由 --selftest 自己量。
+// 故意寫一段不存在的(證明對不上會紅的那一格):同一行或上一行註解寫「刻意對不上:<理由>」。
+const ON_PURPOSE = /刻意對不上[:\uFF1A]\s*\S{2,}/
+
+/** 一支檢查的程式 → [{ line, pattern: RegExp, file: string }](看得懂的)與 unread(看不懂的次數)。純函式。 */
+function anchorsOf(source, ts) {
+  const tree = ts.createSourceFile('gate.mjs', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS)
+  // 名字 → const 的初值;同一個名字在這支檔裡還有別的宣告(參數、let、另一個 const、解構)就不採:分不清這裡用的是哪一個
+  const consts = new Map()
+  const collect = (node) => {
+    if ((ts.isVariableDeclaration(node) || ts.isParameter(node) || ts.isBindingElement(node)) && ts.isIdentifier(node.name)) {
+      const own = ts.isVariableDeclaration(node) && node.initializer && node.parent.flags & ts.NodeFlags.Const
+      consts.set(node.name.text, own && !consts.has(node.name.text) ? node.initializer : null)
+    }
+    ts.forEachChild(node, collect)
+  }
+  collect(tree)
+  const resolve = (node) => (node && ts.isIdentifier(node) ? consts.get(node.text) ?? null : node ?? null)
+  const text = (node) => { const value = resolve(node); return value && ts.isStringLiteralLike(value) ? value.text : null }
+  const regex = (node) => {
+    const value = resolve(node)
+    if (!value || !ts.isRegularExpressionLiteral(value)) return null
+    const [, body, flags] = /^\/([\s\S]*)\/([a-z]*)$/.exec(value.text)
+    try { return new RegExp(body, `${flags.replace('g', '')}g`) } catch { return null }
+  }
+  /** 這個函式拿到的是檔案原文:突變物件(有 file)的屬性,或 mutantFor 的引數 */
+  const takesOriginal = (fn) => (ts.isPropertyAssignment(fn.parent) && fn.parent.parent.properties.some((property) => property.name?.getText(tree) === 'file'))
+    || (ts.isCallExpression(fn.parent) && fn.parent.expression.getText(tree) === 'mutantFor')
+  /** 第一次替換 = 拿到的就是檔案原文:那個函式的參數名,而且函式裡沒有改過它(=、+=、&&=、解構、++ 都算) */
+  const readsOriginal = (node) => {
+    if (!ts.isIdentifier(node)) return false
+    const names = (target) => (ts.isIdentifier(target) ? target.text === node.text : Boolean(ts.forEachChild(target, (child) => names(child) || undefined)))
+    for (let up = node.parent; up; up = up.parent) {
+      if (!ts.isFunctionLike(up) || !up.parameters.some((param) => names(param.name))) continue
+      if (!up.parameters.some((param) => ts.isIdentifier(param.name) && param.name.text === node.text) || !takesOriginal(up)) return false
+      let changed = false
+      const look = (child) => {
+        if (ts.isBinaryExpression(child) && child.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && child.operatorToken.kind <= ts.SyntaxKind.LastAssignment && names(child.left)) changed = true
+        else if ((ts.isPrefixUnaryExpression(child) || ts.isPostfixUnaryExpression(child)) && [ts.SyntaxKind.PlusPlusToken, ts.SyntaxKind.MinusMinusToken].includes(child.operator) && names(child.operand)) changed = true
+        ts.forEachChild(child, look)
+      }
+      look(up.body)
+      return !changed
+    }
+    return false
+  }
+  const targetOf = (node) => {
+    for (let up = node.parent; up; up = up.parent) {
+      if (ts.isCallExpression(up) && up.expression.getText(tree) === 'mutantFor') return text(up.arguments[1])
+      if (!ts.isObjectLiteralExpression(up)) continue
+      const file = up.properties.find((property) => ts.isPropertyAssignment(property) && property.name.getText(tree) === 'file')
+      if (file) return text(file.initializer)
+    }
+    return null
+  }
+  const lines = source.split('\n')
+  const onPurpose = (line) => ON_PURPOSE.test(lines[line - 1] ?? '') || (/^\s*\/\//.test(lines[line - 2] ?? '') && ON_PURPOSE.test(lines[line - 2]))
+  const anchors = []
+  let unread = 0
+  const visit = (node) => {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'replaceOnce') {
+      const pattern = regex(node.arguments[1])
+      const file = pattern && readsOriginal(node.arguments[0]) ? targetOf(node) : null
+      const line = tree.getLineAndCharacterOfPosition(node.getStart(tree)).line + 1
+      if (!file) unread += 1
+      else if (!onPurpose(line)) anchors.push({ line, pattern, file })
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(tree)
+  return { anchors, unread }
+}
+
+/** 每一支檢查的片段比對現在的 DS 原始碼。gates = 相對 root 的路徑;readGate 給對照組塞一支假的檢查。 @returns {{ problems: string[], checked: number, unread: number }} */
+function staleAnchors(root, gates, readGate = (gate) => readFileSync(join(root, gate), 'utf8')) {
+  const ts = createRequire(import.meta.url)('typescript')
+  const sources = new Map()
+  const read = (file) => {
+    if (!sources.has(file)) { const path = join(root, DS_SRC, file); sources.set(file, existsSync(path) ? readFileSync(path, 'utf8') : null) }
+    return sources.get(file)
+  }
+  const problems = []
+  let checked = 0
+  let unread = 0
+  for (const gate of gates) {
+    const source = readGate(gate)
+    if (!source.includes('replaceOnce') || !/ds-source-harness\.mjs/.test(source)) continue
+    const found = anchorsOf(source, ts)
+    unread += found.unread
+    for (const { line, pattern, file } of found.anchors) {
+      checked += 1
+      const target = read(file)
+      const hits = target === null ? null : target.match(pattern)?.length ?? 0
+      if (hits !== 1) problems.push(`${gate}:${line} 要改的那一段在 ${DS_SRC}/${file} ${hits === null ? '讀不到(檔案不在)' : `有 ${hits} 處(應為 1)`}:${pattern.source.slice(0, 160)}`)
+    }
+  }
+  return { problems, checked, unread }
+}
+
 function selftestAnchors() {
   const wrap = (body) => `import { mutantFor, replaceOnce } from '../../lib/ds-source-harness.mjs'\n${body}\n`
   const button = 'components/Button/button.tsx'
@@ -225,7 +335,6 @@ function selftestAnchors() {
 
 // ── 要看的夾不見了,檢查不得說沒有問題(BL-1551)──
 const GATES = 'scripts/gates/static'
-const DS_SRC = 'packages/design-system/src'
 /** 整個原始碼夾,或元件 / 樣式夾;只讀 tokens 某一檔的不算 */
 const LISTS_UNITS = new RegExp(`${DS_SRC}(?:['"\`]|/(?:\\*|\\{|components|patterns))`)
 
@@ -235,12 +344,39 @@ const GREEN_IS_RIGHT = new Map([
   ['ds-range-latest-root.mjs', '--check 只比 package.json 與兩份鎖檔;原始碼是給瀏覽器那一趟整包複製用的'],
 ])
 
-/** 列 DS 原始碼的檢查:程式(不算註解)裡寫到那個夾,而且自己列檔。 */
+/** 列 DS 原始碼的檢查:程式(不算註解)裡寫到那個夾,而且自己列檔。本檔是量別人的那一支,不算:夾不見時上面「弄壞對照」那一段會逐檔指名讀不到。 */
 function gatesListingDsSource() {
-  return readdirSync(join(ROOT, GATES)).filter((name) => name.endsWith('.mjs')).filter((name) => {
+  return readdirSync(join(ROOT, GATES)).filter((name) => name.endsWith('.mjs') && `${GATES}/${name}` !== SELF).filter((name) => {
     const code = maskComments(readFileSync(join(ROOT, GATES, name), 'utf8'))
     return LISTS_UNITS.test(code) && /\b(?:readdirSync|globSync|sourceFiles|shippedFiles)\(|'ls-files'/.test(code)
   })
+}
+
+/** 共用列檔函式(scripts/lib/source-files.mjs)自己:每個夾都要有檔、少哪個寫明;點夾、連結、dist 預設都看。只寫暫存夾。 */
+function selftestSourceFiles() {
+  const scratch = mkdtempSync(join(tmpdir(), 'source-files-'))
+  assert.ok(scratch)
+  try {
+    const put = (path) => { mkdirSync(dirname(join(scratch, path)), { recursive: true }); writeFileSync(join(scratch, path), '') }
+    for (const path of ['a/components/x.tsx', 'a/lib/y.tsx', 'a/node_modules/z.tsx', 'b/n.md', 'd/.hooks/x.sh', 'd/dist/y.sh', 'e/z.sh']) put(path)
+    const list = (...args) => sourceFiles(args[0], args[1], { root: scratch, ...args[2] })
+    const missing = (name, run) => assert.throws(run, (error) => error instanceof NothingToCheckError && error.message.includes(name), name)
+    assert.deepEqual(list('a', /\.tsx$/), ['a/components/x.tsx', 'a/lib/y.tsx'], '排序過、不進 node_modules')
+    assert.deepEqual(list('a', /\.tsx$/, { skip: ['lib'] }), ['a/components/x.tsx'])
+    assert.deepEqual(list('a/**/*.tsx'), ['a/components/x.tsx', 'a/lib/y.tsx'], 'glob 同一套規則')
+    missing('b', () => list(['a/**/*.tsx', 'b/**/*.tsx']))
+    symlinkSync(join(scratch, 'e'), join(scratch, 'd/linked'))
+    assert.deepEqual(list('d', /\.sh$/), ['d/.hooks/x.sh', 'd/dist/y.sh', 'd/linked/z.sh'], '點夾、dist、連結預設都看')
+    assert.deepEqual(list('d', /\.sh$/, { skip: ['.*', 'dist'] }), ['d/linked/z.sh'], '要略過的自己寫')
+    symlinkSync(join(scratch, 'gone'), join(scratch, 'd/aa-broken'))
+    assert.throws(() => list('d', /\.sh$/), (error) => error.message.includes('d/aa-broken'), '斷掉的連結:指名,不只看一半')
+    missing('c', () => list(['a', 'c'], /\.tsx$/))
+    missing('b', () => list(['a', 'b'], /\.tsx$/))
+    missing('a/patterns', () => list('a', /\.tsx$/, { inside: ['components', 'patterns'] }))
+    console.log('✓ 對照組(列檔函式):少了夾會指名、沒寫 skip 的都看')
+  } finally {
+    rmSync(scratch, { recursive: true, force: true })
+  }
 }
 
 // 住這裡、不做成 test-*.mjs:測試檔的登記表(infra/governance/lib/harness-source-inventory.mjs)只收寫死的腳本名,這裡要跑的名單是從 scripts/gates/static/ 自動列的。
@@ -351,7 +487,7 @@ async function main() {
     return
   }
 
-  if (process.argv.includes('--selftest')) { const contracts = selftest(); const waits = selftestWaits(); const anchors = selftestAnchors(); const subjects = await selftestMissingSubjects(); process.exitCode = contracts && waits && anchors && subjects ? 0 : 1; return }
+  if (process.argv.includes('--selftest')) { selftestSourceFiles(); const contracts = selftest(); const waits = selftestWaits(); const anchors = selftestAnchors(); const subjects = await selftestMissingSubjects(); process.exitCode = contracts && waits && anchors && subjects ? 0 : 1; return }
 
   const baseline = existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, 'utf8')).gates || [] : []
   const known = new Set(baseline)

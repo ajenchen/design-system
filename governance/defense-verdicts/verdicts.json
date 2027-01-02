@@ -1937,6 +1937,188 @@
       "commit": "2a071d52a41ca7014fd43a9a36337589e829a864",
       "fingerprint": "eb9ca465a3186d93",
       "at": "2027-01-01T07:12:14.550Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-agent › Agent demo, data toolbar and detached anchor gates (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、116 次 PR CI)。這是這一版把幾步併成一步的新名字,閘腳本改過 3 個 commit、仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:助理示範頁、資料工具列、浮層錨點不見時三支閘的判定。沒有弄壞對照證明另一支檢查會為同一類問題紅 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 116
+      },
+      "commit": "5df46cc895ae3d9156cd36ca482addd99a32c7f0",
+      "fingerprint": "3c06f263b4c759f0",
+      "at": "2027-01-02T01:40:35.854Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-agent › Data toolbar control groups, four slices at once (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、116 次 PR CI)。這是這一版把幾步併成一步的新名字,閘腳本改過 2 個 commit、仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:資料工具列那支閘四片各自的弄壞對照,原本是四個步驟(逐片判過留)。沒有弄壞對照證明另一支檢查會為同一類問題紅 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 116
+      },
+      "commit": "5df46cc895ae3d9156cd36ca482addd99a32c7f0",
+      "fingerprint": "bf275c573e260015",
+      "at": "2027-01-02T01:40:35.997Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-doc-headings › Doc heading inventory + radius usage sweeps (browser,全 story + 自動文件頁)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、116 次 PR CI)。這是這一版把幾步併成一步的新名字,閘腳本改過 2 個 commit、仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:說明頁標題級數與字級、圓角用法的全頁掃描,原本分片各判過留。沒有弄壞對照證明另一支檢查會為同一類問題紅 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 116
+      },
+      "commit": "5df46cc895ae3d9156cd36ca482addd99a32c7f0",
+      "fingerprint": "842a952ea7b2ac2f",
+      "at": "2027-01-02T01:40:36.132Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-field-edges › Field text left edge, combobox single path, open border and reading context (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、116 次 PR CI)。這是這一版把幾步併成一步的新名字,閘腳本改過 2 個 commit、仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:欄位文字左緣、組合框單一路徑、打開時的框線、閱讀情境。沒有弄壞對照證明另一支檢查會為同一類問題紅 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 116
+      },
+      "commit": "5df46cc895ae3d9156cd36ca482addd99a32c7f0",
+      "fingerprint": "d09f61c3d70aa26e",
+      "at": "2027-01-02T01:40:36.275Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-footer-gutter › Overlay footer gutter — two shards + control groups (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、116 次 PR CI)。這是這一版把幾步併成一步的新名字,閘腳本改過 3 個 commit、仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:浮層頁尾左右留白,原本的兩片各判過留。沒有弄壞對照證明另一支檢查會為同一類問題紅 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 116
+      },
+      "commit": "5df46cc895ae3d9156cd36ca482addd99a32c7f0",
+      "fingerprint": "1809e6aaa5daf074",
+      "at": "2027-01-02T01:40:36.417Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-horizontal-overflow › Horizontal overflow reveal-selected —— judgment + control group (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、116 次 PR CI)。這是這一版把幾步併成一步的新名字,閘腳本改過 3 個 commit、仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:橫向捲動時把選到的那一個捲進來,原本的判定步驟判過留。沒有弄壞對照證明另一支檢查會為同一類問題紅 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 116
+      },
+      "commit": "5df46cc895ae3d9156cd36ca482addd99a32c7f0",
+      "fingerprint": "ceb86ebd4071ee2c",
+      "at": "2027-01-02T01:40:36.591Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-searchable-fields › Searchable field keys + PeoplePicker sole person, five slices (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、116 次 PR CI)。這是這一版把幾步併成一步的新名字,閘腳本改過 5 個 commit、仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:可搜尋欄位的按鍵與只有一個人時的人員欄位,原本的步驟判過留。沒有弄壞對照證明另一支檢查會為同一類問題紅 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 116
+      },
+      "commit": "5df46cc895ae3d9156cd36ca482addd99a32c7f0",
+      "fingerprint": "b97dbea2dc88cc7b",
+      "at": "2027-01-02T01:40:36.740Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-searchable-fields › Tag rows show no +N while there is room —— control group (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、116 次 PR CI)。這是這一版把幾步併成一步的新名字,閘腳本改過 3 個 commit、仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:標籤列那支閘自己的弄壞對照;同一支的判定步驟判過留,拿掉對照就沒人證明它還會紅。沒有弄壞對照證明另一支檢查會為同一類問題紅 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 116
+      },
+      "commit": "5df46cc895ae3d9156cd36ca482addd99a32c7f0",
+      "fingerprint": "76967377cb9bc80a",
+      "at": "2027-01-02T01:40:36.883Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-searchable-menu-focus › Searchable menu keeps focus in its search box —— judgment + control group (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、116 次 PR CI)。這是這一版把幾步併成一步的新名字,閘腳本改過 3 個 commit、仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:選完之後焦點留在搜尋框;原本判定與對照兩步各判過留。沒有弄壞對照證明另一支檢查會為同一類問題紅 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 116
+      },
+      "commit": "5df46cc895ae3d9156cd36ca482addd99a32c7f0",
+      "fingerprint": "5eaade2bd576f482",
+      "at": "2027-01-02T01:40:37.033Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-select-all › Multi-select footer, single-select Tab and unrestricted row (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、116 次 PR CI)。這是這一版把幾步併成一步的新名字,閘腳本改過 2 個 commit、仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:全選列的字與勾選狀態、單選按 Tab、不限那一列;原本判定與對照兩步各判過留。沒有弄壞對照證明另一支檢查會為同一類問題紅 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 116
+      },
+      "commit": "5df46cc895ae3d9156cd36ca482addd99a32c7f0",
+      "fingerprint": "d5e06a71fc7d0756",
+      "at": "2027-01-02T01:40:37.179Z"
+    },
+    {
+      "kind": "zero-catch",
+      "key": "verify-browser-tree-navigation › TreeView, step navigation, toast placement, layer order and Coachmark corner (browser)",
+      "verdict": "keep",
+      "reason": "窗 v0.1.0-beta.167 起(3 個 PR、116 次 PR CI)。這是這一版把幾步併成一步的新名字,閘腳本改過 3 個 commit、仍零捕獲 = 沒有回歸漏進 CI,不是沒用。只有它會紅:樹狀、步驟、通知位置、疊放順序、導覽泡泡圓角。沒有弄壞對照證明另一支檢查會為同一類問題紅 → 留",
+      "window": {
+        "prs": 3,
+        "runs": 116
+      },
+      "commit": "5df46cc895ae3d9156cd36ca482addd99a32c7f0",
+      "fingerprint": "6866b1471b93d396",
+      "at": "2027-01-02T01:40:37.328Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(calendar month skeleton gate) › Calendar event detail stays in viewport —— control group (browser)",
+      "verdict": "keep",
+      "reason": "一起紅的兩輪,兩邊紅的日誌都讀了。(1) run 52124351787:這一步是 S:R3、L:R5、L:R6(明細超出畫面、日期被切),欄位與範例渲染那一步是 columns-cost、told-time、wrap-caret,不是同一件事。(2) run 53178552938:兩邊都是共用的頁面例外對照「丟了例外之後頁面當掉」判成產品紅,工具自己的錯(fa6b04815 修掉),不是兩支守同一件事。run 52614069968 日誌沒有可比的內容。留",
+      "window": {
+        "prs": 3,
+        "runs": 116
+      },
+      "commit": "5df46cc895ae3d9156cd36ca482addd99a32c7f0",
+      "fingerprint": "634a97477728b4bd",
+      "at": "2027-01-02T01:40:37.477Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(overlay nested dismiss) › Nested overlay dismiss (browser)",
+      "verdict": "keep",
+      "reason": "一起紅的兩輪,兩邊紅的日誌都讀了。(1) run 52836433134:這一步是 O-press-document、O-dbl-later、O-outside-press、E-closing-popover、P-sort-next(點外面、快按兩下、收起途中按 Esc),Esc 焦點對照是 month-nav-inline 與 coexist-child-escape-swallowed 該紅沒紅,欄位那一步是 radio-other、viewer-opaque-notice、upload-field-disabled,浮層位置是 time-column-scrolls-ancestors 多紅 L-wide-by-side:四邊沒有一格相同。(2) run 53178552938:各邊都是共用的頁面例外對照判成產品紅,工具自己的錯(fa6b04815 修掉)。留",
+      "window": {
+        "prs": 3,
+        "runs": 116
+      },
+      "commit": "5df46cc895ae3d9156cd36ca482addd99a32c7f0",
+      "fingerprint": "a04f4e2cda70013a",
+      "at": "2027-01-02T01:40:37.619Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify browser(virtual cursor + form validation control groups) › Form validation contract control group, slice 1 of 4 with the baseline (browser)",
+      "verdict": "keep",
+      "reason": "一起紅的兩輪,兩邊紅的日誌都讀了。(1) run 52536839076:這一步是現行原始碼 G-cell 就紅(表格格子的表單狀態)加 form-reset-deaf-in-view,批次操作列那一步是 input-bulk、input-calendar、input-toolbar、segment 四格收合寬度不符,不是同一件事。(2) run 53178552938:兩邊都是共用的頁面例外對照判成產品紅,工具自己的錯(fa6b04815 修掉)。留",
+      "window": {
+        "prs": 3,
+        "runs": 116
+      },
+      "commit": "5df46cc895ae3d9156cd36ca482addd99a32c7f0",
+      "fingerprint": "dfd2c48080e01088",
+      "at": "2027-01-02T01:40:37.769Z"
     }
   ]
 }

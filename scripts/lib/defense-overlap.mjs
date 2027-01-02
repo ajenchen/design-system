@@ -331,10 +331,11 @@ export function overlapCounts(usable) {
       let onlyA = 0
       let blind = 0
       const blindRuns = []
+      const togetherRuns = []
       for (const index of aRuns) {
         const run = usable[index]
         const outcome = run.outcomes.get(b)
-        if (outcome === 'caught' && freshOf(run).has(b)) together += 1
+        if (outcome === 'caught' && freshOf(run).has(b)) { together += 1; if (run.runId !== undefined) togetherRuns.push(String(run.runId)) }
         else if (outcome === 'passed') onlyA += 1
         else { blind += 1; if (run.runId !== undefined) blindRuns.push(String(run.runId)) }
       }
@@ -342,8 +343,9 @@ export function overlapCounts(usable) {
       let onlyB = 0
       for (const index of caughtIn.get(b) || []) if (usable[index].outcomes.get(a) === 'passed') onlyB += 1
       const stillAlone = usable.filter((run) => run.outcomes.get(a) === 'caught' && run.outcomes.get(b) === 'passed' && !freshOf(run).has(a)).length
+      // togetherRuns:一起紅的 run —— 判之前要逐輪讀兩邊紅的是不是同一件事
       // blindRuns(BL-482 (7)):A 新抓到、B 那次看不到的 run —— 反例的候選,要逐次讀內容才判得了涵蓋與否
-      pairs.push({ a, b, together, onlyA, stillAlone, onlyB, blind, blindRuns })
+      pairs.push({ a, b, together, onlyA, stillAlone, onlyB, blind, blindRuns, togetherRuns })
     }
   }
   return pairs.sort((x, y) => y.together - x.together || x.a.localeCompare(y.a) || x.b.localeCompare(y.b))
@@ -519,7 +521,7 @@ export function formatOverlapLines(result) {
   for (const pair of result.candidates || []) {
     const source = pair.mutantSource ? `;突變確認:${pair.mutantSource.state === 'importable' ? '可跨跑' : '量不到'}(${pair.mutantSource.reason})` : ''
     const counter = pair.blindRuns?.length ? `;反例待讀(A 紅、B 看不到):run ${pair.blindRuns.join('、')}` : ''
-    lines.push(`  候選:${pair.a} 紅時 ${pair.b} 也紅 —— a=${pair.together} b=${pair.onlyA} c=${pair.onlyB} 看不到=${pair.blind}${pair.mutual ? '(反方向也是)' : ''}${counter}${source}`)
+    lines.push(`  候選:${pair.a} 紅時 ${pair.b} 也紅 —— a=${pair.together} b=${pair.onlyA} c=${pair.onlyB} 看不到=${pair.blind}${pair.mutual ? '(反方向也是)' : ''}${pair.togetherRuns?.length ? `;一起紅:run ${pair.togetherRuns.join('、')}` : ''}${counter}${source}`)
   }
   return lines
 }

@@ -228,6 +228,7 @@ jobs:
     # 再逼近上限就再拆平行,不調高 timeout-minutes(release-orchestrator.mjs「CI 時間餘裕」)。
     # 第 b 格 = 焦點、拖曳與元件的靜態閘,第 c 格 = 治理紀錄、公開介面與升版說明的靜態閘,第 d 格 = 只在夜間跑過的靜態閘、治理與發版的檢查;
     # 這三格都不讀 storybook-static、不用 tsc 產物(只用 build:lib 的 dist),所以能單獨一格。第 a 格跑其餘每一步。
+    # 第 a、d 格裡一支接一支的三步改成同時跑 3 支(0.1.0-beta.170;第 d 格曾跑到 13.9 分):會改壞原始碼再改回來、量時限、讀寫建置產物的留在 `# ci-parallel` 那行之前依序跑。
     strategy:
       fail-fast: false
       matrix:
@@ -531,6 +532,29 @@ jobs:
       - name: Registered test scripts nothing was running
         if: matrix.part == 'a'
         run: |
+          # 前面這幾支量時限、開瀏覽器,或讀寫建置產物,依序跑;標記後面的只讀工作樹、或只寫暫存夾,同時跑。
+          # 測試用靜態伺服器收尾不等連線排空(BL-519):還有沒送完請求的連線時 stop() 也要在時限內回來,否則整個 job 卡到時限、零輸出。
+          node scripts/tests/test-server-close-drain.mjs
+          # 瀏覽器閘收尾不等關不掉的瀏覽器(BL-046):lib/launch-browser.mjs closeBrowsersAtExit 同時關、最多等 5 秒就結束行程;依序關時,不理 Browser.close 的 Chromium 每個多等 30 秒。
+          node scripts/tests/test-close-browsers-at-exit.mjs
+          # 表頭欄間線(test:datatable-column-divider)不在這裡跑,在 verify-browser-datatable:它要 storybook-static + chromium,放這個 job 會 `Executable doesn't exist` 紅。
+          # 它守的是:規格用「這是哪一種邊界」定義線,程式卻用「這裡剛好渲染了哪個元件」畫線 → 2026-09-24 選取欄整條欄間線靜默消失。
+          # 所以不驗 class,直接量渲染出來的線(一般欄邊界必須同高同位);根因見閘檔頭。
+          # 下面這支是瀏覽器閘供檔快照(scripts/lib/storybook-static-snapshot.mjs)的兩面對照:每次導覽都讀活的 storybook-static 時,別人同時重建會 404,被判成「表格沒有列」。
+          npm run test:storybook-static-snapshot
+          # 起不了瀏覽器的唯一政策(lib/launch-browser.mjs):旗標未設 → SKIPPED-ENV exit 0;瀏覽器 job 宣告 GOVERNANCE_BROWSER_REQUIRED=1 → exit 非 0、永不略過;全 repo 不准有閘自己抄一份略過。
+          # 用不存在的執行檔造「起不來」,不需要瀏覽器,所以放在這個沒有 Chromium 的 job。
+          npm run test:launch-browser
+          # 瀏覽器 job 共用的建置 artifact(scripts/lib/browser-build-artifact.mjs,BL-499):只有這個 HEAD 建的、逐檔完整的才放回工作樹,其餘紅且不放回。
+          npm run test:browser-build-artifact
+          # 發布產物的原始大小(上限住 packages/design-system/bundle-budget.json)。這支與下面的 check:naming-structure 都曾只註冊成 npm script、沒有 workflow 呼叫:
+          # 體積漲兩個月沒被擋,命名閘假紅一個多月沒人看見(2026-09-21 盤點;見各閘檔頭)。
+          npm run --silent check:bundle-size
+          # 含相依、壓縮後的大小(size-limit;上限住同一份檔的 sizeLimit 段,.size-limit.mjs 只推導,上一行驗它只有這一份)。
+          # 放這個 job:前面已跑 build:lib 與根目錄 build,元件入口與 app 入口全部量得到。與排程 a11y-and-size.yml 同一份設定(BL-290:只在排程量時,Calendar 超限到排程才看見)。
+          npm run --silent build:size
+          npx --no-install size-limit
+          # ci-parallel: 3
           npm run test:release-consent
           # 發版前機器可讀項目自我稽核(工作包 E7):向 user 要「發版」前必須有綁產品指紋與 HEAD、零未解、由腳本照機器讀回產生的紀錄;stop_self_audit.sh Mechanism 12 呼叫它。
           # 句子判定表、紀錄 (a)(b)(c) 判定表、路徑安全都在這支,見檔頭。
@@ -548,10 +572,6 @@ jobs:
           node --test scripts/tests/lib/test-npm-registry-mirror.mjs
           # 共用安裝驗證的純函式(BL-514 / BL-516 / BL-541 / BL-525):不連網、不需要 sudo;真斷網的端到端在 verify-fresh-consumer 的四格。
           node --test scripts/tests/lib/test-registry-install-verification.mjs
-          # 測試用靜態伺服器收尾不等連線排空(BL-519):還有沒送完請求的連線時 stop() 也要在時限內回來,否則整個 job 卡到時限、零輸出。
-          node scripts/tests/test-server-close-drain.mjs
-          # 瀏覽器閘收尾不等關不掉的瀏覽器(BL-046):lib/launch-browser.mjs closeBrowsersAtExit 同時關、最多等 5 秒就結束行程;依序關時,不理 Browser.close 的 Chromium 每個多等 30 秒。
-          node scripts/tests/test-close-browsers-at-exit.mjs
           # 參考樹安裝(PR #187):build-reference-artifact 的參考建置與 visual-regression.yml 重拍都用 HEAD 的程式裝一棵舊樹(`--root=<舊樹>`)。
           # 那條路只有候選改了 lock 才會走到,所以每個 PR 在這裡驗兩面:舊樹裝得起來;安裝改到參考樹輸入或程式檔必紅。
           node infra/governance/test/authority-setup.test.mjs
@@ -567,16 +587,6 @@ jobs:
           npm run test:provider-view-group-reachability
           # 宣告 composite 角色(grid / listbox …)就要真的接鍵盤(ds-canonical/references/keyboard-model-canonical.md)。規則重犯代表缺的是強制面,不是再寫一遍散文(M36(b''));錨例見閘檔頭。
           npm run test:composite-role-keyboard
-          # 表頭欄間線(test:datatable-column-divider)不在這裡跑,在 verify-browser-datatable:它要 storybook-static + chromium,放這個 job 會 `Executable doesn't exist` 紅。
-          # 它守的是:規格用「這是哪一種邊界」定義線,程式卻用「這裡剛好渲染了哪個元件」畫線 → 2026-09-24 選取欄整條欄間線靜默消失。
-          # 所以不驗 class,直接量渲染出來的線(一般欄邊界必須同高同位);根因見閘檔頭。
-          # 下面這支是瀏覽器閘供檔快照(scripts/lib/storybook-static-snapshot.mjs)的兩面對照:每次導覽都讀活的 storybook-static 時,別人同時重建會 404,被判成「表格沒有列」。
-          npm run test:storybook-static-snapshot
-          # 起不了瀏覽器的唯一政策(lib/launch-browser.mjs):旗標未設 → SKIPPED-ENV exit 0;瀏覽器 job 宣告 GOVERNANCE_BROWSER_REQUIRED=1 → exit 非 0、永不略過;全 repo 不准有閘自己抄一份略過。
-          # 用不存在的執行檔造「起不來」,不需要瀏覽器,所以放在這個沒有 Chromium 的 job。
-          npm run test:launch-browser
-          # 瀏覽器 job 共用的建置 artifact(scripts/lib/browser-build-artifact.mjs,BL-499):只有這個 HEAD 建的、逐檔完整的才放回工作樹,其餘紅且不放回。
-          npm run test:browser-build-artifact
           # test:ci-evidence / test:hook-evidence / test:deterministic-deep-audit 不在這裡跑:governance-control-plane 的
           # test:governance-evidence-control-plane 組合指令已經跑,同一次 CI 不跑兩次(infra/governance/README.md 記的也是它)。
           npm run test:privileged-change-authorization
@@ -585,13 +595,6 @@ jobs:
           node scripts/gates/static/audit-gate-meta-test-coverage.mjs --check
           # 上一行自己的紅面:這支棘輪要守的病(對照組只在夜間跑)不能發生在它自己身上。
           node scripts/tests/gates/static/test-audit-gate-meta-test-coverage.mjs
-          # 發布產物的原始大小(上限住 packages/design-system/bundle-budget.json)。這支與下面的 check:naming-structure 都曾只註冊成 npm script、沒有 workflow 呼叫:
-          # 體積漲兩個月沒被擋,命名閘假紅一個多月沒人看見(2026-09-21 盤點;見各閘檔頭)。
-          npm run --silent check:bundle-size
-          # 含相依、壓縮後的大小(size-limit;上限住同一份檔的 sizeLimit 段,.size-limit.mjs 只推導,上一行驗它只有這一份)。
-          # 放這個 job:前面已跑 build:lib 與根目錄 build,元件入口與 app 入口全部量得到。與排程 a11y-and-size.yml 同一份設定(BL-290:只在排程量時,Calendar 超限到排程才看見)。
-          npm run --silent build:size
-          npx --no-install size-limit
           npm run --silent check:naming-structure
           # Field 內的控件自帶 id → FieldLabel 的 htmlFor 指向不存在的元素,標籤關聯沉默斷掉。
           node scripts/gates/static/field-label-binding-invariant.mjs
@@ -633,39 +636,19 @@ jobs:
       - name: Static gates that used to run only nightly
         if: matrix.part == 'd'
         run: |
+          # 前面這幾支把工作樹裡的原始碼改壞再改回來(或前面帶 env),依序跑;標記後面的只讀工作樹、或只寫暫存夾,同時跑。
           # Field 控件的 size / mode / disabled 一律經 resolver hook 解析(field-controls.spec.md「Field context cascade — SSOT」)。
           node scripts/tests/gates/static/test-check-field-cascade-resolve.mjs
           # DataTable 列高只有一套(BL-168 (3)(7)):程式裡不得再出現第二種行高模式的記號(autoRowHeight / effectiveAutoRow / rowHeight 參數 / 'hug');只寫在註解裡不紅。
           node scripts/tests/gates/static/test-audit-data-table-row-mode-ssot.mjs
-          # 每一類病根都有防線 / 具體計畫 / 稽核維度兜底(ds-canonical/references/failure-class-registry.json,deep-audit dim 91)。
-          node scripts/gates/static/audit-failure-class-coverage.mjs --check
-          node scripts/tests/gates/static/test-audit-failure-class-coverage.mjs
-          # 出貨給產品的 UI/UX 檢查覆蓋表(BL-717;表 = scripts/data/consumer-uiux-coverage.json):每一條 *.spec.md 規格條文都歸到一條根不變式、每族的產品端防線真的在出貨清單裡、
-          # 沒防線的寫了交給哪一項待辦(項已結 = 表沒跟上 → 紅)。--selftest 第 0 格就是一趟完整判定,所以只跑這一行。
-          node scripts/gates/static/consumer-uiux-coverage-invariant.mjs --selftest
-          # 全部既有檢查的盤點表(BL-279 source[3] 第一段;表 = scripts/data/defense-inventory.json):每支檢查都登記到一族(根不變式)與守的目標組成,
-          # 三個讀數(花費 / 真擋 / 誤擋)有值或寫量不到。--selftest 第 0 格就是一趟完整判定,所以只跑這一行。
-          node scripts/gates/static/defense-inventory-invariant.mjs --selftest
           # 每個元件 / pattern 的主 spec 都宣告 Layout Family(AGENTS.md「# 4-Family Layout Model」)。
           node scripts/tests/gates/static/test-audit-layout-family-frontmatter.mjs
-          # story 裡的 <LinkTo> / <StoryLink> 都指得到存在的 title 與 story 名(story 改名 / 退場後漏改的斷鏈)。
-          node scripts/gates/static/audit-linkto-integrity.mjs --check
-          node scripts/tests/gates/static/test-audit-linkto-integrity.mjs
           # hover 延遲三檔只住 motion.ts、四個消費者的檔位凍結、正式程式不寫數字延遲(motion.spec.md「何時用 / 何時不用」)。
           node scripts/tests/gates/static/test-audit-motion-delay-invariants.mjs
           # spec 之間 `<name>.spec.md` 的指標都指到存在的檔(改名 / 刪 spec 後漏改的死指標)。
           node scripts/tests/gates/static/test-audit-spec-deadlinks.mjs
           # 資料夾 / story 標題 / 主 spec 的 isInternal 三個分類訊號一致、Autodocs 照分類、側欄順序照 story-governance/category-matrix.json。
           node scripts/tests/gates/static/test-category-classification-invariant.mjs
-          # 隨 npm 出貨的兩個套件沒有 preinstall / install / postinstall(consumer 用 --ignore-scripts 或離線安裝 = 普通安裝)。
-          node scripts/tests/gates/static/test-check-clean-install-safety.mjs
-          # 治理文件不寫「CLAUDE.md 第 N 行」、不引用已改名的章節,產品 spec 不提 CLAUDE.md。
-          node scripts/tests/gates/static/test-check-skill-deadref.mjs
-          # 每個公開元件都有展示 / 設計規格 / 設計原則三層 story(--check 不寫報告檔)。
-          node scripts/tests/gates/static/test-check-three-layer-stories.mjs
-          # 列 / 項目宿主裡不得手刻行內動作鈕(patterns/element-anatomy/inline-action.spec.md)。
-          node scripts/gates/static/inline-action-hand-craft-invariant.mjs
-          node scripts/gates/static/inline-action-hand-craft-invariant.mjs --selftest
           # InlineEdit 多行 view 與 Textarea edit 逐尺寸同一個 py token、uiSize.css 公式扣掉一個 --field-border-width(read↔edit 零跳)。
           node scripts/tests/gates/static/test-inline-edit-view-geometry-invariant.mjs
           # 元件內建的 ChromeHeader / SurfaceHeader 不自畫底色(header-canonical.spec.md「6. Background ownership」nested = transparent;BL-200:dark 下疊兩層半透明 → 比內容亮)。
@@ -675,12 +658,35 @@ jobs:
           # repo 衛生與資訊架構(repository-hygiene-policy.json;BL-315 protected-root-classification.json repositoryAreas):暫存殘留、未分類的路徑、沒宣告的 symlink 與相同內容的檔、
           # 沒登記的孤兒 / 混住都紅並指名。複查日期一到每個 PR 都會紅,這是那條規則的用意(2026-11-02 那次到期時它只在夜間跑,PR 沒擋)。
           node scripts/tests/gates/static/test-repository-hygiene-invariant.mjs
+          # 狀態元件的進度 / 步驟填色用 --info,不混 --primary(color.spec.md「Status」段);狀態圖示只有一份實心的,不另外拿線框(item-anatomy.spec.md「狀態圖示」)。
+          node scripts/tests/gates/static/test-status-color-invariant.mjs
+          node scripts/tests/gates/static/test-checkbox-group-handcraft-invariant.mjs
+          # ci-parallel: 3
+          # 每一類病根都有防線 / 具體計畫 / 稽核維度兜底(ds-canonical/references/failure-class-registry.json,deep-audit dim 91)。
+          node scripts/gates/static/audit-failure-class-coverage.mjs --check
+          node scripts/tests/gates/static/test-audit-failure-class-coverage.mjs
+          # 出貨給產品的 UI/UX 檢查覆蓋表(BL-717;表 = scripts/data/consumer-uiux-coverage.json):每一條 *.spec.md 規格條文都歸到一條根不變式、每族的產品端防線真的在出貨清單裡、
+          # 沒防線的寫了交給哪一項待辦(項已結 = 表沒跟上 → 紅)。--selftest 第 0 格就是一趟完整判定,所以只跑這一行。
+          node scripts/gates/static/consumer-uiux-coverage-invariant.mjs --selftest
+          # 全部既有檢查的盤點表(BL-279 source[3] 第一段;表 = scripts/data/defense-inventory.json):每支檢查都登記到一族(根不變式)與守的目標組成,
+          # 三個讀數(花費 / 真擋 / 誤擋)有值或寫量不到。--selftest 第 0 格就是一趟完整判定,所以只跑這一行。
+          node scripts/gates/static/defense-inventory-invariant.mjs --selftest
+          # story 裡的 <LinkTo> / <StoryLink> 都指得到存在的 title 與 story 名(story 改名 / 退場後漏改的斷鏈)。
+          node scripts/gates/static/audit-linkto-integrity.mjs --check
+          node scripts/tests/gates/static/test-audit-linkto-integrity.mjs
+          # 隨 npm 出貨的兩個套件沒有 preinstall / install / postinstall(consumer 用 --ignore-scripts 或離線安裝 = 普通安裝)。
+          node scripts/tests/gates/static/test-check-clean-install-safety.mjs
+          # 治理文件不寫「CLAUDE.md 第 N 行」、不引用已改名的章節,產品 spec 不提 CLAUDE.md。
+          node scripts/tests/gates/static/test-check-skill-deadref.mjs
+          # 每個公開元件都有展示 / 設計規格 / 設計原則三層 story(--check 不寫報告檔)。
+          node scripts/tests/gates/static/test-check-three-layer-stories.mjs
+          # 列 / 項目宿主裡不得手刻行內動作鈕(patterns/element-anatomy/inline-action.spec.md)。
+          node scripts/gates/static/inline-action-hand-craft-invariant.mjs
+          node scripts/gates/static/inline-action-hand-craft-invariant.mjs --selftest
           # scripts/ 子資料夾分類(BL-315 ①):每支檔住在「它自己是什麼」推出的子資料夾,第一層只留出貨給消費端、消費端以同一路徑收到的檔。
           # 判定只住 scripts/lib/script-placement.mjs,寫入當下的 hook enforce_home_charter.sh 用同一支。
           node scripts/gates/static/script-placement-invariant.mjs
           node scripts/tests/gates/static/test-script-placement-invariant.mjs
-          # 狀態元件的進度 / 步驟填色用 --info,不混 --primary(color.spec.md「Status」段);狀態圖示只有一份實心的,不另外拿線框(item-anatomy.spec.md「狀態圖示」)。
-          node scripts/tests/gates/static/test-status-color-invariant.mjs
           # Calendar 格內不寫死尺寸(calendar.spec.md「間距」【SPACING(定)】、「禁止事項」第 7 條):內距 / 間距 / 寬高 / 邊框寬不寫數字也不寫 [Npx];色條寬只從常數來,類別色表只給顏色。
           # 逐條判準與對照組見兩支檔頭。
           node scripts/gates/static/calendar-geometry-invariant.mjs
@@ -688,7 +694,6 @@ jobs:
           # 一組選項的 Checkbox 一律包 <CheckboxGroup>(zero-gap canonical,checkbox.spec.md),不手刻 <div flex|grid|space-y-N>;
           # 各自獨立的「單一同意」勾選框用逐行豁免 @checkbox-group-handcraft-ok,出處要引得出 spec 原文。
           node scripts/gates/static/checkbox-group-handcraft-invariant.mjs --selftest
-          node scripts/tests/gates/static/test-checkbox-group-handcraft-invariant.mjs
           # 豁免標記到期複查(knowledge-prune WP-24):配對測試把時鐘釘在 exemption-expiry-baseline.json 的 recordedAt,結果只看這棵樹、不看今天幾號。
           # 不能用真實時鐘接進 PR:跟改動無關的 PR 會因為某個標記剛好跨過 180 天而紅(M37 第九個形狀);真實時鐘那一趟每週一在 packaging-canary.yml 跑。
           # 跟上面 repo 衛生不同:那邊的複查日是逐筆寫下的承諾,這裡是標記日期自動加 180 天。
@@ -753,6 +758,8 @@ jobs:
       - name: Focused governance and release SSOT checks
         if: matrix.part == 'd'
         run: |
+          # 每一支都只讀工作樹、或只寫自己的暫存夾,同時跑 3 支(依序跑約 8.6 分,2027-01-01 job 記錄)。
+          # ci-parallel: 3
           # 出貨的 Playwright 安裝(BL-589 / BL-576 第 6 點):Linux 系統函式庫的 apt 只讀發行版簽章來源;宣告 playwrightBrowserMirror 才帶 PLAYWRIGHT_DOWNLOAD_HOST;
           # 封閉網路下載不到印「沒量到」。全用假工具(PATH 前置假 apt-get / sudo),不碰這台的 apt。
           node --test infra/governance/test/playwright-runtime.test.mjs
@@ -795,8 +802,7 @@ jobs:
           # 合併前那一輪沿用同一個 PR 更早一輪的綠(BL-1506):判定表;接上流程後 ci-scope、Full suite、release:auto、取消與補按四處同一個答案
           node scripts/tests/lib/test-ci-round-reuse.mjs
           node scripts/tests/test-ci-round-reuse-hookup.mjs
-          node scripts/tests/tools/test-ci-rerun-cell.mjs
-          node scripts/tests/gates/static/test-ci-watch-red-cells.mjs
+          node scripts/tests/gates/static/test-ci-rerun-cell.mjs
           # 範圍內最新依賴 lane 的歸類(BL-323):verify-browser-range-latest 的 --run 也先驗這一項,但那一行帶 $RUNNER_TEMP,本機清單工具標「只在 CI」不列;
           # 放在必過的靜態 job,本機清單才列得到。--check 不造樹、不連網。
           node scripts/gates/static/ds-range-latest-root.mjs --check
@@ -3753,17 +3759,18 @@ jobs:
   # 在 ubuntu-24.04 跑整套,雲端可攜就是合併前的條件,不是事後修。
   # 自己一個 job:hook 紅要自己看得出來。刻意不含十分鐘的 governance harness 套件,那套不在 PR 閘裡。
   hooks-linux:
-    # hook 測試全套在 Linux 上跑。分三片(BL-639;切法見 run-all.sh 檔頭「Shards」),只拆平行、不調高上限(release-orchestrator.mjs「CI 時間餘裕」)。
-    # 不分片時測試步驟 8.37–13.12 分(60 輪 CI,中位約 9.6 分),另有三輪撞 15 分上限被取消(最慢一輪跑到 14.23 分被截斷)。
-    # 最重的 test_stop_self_audit.sh 一支佔 34%(本機 2026-12-18),最大片因此佔 0.531 → 最慢一輪估約 8.6 分(含準備 1 分;上限的 0.57);
-    # 整套要慢到約 20.7 分才碰「CI 時間餘裕」的門檻 0.8。這個比例是本機量的:CI 的逐支時長看每片結尾的 ::notice(run-all.sh「Timing」),第一次讀回再驗。
+    # hook 測試全套在 Linux 上跑:2 格 × 每格 9 小片、同時跑 3 片 = 18 片(切法見 run-all.sh 檔頭「Shards」),只拆平行、不調高上限。
+    # 0.1.0-beta.170 以前是 3 格、每格依序跑一片:最久的兩支(寫入前的核准檢查 191–301 秒、結束前自查 95–164 秒)排在同一格,那一格跑到上限的 93%。
+    # 4 輪 CI 的逐支秒數(每片結尾的 ::notice)照 run-all.sh 的發法算:最久那一格的測試 406 → 210 秒(每支取中位)、601 → 325 秒(每支取最慢),機器少一台。
+    # 量時間的那幾支自己取多次;每一片結尾照舊印逐支秒數,再逼近上限就加小片或加格。
+    # 三片共用一份工作樹:測試的暫存檔一律放 TMPDIR,寫進 hooks 目錄的那一支會害旁邊那一片被 run-all.sh 的寫入偵測點名。
     name: Governance hooks(Linux portability)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: ['0/3', '1/3', '2/3']
+        shard: ['0/2', '1/2']
     steps:
       - name: Checkout reviewed source
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -3791,7 +3798,10 @@ jobs:
       - name: Run the canonical hook test suite
         env:
           SHARD: ${{ matrix.shard }}
-        run: npm run hooks:test -- --shard="$SHARD"
+        run: |
+          # ci-parallel: 3
+          # ci-shards: 9
+          npm run hooks:test -- --shard="$SHARD"
 
   hooks-ci-replay:
     # 會擋的 hook 只在 AI 寫入當下跑,不是信任邊界(rule-placement.md「觸發層級」補充 2),所以每個 PR 以同一支 hook 對 DS 樹每個已追蹤檔重播一次(BL-279)。

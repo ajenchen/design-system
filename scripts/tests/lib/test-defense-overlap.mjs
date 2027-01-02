@@ -409,7 +409,7 @@ const MUTANTS = [
   ['連紅期間的單獨紅灌進樣本數', (src) => src.replace('      const stillAlone = usable.filter(', '      onlyA += usable.filter((run) => run.outcomes.get(a) === \'caught\' && run.outcomes.get(b) === \'passed\' && !freshOf(run).has(a)).length\n      const stillAlone = usable.filter(')],
   ['連紅期間 B 沒跑到也當成 A 單獨紅', (src) => src.replace("run.outcomes.get(b) === 'passed' && !freshOf(run).has(a)).length\n", "run.outcomes.get(b) !== 'caught' && !freshOf(run).has(a)).length\n")],
   ['連紅好幾輪每輪都算新抓到', (src) => src.replace("outcome === 'caught' && prior.get(key) !== 'caught'", "outcome === 'caught'")],
-  ['B 早就紅著也算一起紅', (src) => src.replace("if (outcome === 'caught' && freshOf(run).has(b)) together += 1", "if (outcome === 'caught') together += 1")],
+  ['B 早就紅著也算一起紅', (src) => src.replace("if (outcome === 'caught' && freshOf(run).has(b)) {", "if (outcome === 'caught') {")],
   ['看不到當成綠(沒跑完算只 A 紅)', (src) => src.replace("else if (outcome === 'passed') onlyA += 1", "else if (outcome !== 'caught') onlyA += 1")],
   ['看不夠也判量得到', (src) => src.replace('if (!measurable.length) {', 'if (false) {')],
   ['彙整 job 不跳過', (src) => src.replace('if (!jobName || skipJobs.has(jobName)) continue', 'if (!jobName) continue')],

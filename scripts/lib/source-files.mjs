@@ -6,7 +6,7 @@
  * 焦點框、滑過回饋、焦點抑制、手刻選項組這幾支照樣印 ✓。
  *
  * 資料夾要在呼叫端逐字寫 repo 相對路徑:ci-steps-for-changes.mjs 從那些字面判斷改到哪裡要跑哪一支。本檔不寫任何路徑。
- * 測試:scripts/tests/lib/test-source-files.mjs(真的把夾拿掉、逐支跑的那一段在 gate-control-group-invariant.mjs --selftest)。
+ * 測試:scripts/gates/static/gate-control-group-invariant.mjs --selftest(這支自己的案例,與真的把夾拿掉、逐支檢查跑一遍)。
  */
 import { existsSync, globSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'

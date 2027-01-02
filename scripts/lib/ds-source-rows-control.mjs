@@ -5,8 +5,10 @@
  * 由 data-table-click-outside-invariant.mjs 的對照組帶著跑(跑基準的那一片)。回傳不符的幾條。
  */
 import { INSTRUMENT_FAIL_MARKER } from './browser-gate-markers.mjs'
+import { InstrumentError } from './ds-source-harness.mjs'
 import { runSourceRows } from './ds-source-rows.mjs'
 import { PageException, watchPage } from './page-exceptions.mjs'
+import { onlyNotMeasured } from './product-red-lines.mjs'
 
 const shown = `window.__show = (id) => { document.querySelector('#root').innerHTML = '<div data-case="' + id + '">' + id + '</div>' }`
 const READY = `${shown}; document.querySelector('#root').innerHTML = '<div data-harness-ready>ready</div>'; export {}`
@@ -45,16 +47,38 @@ async function slowNotice({ what, page: pageHow, browser: browserHow, product, a
   return error instanceof PageException === product ? null : `${what}:判成${product ? '沒量到' : '產品紅'}(${error?.message})`
 }
 
+/**
+ * 弄壞對照量到一半儀器失效:只有沒量到的才准自動重跑(BL-1628)。該紅的列紅了是示範,不算裁決;多紅、該紅沒紅要照樣擋住重跑。
+ * 每格:各列在弄壞時怎樣('red' / 'green' / 'lost' = 等不到),各突變宣告該紅哪幾列,這份輸出該不該算「只有沒量到」。
+ */
+const gone = ({ page }) => page.waitForSelector('#gone', { timeout: 200 }).catch(() => { throw new InstrumentError('等不到') })
+const HALFWAY = [
+  ['該紅的紅了,下一列等不到', { A: 'red', B: 'lost' }, [['m', 'x', ['A', 'B']]], true],
+  ['不該紅的也紅了,下一列等不到', { A: 'red', B: 'lost' }, [['m', 'x', ['B']]], false],
+  ['前一個突變該紅沒紅,下一個等不到', { A: 'green', B: 'lost' }, [['m1', 'a', ['A']], ['m2', 'b', ['B']]], false],
+]
+/** 一格一次:跑 runSourceRows,收它印的全部 */
+async function heard(options) {
+  const lines = [], { log, error } = console
+  let code = null, thrown = null
+  console.log = console.error = (...args) => lines.push(args.join(' '))
+  try { code = await runSourceRows({ name: 'source-rows-control', ...options }) } catch (e) { thrown = e } finally { Object.assign(console, { log, error }) }
+  return { said: lines.join('\n'), code, thrown }
+}
+async function halfway([what, does, mutants, want], lanes, launch) {
+  const rows = Object.entries(does).map(([id, how]) => ({ id, group: mutants.find(([, , red]) => red.includes(id))?.[1] ?? mutants[0][1], show: id, what: id, run: async (ctx) => { if (ctx.mutated && how === 'lost') await gone(ctx); return [!(ctx.mutated && how === 'red'), '量到的'] } }))
+  const { said, code } = await heard({ harness: READY, rows, mutants: mutants.map(([id, group, red]) => ({ id, group, what: id, red, css: `.control-${id} { color: red }` })), selftest: true, lanes, ...(launch ? { launch } : {}) })
+  return code === 1 && onlyNotMeasured(said) === want ? null : `${what}(${lanes} 條線):${want ? '該算只有沒量到,卻擋住重跑' : '有判出不對,卻會被重跑'}(${said.split('\n').filter(Boolean).slice(-3).join(' / ')})`
+}
+
 export async function sourceRowsControl({ launch } = {}) {
   const wrong = (await Promise.all(SLOW_PAGES.map(slowNotice))).filter(Boolean)
   for (const [what, harness, run, want] of CASES) {
-    const lines = [], { log, error } = console
-    let code = null, thrown = null
-    console.log = console.error = (...args) => lines.push(args.join(' '))
-    try { code = await runSourceRows({ name: 'source-rows-control', harness, rows: [{ id: 'X', group: 'x', show: 'x', what, run }], mutants: [], selftest: false, ...(launch ? { launch } : {}) }) } catch (e) { thrown = e } finally { Object.assign(console, { log, error }) }
-    const said = lines.join('\n'), instrument = said.includes(INSTRUMENT_FAIL_MARKER) || !!thrown // 往外丟 = 沒有裁決、結束碼非 0,跟原本一樣
+    const { said, code, thrown } = await heard({ harness, rows: [{ id: 'X', group: 'x', show: 'x', what, run }], mutants: [], selftest: false, ...(launch ? { launch } : {}) })
+    const instrument = said.includes(INSTRUMENT_FAIL_MARKER) || !!thrown // 往外丟 = 沒有裁決、結束碼非 0,跟原本一樣
     const got = code === 0 ? 'green' : instrument ? 'instrument' : /✗ (X .*)?頁面丟出沒接住的例外:對照用的例外/.test(said) ? 'product' : 'other'
     if (got !== want) wrong.push(`${what}:判成 ${got},應為 ${want}(${said.split('\n').filter(Boolean).slice(-2).join(' / ')}${thrown ? ` / ${thrown.message}` : ''})`)
   }
-  return { wrong, count: CASES.length + SLOW_PAGES.length }
+  for (const one of HALFWAY) for (const lanes of one[3] ? [1] : [1, 2]) { const bad = await halfway(one, lanes, launch); if (bad) wrong.push(bad) }
+  return { wrong, count: CASES.length + SLOW_PAGES.length + HALFWAY.reduce((n, one) => n + (one[3] ? 1 : 2), 0) }
 }

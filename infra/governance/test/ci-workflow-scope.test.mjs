@@ -455,6 +455,23 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
     for (const command of ['node scripts/gates/static/gen-component-indexes.mjs', 'node scripts/gates/static/gen-design-system-barrel.mjs', 'npm run test:categorical-color', 'node scripts/tests/gates/static/test-item-content-leading-coherence.mjs']) {
       assert.ok(staticPrelude.split('\n').includes(command) && !staticParallel.split('\n').includes(command), `${command} 會改工作樹裡的檔,要放在 ci-parallel 標記前面依序跑`)
     }
+    // 只在夜間跑過的那一步也一樣,而且不靠名單:每一支自己的原始碼直接寫工作樹(writeFileSync 而沒有暫存夾)的,都不准排在標記後面
+    for (const [name, prelude] of [
+      ['Static gates that used to run only nightly', ['node scripts/tests/gates/static/test-check-field-cascade-resolve.mjs', 'node scripts/tests/gates/static/test-audit-spec-deadlinks.mjs', 'node scripts/tests/gates/static/test-status-color-invariant.mjs', 'node scripts/tests/gates/static/test-repository-hygiene-invariant.mjs']],
+      ['Registered test scripts nothing was running', ['npm run test:launch-browser', 'node scripts/tests/test-close-browsers-at-exit.mjs', 'npm run --silent build:size', 'npx --no-install size-limit']],
+      ['Focused governance and release SSOT checks', []],
+    ]) {
+      const [before, after] = verifyStatic.raw.steps.find((s) => s.name === name).run.split(/^# ci-parallel: \d+$/m)
+      assert.ok(after, `${name}:要有 ci-parallel 標記(依序跑,第 d 格曾到上限的 85%)`)
+      for (const command of prelude) assert.ok(before.split('\n').includes(command) && !after.split('\n').includes(command), `${command} 要放在 ci-parallel 標記前面依序跑`)
+      const writesTree = (line) => {
+        if (/^\s*#/.test(line)) return false
+        const text = [...line.matchAll(/scripts\/tests\/[\w/.-]+\.mjs/g)].map(([file]) => readFileSync(resolve(ROOT, file), 'utf8')).join('\n')
+        return /\bwriteFileSync\(/.test(text) && !/\b(?:mkdtempSync|repoScratchDir)\(/.test(text)
+      }
+      if (name.startsWith('Static')) assert.ok(before.split('\n').some(writesTree), '對照組:標記前面要認得出直接寫工作樹的那幾支')
+      assert.deepEqual(after.split('\n').filter(writesTree), [], `${name}:這幾支直接寫工作樹,跟別支同時跑會讓別支讀到改壞的原始碼`)
+    }
     for (const command of [
       'node scripts/tests/gates/static/test-validate-knowledge-prune-run.mjs',
       'node scripts/gates/static/backlog-reconcile.mjs auto',
@@ -692,13 +709,13 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
   // 先前這段寫「stays out of verify」與同檔斷言矛盾。hook 失敗仍以自己的 job 名稱呈現,可讀性不變。)
   assert.equal(workflow.jobs['hooks-linux'].name, 'Governance hooks(Linux portability)')
   assert.equal(workflow.jobs['hooks-linux'].timeoutMinutes, 15)
-  // 2026-12-18(BL-639):拆三片 matrix(切法同 DataTable 像素基線的輪流分,旗標與 SHARD env 同其他 matrix job;不調高上限、名字不變 —— GitHub 在名字後面自己接「 (0/3)」)。
-  // 三片合起來 = 全套:run-all.sh --shard=i/n 把排序後第 k 支給第 k mod n 片(切法只住 run-all.sh)。
+  // 2026-12-18(BL-639)拆片;0.1.0-beta.170 起 2 格、每格 9 小片同時跑 3 片(格數、小片數、同時幾支在下方那張表;不調高上限、名字不變 —— GitHub 在名字後面自己接「 (0/2)」)。
+  // 合起來 = 全套:run-all.sh --shard=i/n 把排序後第 k 支給第 k mod n 片(切法只住 run-all.sh),小片的片號由 ci-parallel-lines.mjs 算。
   {
     const raw = loadYaml(source).jobs['hooks-linux']
-    assert.deepEqual(raw.strategy, { 'fail-fast': false, matrix: { shard: ['0/3', '1/3', '2/3'] } })
+    assert.equal(raw.strategy['fail-fast'], false)
     const suite = raw.steps.find((s) => s.name === 'Run the canonical hook test suite')
-    assert.equal(suite?.run?.trim(), 'npm run hooks:test -- --shard="$SHARD"', 'hook 測試那一步每格跑自己那一片')
+    assert.deepEqual(suite?.run?.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')), ['npm run hooks:test -- --shard="$SHARD"'], 'hook 測試那一步每格跑自己那幾片')
     assert.equal(suite?.env?.SHARD, '${{ matrix.shard }}')
   }
   // 2026-09-21:governance-control-plane 進 fan-in。這四支治理套件從 2026-09-08 起就被
@@ -1004,7 +1021,7 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       assert.deepEqual(steps.map((s) => [s.if, s.env?.SHARD, gatesOf(s)]), [[undefined, '${{ matrix.shard }}', gates]], `${id}:哪幾支在這裡跑`)
     }
     // 一格再切幾小片(scripts/lib/ci-parallel-lines.mjs):小片數 × 格數 = 真的跑幾片。少了標記 = 一格跑一大片,沒有漏跑、但會撞上限
-    for (const [id, cells, slices, limit] of [['verify-browser-nested-dismiss', 5, 6, 6], ['verify-browser-nested-dismiss-parts', 7, 2, 3], ['verify-browser-escape-focus-control', 10, 2, 2]]) {
+    for (const [id, cells, slices, limit] of [['verify-browser-nested-dismiss', 5, 6, 6], ['verify-browser-nested-dismiss-parts', 7, 2, 3], ['verify-browser-escape-focus-control', 10, 2, 2], ['hooks-linux', 2, 9, 3]]) {
       const job = loadYaml(source).jobs[id]
       const step = job.steps.find((s) => /--shard="\$SHARD"/.test(s.run ?? ''))
       assert.deepEqual([job.strategy.matrix.shard.length, shardFactor(step.run), parallelLimit(step.run)], [cells, slices, limit], `${id}:格數、一格幾小片、同時幾支`)
