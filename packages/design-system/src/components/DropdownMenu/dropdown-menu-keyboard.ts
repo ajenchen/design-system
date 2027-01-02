@@ -23,14 +23,12 @@ import { DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
 import { focusFromTrigger } from '@/design-system/lib/focus-after-trigger'
 import { listen } from '@/design-system/lib/listen'
 import { hasModifier, isOpenKey, skipModified } from '@/design-system/lib/modifier-keys'
-import { noteLayerLeftOpen, pointAtContent, returnFocusToOpener, useExitStartFocusReturn } from '@/design-system/lib/overlay-focus-return'
+import { closeIfSweptAway, noteLayerLeftOpen, pointAtContent, returnFocusToOpener, useExitStartFocusReturn } from '@/design-system/lib/overlay-focus-return'
 import { isOutOfSight } from '@/design-system/lib/overlay-anchor-visibility'
 import { pointerFocusGuard } from '@/design-system/lib/pointer-focus-guard'
 import { pointerDownOutsideEvent, useEarlyOutsidePress } from '@/design-system/lib/overlay-early-press'
 import { passEscapeOnIfClosing } from '@/design-system/lib/overlay-escape'
 import { isInChildLayer } from '@/design-system/lib/overlay-nesting'
-import { STILL_FRAMES } from '@/design-system/lib/watch-shift'
-import { getLastUserInput } from '@/design-system/hooks/use-input-modality'
 import { menuOf, relayItemRemoval } from './dropdown-menu-item-removal'
 
 /**
@@ -376,16 +374,12 @@ export function useMenuContentKeyboard<T extends HTMLElement>(
     awayRef.current = false
     // 還在捲就用指標按「⋯」(甩完馬上點):才剛打開,那一列就被捲到看不到 = 還沒給人看過 → 收起,不留一份看不到、焦點卻在裡面的(BL-1629;dropdown-menu.spec.md「邊界案例」)。
     // 鍵盤打開的、看過一陣子才捲走的照舊只是藏起來。數影格不數毫秒:瀏覽器先把畫面捲走、主執行緒慢一兩格才知道,頁面卡住時更久
-    const { kind, target } = getLastUserInput()
-    let fresh = kind === 'pointer' && triggerRef.current?.contains(target as Node) ? STILL_FRAMES : 0
-    const age = () => { if (--fresh > 0) requestAnimationFrame(age) }
-    age()
+    closeIfSweptAway(triggerRef.current, () => awayRef.current && keyboard.closeAll())
     const doc = contentRef.current?.ownerDocument ?? document
     const onScroll = (event: Event) => {
       if (event.target instanceof Node && contentRef.current?.contains(event.target)) return
       const opener = resolveOpener?.() ?? triggerRef.current
       awayRef.current = !opener || isOutOfSight(opener)
-      if (fresh > 0 && awayRef.current) { fresh = 0; keyboard.closeAll() }
     }
     return listen(doc, 'scroll', onScroll)
   }, [keyboard, open])

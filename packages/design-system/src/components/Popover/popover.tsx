@@ -16,7 +16,7 @@ import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { anchoredFadeZoom, anchoredSlide } from "@/design-system/lib/anchored-geometry"
 import { outsideWhileOpen } from "@/design-system/lib/outside-while-open"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
-import { canTakeFocus, keepsFocusOnPress, pointAtContent, useExitStartFocusReturn, useTriggerlessFocusReturn, yieldToOtherLayer } from "@/design-system/lib/overlay-focus-return"
+import { canTakeFocus, closeIfSweptAway, keepsFocusOnPress, pointAtContent, useExitStartFocusReturn, useTriggerlessFocusReturn, yieldToOtherLayer } from "@/design-system/lib/overlay-focus-return"
 import { isHandingBackToastFocus } from "@/design-system/lib/toast-focus"
 import { firstOpenFocusTarget } from "@/design-system/lib/focus-after-trigger"
 import { focusWithoutTooltip } from "@/design-system/components/Tooltip/tooltip"
@@ -380,6 +380,8 @@ const createPopoverContent = (wrap: typeof outsideWhileOpen) => wrap(React.forwa
     pointAtContent(triggerNodeRef?.current, e.currentTarget as HTMLElement) // 收起途中又打開:Radix 剛寫回它自己的 id
     onOpenAutoFocus?.(e)
     if (!e.defaultPrevented) handlePopoverOpenAutoFocus(e)
+    // 還在快捲就用指標打開、一打開就被捲走 → 收起,不是藏(dropdown-menu.spec.md「邊界案例」);焦點走「還在裡面」那一條還:畫面不捲回來
+    closeIfSweptAway(regionSourceNode(anchorRegistry), () => { keptFocusRef.current = true; dismiss?.() })
   }
   const exitFocus = useExitStartFocusReturn({
     onCloseAutoFocus: (e: Event) => {
