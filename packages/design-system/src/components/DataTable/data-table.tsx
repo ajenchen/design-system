@@ -6233,7 +6233,7 @@ function DataTableInner<TData extends RowData>(
         }
         return
       }
-      if (e.key === 'Enter' || e.key === 'F2') {
+      if (e.key !== 'Escape') {
         const row = table.getRowModel().rowsById[curRowId]
         const meta = columnMetaOf(table, curColId)
         // 格裡裝的是控件(連結格 = 連結 + 鉛筆、開關格 = 勾選框):Enter / F2 把焦點放到格裡第一個控件(2026-10-13,待辦總帳 Q3c;
@@ -6242,22 +6242,16 @@ function DataTableInner<TData extends RowData>(
         // (勾選框原生切換)—— 焦點在格上時 Space 沒有規定,不加。修前這裡把這兩種格整個排除,按了沒反應。
         // 「值裡有開啟目標」的格(網址 / 可開啟的文字欄,lib/navigate-valued.ts)格裡沒有控件時(title 沒有 onRowOpen 或沒有字 = 一般文字格)
         // 照其他可編輯格進編輯;url 沒有控件時本來就不能編輯(可編輯的網址格一定有鉛筆),也不會進。
-        const holdsWidget = meta?.type === 'boolean' || isNavigateValuedType(meta?.type)
-        const editable = meta?.type && isCellEditable(meta, row.original)
-        const enter = (framesLeft: number) => {
-          const cellEl = ownCell(tableRef.current, selectedCellId)
-          const widget = holdsWidget && cellEl?.querySelector<HTMLElement>(CELL_WIDGET_SELECTOR)
-          // 沒有東西可進(唯讀格)→ 不捲。那一列沒掛上就看不到有沒有控件,問值
-          if (!widget && !editable && (cellEl || !cellHasOpenTarget(meta?.type, row.getValue(curColId), meta, row.original))) return
+        // 唯讀格沒有東西可進 → 不動。起點可能已經在畫面外(範圍擴遠了、自己捲走了):先捲回來再進,疊在格子上面的編輯器不會自己捲。
+        // 裝控件的格要等那一列掛上才看得到有沒有控件,交給 focusCell 的逐幀等
+        if (meta?.type && (isCellEditable(meta, row.original) || cellHasOpenTarget(meta.type, row.getValue(curColId), meta, row.original))) {
           e.preventDefault()
-          // 範圍擴到別處之後起點可能已經在畫面外:先捲回來再進(疊在格子上面的編輯器不會自己捲)
-          scrollCellIntoView(selectedCellId, cursorRowIndex!)
-          if (widget) widget.focus()
-          else if (!holdsWidget || (cellEl && meta?.type !== 'boolean')) enterCellEdit(curRowId, curColId)
-          // 那一列還沒掛上,找不到格裡的控件:逐幀等(上限 30 幀、等不到就放棄,同 focusCell),不能當成沒有控件往下進編輯;途中走到別格就不進
-          else if (!cellEl && framesLeft) requestAnimationFrame(() => { if (rangeAnchorRef.current === selectedCellId) enter(framesLeft - 1) })
+          if (meta.type === 'boolean' || isNavigateValuedType(meta.type)) setCellFocusRequest({ cellId: selectedCellId, rowIndex: cursorRowIndex!, enter: () => enterCellEdit(curRowId, curColId) })
+          else {
+            scrollCellIntoView(selectedCellId, cursorRowIndex!)
+            enterCellEdit(curRowId, curColId)
+          }
         }
-        enter(30)
         return
       }
       // 只剩 Escape
@@ -7493,30 +7487,34 @@ function DataTableInner<TData extends RowData>(
   // 不另存一份「被聚焦的格」:試算表模式寫的就是格游標(selectedCellId,同點一下那一格),一般模式直接把 DOM 焦點放到那一格的
   // Tab 停靠點 / 格裡第一個控件(同 Tab 走到那裡)。請求放在 state,等這一輪 commit 完再放焦點 —— 試算表模式根節點的 onFocus
   // 要看到已經寫好的格游標(否則它會把游標設成第一格);虛擬捲動時那一格還沒掛上,逐幀等它掛上(上限 30 幀,掛不上就放棄)。
+  // 試算表的 Enter / F2 也走這裡(帶 `enter`):焦點給格裡第一個控件,沒有控件就叫 `enter` 進編輯;等的途中格游標走到別格 = 作廢。
   // 一次請求只放一次焦點:放好或放棄就記下(handledCellFocusRef)。之後換尺寸、換密度讓這個 effect 重跑時,不再把焦點從別處搶回來。
-  const [cellFocusRequest, setCellFocusRequest] = React.useState<{ cellId: string; rowIndex: number; rolling: boolean } | null>(null)
+  const [cellFocusRequest, setCellFocusRequest] = React.useState<{ cellId: string; rowIndex: number; rolling?: boolean; enter?: () => void } | null>(null)
   const handledCellFocusRef = React.useRef<typeof cellFocusRequest>(null)
   React.useEffect(() => {
     if (!cellFocusRequest || handledCellFocusRef.current === cellFocusRequest) return
-    const { cellId, rowIndex, rolling } = cellFocusRequest
+    const { cellId, rowIndex, rolling, enter } = cellFocusRequest
+    const toRoot = spreadsheetMode && !enter
     let frames = 0
     let raf = 0
     const attempt = () => {
       const root = tableRef.current
       if (!root) return
+      if (enter && rangeAnchorRef.current !== cellId) return setCellFocusRequest(null)
       // 試算表模式也在這裡捲一次:格游標本來就停在那一格時(使用者捲走了,產品再叫一次),上方那個 layout effect 不會再跑(BL-1640)
       const cell = scrollCellIntoView(cellId, rowIndex)
-      if (!spreadsheetMode && !cell && ++frames < 30) { raf = requestAnimationFrame(attempt); return }
+      if (!toRoot && !cell && ++frames < 30) { raf = requestAnimationFrame(attempt); return }
       handledCellFocusRef.current = cellFocusRequest
-      if (spreadsheetMode) { root.focus(NO_SCROLL); return }
+      if (toRoot) { root.focus(NO_SCROLL); return }
       if (!cell) return
       const target = cell.tabIndex >= 0 ? cell : cell.querySelector<HTMLElement>(CELL_WIDGET_SELECTOR)
-      target?.focus(NO_SCROLL)
+      if (target) target.focus(NO_SCROLL)
+      else enter?.()
       if (rolling) settleScroll(centerBodyRef.current!, shellRef, () => scrollCellIntoView(cellId, rowIndex))
     }
     attempt()
     return () => cancelAnimationFrame(raf)
-  }, [cellFocusRequest, spreadsheetMode, scrollCellIntoView])
+  }, [cellFocusRequest, spreadsheetMode, scrollCellIntoView, rangeAnchorRef])
   React.useImperativeHandle(apiRef, () => ({
     focusCell: (rowId: string, columnId: string) => {
       const rowIndex = rowIndexById.get(rowId)

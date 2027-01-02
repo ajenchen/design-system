@@ -61,8 +61,8 @@ const SOURCE_BREAKS = [
   ['㉒', DATA_TABLE, 'for (const node of v.elementsCache.values()) {', 'for (const node of [] as Element[]) {'],
   ['㉓', DATA_TABLE, 'virtualizer.elementsCache.get(row.id) !== el) virtualizer.measureElement(el)', 'virtualizer.elementsCache.get(row.id) !== el && !(window as any).__dtFreeze) virtualizer.measureElement(el)'],
   ['⑫ 擴範圍', DATA_TABLE, 'scrollCellIntoView(toCellId, fromRowIdx + arrow[0], arrow)', `location.search.includes('focus-cell') || scrollCellIntoView(toCellId, fromRowIdx + arrow[0], arrow)`], // 只弄壞量擴範圍的那一則;量 F2 的那一則要先擴得出去
-  ['⑫ 進編輯', DATA_TABLE, 'scrollCellIntoView(selectedCellId, cursorRowIndex!)\n          if (widget)', 'if (holdsWidget) scrollCellIntoView(selectedCellId, cursorRowIndex!)\n          if (widget)'],
-  ['⑫ 進控件', DATA_TABLE, 'else if (!cellEl && framesLeft) requestAnimationFrame(', 'else if (false) requestAnimationFrame('],
+  ['⑫ 進編輯', DATA_TABLE, 'scrollCellIntoView(selectedCellId, cursorRowIndex!)\n            enterCellEdit(', 'enterCellEdit('],
+  ['⑫ 進控件', DATA_TABLE, 'if (!toRoot && !cell && ++frames < 30)', 'if (!spreadsheetMode && !cell && ++frames < 30)'],
   ['㉘ (a)', ROW_MOVE, 'current = tree.parentOf.get(current)', 'current = undefined'],
   ['㉘ (h)', DATA_TABLE, `const BLOCKED_TREE_SELECTOR = '[inert],[aria-hidden="true"]'`, `const BLOCKED_TREE_SELECTOR = '[inert]'`],
   ['㉘ (l)', DATA_TABLE, 'return !!row && getRowCanDrag(row.original)', `return ${on('T11')} || (!!row && getRowCanDrag(row.original))`],
