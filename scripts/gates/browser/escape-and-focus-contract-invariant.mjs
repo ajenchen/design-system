@@ -607,6 +607,7 @@ import {
   resolveSourceRoot,
   shardFromArgs,
 } from '../../lib/ds-source-harness.mjs'
+import { LOOKED_FRAMES } from '../../lib/held-scroll.mjs'
 import { holdExit } from '../../lib/key-in-gap.mjs'
 import { PageException, pageExceptionControl, productLine, watchPage } from '../../lib/page-exceptions.mjs'
 import { MUTANTS } from '../../lib/escape-and-focus-mutants.mjs'
@@ -6420,6 +6421,7 @@ async function runChecks(page, only, claim = () => true) {
     if (how === 'mouse') await d.click(OPENER)
     else { await d.focus(OPENER); if (how === 'key') await d.press('Enter') }
     if (how !== 'focus') await waitSel('[data-away-layer][data-state="open"]', '列上的「⋯」沒打開')
+    if (how !== 'focus' && !(await settleAfterInteraction(page, { frames: LOOKED_FRAMES })).ok) throw new InstrumentError('選單打開後一直在變,等不到看過了才捲走')
     const box = await page.evaluate(() => { const r = document.querySelector('[data-row-index="2"]').getBoundingClientRect(); window.__held = document.activeElement; return { x: r.left + 40, y: r.bottom + 120 } })
     await page.mouse.move(box.x, box.y)
   }

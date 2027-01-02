@@ -72,7 +72,7 @@
  *        (`scrollable_area.cc` `RecalculateOverlayScrollbarColorScheme`),深色的 `--surface`(8% 白)會被當成白底、畫出黑滑塊。Linux 畫不出來,量它的輸入
  *     B6 主要用手指的裝置:捲完馬上從邊緣往另一個方向滑,表照樣捲
  *     B8 捲得動的唯讀表格:在字上按住拖選得到字、雙擊選得到詞,點一下之後 ↓ 捲得動(焦點放開滑鼠才交給停點)
- *     B9 選單開著時把格子整個捲到左釘選欄底下,選單藏起來;捲回來再出現
+ *     B9 選單開著、看過了(連續 LOOKED_FRAMES 格沒有變動)才把格子整個捲到左釘選欄底下,選單藏起來;捲回來再出現
  *     B10 捲到中間後 Tab 進表頭、Shift+Tab 到釘選欄的控件,捲動位置不動;中間表頭的控件不被釘選欄遮住
  *         滑鼠開表頭選單、開列尾「⋯」選單,再按 Esc 關掉,捲動位置也不動
  *     B11 觸控板往下捲頁面、手指微偏,指標在橫向已到底的表格上:頁面照捲;對話框裡指標在表頭、釘選欄、一般格上按 Shift+滾輪都會橫捲
@@ -101,6 +101,7 @@ import { dirname, isAbsolute, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { launchBrowserOrSkip, openStory, StoryRenderInstrumentError, requireStorybookBuild, requireFreshStorybookBuild, settleAfterInteraction, INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
+import { LOOKED_FRAMES } from '../../lib/held-scroll.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
 const { PNG } = createRequire(join(REPO, 'package.json'))('pngjs')
@@ -1259,12 +1260,13 @@ async function runProxyLane(page, name, { touch = false } = {}) {
   else {
     await page.mouse.click(statusCell.l + 30, statusCell.y)
     await page.waitForSelector('[data-radix-popper-content-wrapper] [role="option"]', { timeout: 5000 }).catch(() => {})
-    const open0 = await menu()
+    const open0 = await menu(), looked = (await settleAfterInteraction(page, { frames: LOOKED_FRAMES })).ok
     await boxTo(page, Math.round(statusCell.l - g.left.l), 0)
     const under = await menu()
     await boxTo(page, 0, 0)
     const back = await menu()
-    if (open0 !== 'visible') instrument(`B9 ${lane}`, `選單沒有打開(${open0}),這條沒量到東西`)
+    if (!looked) instrument(`B9 ${lane}`, '選單打開後一直在變,等不到看過了才捲走')
+    else if (open0 !== 'visible') instrument(`B9 ${lane}`, `選單沒有打開(${open0}),這條沒量到東西`)
     else check(`B9 ${lane}:格子捲到釘選欄底下時選單藏起來,捲回來再出現`, under === 'hidden' && back === 'visible', `底下 ${under} / 捲回來 ${back}`)
     await page.keyboard.press('Escape'); await page.keyboard.press('Escape')
   }
