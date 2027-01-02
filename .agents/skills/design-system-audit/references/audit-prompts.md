@@ -820,7 +820,7 @@ Report file:line gaps。End:`N onboarding 環節 checked, M gaps`。Don't fix.
 
 - template(`upgrade: automatic`,合併由 orchestrator 負責):每次都選,必須交「已合併、已讀回」的證據。
 - 產品 canary `ajenchen/workspace`(`upgrade: automatic`、`merge: consumer-owned`):每次只開升級 PR,合併由它自己決定(user 原話見 `knowledge-prune/references/phase-z-cross-repo-ssot-propagation.md` 第 5 步),記成 `consumerSelection.consumerOwned`(`pull-request-only-not-a-completion-condition`),**不是 gap**;**禁止為了讓本 dim 變綠而去合併它的 PR**。
-- `upgrade: on-request`:只在 user 要求、以 `RELEASE_REQUESTED_CONSUMERS=<owner>/<repo>` 帶進 `release:auto` 與 `audit:ci-evidence-observe` 時才選;沒被要求的必須記成 `consumerSelection.notRequested`(`not-requested-this-release`),不得默默消失。這個值是為 work-management 加的(user 2026-11-05 原話:「以後WM的升級都不要自動做除非我有特別要求」),該 repo 已於 2026-11-25 退場,目前沒有 consumer 使用。
+- `upgrade: on-request`:只在 user 要求、以 `RELEASE_REQUESTED_CONSUMERS=<owner>/<repo>` 帶進 `release:auto` 與 `audit:ci-evidence-observe` 時才選;沒被要求的必須記成 `consumerSelection.notRequested`(`not-requested-this-release`),不得默默消失。目前沒有 consumer 使用(由來 → `governance/memory/feedback_solo_dev_workflow.md`)。
 
 ## 68. Stories-vs-spec drift(PURE-JUDGMENT)
 

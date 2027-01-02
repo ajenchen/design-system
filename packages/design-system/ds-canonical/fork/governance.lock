@@ -1751,7 +1751,7 @@
     {
       "schemaVersion": 1,
       "file": "hooks/check_story_determinism.sh",
-      "sha256": "67c1ec8d7d323ce0c5f0156c435d55f2b5001b9fdab696db83b6d351a58129fe",
+      "sha256": "c28bf1f62507e5761567dea544ebf95ff21356f13cbc57cb9c13811d39ecf242",
       "source": "check_story_determinism.sh",
       "classification": "SHIP_AS_IS",
       "destination": null

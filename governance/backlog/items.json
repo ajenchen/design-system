@@ -38712,7 +38712,11 @@
         "2027-01-01 兩支接手機制補上 M7 接手宣告:approval-evidence.mjs 與 product-red-lines.mjs。核准那幾句規則換個說法就會放行,所以只有「題目不寫「要不要 / 是否」」標成機器擋,其餘 13 句列成 AI 仍要做並寫明放行哪種說法;產品紅那句標機器擋。判定式沒有改。第一版把 6 句多標成機器擋,核對者用真的檢查跑出放行,退回後改正",
         "2027-01-02 「如期」這一版還是沒做到:對使用者說過的時間照每一次算 13 次(其中改期 10 次),趕上 3 次、晚 10 次;照最早說的時間算 3 件,趕上 1 件。多半是實測又找到新原因,說時間時沒有先算進去。上一版 4 件 0 件趕上",
         "2027-01-02 2026-12-24 那三句(這版的事都這版做、全速前進、要兩個小時)說的時間已經過了,補不回來;照實留著「沒做到」",
-        "2027-01-02 第 24 列落地:rules/work-process.md「適用」補一句「先想機器不限時最快怎麼走,再照現有排。」,推導寫進 governance/planning/2027-01-01-work-process-evidence-v39.md"
+        "2027-01-02 第 24 列落地:rules/work-process.md「適用」補一句「先想機器不限時最快怎麼走,再照現有排。」,推導寫進 governance/planning/2027-01-01-work-process-evidence-v39.md",
+        "2027-01-02 整理檢查程式(BL-1461、BL-1477、BL-1573、BL-1598、BL-1599、BL-1608、BL-1610、BL-1616、BL-1632、BL-314 之後的差額):.mjs 826 → 823,收掉 3 支只有一個使用者的共用檔 —— radius-usage.mjs 併進 radius-usage-invariant.mjs、fork-shipped-hooks.mjs 併進 check-dangling-infra-ref.mjs、retired-model-entrypoint.mjs 併進 codex-run-guarded.mjs;判準、訊息、結束碼都沒有變",
+        "2027-01-02 比 v0.1.0-beta.169 多的 15 支都留,逐支一行 —— data-table-column-group-invariant.mjs:欄位分組是新功能,沒有別的檢查量它|ci-rerun-cell.mjs:只重跑紅的那一格,看守的部分已經併進它|test-ci-rerun-cell.mjs:它的測試|bash-writes.mjs:判一條指令有沒有改到檔,從兩千多行的花費腳本拆出來才能單獨測|consumer-clean-room.mjs:兩支使用端測試共用的乾淨環境|test-consumer-content-debt.mjs:最慢的那支測試拆成兩半平行跑|ds-source-rows-control.mjs:故意弄壞的那一組放在量測程式外面,量測程式才不含假頁面|example-align.mjs:範例圖對齊重拍,拍圖、給使用者看的頁、差異報告、套用基準圖四處共用|failure-lines.mjs:隨套件出貨,不能帶其他相依,輸出摘要轉用它|package-skills.mjs:別的套件自帶技能是新功能,隨套件出貨|page-exceptions.mjs:二十多支瀏覽器檢查共用的頁面錯誤收集|source-files.mjs:約 40 支各自手寫的列檔換成這一支|timing-measure.mjs:開瀏覽器量反應快慢|timing-table.mjs:只判讀數,不開瀏覽器就能測|workflow-values.mjs:工作流程檔讀出值的那一半,測試直接用它的純函式",
+        "2027-01-02 守門數值清單 31 → 32 拿不掉:多的是 caption-only-change.mjs 的 MAX_ALIGNED_SHOTS(80),超過就不對齊、照原路給使用者看,往嚴的方向;拿掉等於放掉上限",
+        "defense-health/check-total/scripts-mjs/823"
       ],
       "verifiedAt": "311b7756f"
     },

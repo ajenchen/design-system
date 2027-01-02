@@ -47,8 +47,7 @@ import { fileURLToPath } from 'node:url'
 import { closeBrowserBetweenRounds, launchBrowser, openStory, requireFreshStorybookBuild, INSTRUMENT_FAIL_MARKER } from '../../lib/launch-browser.mjs'
 import { readServedStorybookIndex, startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
 import { MAX_INSTRUMENT_FAILURES } from '../../lib/browser-gate-limits.mjs' // 同值只留一份(BL-279)
-import { entryMatch, judgeRadius } from '../../lib/radius-usage.mjs'
-import { UI_GEOMETRY_PROBE, judgeUiGeometry, loadUiGeometryContract } from '../../../packages/design-system/tools/ui-geometry/index.mjs'
+import { UI_GEOMETRY_PROBE, judgeRadius, judgeUiGeometry, loadUiGeometryContract } from '../../../packages/design-system/tools/ui-geometry/index.mjs'
 import { contractDrift } from '../../tools/ui-geometry-contract.mjs'
 import { isDirectRun } from '../../lib/direct-run.mjs'
 
@@ -67,6 +66,19 @@ const GLOBALS = 'theme:light;density:md'
 // 判定讀的是計算後的 border-radius 值(動畫不改它);進場縮放會讓短邊量得較小:R1 只會少報,R4 可能誤紅 —— 所以要等版面靜止才量。
 // 所以只等 3 個靜止影格(a11y 掃描要等 10,因為它量顏色對比會被淡入動畫影響);1084 則 story 的總時間在 CI 有上限
 const RADIUS_USAGE_SETTLE_FRAMES = 3
+
+/**
+ * 例外 / 待決清單的一筆有沒有對到這個元素;對到就回對中的那一個 story 寫法(stories 裡的一項,結尾 * = 開頭相同),沒對到回 null。
+ * 呼叫端用回傳值記「這一項用過」—— 清單裡任何一項沒用過 = 過期。
+ * el.violation.rule = 圓角的 R0–R4,或 UI 幾何對照表其他列的 id(chrome-header-height 等)。
+ */
+function entryMatch(entry, story, el) {
+  if (entry.rule && entry.rule !== el.violation?.rule) return null
+  if (entry.tag && entry.tag !== el.tag) return null
+  const classes = new Set(String(el.cls).split(/\s+/))
+  if (!(entry.classIncludes ?? []).every((c) => classes.has(c))) return null
+  return entry.stories.find((s) => (s.endsWith('*') ? story.startsWith(s.slice(0, -1)) : story === s)) ?? null
+}
 
 class InstrumentError extends Error {}
 const fail = (msg) => { console.log(`✗ ${INSTRUMENT_FAIL_MARKER} ${msg}`); process.exit(2) }

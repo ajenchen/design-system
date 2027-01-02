@@ -32,10 +32,9 @@
 //       meta-test 的「完整路徑、檔案在 → 綠」「workflow 帶簽出前綴、檔案在 → 綠」兩面證明綠不是靠略過
 //       (2026-10-14 前帶目錄的引用與整個 .github/workflows 都是被略過的)
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
-import { join, posix, resolve } from 'node:path'
+import { basename, join, posix, resolve } from 'node:path'
 import { load as loadYaml } from 'js-yaml'
 import { scriptPathsByName } from '../../lib/script-placement.mjs'
-import { FORK_MANIFEST, forkShippedHookNames, readForkManifestHooks } from '../../lib/fork-shipped-hooks.mjs'
 
 const rootIndex = process.argv.indexOf('--root')
 if (rootIndex !== -1 && !process.argv[rootIndex + 1]) {
@@ -104,8 +103,36 @@ function resolvesOnDisk(rawName) {
     .some((dir) => existsSync(join(ROOT, dir, name)))
 }
 
+// 出貨給產品的 hook(canonical hook 樹的第二棵):fork manifest 的 hooks 在任一事件登記、檔案也真的在 FORK_ROOT 底下的那幾支(例:BL-714 (a) 的
+// check_fork_product_quality.sh,正本 scripts/fork-hook-overrides/)。出貨了但沒登記的不會被叫到,登記了但檔案不在的是死名,兩種都不算存在。
+const FORK_ROOT = 'packages/design-system/ds-canonical/fork'
+const FORK_MANIFEST = `${FORK_ROOT}/manifest.json`
+
+/**
+ * 出貨 hook 的檔名(純函式):接 fork manifest 的 hooks 物件與「repo 相對路徑的檔在不在」的判定,回 { names, problem }。
+ * hooks 不是物件 → problem(儀器失效由呼叫端決定怎麼紅);登記了但檔案不在 → 不算存在。
+ */
+function forkShippedHookNames(hooks, fileExists) {
+  const names = new Set()
+  if (!hooks || typeof hooks !== 'object' || Array.isArray(hooks)) return { names, problem: `讀不出 ${FORK_MANIFEST} 的 hooks(出貨 hook 的登記)` }
+  for (const descriptors of Object.values(hooks)) {
+    for (const descriptor of Array.isArray(descriptors) ? descriptors : []) {
+      const file = descriptor?.file
+      if (typeof file !== 'string' || !file) continue
+      if (!fileExists(`${FORK_ROOT}/${file}`)) continue
+      names.add(basename(file))
+    }
+  }
+  return { names, problem: null }
+}
+
+/** root 底下 fork manifest 的 hooks(讀不到 / 不是 JSON → null)。 */
+function readForkManifestHooks(root) {
+  try { return JSON.parse(readFileSync(join(root, FORK_MANIFEST), 'utf8')).hooks } catch { return null }
+}
+
 // 真的存在的 hook 檔名:hook 樹(含 lib/、tests/、retired/)、產品端薄啟動檔,加上出貨給產品的 hook(fork manifest 登記而且檔案在,
-// 判定住 scripts/lib/fork-shipped-hooks.mjs)。manifest 檔在卻讀不出來 = 儀器失效;整份沒有(夾具 repo)= 沒有出貨 hook 可認,只會讓更多名字紅。
+// 判定 = forkShippedHookNames)。manifest 檔在卻讀不出來 = 儀器失效;整份沒有(夾具 repo)= 沒有出貨 hook 可認,只會讓更多名字紅。
 const HOOK_HOMES = ['packages/design-system/ds-canonical/hooks', 'template/ds-product-template/.claude/hooks', 'packages/design-system/ds-canonical/fork/launchers']
 let hookNames = null
 function hookNamesOnDisk() {

@@ -80,7 +80,7 @@ originSessionId: 1920833e-4609-44e2-b985-811901d75155
 | Storybook dev server 在沙箱吐 `EMFILE: too many open files, watch`(ulimit 無效)→ 改動不進 module graph,看到舊碼 | 每輪驗證前用**新埠**重開,量測前 `curl <server>/<module path> \| grep <新符號>` 確認真的是新碼;靜態 build 只在收尾用 |
 | **CI 與傳訊** | |
 | hook 測試本機全綠、CI Linux 紅(分支相關案例) | CI 的 `git init` 預設分支是 master,本機是 main;fixture 要顯式 `git switch -c main`,本機用 `HOME=$TMPDIR/fakehome` + `init.defaultBranch master` 重現。**push 後必讀 PR checks,預覽站綠 ≠ CI 綠** |
-| 對另一個 session 傳訊回 `elevated_session_untrusted_device`(`mcp__claude-code-remote__send_message`:the session you named needs proof of a trusted device)| **不是 user 邊界,有已驗證的等價傳輸**:先 `ListAgents`(列出對方,例:`tt [b5c71d]` cloud idle)→ `SendMessage`,`to` 寫列出的名字(例:`"tt"`)。本機桌面 session 第一步就走這條(`check_session_message_route.sh` 會擋另一條);雲端 session 用來訊框裡寫的回覆方式。前提:這台 Mac 已加入信任裝置、Claude app 重開過。兩條都不通才把全文交給 user 轉傳,並寫明兩條各自的錯誤;流程 = `consumer-feedback-triage` SKILL Step 7,被拒後沒試就請 user 轉傳 → `stop_self_audit.sh` Mechanism 10 擋 |
+| 對另一個 session 傳訊回 `elevated_session_untrusted_device`(`mcp__claude-code-remote__send_message`:the session you named needs proof of a trusted device)| **不是 user 邊界,有已驗證的等價傳輸**:`ListAgents` → `SendMessage`。前提:這台 Mac 已加入信任裝置、Claude app 重開過。誰先走哪一條、兩條都不通怎麼辦 = `consumer-feedback-triage` SKILL Step 7;被拒後沒試就請 user 轉傳 → `stop_self_audit.sh` Mechanism 10 擋 |
 
 **發版鐵律**:immutable tag 不可重用 —— publish 前先確認 `package.json` 版號**未曾發過**(`releases/tags/v<version>` 404 才可);已發過 → bump 新版。
 **供應鏈閘不是自縛**:consumer 重建 `npm audit` fail-closed 是真警報,解法 = 升修補版 + overrides 釘住,走 consumer PR,不繞閘。

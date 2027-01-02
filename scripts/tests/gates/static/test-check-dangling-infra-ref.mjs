@@ -138,7 +138,7 @@ try {
     rmSync(join(fixture, `packages/design-system/ds-canonical/skills/${skill}`), { recursive: true, force: true })
   }
 
-  // 2026-12-20(0.1.0-beta.168):出貨給產品的 hook 只認 fork manifest 登記、而且檔案在 fork/ 底下的(scripts/lib/fork-shipped-hooks.mjs,
+  // 2026-12-20(0.1.0-beta.168):出貨給產品的 hook 只認 fork manifest 登記、而且檔案在 fork/ 底下的(forkShippedHookNames,
   // 三面:(s1) 登記了、檔案在 → 綠(BL-714 (a) check_fork_product_quality.sh 的形狀;修前紅);
   // (s2) 登記了、檔案不在(死名)→ 紅;(s3) 檔案在、manifest 沒登記(產品端不會叫到)→ 紅
   const fork = join(fixture, 'packages/design-system/ds-canonical/fork')
