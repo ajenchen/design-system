@@ -161,7 +161,7 @@ jobs:
           - { part: non-meta, timeout: 159 }
           - { part: non-meta-2, timeout: 77 }
     steps:
-      - name: Checkout the triggering commit(排程 / 手動 / repository_dispatch = main;分支請求 = 推上去的那個 commit)
+      - name: Checkout the triggering commit(排程 / repository_dispatch = main;手動 = 選的那條分支;分支請求 = 推上去的那個 commit)
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           persist-credentials: false
@@ -173,13 +173,14 @@ jobs:
           node-version-file: .node-version
           cache: npm
 
-      # 分支請求才需要(2026-12-19,0.1.0-beta.168 sched 包;BL-055):排程簽出的是 main,本機分支 main 就在;分支 push 只有那條分支是本機分支,
+      # 跑的不是 main 才需要(2026-12-19,0.1.0-beta.168 sched 包;BL-055):排程簽出的是 main,本機分支 main 就在;對別條分支跑時只有那條分支是本機分支,
       # main 只在 origin/main。gate meta-test 的快照用 git clone --local(scripts/lib/disposable-repository-snapshot.mjs),只帶得走本機分支 ——
       # 快照裡沒有 main / origin/main,要跟 main 比的閘(token-creation「新增」、visual-audit 預設 base 鏈、build-graph)在分支上一律儀器失效紅
       #(第二輪 run 50446253409 core:test-token-creation-invariant「拿不到 origin/main 或 main」)。建一個指向 origin/main 的本機 main,快照裡就有
-      # origin/main = 真的 main,跟 PR 一樣拿 main 當比較基準;排程 / 手動 / dispatch 不走這一步(本機 main 已經是被測的那個 commit)。
-      - name: Local main for branch requests(快照要帶得走 main 當比較基準)
-        if: ${{ github.event_name == 'push' }}
+      # origin/main = 真的 main,跟 PR 一樣拿 main 當比較基準。看的是「簽出的是不是 main」,不是「怎麼觸發的」:手動也能選別條分支跑,
+      # 原本只認分支 push,手動對分支跑時 browser-7 就儀器失效紅(run 53246399004「Not a valid object name origin/main」)。
+      - name: Local main when the run is not on main(快照要帶得走 main 當比較基準)
+        if: ${{ github.ref != 'refs/heads/main' }}
         run: git branch --no-track main refs/remotes/origin/main
 
       - name: Install locked dependencies once
@@ -205,13 +206,13 @@ jobs:
       - name: Provision the locked provider CLI toolchain
         run: npm run setup:provider-cli
 
-      # 分支請求才需要(2026-12-19,0.1.0-beta.168 sched 包修正輪必修 4;BL-055):要跟「合併基底那一份建置」比的閘
-      #(data-table-baseline-invariant 基準預設 tmp/ref-storybook)在 main 排程上候選就是合併基底建的;分支請求有合併基底之後的提交,
+      # 跑的不是 main 才需要(2026-12-19,0.1.0-beta.168 sched 包修正輪必修 4;BL-055;條件同上一步):要跟「合併基底那一份建置」比的閘
+      #(data-table-baseline-invariant 基準預設 tmp/ref-storybook)在 main 排程上候選就是合併基底建的;別條分支有合併基底之後的提交,
       # 沒有參考建置就 MISSING-BUILD(第三輪 run 50453773693 browser-1)—— 那支閘寫明不准略過,所以補前置:照 ci.yml
       #「Build the reference (main) Storybook」同一套在合併基底建一份,run-gate-meta-tests.mjs bringReferenceBuild 在 lane 建完候選後帶進快照。
-      # 只在 lane-build 的 browser 段建(其他段沒有 storybook);排程 / 手動 / dispatch 不走這一步。
-      - name: Reference Storybook at the merge base(分支請求才建)
-        if: ${{ github.event_name == 'push' && startsWith(matrix.part, 'browser-') }}
+      # 只在 lane-build 的 browser 段建(其他段沒有 storybook);在 main 上跑不走這一步。
+      - name: Reference Storybook at the merge base(不在 main 上跑才建)
+        if: ${{ github.ref != 'refs/heads/main' && startsWith(matrix.part, 'browser-') }}
         run: |
           set -euo pipefail
           REF_SHA="$(git merge-base HEAD origin/main)"
