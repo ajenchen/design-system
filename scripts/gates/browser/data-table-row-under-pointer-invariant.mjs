@@ -46,7 +46,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { INSTRUMENT_FAIL_MARKER, launchBrowser, openStory, StoryRenderInstrumentError, installPendingTimerLedger, untilSettled } from '../../lib/launch-browser.mjs'
 import { startA11yStaticServer } from '../../lib/a11y-static-server.mjs'
-import { blockOnceScrolling } from '../../lib/held-scroll.mjs'
+import { flingThenPress, pressAt, wheelAt } from '../../lib/held-scroll.mjs'
 import { MAX_ROW_UNDER_POINTER_ATTEMPTS as MAX_ATTEMPTS, MIN_ROW_UNDER_POINTER_FRAMES, MIN_ROWS_PASSED, rowUnderPointerVerdict } from '../../lib/hover-latency-policy.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -150,8 +150,6 @@ async function flingThenOpen() {
       await page.mouse.move(at.x, at.y); await untilSettled(page)
       return at
     }
-    const wheel = (at, deltaY = 400) => cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', ...at, deltaX: 0, deltaY })
-    const press = async (at) => { for (const type of ['mousePressed', 'mouseReleased']) await cdp.send('Input.dispatchMouseEvent', { type, ...at, button: 'left', clickCount: 1 }) }
     const flings = []
     for (const [wait, key] of FLINGS) {
       const at = await aim(!!key)
@@ -168,20 +166,22 @@ async function flingThenOpen() {
       })
       if (key) await page.evaluate(({ x, y }) => document.elementFromPoint(x, y).closest('button[aria-haspopup="menu"]').focus({ preventScroll: true }), at)
       // 鍵盤的不卡:焦點跟著那一列走;一開始捲就按,那時最多捲了 240px、最下面那一列一定還在,跟機器快慢無關。小步捲那一列才不會一下就被拆掉,看得出有沒有往回跳
-      if (!key) await blockOnceScrolling(page, { after: 0, hold: 500 })
-      const sent = []
-      for (let i = 0; i < (key ? 30 : 14); i++) {
-        sent.push(wheel(at, key ? 120 : 400)); await new Promise((done) => setTimeout(done, 16)) // 固定等待:滾輪一格一格送的節奏(約一個影格一格)
-        if (key && i === wait) sent.push(page.keyboard.press(key))
+      if (!key) await flingThenPress(page, cdp, at, { wait })
+      else {
+        const sent = []
+        for (let i = 0; i < 30; i++) {
+          sent.push(wheelAt(cdp, at, 120)); await new Promise((done) => setTimeout(done, 16)) // 固定等待:滾輪一格一格送的節奏(約一個影格一格)
+          if (i === wait) sent.push(page.keyboard.press(key))
+        }
+        await Promise.all(sent)
       }
-      if (!key) { await new Promise((done) => setTimeout(done, wait)); sent.push(press(at)) } // 固定等待:停多久才按,就是這一格要量的條件
-      await Promise.all(sent); await untilSettled(page, '甩完點「⋯」', MENU_STILL)
+      await untilSettled(page, '甩完點「⋯」', MENU_STILL)
       const pressed = await page.evaluate(() => window.__pressed), carried = pressed.far - pressed.top, back = Math.round(pressed.back), read = await readMenu(page)
       flings.push({ wait, key, seen: pressed.more && carried > 1000, pressed, carried, ...read, back, ok: (!!key || read.ok) && !back })
     }
     const at = await aim()
-    await press(at); await page.waitForSelector(MENU, { timeout: 10_000 }); await untilSettled(page, '打開選單', MENU_STILL)
-    await page.mouse.move(at.x - 300, at.y); for (let i = 0; i < 5; i++) await wheel({ x: at.x - 300, y: at.y })
+    await pressAt(cdp, at); await page.waitForSelector(MENU, { timeout: 10_000 }); await untilSettled(page, '打開選單', MENU_STILL)
+    await page.mouse.move(at.x - 300, at.y); for (let i = 0; i < 5; i++) await wheelAt(cdp, { x: at.x - 300, y: at.y })
     await untilSettled(page, '滾走', MENU_STILL)
     return { flings, seenThenGone: await readMenu(page) }
   } finally {

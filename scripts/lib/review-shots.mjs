@@ -19,7 +19,7 @@ import { createHash } from 'node:crypto'
 
 export const SHOTS_FORMAT = 'review-shots-v1'
 /** 會改變畫面的操作。 */
-export const OPERATION_KINDS = Object.freeze(['click', 'rightClick', 'hover', 'press', 'type', 'drag', 'wheel'])
+export const OPERATION_KINDS = Object.freeze(['click', 'rightClick', 'hover', 'press', 'type', 'drag', 'wheel', 'fling'])
 /** 操作之後看到什麼;沒看到就拍不成、不寫紀錄。 */
 export const SEEN_KINDS = Object.freeze(['see', 'gone', 'value', 'focused', 'enabled', 'disabled', 'checked', 'unchecked'])
 export const STEP_KINDS = Object.freeze([...OPERATION_KINDS, ...SEEN_KINDS, 'wait'])
@@ -72,10 +72,12 @@ export function operationsIn(text) {
   return OPERATION_WORDS.filter(([kind, re]) => re.test(kind === 'click' ? withoutKeys : t)).map(([kind]) => kind)
 }
 const OPERATION_LABEL = Object.freeze({ press: '按鍵盤', type: '打字', hover: '滑過', drag: '拖', wheel: '捲', click: '點' })
+/** 同一種操作的另一種做法:右鍵也是點;甩到一半按下(fling)= 捲 + 點。 */
+const ALSO = Object.freeze({ rightClick: ['click'], fling: ['wheel', 'click'] })
 /** 這筆紀錄做過這種操作,而且做完有記看到什麼。 */
 export function operated(record, kind) {
   const steps = record?.steps ?? []
-  const last = steps.findLastIndex((s) => kindOf(s) === kind || (kind === 'click' && kindOf(s) === 'rightClick'))
+  const last = steps.findLastIndex((s) => kindOf(s) === kind || ALSO[kindOf(s)]?.includes(kind))
   return last >= 0 && steps.slice(last + 1).some((s) => SEEN_KINDS.includes(kindOf(s)))
 }
 

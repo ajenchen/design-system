@@ -18,7 +18,7 @@
  *   forcedColors: true = 開著 Windows 高對比拍(瀏覽器模擬,不是真的 Windows;theme: 'dark' 用黑底那一組,不寫用白底)。紀錄會寫,圖說沒寫「高對比」就不出頁
  *   (產品畫面:story 換成 screen「哪個畫面、怎麼打開」+ path)
  *   steps 一步一種,照順序做:{ click|rightClick|hover: 目標 }、{ press: 'Escape', times?: 2 }、{ type: '字' }、{ drag: 目標, by: [x, y] }、
- *     { wheel: [x, y], at?: 目標 }、{ wait: 毫秒 };看到什麼:{ see|gone|focused|enabled|disabled|checked|unchecked: 目標 }、{ value: 目標, is: '字' }(沒看到 → 這一張拍不成、不寫紀錄)
+ *     { wheel: [x, y], at?: 目標 }、{ wait: 毫秒 }、{ fling: 目標 }(指標放在目標上往下甩,還在捲就原地按下;沒按中、按下後沒再捲 → 拍不成);看到什麼:{ see|gone|focused|enabled|disabled|checked|unchecked: 目標 }、{ value: 目標, is: '字' }(沒看到 → 這一張拍不成、不寫紀錄)
  *   目標 = '整段字' | { role, name?, exact?, nth?, within? } | { text, … } | { label, … } | { css, nth?, within? }
  *   clip = [x, y, 寬, 高] | { around: [目標, …], pad?: 16 | [左右, 上下], width?, height? };不寫 = 整個視窗
  *   picture: false = 只操作不拍,給看圖頁「現在」那一句當依據(nowFrom)
@@ -28,6 +28,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import assert from 'node:assert/strict'
 import { isDirectRun } from '../lib/direct-run.mjs'
+import { flingThenPress, pressAt, wheelAt } from '../lib/held-scroll.mjs'
 import { SHOTS_FORMAT, jobProblems, mergeRecords, operated, operationsIn, noFigureProblem, recordLine, sha256Of, shotJudge } from '../lib/review-shots.mjs'
 
 const STEP_TIMEOUT_MS = 8_000 // @value-role: tolerance — 單一步驟等元素出現的上限;等不到就是步驟寫錯,不是慢
@@ -43,6 +44,24 @@ export function locate(scope, given) {
         : base.locator(t.css)
   return found.filter({ visible: true }).nth(t.nth ?? 0)
 }
+/** 甩到一半按下的那一步:按中的是不是目標那一種鈕(捲動中輪到別一列的同名那顆也算)、按下之後有沒有再捲,由頁面自己記;`press` 只給自測換成會壞的那一種。 */
+export async function flingOn(page, on, name, press = flingThenPress) {
+  await on.hover({ timeout: STEP_TIMEOUT_MS })
+  const at = await on.evaluate((el) => {
+    const b = el.getBoundingClientRect()
+    const seen = window.__fling = { hit: null, after: 0 }
+    const same = (o) => Boolean(o) && ['aria-label', 'role', 'type'].every((a) => o.getAttribute(a) === el.getAttribute(a)) && o.textContent === el.textContent
+    addEventListener('pointerdown', (e) => { seen.hit = same(e.target.closest(el.tagName)); addEventListener('scroll', () => { seen.after++ }, { capture: true }) }, { capture: true, once: true })
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+  }, undefined, { timeout: STEP_TIMEOUT_MS })
+  const { settleAfterInteraction } = await import('../lib/launch-browser.mjs')
+  const cdp = await page.context().newCDPSession(page)
+  try { await press(page, cdp, at); await settleAfterInteraction(page, { frames: 30 }) } finally { await cdp.detach().catch(() => {}) }
+  const seen = await page.evaluate(() => window.__fling)
+  if (!seen.hit) throw new Error(`甩到一半按下,沒有按中「${name}」`)
+  if (!seen.after) throw new Error(`按下「${name}」之後沒有再捲 —— 拍到的是停住才按`)
+  return `還在捲的時候按中「${name}」`
+}
 /** 做一步;看到什麼的步驟回一句話,看不到就丟。 */
 async function take(page, step) {
   const at = (t) => locate(page, t)
@@ -50,6 +69,7 @@ async function take(page, step) {
   if ('click' in step) return void await at(step.click).click(o)
   if ('rightClick' in step) return void await at(step.rightClick).click({ ...o, button: 'right' })
   if ('hover' in step) return void await at(step.hover).hover(o)
+  if ('fling' in step) return flingOn(page, at(step.fling), named(step.fling))
   if ('press' in step) { for (let i = 0; i < (step.times ?? 1); i++) await page.keyboard.press(step.press); return undefined }
   if ('type' in step) return void await page.keyboard.type(step.type)
   if ('wait' in step) return void await page.waitForTimeout(step.wait) // 固定等待:拍圖的人在步驟裡自己寫的停頓(動畫走完、延遲出現的提示),沒有元素可以等
@@ -186,6 +206,7 @@ async function selftest(storybook) {
   eq(operationsIn('按一下 Esc'), ['press'], '按 Esc 算鍵盤、不算點')
   eq(operationsIn('按鈕靠右,有捲軸'), [], '按鈕、捲軸是名詞')
   eq(operated({ steps: [{ see: 'x' }, { click: 'y' }] }, 'click'), false, '先看後點 → 沒看結果')
+  eq(['wheel', 'click', 'press'].map((kind) => operated({ steps: [{ fling: 'x' }, { gone: 'y' }] }, kind)), [true, true, false], '甩到一半按下 = 捲過也點過')
   red([noFigureProblem('平台和首頁的圓形和說明用的頁面', '畫面都不會變')], '點名了畫面', '點名畫面卻說不會變 → 紅')
   eq(noFigureProblem('平台和首頁的圓形', '正式範例拍不到'), null, '寫拍不到的原因 → 綠')
   eq([jobProblems({ name: 'a', story: 's', steps: [{ evaluate: 'document.body.innerHTML = ""' }] }).length, jobProblems({ name: 'a', story: 's', steps: [{ click: 'x' }] }).length], [1, 0], '不收任意程式')
@@ -214,6 +235,26 @@ async function selftest(storybook) {
   eq([corner('dark-forced'), corner('light-forced'), corner('dark-plain').join() !== '0,0,0'], [[0, 0, 0], [255, 255, 255], true], '高對比真的開了:底色換成系統的')
   assert.notEqual(back['light-forced'].sha256, back['light-plain'].sha256, '白底高對比跟平常的淺色不是同一張')
   eq([back['dark-forced'].forcedColors, back['dark-plain'].forcedColors], [true, undefined], '紀錄寫有沒有開')
+  // 甩到一半按下:照正式的按,按得中、按完還在捲;等表格停了才按、按偏一格 → 都要拍不成
+  const table = Object.values(JSON.parse(readFileSync(join(storybook, 'index.json'), 'utf8')).entries).find((e) => e.type === 'story' && /datatable-展示--roadmap-all-in-one$/.test(e.id))
+  const more = { css: '[data-datatable-panel="right"] [data-row-index] button[aria-haspopup="menu"]', nth: 6 }
+  const { launchBrowser, openStory, settleAfterInteraction } = await import('../lib/launch-browser.mjs')
+  const { startA11yStaticServer } = await import('../lib/a11y-static-server.mjs')
+  const server = await startA11yStaticServer({ rootDirectory: storybook, defaultFile: 'iframe.html' })
+  const flung = []
+  try {
+    for (const press of [undefined,
+      async (page, cdp, at) => { for (let i = 0; i < 14; i++) await wheelAt(cdp, at); await settleAfterInteraction(page, { frames: 30 }); await pressAt(cdp, at) },
+      (page, cdp, at) => flingThenPress(page, cdp, { ...at, x: at.x - 200 })]) {
+      const browser = await launchBrowser({})
+      try {
+        const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+        await openStory(page, storyUrl(server.origin, { story: table.id }), { settleFrames: 10, notFound: server.notFound })
+        flung.push(await flingOn(page, locate(page, more), '⋯', press).catch((e) => e.message))
+      } finally { await browser.close() }
+    }
+  } finally { await server.stop() }
+  eq(flung, ['還在捲的時候按中「⋯」', '按下「⋯」之後沒有再捲 —— 拍到的是停住才按', '甩到一半按下,沒有按中「⋯」'], '甩到一半按下:三種')
   console.log('✔ shoot-review-pictures selftest(純函式 + 瀏覽器)')
 }
 
