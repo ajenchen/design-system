@@ -180,7 +180,7 @@ import {
   shardFromArgs,
 } from '../../lib/ds-source-harness.mjs'
 import { DEFAULT_BROWSER_LANES, lanesFromArgs, pageLanes, runLanes } from '../../lib/browser-lanes.mjs'
-import { rowsOfMutant, runSourceRows, sourceMutantShards } from '../../lib/ds-source-rows.mjs'
+import { rowsOfMutant, runSourceRows, sourceMutantShards, traceMove } from '../../lib/ds-source-rows.mjs'
 import { sourceRowsControl } from '../../lib/ds-source-rows-control.mjs'
 import { holdExit } from '../../lib/key-in-gap.mjs'
 import { PNG } from 'pngjs'
@@ -2150,7 +2150,7 @@ const CASES: any = {
   'hide-dense-pins': () => <Width><T columns={WRAP} data={TALL} maxHeight={400} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} /></Width>, 'hide-dense-few': () => <Width><T columns={WRAP} data={TALL.slice(0, 12)} maxHeight={400} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} /></Width>,
   'all-pinned': () => <T columns={LINES} data={TALL} maxHeight={400} pinnedLeftColumns={['c0']} pinnedRightColumns={['c1']} />,
   'under-fill': () => <Capped />,
-  'jump-wrap': () => <Around><T columns={WRAP} data={TALL} maxHeight={300} /></Around>,
+  'jump-wrap': () => <Around><T columns={WRAP} data={TALL} maxHeight={300} /></Around>, 'jump-lines': () => <Around><T columns={LINES} data={R400} maxHeight={300} rowActions={actions} /></Around>,
   'up-left': () => <Up pinnedLeftColumns={PINS} />, 'up-right': () => <Up pinnedRightColumns={PINS_C2} />, 'up-both': () => <Up pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'up-actions': () => <Up rowActions={actions} />, 'up-more': () => <More />, 'up-pick': () => <Up pinnedLeftColumns={PINS} selectable />, 'up-dialog': () => <UpDialog />, 'up-sheet': () => <Up spreadsheetMode />,
   'again-left': () => <Again pinnedLeftColumns={PINS} />, 'again-right': () => <Again pinnedRightColumns={PINS_C2} />, 'again-both': () => <Again pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'keep-pins': () => <Keep n={28} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'keep-virtual': () => <Keep n={200} />, 'keep-30-flat': () => <Keep n={30} flat />, 'keep-31-flat': () => <Keep n={31} flat />, 'keep-30': () => <Keep n={30} />, 'keep-31': () => <Keep n={31} />, 'keep-30-pins': () => <Keep n={30} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'keep-31-pins': () => <Keep n={31} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'keep-30-pick': () => <Keep n={30} selectable />, 'keep-31-pick': () => <Keep n={31} selectable />, 'keep-virtual-flat': () => <Keep n={200} flat />, 'keep-virtual-pins': () => <Keep n={200} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />,
   'again-virtual': () => <Again n={200} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />,
@@ -2928,6 +2928,34 @@ const SOURCE_ROWS = [
       const more = await pressFar(page, d, '中間', 0.5, 'End', 'button', { show: 'up-more' }), loads = await page.evaluate(() => window.__loads)
       seen.push([`載入更多 ${loads} 批 離底 ${more.left}`, loads === 1 && more.left > 1000])
       return [seen.every(([, ok]) => ok), seen.map(([text]) => text).join('、')]
+    } },
+  { id: 'Q-edge-after-page', group: 'edge', show: 'jump-lines', motion: 'no-preference', what: '每列標準高的長表,焦點在列上的按鈕:按 End、Home → 直接到,途中不滑;按一次 PageDown(PageUp)、頁面忙著換列時馬上按 End(Home)→ 每一次都到最底(最上面),不會沒反應',
+    run: async ({ page, d }) => {
+      const BOX = '[data-datatable-hscroll]', seen = []
+      for (const [page1, key, part, far] of [['PageDown', 'End', 0, (b) => b.scrollHeight - b.clientHeight], ['PageUp', 'Home', 1, () => 0]]) {
+        const end = await page.evaluate(`(${far})(document.querySelector('${BOX}'))`)
+        /** 從 part 出發、焦點放在看得到的那一列的按鈕上 */
+        const ready = async () => {
+          await page.evaluate(([sel, part]) => { const box = document.querySelector(sel); box.scrollTop = (box.scrollHeight - box.clientHeight) * part }, [BOX, part]); await d.settle()
+          if (!await page.evaluate((sel) => { const box = document.querySelector(sel), b = box.getBoundingClientRect(), at = [...box.querySelectorAll('[data-row-index] button')].find((el) => { const r = el.getBoundingClientRect(); return r.top > b.top + 60 && r.bottom < b.bottom }); at?.focus({ preventScroll: true }); return document.activeElement === at }, BOX)) throw new InstrumentError('看得到的列裡沒有按鈕可以聚焦')
+        }
+        await ready()
+        const { to, between } = await traceMove(page, BOX, 'scrollTop', () => page.keyboard.press(key))
+        seen.push([`按 ${key} → ${to}、途中 ${between} 個位置`, Math.abs(to - end) <= 1 && between === 0])
+        // 每收到一次捲動就忙一段 = 大表換列時的主執行緒。瀏覽器丟鍵只在翻頁動畫剛跑完的那一小段,前後掃過去
+        await page.evaluate((sel) => { window.__busy = () => { const t = performance.now(); while (performance.now() - t < 80); }; document.querySelector(sel).addEventListener('scroll', window.__busy) }, BOX)
+        const lost = []
+        for (let gap = 100; gap <= 260; gap += 20) {
+          await ready()
+          await page.keyboard.press(page1); await page.waitForTimeout(gap) // 固定等待:量的就是「隔多久按下一個鍵」
+          await page.keyboard.press(key); await d.settle()
+          const at = await page.evaluate((sel) => Math.round(document.querySelector(sel).scrollTop), BOX)
+          if (Math.abs(at - end) > 1) lost.push(`${gap}ms 停在 ${at}`)
+        }
+        await page.evaluate((sel) => document.querySelector(sel).removeEventListener('scroll', window.__busy), BOX)
+        seen.push([`${page1} 之後 100–260ms 按 ${key},9 次沒到 ${lost.length} 次${lost.length ? `(${lost.join('、')})` : ''}`, !lost.length])
+      }
+      return [seen.every(([, ok]) => ok), seen.map(([text]) => text).join(';')]
     } },
   { id: 'Q-bar-bottom', group: 'jump', show: 'up-actions', motion: 'no-preference', what: '有換行欄的長表拖直捲軸:拖到軌道最底一次就看得到最後一列、拇指不往回縮、放開後停在最底,放開後馬上往上滾不被拉回去;停一下再一口氣拖到底馬上放開也一樣;拖回最頂 = 第一列;按一下軌道剛好捲一頁',
     run: async ({ page, d, mutated }) => {
@@ -3794,7 +3822,9 @@ const SOURCE_MUTANTS = [
   { id: 'jump-content-watched', group: 'jump', what: '列的尺寸通知裡把內容改高時沒有先放開內容那一層(修前)', file: DATA_TABLE, red: ['Q-jump-quiet', 'Q-up-quiet', 'Q-drag-width-quiet'],
     apply: (src) => replaceOnce(src, /pauseContentRef\.current\?\.\(\); /, '') },
   { id: 'home-left-to-browser', group: 'jump', what: '列高不一的長表按 Home、End 交給瀏覽器捲:路上的列量到真高,動畫停在半路(修前)', file: DATA_TABLE, red: ['Q-home-top', 'Q-end-bottom'],
-    apply: (src) => replaceOnce(src, /if \(\(rowsJump \|\| own\) && !off/, 'if (own && !off') },
+    apply: (src) => replaceOnce(src, /if \(\(useVirtual \|\| own\) && !off/, 'if (own && !off') },
+  { id: 'plain-edge-to-browser', group: 'edge', what: '每列標準高的長表,焦點在列裡的 Home、End 交給瀏覽器捲:翻頁之後馬上按會被丟掉(BL-1614 修前)', file: DATA_TABLE, red: ['Q-edge-after-page'],
+    apply: (src) => replaceOnce(src, /if \(\(useVirtual \|\| own\) && !off/, 'if (((useVirtual && rowsMayGrow) || own) && !off') },
   { id: 'home-taken-from-typing', group: 'jump', what: '格子裡的輸入框按 Home、End 也被接走:游標沒動,表跳到最上面、最底', file: DATA_TABLE, red: ['Q-home-top', 'Q-end-bottom'],
     apply: (src) => replaceOnce(src, /isTextEntryElement\(from\) \|\| /, '') },
   { id: 'end-written-once', group: 'jump', what: '按 End 只寫一次當下的底:最後那幾列量到真高,底又往下移(修前捲動區那一種)', file: DATA_TABLE, red: ['Q-end-bottom', 'Q-root-scroll'],
@@ -3802,7 +3832,7 @@ const SOURCE_MUTANTS = [
   { id: 'end-keeps-chasing', group: 'jump', what: '按 End 之後一段時間一直補到現在的底:往上滾被拉回去,捲到底才載入的表一批接一批載', file: DATA_TABLE, red: ['Q-end-bottom'],
     apply: (src) => replaceOnce(src, /virtualizer\.scrollToIndex\(end \? rows\.length - 1 : 0, \{ align: end \? 'end' : 'start' \}\)/, '{ box.scrollTop = end ? box.scrollHeight : 0; if (end) for (let i = 1; i <= 40; i++) setTimeout(() => { box.scrollTop = box.scrollHeight }, i * 25) }') },
   { id: 'end-stop-own', group: 'jump', what: '焦點在捲動區、最外層時自己算 End 的位置,不走共用的那一條', file: DATA_TABLE, red: ['Q-end-bottom', 'Q-root-scroll'],
-    apply: (src) => replaceOnce(src, /if \(edge && rowsJump\) virtualizer/, 'if (edge && rowsJump && !own) virtualizer') },
+    apply: (src) => replaceOnce(src, /if \(edge && useVirtual\) virtualizer/, 'if (edge && useVirtual && !own) virtualizer') },
   { id: 'bar-shrinks-in-hand', group: 'jump', what: '拖直捲軸時總高照樣跟著變:拇指在滑鼠底下往回縮,拖到底還差好幾頁(修前)', file: DATA_TABLE, red: ['Q-bar-bottom'],
     apply: (src) => replaceOnce(src, /const letGo = bar && \(bar\.rows !== [^\n]*/, 'const letGo = bar') },
   { id: 'bar-end-not-held', group: 'jump', what: '拖到最底時只到當下的底:最後那幾列量到真高,底又往下移', file: DATA_TABLE, red: ['Q-bar-bottom'],
@@ -4592,7 +4622,7 @@ const againPlaced = bodyAhead && [...sourceMutantShards(AGAIN_ROWS, AGAIN_MUTANT
 // 下一段一條線的秒數要乘上同時幾條線才是同一個單位
 const againAhead = bodyAhead?.map((secs, k) => PLAN_LANES * (secs + againWall([...(k ? [] : AGAIN_ROWS.map((row) => againSecs([row]))), ...againPlaced.filter(([, at]) => at === k).map(([m]) => againSecs(rowsOfMutant(AGAIN_ROWS, m)))])))
 const ROW_SECS = {
-  'G-click-after-overlay': 6, 'M-close-frees-each': 22, 'M-close-tells-left': 8, 'M-close-still-hidden': 13, 'M-close-late-tab': 6, 'M-close-at-load': 4, 'E-renewed-opener': 10, 'Q-hide-width-quiet': 7, 'Q-hide-dense-first': 25, 'Q-hide-swap-first': 8, 'Q-jump-quiet': 4, 'Q-home-top': 5, 'Q-end-bottom': 7, 'Q-root-scroll': 6, 'Q-root-esc': 2, 'Q-up-quiet': 22, 'Q-drag-width-quiet': 10, 'Q-again-bottom': 4, 'Q-again-hidden-virtual': 41,
+  'G-click-after-overlay': 6, 'M-close-frees-each': 22, 'M-close-tells-left': 8, 'M-close-still-hidden': 13, 'M-close-late-tab': 6, 'M-close-at-load': 4, 'E-renewed-opener': 10, 'Q-hide-width-quiet': 7, 'Q-hide-dense-first': 25, 'Q-hide-swap-first': 8, 'Q-jump-quiet': 4, 'Q-home-top': 5, 'Q-end-bottom': 7, 'Q-edge-after-page': 11, 'Q-root-scroll': 6, 'Q-root-esc': 2, 'Q-up-quiet': 22, 'Q-drag-width-quiet': 10, 'Q-again-bottom': 4, 'Q-again-hidden-virtual': 41,
   'Q-keep-place': 40, 'Q-keep-place-cross': 46, 'Q-keep-place-hidden': 48, 'Q-keep-place-own-scroll': 46, 'Q-keep-place-filter': 4, 'Q-keep-place-rolling': 6, 'Q-keep-place-not': 4, 'W-paged-outside': 4,
   'K-pick-tab': 17, 'K-pick-tab-sheet': 23, 'E-locked-drops-draft-cell': 12, 'E-locked-drops-draft-sheet': 5, 'E-locked-drops-draft-over': 6, 'E-over-avatar': 6, 'E-column-gone': 12, 'E-gone-to-sheet': 12, 'B-edit-pinned': 10, 'B-edit-pinned-sheet': 13, 'B-edit-covered': 5, 'D-row-edges': 4, 'D-stops': 7, 'M-scroll-frees-rows': 10,
 }
