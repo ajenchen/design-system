@@ -193,8 +193,9 @@ function DataTableSortManagerInner<TData extends RowData>({
           DS 範例接成清空 —— 文案改用篩選 / 欄位顯示面板既有的「恢復預設」)。 */}
       <PanelHeader
         title={labels.title}
+        showReset={showReset}
         resetLabel={labels.resetToDefault}
-        onReset={showReset ? (e) => { if (defaultSorting) bulk.run(e, defaultSorting, labels.resetToDefaultDone) } : undefined}
+        onReset={(e) => { if (defaultSorting) bulk.run(e, defaultSorting, labels.resetToDefaultDone) }}
         closeLabel={labels.close}
         onClose={onClose}
         dismissRef={dismissRef}

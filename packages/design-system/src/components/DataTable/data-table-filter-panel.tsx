@@ -390,8 +390,9 @@ function DataTableFilterPanelInner<TData extends RowData>({
       {/* 標題列與排序面板同一份(lib/panel-bulk-action.tsx `PanelHeader`) */}
       <PanelHeader
         title={labels.title}
+        showReset={showReset}
         resetLabel={labels.resetToDefault}
-        onReset={showReset ? (e) => { if (defaultValue) bulk.run(e, defaultValue, labels.resetToDefaultDone) } : undefined}
+        onReset={(e) => { if (defaultValue) bulk.run(e, defaultValue, labels.resetToDefaultDone) }}
         closeLabel={labels.close}
         onClose={onClose}
         dismissRef={dismissRef}
