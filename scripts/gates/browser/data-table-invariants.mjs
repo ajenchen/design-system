@@ -4920,7 +4920,7 @@ const IS_CUT = await isCutBundle()
 // 差不到 1px:兩個整數一樣,畫面上已經有「…」。表格範例的品名差很多,只比整數也抓得到,所以另外搭一格;弄壞 = 元件那一支只比整數。
 for (const [who, code, sees] of [
   ['字只超出 0.4px(整數一樣)也算被截斷', IS_CUT, true],
-  ['對照組|判準改回只比整數 → 看不出來', await isCutBundle(mutantFor(REPO_ROOT, 'hooks/use-truncated.ts', (text) => replaceOnce(text, /(el\.scrollWidth > el\.clientWidth) \|\| \(el\.childElementCount === 0 [^\n]+/, '$1'))), false],
+  ['對照組|判準改回只比整數 → 看不出來', await isCutBundle(mutantFor(REPO_ROOT, 'hooks/use-truncated.ts', (text) => replaceOnce(text, /(el\.scrollWidth > el\.clientWidth) \|\| \(!el\.childElementCount && textOverflows\(el\)\)/, '$1'))), false],
 ]) {
   await page.goto('about:blank')
   await page.setContent(`<!doctype html><body style="margin:0;font:16px sans-serif"><div role="table"><div data-datatable-header-panel="center"><div role="columnheader" data-column-id="x">x</div></div>

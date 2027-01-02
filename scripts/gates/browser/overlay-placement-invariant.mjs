@@ -470,7 +470,7 @@ const MUTANTS = [
     what: '焦點進到截斷的字裡就強制同步重畫(BL-1241 第一版):程式放的焦點還在 React 的 effect 裡,開發模式報錯',
     file: 'patterns/element-anatomy/truncated-text.tsx',
     expectRed: ['T-late-link-focused'],
-    apply: (src) => replaceOnce(src, /onFocusCapture=\{engaged \? undefined : engage\}/, 'onFocusCapture={engaged ? undefined : () => flushSync(engage)}'),
+    apply: (src) => replaceOnce(src, /(onFocusCapture: [^\n]+=> \{ )engage\(\)/, '$1flushSync(engage)'),
   },
   {
     id: 'popper-anchor-no-reassert',
