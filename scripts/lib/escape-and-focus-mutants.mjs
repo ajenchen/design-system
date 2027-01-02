@@ -1280,7 +1280,7 @@ export const MUTANTS = [
     id: 'truncated-host-measured-late',
     what: '焦點到了才量出放不下,提示卻不補開:表格或產品自己搬焦點,第一次停到連結上不出提示',
     file: 'components/Tooltip/tooltip.tsx',
-    expectRed: ['T-truncated-host', 'T-truncated-key'],
+    expectRed: ['T-truncated-host', 'T-truncated-key', 'T-truncated-late-link'],
     apply: (src) => replaceOnce(src, /if \(opensOnFocus\(event\)\) queueMicrotask/, 'if (false) queueMicrotask'),
   },
   {
