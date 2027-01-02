@@ -434,7 +434,7 @@ async function main() {
       if (SELFTEST) {
         if (fail) console.log(`\n✗ 現行原始碼(selftest 基準 = 一趟完整判定)有 ${fail} 格紅 —— 這是產品裁決;對照組不跑`)
         else {
-          for (const mutant of MUTANTS) {
+          for (const mutant of process.env.TRIAL_TOUCH ? [{ name: '標記點往下 5px(碰到數字)', expect: ['SC7', 'SC10'], css: 'td > button::before { top: 9px !important; }' }, ...MUTANTS.filter((one) => one.expect.includes('SC7'))] : MUTANTS) {
             const red = (await runOnce(page, mutant)).filter((r) => !r.ok).map((r) => r.id)
             const caught = mutant.expect.length ? mutant.expect.every((prefix) => red.some((id) => id.startsWith(prefix))) : red.length === 0
             console.log(`${caught ? '✓' : '✗'} 對照組「${mutant.name}」${caught ? (mutant.expect.length ? `點名 ${mutant.expect.join(' / ')}` : '照樣全綠') : `沒有全部點名(應紅 ${mutant.expect.join(' / ') || '無'},實紅 ${red.join(' / ') || '無'})`}`)
