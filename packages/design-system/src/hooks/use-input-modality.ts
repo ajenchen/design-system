@@ -126,7 +126,7 @@ function isShortcutKey(e: KeyboardEvent): boolean {
 
 let keyCount = 0
 /**
- * @internal — 到現在按過幾次功能鍵(Tab、方向鍵、Enter、Esc …;打字不算)。拿兩個時間點的數字比 = 中間使用者有沒有再用鍵盤走動:
+ * @internal — 到現在按過幾次功能鍵(Tab、方向鍵、Enter、退格、Esc …;打字與空白鍵不算,輸入法組字時瀏覽器報成 `Process` 的算)。拿兩個時間點的數字比 = 中間使用者有沒有再用鍵盤走動:
  * 程式把焦點放到一段字上時,`TruncatedText` 靠它分辨那段字是最後一次按鍵之前就在、還是之後才出現的。記次數不記 `LastUserInput` 那一份:那一份帶著元素,久存會讓換掉的畫面收不回記憶體。
  */
 export const getKeyCount = () => keyCount
