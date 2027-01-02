@@ -3977,7 +3977,7 @@ const TAG_LABELS = [
 
 /** 新增那一筆的編號 = 目前最大的加一(同 nextProductSku):照筆數算的話,刪掉一筆再新增會跟還在的那一筆同編號 */
 const nextRoadmapId = (rows: RoadmapItem[]) => `RDM-${rows.reduce((max, r) => Math.max(max, Number(r.id.slice(4))), 99) + 1}`
-/** 只留符合的那幾筆和它們的上層(同表格篩選的 filterFromLeafRows):旁邊不符合的子任務不留,全選再移除才不會動到沒搜的 */
+/** 只留符合的那幾筆和它們的上層(同表格篩選的 filterFromLeafRows):旁邊不符合的子任務不留 */
 const keepInTree = (rows: RoadmapItem[], hit: (row: RoadmapItem) => boolean): RoadmapItem[] =>
   rows.flatMap((row) => {
     const children = row.children && keepInTree(row.children, hit)
