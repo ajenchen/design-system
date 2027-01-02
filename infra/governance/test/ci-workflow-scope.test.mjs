@@ -479,7 +479,6 @@ test('CI is the only PR/push gate and stays within the fast deterministic scope'
       'node scripts/gates/static/merge-point.mjs --resolutions auto',
       'node scripts/generators/backlog.mjs --selftest',
       'npm run test:public-surface',
-      'npm run test:release-notes-coverage',
       'npm run test:review-page',
     ]) verifyStatic.onlyIn(new RegExp(`^${command.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`), 'c')
     verifyStatic.onlyIn(/^npx --no-install tsc -b$/, 'a')

@@ -37463,20 +37463,20 @@
       "ci": {
         "runId": "53242243725",
         "firstReadback": "failure",
-        "rounds": null,
+        "rounds": 1,
         "roundsRead": {
-          "state": "pending",
-          "rounds": null,
+          "state": "measured",
+          "rounds": 1,
           "green": false,
-          "runs": [],
-          "reason": "run 53242243725 還沒跑完",
+          "runs": [{"id":"53242243725","sha":"59538b80db8792ff9889c758b5c2e46e7e7c19ea","attempts":1,"conclusion":"failure"}],
           "shas": ["59538b80db8792ff9889c758b5c2e46e7e7c19ea"],
           "closed": true,
           "earlier": [{"id":"53227368030","sha":"5c1d33c782c90a37ff2e94ec7c88dd5d1c2af442","attempts":1,"conclusion":"failure"},{"id":"53234410221","sha":"88a483b799220454c0132f3c7e8800b186418c3d","attempts":1,"conclusion":"failure"}]
         },
         "firstFailures": {
-          "state": "unmeasured",
-          "reason": "run 53242243725 第 1 次跑的 job 清單:53 個 job 還沒跑完"
+          "state": "measured",
+          "attempt": 1,
+          "steps": [{"job":"full-suite","jobName":"Full suite(合併前 exact head 全套)","step":"Every job of the full suite must have succeeded"},{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(3/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (c)","step":"Governance records, public surface and release notes invariants (static)"},{"job":"verify","jobName":"Verify(tsc + tests + compile + build)","step":"Every verify job must have succeeded"}]
         }
       }
     }

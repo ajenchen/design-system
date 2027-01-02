@@ -1019,7 +1019,6 @@
           "scripts/tests/gates/static/test-owner-claims-invariant.mjs",
           "scripts/tests/gates/static/test-propose-discipline-ci-invariant.mjs",
           "scripts/tests/gates/static/test-public-surface-invariant.mjs",
-          "scripts/tests/gates/static/test-release-notes-coverage-invariant.mjs",
           "scripts/tests/gates/static/test-repository-hygiene-invariant.mjs",
           "scripts/tests/gates/static/test-script-placement-invariant.mjs",
           "scripts/tests/gates/static/test-status-color-invariant.mjs",

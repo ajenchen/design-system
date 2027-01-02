@@ -166,7 +166,6 @@
     "test:story-determinism": "node scripts/gates/static/story-determinism-invariant.mjs && node scripts/gates/static/story-determinism-invariant.mjs --selftest",
     "test:owner-claims": "node scripts/gates/static/owner-claims-invariant.mjs && node scripts/gates/static/owner-claims-invariant.mjs --selftest",
     "test:public-surface": "node scripts/gates/static/public-surface-invariant.mjs && node scripts/gates/static/public-surface-invariant.mjs --selftest && node scripts/gates/static/ds-dev-warning-invariant.mjs && node scripts/gates/static/ds-dev-warning-invariant.mjs --selftest",
-    "test:release-notes-coverage": "node scripts/gates/static/release-notes-coverage-invariant.mjs && node scripts/gates/static/release-notes-coverage-invariant.mjs --selftest",
     "test:review-page": "node scripts/gates/static/user-review-page.mjs --selftest && node scripts/gates/static/user-review-page.mjs --check",
     "test:compat-policy": "node scripts/gates/static/compat-policy-invariant.mjs && node scripts/gates/static/compat-policy-invariant.mjs --selftest",
     "test:token-allowlist": "node scripts/gates/static/token-allowlist-invariant.mjs && node scripts/gates/static/token-allowlist-invariant.mjs --selftest",

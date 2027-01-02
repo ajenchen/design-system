@@ -513,10 +513,8 @@ jobs:
           npm run test:owner-claims
           # 公開介面比對(user 2026-11-15「主要其實也是讓要更新的消費者，通常會是 AI ，可以很清楚明確知道新版增刪改了什麼」):
           # 跟上一個發布 tag 比,每個破壞性差異都要寫進變更帳本 packages/design-system/ds-changes.json「下一版」那一節;已發布的節逐位元不改。
+          # 同一支接著判發版說明涵蓋(ds-canonical/references/props-naming.md「相容政策」):改到預覽看得見的檔與新增的公開出口,每一個都被那一節某一條涵蓋。
           npm run test:public-surface
-          # 發版說明涵蓋(ds-canonical/references/props-naming.md「相容政策」):上面那支只保證破壞性變更(beta.149 的說明因此只有那一段);
-          # 這支要求改到預覽看得見的檔與新增的公開出口,每一個都被帳本「下一版」那一節某一條涵蓋。
-          npm run test:release-notes-coverage
           # 給 user 的檢視頁(2026-12-07,user:「確認有按照工作規範確保不需要我看的就不要給我看？」;規則正本 ds-canonical/skills/propose-options/SKILL.md「給 user 的決策頁」)。
           # 這一步只守帳本 reviewPage 欄的形狀 + 判定的兩面對照;頁面本身由 hook check_review_page_publish.sh 在發布當下比 manifest。
           npm run test:review-page

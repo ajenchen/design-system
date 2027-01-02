@@ -130,8 +130,8 @@ function gitRead(args) {
 // 帳本段落:變更帳本(packages/design-system/ds-changes.json,隨 npm 出貨的唯一來源)在 gitHead 上、這一版那一節(鍵 = 版本號 = tag 去掉 v)
 // 依序產生「新增 / 行為與畫面變更 / 破壞性變更」三段(一段都不省)。renderer 與讀回驗收都是帳本 lib 的同一支
 // (packages/design-system/tools/changes/ledger.mjs;只用 node 內建模組 —— 這個 job 沒有 npm install)。
-// 這一節沒漏寫由兩支閘保證:scripts/gates/static/public-surface-invariant.mjs(破壞性差異)、scripts/gates/static/release-notes-coverage-invariant.mjs
-// (改到預覽看得見的檔與新增出口都有 added / updated / changes / noVisibleChange 涵蓋)。
+// 這一節沒漏寫由 scripts/gates/static/public-surface-invariant.mjs 保證(破壞性差異;
+// 改到預覽看得見的檔與新增出口都有 added / updated / changes / noVisibleChange 涵蓋)。
 // git = (args) => { status, stdout, stderr },預設走 closed git;測試可注入。
 export function releaseLedgerNotes(gitHead, tag, git = gitRead) {
   const version = String(tag ?? '').replace(/^v/, '')

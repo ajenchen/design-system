@@ -188,7 +188,7 @@ for (const { at, id } of markdownLinks) {
   if (visibleIds.has(id)) continue
   broken.push(`${at}  說明文字的連結 ?path=…/${id} ${ids.has(id) ? '讀者看不到此範例' : '找不到這一頁或範例'}`)
 }
-// 新名不存在由 release-notes-coverage-invariant.mjs 擋;這裡只看讀者點過去看不看得到。
+// 新名不存在由 public-surface-invariant.mjs 擋;這裡只看讀者點過去看不看得到。
 if (existsSync(STORY_MOVES)) {
   for (const [release, moves] of Object.entries(JSON.parse(readFileSync(STORY_MOVES, 'utf8')).releases)) {
     for (const [old, to] of Object.entries(moves)) {

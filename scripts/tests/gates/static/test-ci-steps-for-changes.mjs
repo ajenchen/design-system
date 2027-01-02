@@ -407,7 +407,7 @@ const readRepoText = (f) => { try { return readFileSync(join(ROOT, f), 'utf8') }
   // 合回點(--merge-point,0.1.0-beta.168 mpstatic):改到的檔對不到的跨包連帶效應(行號位移 / 帳本少一筆 / 待辦沒回寫 / 兩包加起來超過行數上限)。
   // 規格核對必修 1 + 協調者 12-19 判定:只收「掃整個 repo / 讀共用檔」的行、一行一個單位;matrix / CI 專屬環境變數的行不收;沒有逐行樣本交 CI;
   // 整組預算 B = P × CI 中位數(check-placement mergePointBudget)
-  const anchors = ['node scripts/gates/static/backlog-reconcile.mjs auto', 'npm run test:owner-claims', 'npm run test:release-notes-coverage',
+  const anchors = ['node scripts/gates/static/backlog-reconcile.mjs auto', 'npm run test:owner-claims', 'npm run test:public-surface',
     'node scripts/gates/static/schedule-deferral-gate.mjs --base=origin/main', 'node scripts/gates/static/governance-build-graph.mjs --check', 'npm run test:gate-reachability']
   const TREE = 'bash packages/design-system/ds-canonical/hooks/check_file_size_budget.sh --check-tree < /dev/null'
   const mpOpts = { readText: readRepoText, closureOf: (f) => footprint([f]).closure }
@@ -416,7 +416,7 @@ const readRepoText = (f) => { try { return readFileSync(join(ROOT, f), 'utf8') }
   const collected = mp.picked.flatMap((s) => (s.mergePointLines ?? []).map((line) => ({ s, line, key: mergePointLineKey(s, line) })))
   check('合回點 --merge-point 收哪幾行:只收「掃整個 repo / 讀共用檔」(含 check_file_size_budget.sh --check-tree)、一行一個單位;matrix / CI 專屬環境變數、瀏覽器、對不出讀什麼的不收;對照:只看改到的檔挑不到', () => {
     const lines = (p) => p.picked.flatMap((s) => s.commands)
-    // 0.1.0-beta.168 三個錨(2438fe472 R1 backlog-reconcile、5484a24c3 C6(b) owner-claims、5f2865fe1 帳本 3 筆 release-notes-coverage)、協調者 12-19 實測必含的另三支、
+    // 0.1.0-beta.168 三個錨(2438fe472 R1 backlog-reconcile、5484a24c3 C6(b) owner-claims、5f2865fe1 帳本 3 筆發版說明涵蓋,現在由 test:public-surface 判)、協調者 12-19 實測必含的另三支、
     // 與 T3「兩包加起來超過檔案行數上限」的 --check-tree —— 清單照 lineCrossKind 算、不手寫,這裡只驗算出來的有包含它們
     for (const line of [...anchors, TREE]) {
       assert.ok(steps.some((s) => s.commands.includes(line)), `量具:真 ci.yml 有「${line}」`)

@@ -87,7 +87,6 @@
     "scripts/tests/gates/static/test-owner-claims-invariant.mjs": 5,
     "scripts/tests/gates/static/test-propose-discipline-ci-invariant.mjs": 1,
     "scripts/tests/gates/static/test-public-surface-invariant.mjs": 75,
-    "scripts/tests/gates/static/test-release-notes-coverage-invariant.mjs": 18,
     "scripts/tests/gates/static/test-story-determinism-invariant.mjs": 2,
     "scripts/tests/gates/static/test-story-helper-duplication-invariant.mjs": 2,
     "scripts/tests/gates/static/test-token-allowlist-invariant.mjs": 10,

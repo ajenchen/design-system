@@ -11,8 +11,7 @@
 // productAwaitingForVersion / productCandidateCoverage;機器正本 infra/governance/release-workflow.json productCandidateVerification)。
 // 哪些改動算哪一類、誰在什麼時候登記:ds-canonical/references/props-naming.md「相容政策」(唯一住處)。
 // 呼叫端:
-//   - scripts/gates/static/public-surface-invariant.mjs —— 公開介面比對閘(帳本形狀、與偵測到的破壞性差異逐條對應)
-//   - scripts/gates/static/release-notes-coverage-invariant.mjs —— 發版說明涵蓋閘(改到預覽看得見的檔 / 新增出口都要有 added / updated / changes / noVisibleChange 涵蓋)
+//   - scripts/gates/static/public-surface-invariant.mjs —— 公開介面比對閘(帳本形狀、與偵測到的破壞性差異逐條對應);同一支接著判發版說明涵蓋(改到預覽看得見的檔 / 新增出口都要有 added / updated / changes / noVisibleChange 涵蓋)
 //   - tools/codemods/index.mjs —— `qijenchen-ds-codemod upgrade`(選節、套 fix、列剩下的;只讀 changes)
 //   - scripts/tools/release-github-release.mjs —— GitHub Release 說明的「新增 / 行為與畫面變更 / 破壞性變更」三段(renderReleaseNotes + releaseNotesMissingFromText)
 //   - scripts/generators/build-fork-governance.mjs —— 消費端 hook 的「曾刪除或改名的名字」名單(removedNamesDocument → fork references/ds-removed-names.json)
@@ -305,7 +304,7 @@ function entryShapeProblems(e, where, { erratum = false } = {}) {
 /**
  * 條目的 paths = 這一條涵蓋的 repo 檔案:寫完整檔案路徑,或以「/」結尾的資料夾(涵蓋底下所有檔)。
  * 不准用萬用字元;資料夾至少三層,`packages/<套件>/src/` 底下至少五層(要指到 `src/<類別>/<名字>/`)——
- * 一條寫 `packages/design-system/src/` 就把整個 DS 蓋掉,等於沒登記(發版說明涵蓋閘:scripts/gates/static/release-notes-coverage-invariant.mjs)。
+ * 一條寫 `packages/design-system/src/` 就把整個 DS 蓋掉,等於沒登記(發版說明涵蓋:scripts/gates/static/public-surface-invariant.mjs)。
  */
 export function pathsProblems(paths, where) {
   if (!Array.isArray(paths) || !paths.length) return [`${where}:paths 要是非空陣列(repo 路徑;資料夾以「/」結尾)`]

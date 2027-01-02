@@ -260,7 +260,7 @@ Badge 在不同 anchor 有兩種截然不同視覺 / 語意,prop 名區分:
    - **無使用者可見變化**(`noVisibleChange`,不進說明):改到預覽看得見的檔,但用 DS 做產品的人在元件畫面與行為上看不到差異 —— 重構、註解、內部型別、只改範例頁(`*.stories.tsx`)的示範內容或說明、只服務自動量測的 `test-only` 範例。一定寫 `reason`(一到三句:為什麼看不到差異)。
 2. **每條寫什麼**:`added` / `updated` 寫 `id`(`<版本>/<英數>`)、`target`(消費端寫得出來的名字)、`note`(一到三句:消費端看得到什麼)、`spec`(出貨檔「段名」)、`paths`(涵蓋的 repo 檔,或以 `/` 結尾的資料夾;不用萬用字元,資料夾至少三層、在 `packages/<套件>/src/` 底下要指到 `src/<類別>/<名字>/`);`added` 另可列 `exports`(涵蓋的新出口)。破壞性變更條目也可以帶 `paths`,已寫在那裡的改動不必再寫一條。
 3. **誰、什麼時候**:改動的作者(人或 AI 實作者)**在同一個 commit** 寫入條目,不留到合回或發版前補。
-4. **機械閘**:`scripts/gates/static/release-notes-coverage-invariant.mjs`(`npm run test:release-notes-coverage`,CI 必跑):跟上一個發布 tag 比,改到預覽看得見的檔(集合 = `scripts/tools/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE`)或新增公開出口 / 子路徑(`public-surface-invariant` 量的同一套 exports)卻沒有任何一條涵蓋 → 紅;`paths` 對不到改動、豁免沒寫理由、`paths` 太寬也紅。
+4. **機械閘**:`scripts/gates/static/public-surface-invariant.mjs`(`npm run test:public-surface`,CI 必跑):跟上一個發布 tag 比,改到預覽看得見的檔(集合 = `scripts/tools/release-orchestrator.mjs` 的 `PRODUCT_VISIBLE`)或新增公開出口 / 子路徑(同一支量的 exports)卻沒有任何一條涵蓋 → 紅;`paths` 對不到改動、豁免沒寫理由、`paths` 太寬也紅。
 5. **解掉的待辦編號**(`backlog`,BL-066;沒有編號,下游就不知道哪些「等上游」的暫時做法可以拿掉):
    - 條目(`changes` / `added` / `updated`)解掉某個 DS 待辦(`governance/backlog/items.json`)時,同一條帶 `backlog: ["BL-###"]`;**只寫做完的編號**,做一部分的不寫(下游會照它拿掉暫時做法)。做完但沒有畫面 / API 變化的(DS 內部工具、CI、規格字句更正),在 `noVisibleChange` 寫一條 `{ backlog, reason }`。
    - 已發布的節不改:更早條目漏寫的編號,在「下一版」那一節加 `errata: [{ supersedes: <那一條的 id>, backlog: [...] }]` 補登(`added` / `updated` 條目的勘誤只准補 `backlog`);更早做完、沒有條目的,在「下一版」的 `noVisibleChange` 寫 `{ backlog, reason }`,理由寫明哪一版做完。

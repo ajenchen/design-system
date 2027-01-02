@@ -57,9 +57,9 @@
    "run": "52767003848",
    "head": "cb819b226",
    "line": "npm run test:public-surface",
-   "localSeconds": 72,
+   "localSeconds": 95,
    "readsStorybook": false,
-   "scriptHash": "ac2fbd4c2068"
+   "scriptHash": "396d409493d5"
   },
   {
    "run": "52712767555",
@@ -103,10 +103,10 @@
   {
    "run": "第七輪推前",
    "head": "f7c98b623 之前",
-   "line": "npm run test:release-notes-coverage",
-   "localSeconds": 17,
+   "line": "npm run test:public-surface",
+   "localSeconds": 95,
    "readsStorybook": false,
-   "scriptHash": "7e3ccd5afa88"
+   "scriptHash": "396d409493d5"
   },
   {
    "run": "第七輪推前",
@@ -341,10 +341,10 @@
   {
    "run": "53045983910",
    "head": "14b308fd1",
-   "line": "npm run test:release-notes-coverage",
-   "localSeconds": 11,
+   "line": "npm run test:public-surface",
+   "localSeconds": 95,
    "readsStorybook": false,
-   "scriptHash": "7e3ccd5afa88"
+   "scriptHash": "396d409493d5"
   },
   {
    "run": "53045983910",
