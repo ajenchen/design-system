@@ -8122,8 +8122,8 @@ function i61Measure(scope) {
  *   (= focusCell 沒放焦點)→「格游標 + 焦點在表格裡」「之後按 ↓」必紅,「找不到的 SKU」「不進編輯」照綠;⑬ 量測頁吞掉表格裡的程式捲動
  *   (= focusCell 沒捲過去)→「一般模式:捲進畫面、焦點落在那一格」必紅。
  * 390 寬另量 Shift+方向鍵(同檔 spec「Keyboard 行為」Shift+↑↓←→ 條「走到畫面外的終點捲進畫面」)與起點在畫面外時按 F2:對照組 = 同一支測試的
- *   SOURCE_BREAKS「⑫ 擴範圍」「⑫ 進編輯」(擴完不捲、進編輯前不捲回起點)→ 五條必紅。起點裝控件、列已卸載的三條:對照組 =「⑫ 進控件」(不等列掛上)、
- *   「⑫ 看值」(照值猜有沒有控件 → 只有展開箭頭那條紅)。
+ *   SOURCE_BREAKS「⑫ 擴範圍」「⑫ 進編輯」(擴完不捲、進編輯前不捲回起點)→ 五條必紅。起點的列已卸載的四條:對照組 =「⑫ 進控件」(不等列掛上)、
+ *   「⑫ 看值」(只看值、不看展開箭頭)、「⑫ 照捲」(沒有東西可進也捲)。
  * 範例的排法也在這裡守(2026-12-24):找不到時「前往」仍與輸入框同一行。⑫ 同一則另外把「前往」往下推 25px(= 修前按鈕在 Field 外面、
  *   `items-end` 對到錯誤字底)→「找不到時『前往』仍與輸入框同一行」必紅。 */
 {
@@ -8244,6 +8244,7 @@ function i61Measure(scope) {
       ['網址格', { cols: ['t_url', 't_string'], editable: true }, 'PRD-001:t_url', 'F2', 'a[href]'],
       ['勾選格', { cols: ['t_bool', 't_string'], editable: true }, 'PRD-001:t_bool', 'Enter', '[role="checkbox"]'],
       ['唯讀勾選格裡的展開箭頭', { cols: ['t_bool', 't_string'], editable: false, nested: true }, 'PRD-001:t_bool', 'Enter', 'button'],
+      ['唯讀、沒有控件的勾選格', { cols: ['t_bool', 't_string'], editable: false }, 'PRD-001:t_bool', 'Enter', null], // 沒有東西可進 = 不動
     ]) {
       await loadStory(firstLineUrl({ size: 'md', ...cfg, inlineEdit: true, spreadsheet: true, overlay: true, rowCount: 60, maxHeight: 300 }), `[data-cell-id="${startId}"]`)
       await page.click('[data-cell-id="PRD-001:t_string"]')
@@ -8251,8 +8252,8 @@ function i61Measure(scope) {
       const gone = !(await extendTo('Shift+ArrowDown', 30, startId)).mounted
       await page.keyboard.press(key)
       await settleAfterInteraction(page, { frames: 12 })
-      const at = { ...(await fcState(startId)), onWidget: await page.evaluate(([id, widget]) => document.activeElement.matches(`[data-cell-id="${id}"] ${widget}`), [startId, widget]) }
-      record('I45', `試算表 390 寬:起點是${label}、那一列已經卸載,按一下 ${key} → 起點捲回畫面、焦點在格裡的控件`, gone && at.visible && at.onWidget && at.editors === 0, `${gone ? '' : 'INSTRUMENT-FAIL 起點那一列還掛著;'}${JSON.stringify(at)}`)
+      const at = { ...(await fcState(startId)), onWidget: !!widget && await page.evaluate(([id, widget]) => document.activeElement.matches(`[data-cell-id="${id}"] ${widget}`), [startId, widget]) }
+      record('I45', `試算表 390 寬:起點是${label}、那一列已經卸載,按一下 ${key} → ${widget ? '起點捲回畫面、焦點在格裡的控件' : '不捲、焦點留在表格上'}`, gone && (widget ? at.visible && at.onWidget : !at.mounted && at.activeInTable) && at.editors === 0, `${gone ? '' : 'INSTRUMENT-FAIL 起點那一列還掛著;'}${JSON.stringify(at)}`)
     }
     await page.setViewportSize(desktop)
   }

@@ -6242,14 +6242,15 @@ function DataTableInner<TData extends RowData>(
         // (勾選框原生切換)—— 焦點在格上時 Space 沒有規定,不加。修前這裡把這兩種格整個排除,按了沒反應。
         // 「值裡有開啟目標」的格(網址 / 可開啟的文字欄,lib/navigate-valued.ts)格裡沒有控件時(title 沒有 onRowOpen 或沒有字 = 一般文字格)
         // 照其他可編輯格進編輯;url 沒有控件時本來就不能編輯(可編輯的網址格一定有鉛筆),也不會進。
-        const editable = isCellEditable(meta, row.original)
-        // 有沒有控件看格裡實際畫了什麼(展開箭頭、字前的按鈕也算),不照值猜;那一列沒掛上就看不到 → 交給 focusCell 的逐幀等,捲回來掛上再看
+        // 唯讀格看格裡實際有沒有控件(展開箭頭、字前的按鈕也算);那一列沒掛上就看不到 → 問值開不開得了、第一欄有沒有展開箭頭。都沒有 = 不動、不捲
         const cursorCell = ownCell(tableRef.current, selectedCellId)
-        if ((meta?.type === 'boolean' || isNavigateValuedType(meta?.type)) && (!cursorCell || cursorCell.querySelector(CELL_WIDGET_SELECTOR))) {
-          e.preventDefault()
-          setCellFocusRequest({ cellId: selectedCellId, rowIndex: cursorRowIndex!, enter: () => { if (editable) enterCellEdit(curRowId, curColId) } })
-        } else if (editable && meta?.type) {
-          e.preventDefault()
+        const holdsWidget = meta?.type === 'boolean' || isNavigateValuedType(meta?.type)
+        if (!(isCellEditable(meta, row.original) ? meta?.type : holdsWidget && (cursorCell ? cursorCell.querySelector(CELL_WIDGET_SELECTOR)
+          : cellHasOpenTarget(meta?.type, row.getValue(curColId), meta, row.original) || (!allCols.indexOf(curColId) && row.getCanExpand())))) return
+        e.preventDefault()
+        // 裝控件的格交給 focusCell 的逐幀等:列掛上了才看得到格裡有什麼
+        if (holdsWidget) setCellFocusRequest({ cellId: selectedCellId, rowIndex: cursorRowIndex!, enter: () => enterCellEdit(curRowId, curColId) })
+        else {
           // 起點可能已經在畫面外(範圍擴遠了、自己捲走了):先捲回來再進,疊在格子上面的編輯器不會自己捲
           scrollCellIntoView(selectedCellId, cursorRowIndex!)
           enterCellEdit(curRowId, curColId)
@@ -7457,15 +7458,16 @@ function DataTableInner<TData extends RowData>(
     // 再捲到欄,欄的位置從欄寬算、不看格在不在(https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/navigation/navigationService.ts#L924-L941)
     const head = right && centerHeaderRef.current?.querySelector(`[data-column-id="${attrValue(splitCellId(cellId)[1])}"]`)
     if (head) revealX(body, b, head.getBoundingClientRect(), scrollXRef.current)
-    if (!down) return cell
-    if (!cell) { if (useVirtual) virtualizer.scrollToIndex(rowIndex, { align: 'auto' }); return null }
-    const c = cell.getBoundingClientRect()
-    // 畫面座標的差要換回 CSS px 才能當捲動量(祖先縮放時兩者差一個倍率;同檔頭 layoutBoxHeight 的理由,2026-10-13 Q2c 同族)
-    const ky = b.height / body.offsetHeight || 1
-    // 單盒結構:表頭在捲動盒裡黏頂,列的可視窗從表頭下緣開始
-    const top = b.top + agHeaderH * ky
-    if (c.top < top) body.scrollTop -= (top - c.top) / ky
-    else if (c.bottom > b.bottom) body.scrollTop += (c.bottom - b.bottom) / ky
+    if (!cell) { if (down && useVirtual) virtualizer.scrollToIndex(rowIndex, { align: 'auto' }) }
+    else if (down) {
+      const c = cell.getBoundingClientRect()
+      // 畫面座標的差要換回 CSS px 才能當捲動量(祖先縮放時兩者差一個倍率;同檔頭 layoutBoxHeight 的理由,2026-10-13 Q2c 同族)
+      const ky = b.height / body.offsetHeight || 1
+      // 單盒結構:表頭在捲動盒裡黏頂,列的可視窗從表頭下緣開始
+      const top = b.top + agHeaderH * ky
+      if (c.top < top) body.scrollTop -= (top - c.top) / ky
+      else if (c.bottom > b.bottom) body.scrollTop += (c.bottom - b.bottom) / ky
+    }
     return cell
   }, [useVirtual, virtualizer, revealX, agHeaderH])
   useLayoutEffect(() => {
@@ -7501,18 +7503,18 @@ function DataTableInner<TData extends RowData>(
     let raf = 0
     const attempt = () => {
       const root = tableRef.current
-      if (!root) return
-      if (enter && rangeAnchorRef.current !== cellId) return setCellFocusRequest(null)
+      if (!root || (enter && rangeAnchorRef.current !== cellId)) return setCellFocusRequest(null)
       // 試算表模式也在這裡捲一次:格游標本來就停在那一格時(使用者捲走了,產品再叫一次),上方那個 layout effect 不會再跑(BL-1640)
       const cell = scrollCellIntoView(cellId, rowIndex)
       if (!toRoot && !cell && ++frames < 30) { raf = requestAnimationFrame(attempt); return }
       handledCellFocusRef.current = cellFocusRequest
-      if (toRoot) { root.focus(NO_SCROLL); return }
-      if (!cell) return
-      const target = cell.tabIndex >= 0 ? cell : cell.querySelector<HTMLElement>(CELL_WIDGET_SELECTOR)
-      if (target) target.focus(NO_SCROLL)
-      else enter?.()
-      if (rolling) settleScroll(centerBodyRef.current!, shellRef, () => scrollCellIntoView(cellId, rowIndex))
+      if (toRoot) root.focus(NO_SCROLL)
+      else if (cell) {
+        const target = cell.tabIndex >= 0 ? cell : cell.querySelector<HTMLElement>(CELL_WIDGET_SELECTOR)
+        if (target) target.focus(NO_SCROLL)
+        else enter?.()
+        if (rolling) settleScroll(centerBodyRef.current!, shellRef, () => scrollCellIntoView(cellId, rowIndex))
+      }
     }
     attempt()
     return () => cancelAnimationFrame(raf)
