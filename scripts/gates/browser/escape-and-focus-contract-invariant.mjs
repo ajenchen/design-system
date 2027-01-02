@@ -5,6 +5,8 @@
  * @implements packages/design-system/src/components/Tabs/tabs.spec.md#內部結構 「Radix 的 `aria-controls` 必解析到已掛載的 panel」
  * @implements packages/design-system/src/components/Tabs/tabs.spec.md#A11y 預設 「**浮層關掉還回來的焦點不切換分頁**」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#A11y 預設 「焦點停在外面那一個上時,由它當觸發點」
+ * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#A11y 預設 「焦點到的那一下只量那一段,放不下就在同一次重畫補開」
+ * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#A11y 預設 「按鍵本身一段字都不量」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#消費者變異點(hook options) 「值的全文一律由整個欄位出、離外框 8px」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#null / undefined 值(2026-07-08 user 拍板 — 半形 hyphen + editable × surface 分流) 「單行欄位放不下就截斷、不折行、不超出框,滑過由整個欄位出全文」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#消費者變異點(hook options) 「清單、日曆、時間面板打開的那一刻,已經出來的提示收掉」
@@ -227,6 +229,7 @@
  *   T-truncated-inner-link  交進來的內容沒變、裡面的元件自己換出連結:Tab 到連結 → 一樣顯示全文(BL-1241)
  *   T-truncated-host   反過來,焦點停在包著字的那一個上(連結欄位、麵包屑、表格的網址格與標題格):Tab 停上去 → 提示顯示全文(BL-1336)
  *   T-truncated-host-own  同上,產品寫在連結上的 onPointerMoveCapture / onFocusCapture 第一次滑過、第一次拿到焦點就收得到,不被量測的處理蓋掉(BL-1336)
+ *   T-truncated-key    按功能鍵(Esc、方向鍵、PageDown、Home、Shift …)焦點沒動 → 整頁截斷的字一段都不量;產品自己 focus() 到連結 → 只量那一段,提示當場就有(BL-1617、BL-1627)
  *   T-truncated-stops  同上,觸發點是欄位或按鈕自己(選單、前面有頭像的選單、前面有頭像的標籤、日期、日期區間、數字的唯讀,時間、日期、日期區間的編輯,表格可排序的表頭(含停上去才被 ⌄ 擠窄的),智慧代理的標題鈕);而且讀屏不把同一句再當說明念一次(BL-1353)
  *   T-truncated-gap    有框的欄位(單選自己畫的值、人員編輯、有框的連結、日期區間兩端)放不下時,全文離外框 8px:滑過、鍵盤(含 Tab 到畫面外、頁面跟著捲的)、翻到下面都一樣;滑到頭像只出名片(BL-1450)
  *   T-truncated-tag    單選用標籤顯示,標籤的字放不下(編輯、唯讀、停用 × 三種尺寸):滑過框裡任何一處、鍵盤停上去 → 由整個欄位出全文、離外框 8px,標籤自己不出、不多一個 Tab 停點;清除 × 出它自己的;點標籤照樣開清單,清單開著時不出;放得下不出(BL-1450)
@@ -5706,6 +5709,22 @@ async function runChecks(page, only, claim = () => true) {
   const crumbFocus = await crumbGets((link) => link.evaluate((el) => el.focus()))
   await away()
   check('T-truncated-host-own', 'contract', '產品在麵包屑連結上寫的 onPointerMoveCapture / onFocusCapture,第一次滑過、第一次拿到焦點就收得到(BL-1336)', crumbMove.got.includes('move') && crumbFocus.got.join() === 'focus', { crumbMove, crumbFocus })
+  // T-truncated-key:數誰讀了截斷字的寬(DS 量截斷就是讀它)。先按鍵,再由程式把焦點放到麵包屑的連結
+  await scene('truncatedLink'); await scene('truncatedHost'); await page.evaluate(() => { window.__crumbGot = [] })
+  await d.focus('[data-host-before]')
+  await page.evaluate(() => {
+    const own = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollWidth'), read = new Set()
+    Object.defineProperty(Element.prototype, 'scrollWidth', { ...own, get() { if (this.matches('.truncate')) read.add(this.textContent); return own.get.call(this) } })
+    window.__measured = () => { const got = [...read]; read.clear(); return got }
+    window.__measuredOff = () => Object.defineProperty(Element.prototype, 'scrollWidth', own)
+  })
+  const byKey = {}
+  for (const key of ['Shift', 'Control', 'Escape', 'ArrowDown', 'ArrowRight', 'PageDown', 'PageUp', 'Home', 'End', 'F2']) { await d.press(key); byKey[key] = await page.evaluate(() => window.__measured()) }
+  const moved = await page.evaluate(() => { document.querySelector('[data-host="crumb"] a').focus(); return new Promise((done) => requestAnimationFrame(() => done(document.querySelector('[role="tooltip"]')?.textContent ?? null))) })
+  const movedRead = await page.evaluate(() => { const got = window.__measured(); window.__measuredOff(); return got })
+  needs([...Object.values(byKey).flat(), ...movedRead].includes(LONG_LINK_TEXT), '從頭到尾沒有讀過麵包屑的字寬 —— 數寬度的量具沒接上', { byKey, movedRead })
+  check('T-truncated-key', 'contract', '按功能鍵、焦點沒動 → 整頁截斷的字一段都不量;程式把焦點放到連結 → 只量那一段,下一格畫面就有全文(修前:按任何功能鍵都整頁一起量)',
+    Object.values(byKey).every((got) => !got.length) && movedRead.join() === LONG_LINK_TEXT && moved === LONG_LINK_TEXT, { byKey, movedRead, moved })
   await scene('truncatedLink'); await scene('truncatedHost'); await page.evaluate(() => { window.__crumbGot = [] })
   await d.focus('[data-host-before]')
   const hostStops = []
