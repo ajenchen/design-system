@@ -3977,6 +3977,8 @@ const TAG_LABELS = [
 
 /** 新增那一筆的編號 = 目前最大的加一(同 nextProductSku):照筆數算的話,刪掉一筆再新增會跟還在的那一筆同編號 */
 const nextRoadmapId = (rows: RoadmapItem[]) => `RDM-${rows.reduce((max, r) => Math.max(max, Number(r.id.slice(4))), 99) + 1}`
+/** 這一筆或它底下的子任務有沒有符合的:搜尋與篩選只符合子任務時,上層要留著才看得到它 */
+const anyInTree = (row: RoadmapItem, hit: (row: RoadmapItem) => boolean): boolean => hit(row) || !!row.children?.some((child) => anyInTree(child, hit))
 const ROADMAP_DATA: RoadmapItem[] = [
   { id: 'RDM-001', title: '結帳流程改版 v2', status: 'in-progress', priority: 'P0', owner: SELLERS[0], reviewers: [SELLERS[1], SELLERS[2]], tags: ['frontend', 'design'], startDate: '2026-04-01', dueDate: '2026-05-30', progress: 65, spec: 'https://notion.so/checkout-v2', hours: 120, standup: '10:00' },
   { id: 'RDM-002', title: '會員忠誠度系統', status: 'not-started', priority: 'P1', owner: SELLERS[1], reviewers: [SELLERS[3]], tags: ['backend', 'spike'], startDate: '2026-05-15', dueDate: '2026-07-30', progress: 0, spec: 'https://notion.so/loyalty', hours: 0, standup: '10:00' },
@@ -4106,11 +4108,11 @@ export const RoadmapAllInOne: StoryObj<{ idColumnWidth: number }> = {
     const filteredData = React.useMemo(
       () => {
         const keyword = search.trim().toLowerCase()
-        return keyword ? data.filter((r) => r.title.toLowerCase().includes(keyword) || r.id.toLowerCase().includes(keyword)) : data
+        return keyword ? data.filter((r) => anyInTree(r, (x) => x.title.toLowerCase().includes(keyword) || x.id.toLowerCase().includes(keyword))) : data
       },
       [data, search]
     )
-    const none = React.useMemo(() => !filteredData.some((r) => evaluateTree(filterTree, r, baseColumns)), [filteredData, filterTree])
+    const none = React.useMemo(() => !filteredData.some((r) => anyInTree(r, (x) => evaluateTree(filterTree, x, baseColumns))), [filteredData, filterTree])
     const missing = noMatch('任務', search, isFilterTreeActive(filterTree))
 
     const handleCommit = (rowId: string, colId: string, value: unknown) => {
@@ -4271,6 +4273,8 @@ export const RoadmapAllInOne: StoryObj<{ idColumnWidth: number }> = {
               },
               onGlobalFilterChange: setFilterTree,
               globalFilterFn: (row, _columnId, t: FilterTree) => evaluateTree(t, row.original, baseColumns),
+              // 子任務符合條件時,上層跟著留下來(同上面的搜尋)
+              filterFromLeafRows: true,
               // Issue 7 nested rows:tree-table 啟用
               getSubRows: (row: RoadmapItem) => row.children,
               getRowCanExpand: (row) => Boolean(row.original.children?.length),
