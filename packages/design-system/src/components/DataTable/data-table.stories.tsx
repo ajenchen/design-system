@@ -2595,7 +2595,8 @@ export const WithBulkActions: Story = {
     )
     const [sorting, setSorting] = React.useState<SortingState>([])
     const [filterTree, setFilterTree] = React.useState<FilterTree>(() => createEmptyFilterTree('flat'))
-    // 表頭 ⌄「篩選此欄」挑的欄位:叫篩選面板打開並先填好,面板用掉就清掉。面板開著沒由 ToolbarPanelItem 自己記,開關面板不重畫表格
+    // 表頭 ⌄「依此欄篩選…」挑的欄位:叫篩選面板打開並先填好,面板用掉就清掉。面板開著沒由 ToolbarPanelItem 自己記,開關面板不重畫表格
+    // (從表頭打開、或篩選面板第一次打開會先補一列空條件,這兩種照舊重算)
     const [filterPrefilledId, setFilterPrefilledId] = React.useState<string | undefined>(undefined)
     // 整份商品:表格只顯示一頁,搜尋與篩選走整份,所以「全部」的筆數跟著變(data-table.spec.md「Selection × filter / sort 互動」)。
     // 「新增商品」「移除」真的會改資料
@@ -2667,8 +2668,7 @@ export const WithBulkActions: Story = {
               />
             </ToolbarPanelItem>
             {/* L3 column visibility:Popover panel
-                標題 / search input / column list with Checkbox / Show all
-                drag-reorder 留 A.4(跟 column reorder 一起做)*/}
+                標題 / search input / column list with Checkbox / Show all */}
             <ToolbarPanelItem priority={1} icon={Eye} label="欄位顯示">
               {/* Issue 3(2026-05-10):從 inline 149-line panel 改用 SSOT primitive
                   `<DataTableColumnVisibilityPanel>`(搜尋 + DnD reorder 是固定零件、恆在;恢復預設給 defaultVisibility 才有;
@@ -4341,8 +4341,7 @@ export const RoadmapAllInOne: StoryObj<{ idColumnWidth: number }> = {
    獨立 perf 量測 story — 同 Roadmap 13 cols rich-cell data(useRoadmapColumns SSOT),但**禁用**
    row drag / column reorder / column resize / selection / spreadsheet overlay,只保 inline edit
    view。目的:隔離 feature-stack 疊加 cost(SortableRowProvider / filter / sort / columnOrder
-   state),驗證 rich cell 本體 scroll budget(avg ≤ 50ms / p95 ≤ 80ms / long-task ≤ 1,CPU 4x
-   throttle)。**不動** RoadmapAllInOne demo IA(user 2026-05-10 directive 全合一)。
+   state),驗證 rich cell 本體的捲動預算(門檻與量的條件見 data-table-scroll-performance.spec.md「六之三」)。**不動** RoadmapAllInOne demo IA(user 2026-05-10 directive 全合一)。
    重建版去掉原手刻說明 banner(px-loose + border-b border-divider = R9 chrome-header drift
    簽名,且量測 story 不需 chrome;說明留本註解)。 */
 export const RoadmapPerfBudget: Story = {
@@ -4401,7 +4400,7 @@ export const WithPagination: StoryObj<{ pageNumbersOnly: boolean }> = {
 }
 
 // ── 三個狀態面板的標題列右側按鈕位(測試;閘 scripts/gates/browser/overlay-header-actions-invariant.mjs)──
-// 面板放在 Popover 根(不開浮層)裡、照產品用法傳 onClose,並給一份與目前不同的預設(defaultSorting / defaultValue),讓「恢復預設 + 分隔線 + ×」三者都在;
+// 面板放在 Popover 根(不開浮層)裡,前兩格傳 onClose(選填的通知)、後兩格不傳,× 都要在;並給一份與目前不同的預設(defaultSorting / defaultValue),讓「恢復預設 + 分隔線 + ×」三者都在;
 // 欄位顯示面板的標題列 = PopoverHeader + actions,與 overlay-surface「標題列右側按鈕位(測試)」的 popover-header 那格同一條路徑,不在這裡重複
 //(它的 footer 一展開就讓 overlay-footer-gutter 閘假紅:列是無 role 的 div、閘認不得,改回 body 左緣比 —— 已記 found.md)。
 // 規則 = overlay-surface.spec.md「SurfaceHeader」右側按鈕位(分隔線由 SurfaceHeader 放,兩側各 12)。

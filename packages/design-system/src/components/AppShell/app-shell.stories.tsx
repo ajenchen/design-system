@@ -22,7 +22,7 @@ import { SurfaceFooter } from '@/design-system/patterns/overlay-surface/overlay-
 import { ItemContent } from '@/design-system/patterns/element-anatomy/item-anatomy'
 import { FileItem } from '@/design-system/components/FileItem/file-item'
 import { DataTable } from '@/design-system/components/DataTable/data-table'
-import { DataTableFilterPanel, createEmptyFilterTree, isFilterTreeActive, type FilterTree } from '@/design-system/components/DataTable/data-table-filter-panel'
+import { DataTableFilterPanel, createEmptyFilterTree, evaluateTree, isFilterTreeActive, type FilterTree } from '@/design-system/components/DataTable/data-table-filter-panel'
 import { DataTableSortManager } from '@/design-system/components/DataTable/data-table-sort-manager'
 import { Popover, PopoverBody, PopoverContent, PopoverTrigger } from '@/design-system/components/Popover/popover'
 import { DataToolbar } from '@/design-system/stories-helpers/scene/data-toolbar'
@@ -88,23 +88,14 @@ const ISSUE_COLUMNS = [
   ch.accessor('due',      { header: '截止日', meta: { type: 'date', width: 110 } }),
 ]
 
-/**
- * Main content:Toolbar(search + filter + sort)+ DataTable + Row actions trigger Aside。
- * @usage-ref: data-table.stories.tsx#WithBulkActions
- * @usage-consumes: Popover + DataTableFilterPanel + DataTableSortManager + Button text iconOnly pressed + rowActions
- *
- * Per codex Layer B D3(2026-05-20):Aside 由 row 觸發(對某一筆開詳情)才是
- * 真實情境。row 右側 dedicated action button(`Button variant="text" size="xs" iconOnly`
- * per data-table.spec L153 rowActions canonical)→ click 開 Aside + 被選 issue active visual(pressed prop)。
- * AppShell header toggle 降級為 secondary show/hide 不是主入口。
- */
 /** 分頁的篩選條件:全部 / 未完成(狀態不是 Done)/ 已完成(狀態是 Done)。 */
 type IssueScope = 'all' | 'open' | 'done'
 const inScope = (issue: Issue, scope: IssueScope) => scope === 'all' || (scope === 'done' ? issue.status === 'Done' : issue.status !== 'Done')
 
 /**
  * 工具列上按了開面板的一顆(篩選、排序):text iconOnly(工具列脈絡,action-bar.spec.md「可配置資料操作」),套用條件後維持按下的樣子。
- * 開著沒由 Popover 自己記(不給 `open`)、面板的 × 也自己會收,開關面板不重畫旁邊的表格(data-table-scroll-performance.spec.md「產品端怎麼給」)。
+ * 開著沒由 Popover 自己記(不給 `open`)、面板的 × 也自己會收,開關面板不重畫旁邊的表格(data-table-scroll-performance.spec.md「產品端怎麼給」;
+ * 篩選面板第一次打開會先補一列空條件,那一次照舊重算)。
  * 這一頁只有兩顆、不包 Toolbar(data-toolbar.tsx);3 顆以上、放不下要收進「⋯」的用那裡的 ToolbarPanelItem。
  */
 const IssuePanelButton = ({ icon, label, active, children }: { icon: LucideIcon; label: string; active: boolean; children: React.ReactNode }) => (
@@ -116,6 +107,16 @@ const IssuePanelButton = ({ icon, label, active, children }: { icon: LucideIcon;
   </Popover>
 )
 
+/**
+ * Main content:Toolbar(search + filter + sort)+ DataTable + Row actions trigger Aside。
+ * @usage-ref: data-table.stories.tsx#WithBulkActions
+ * @usage-consumes: Popover + DataTableFilterPanel + DataTableSortManager + Button text iconOnly pressed + rowActions
+ *
+ * Per codex Layer B D3(2026-05-20):Aside 由 row 觸發(對某一筆開詳情)才是
+ * 真實情境。row 右側 dedicated action button(`Button variant="text" size="xs" iconOnly`
+ * per data-table.spec L153 rowActions canonical)→ click 開 Aside + 被選 issue active visual(pressed prop)。
+ * AppShell header toggle 降級為 secondary show/hide 不是主入口。
+ */
 // onOpenIssue(並存對話框那幾則):列尾「詳情」改開這一筆的議題詳情對話框(有自己網址的 modal),不開 Right panel
 function IssuesView({ selectedId, onSelectIssue, onOpenIssue, scope = 'all' }: { selectedId?: string; onSelectIssue: (issue: Issue) => void; onOpenIssue?: (issue: Issue) => void; scope?: IssueScope }) {
   // 點列上的「詳情」= 使用者主動要求 Right panel 顯示內容(app-shell.spec.md「版面規則」§4):關著就打開、開著就換看這一筆
@@ -169,6 +170,13 @@ function IssuesView({ selectedId, onSelectIssue, onOpenIssue, scope = 'all' }: {
           data={filtered}
           maxHeight="100%"
           bordered
+          tableOptions={{
+            // 沒有生效條件時不交篩選狀態(filter-tree.ts `evaluateTree` 的寫法)
+            state: { sorting, globalFilter: isFilterTreeActive(filterTree) ? filterTree : undefined },
+            onSortingChange: (updater) => setSorting(typeof updater === 'function' ? updater(sorting) : updater),
+            onGlobalFilterChange: setFilterTree,
+            globalFilterFn: (row, _columnId, tree: FilterTree) => evaluateTree(tree, row.original, ISSUE_COLUMNS),
+          }}
           rowActions={(row: Issue) => {
             const pressed = row.id === selectedId && (onOpenIssue ? true : asideOpen)
             return (

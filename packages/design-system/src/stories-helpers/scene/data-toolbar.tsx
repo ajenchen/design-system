@@ -74,7 +74,7 @@ export interface ToolbarPanelItemProps extends Pick<React.ComponentProps<typeof 
   active?: boolean
   /** 收進「⋯」且已套用時,選單項右邊標的字;頁面不是中文時才需要給 */
   activeLabel?: string
-  /** 從面板以外的地方叫它打開(例:表頭 ⌄ 的「篩選此欄」給欄位 id):從沒有變成有值的那一次打開。面板用掉之後清成 undefined,下次才叫得動 */
+  /** 從面板以外的地方叫它打開(例:表頭 ⌄ 的「依此欄篩選…」給欄位 id):從沒有變成有值的那一次打開。面板用掉之後清成 undefined,下次才叫得動 */
   openFor?: string
   /** 面板內容;面板自己的 × 按了就會收,不必另外接 */
   children: React.ReactNode
