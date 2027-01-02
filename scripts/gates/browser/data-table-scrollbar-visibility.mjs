@@ -20,6 +20,9 @@
  *   3. N = 17(Windows 傳統預設)與 11(`thin` = 2/3,Blink `kThinProportion = 2.f/3.f`),DPR 1 / 1.25 / 1.5;
  *   4. 另跑一組**原生 CSS**(DS 現行:Chromium 走瀏覽器預設的寬與顏色,不強制任何 webkit 規則):Linux CI 的原生
  *      傳統捲軸會有厚度、macOS 覆蓋式為 0 → 後者明報「未覆蓋」而不是假綠。
+ *   5. `--native`:只跑原生那一組、DPR 1 / 1.25 / 1.5(Windows 的 100% / 125% / 150% 縮放),6 支代表 story。每天在真的 Windows 上跑
+ *      (a11y-and-size.yml):2–3 是在 Linux 上模擬的厚度,系統自己畫的捲軸(箭頭、厚度、縮放後的小數寬)只有那台量得到。
+ *      全部厚度 0 = 儀器失效;`--native --selftest` = 加高 2px 要判裁切、蓋住外側一半要判蓋住。
  *
  * 斷言(每支 DataTable story、每個真的有溢出的捲動區,且在頂/中/底三個捲動位置各驗一次):
  *   A. 儀器有開:有溢出但捲軸厚度 0 → 強制組判紅、原生組記「未覆蓋」;
@@ -58,7 +61,7 @@
  * 已知限制(刻意的取捨):清單只記個數,同一則裡一個捲動區被誤跳、同時又多一個,個數不變看不出來;新 story 要等有人跑
  * `--write-inventory` 才受保護。
  *
- *   node scripts/gates/browser/data-table-scrollbar-visibility.mjs [--quick] [--selftest] [--write-inventory] [--only=<id 片段>] [--static-dir <Storybook 建置>]
+ *   node scripts/gates/browser/data-table-scrollbar-visibility.mjs [--quick] [--native] [--selftest] [--write-inventory] [--only=<id 片段>] [--static-dir <Storybook 建置>]
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -75,13 +78,14 @@ const staticDirArg = process.argv.find((a) => a.startsWith('--static-dir='))?.sl
 const STATIC = resolve(staticDirArg ?? join(REPO, 'storybook-static'))
 const SELFTEST = process.argv.includes('--selftest')
 const QUICK = process.argv.includes('--quick') // PR 閘:6 支代表 story、Windows 預設幾何、中段位置;全矩陣(43 story × 5 幾何 × 3 位置)在排程閘 focus-deep-gates.yml
+const NATIVE = process.argv.includes('--native')
 const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice(7)
 const WRITE_INVENTORY = process.argv.includes('--write-inventory')
 const TRACK = 0xee, THUMB = 0x99
 const INVENTORY = join(REPO, 'scripts/data/data-table-scrollbar-visibility-inventory.json')
 const INVENTORY_REL = relative(REPO, INVENTORY)
-if (WRITE_INVENTORY && (QUICK || ONLY || SELFTEST)) {
-  console.error('✗ --write-inventory 只能全掃(不能搭 --quick / --only / --selftest):清單要記的是整份建置')
+if (WRITE_INVENTORY && (QUICK || NATIVE || ONLY || SELFTEST)) {
+  console.error('✗ --write-inventory 只能全掃(不能搭 --quick / --native / --only / --selftest):清單要記的是整份建置')
   process.exit(1)
 }
 
@@ -133,12 +137,12 @@ if (ONLY) ids = ids.filter((i) => i.includes(ONLY))
 // PR 閘只跑 6 支代表性 story(填滿高度雙軸 / 虛擬捲動 / 釘選欄雙表 / 容器高度 / 自動列高 / 基本);
 // 43 支全量在排程閘。2026-09-08 CI 實測:全量 --quick 讓瀏覽器閘那一步從 326s 漲到 660s,整個 job 撞 15 分鐘逾時。
 const QUICK_STORIES = ['roadmap-all-in-one', 'virtual-scroll', 'pinned-columns', 'container-height', 'row-auto-height', '--basic']
-if (QUICK && !ONLY) ids = ids.filter((i) => QUICK_STORIES.some((q) => i.endsWith(q) || i.includes(q + '-') || i.includes(q)))
+if ((QUICK || NATIVE) && !ONLY) ids = ids.filter((i) => QUICK_STORIES.some((q) => i.endsWith(q) || i.includes(q + '-') || i.includes(q)))
 // 對照組開清單裡有記的那則(roadmap 優先):(iii) 要拿清單比,清單沒記的 story 比不出「變少」
 if (SELFTEST) ids = [ids.find((i) => i.includes('roadmap-all-in-one') && recorded[i]) ?? ids.find((i) => recorded[i]) ?? ids[0]]
 
 const FULL = [{ sb: 17, dpr: 1 }, { sb: 11, dpr: 1 }, { sb: 17, dpr: 1.25 }, { sb: 17, dpr: 1.5 }, { native: true, dpr: 1 }]
-const MATRIX = SELFTEST || QUICK || WRITE_INVENTORY ? [{ sb: 17, dpr: 1 }] : FULL // PR 閘只跑 Windows 預設幾何、只在中段位置驗(≈25s);原生組與頂/底位置在排程閘
+const MATRIX = NATIVE ? [1, 1.25, 1.5].map((dpr) => ({ native: true, dpr })) : SELFTEST || QUICK || WRITE_INVENTORY ? [{ sb: 17, dpr: 1 }] : FULL // PR 閘只跑 Windows 預設幾何、只在中段位置驗(≈25s);原生組與頂/底位置在排程閘
 /** 覆蓋清單量的那一格:Windows 預設幾何(PR 閘與排程閘都有)的中段位置 */
 const isCoverageCell = (geo, pos) => !geo.native && geo.sb === 17 && geo.dpr === 1 && pos === 'mid'
 
@@ -269,12 +273,31 @@ const open = (page, id, geo) => openStory(page, `${BASE}/iframe.html?id=${encode
   beforeSettle: geo.native ? null : (p) => p.addStyleTag({ content: FORCED_CSS(geo.sb) }),
   settleFrames: 10, notFound: server.notFound,
 })
+/** 對照組用(頁內):捲動區加高 2px */
+const RAISE = (sel) => {
+  const el = [...document.querySelectorAll(sel)].find((e) => e.scrollHeight > e.clientHeight + 1); if (!el) return
+  const r = el.getBoundingClientRect(), o = el.closest('[data-data-table-outer]')
+  const frameBottom = o ? o.getBoundingClientRect().bottom - parseFloat(getComputedStyle(o).borderBottomWidth) : r.bottom
+  const h = Math.max(r.height, frameBottom - r.top) + 2
+  el.style.maxHeight = `${h}px`; el.style.height = `${h}px`; el.style.minHeight = `${h}px`; el.style.flex = 'none'
+}
+/** 對照組用(頁內):蓋住直捲軸外側一半;pointerEvents = 'none' 時 hit-test 看不到它 */
+const COVER = ([sel, pointerEvents]) => {
+  const el = [...document.querySelectorAll(sel)].find((e) => e.scrollHeight > e.clientHeight + 1 && e.offsetWidth - e.clientWidth > 0); if (!el) return
+  el.scrollIntoView({ block: 'center' })
+  const r = el.getBoundingClientRect(), sbV = el.offsetWidth - el.clientWidth
+  const d = document.createElement('div'); d.id = 'selftest-overlay'
+  Object.assign(d.style, { position: 'fixed', left: `${r.right - sbV / 2}px`, top: `${r.top}px`, width: `${sbV / 2}px`, height: `${r.height}px`, background: '#fff', pointerEvents, zIndex: 2147483647 })
+  document.body.appendChild(d)
+}
+/** --native --selftest:每一種縮放各自有沒有紅在該紅的地方 */
+const nativeRed = []
 const selftest = { clipRed: false, coverStillGreen: false, pixelRed: false, inventoryNamed: false, inventoryEffective: false, inventoryDetail: '' }
 
 for (const geo of MATRIX) {
   const { b, page } = await openPage(geo.dpr)
   for (const id of ids) {
-    const tag = geo.native ? 'native' : `sb=${geo.sb} dpr=${geo.dpr}`
+    const tag = geo.native ? `native dpr=${geo.dpr}` : `sb=${geo.sb} dpr=${geo.dpr}`
     try { await open(page, id, geo) } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError)) throw error
       instrumentFailures.push({ tag, error })
@@ -328,18 +351,20 @@ for (const geo of MATRIX) {
         }
       }
     }
+    if (SELFTEST && NATIVE) {
+      await page.evaluate(RAISE, SCROLLER_SEL)
+      const clip = (await page.evaluate(INSPECT)).some((it) => it.clips.length)
+      await open(page, id, geo)
+      await page.evaluate(COVER, [SCROLLER_SEL, 'auto'])
+      nativeRed.push({ tag, clip, cover: (await page.evaluate(INSPECT)).some((it) => it.cover.vOuter && it.cover.vOuter !== 'self') })
+      continue
+    }
     if (SELFTEST) {
       // (i) 加高 2px → B 必紅
       // 2026-12-14 兩處跟著結構改(在 7dd88502 與單盒結構兩份建置實測,原寫法裁切紅 = false,對照組失效):
       //  - 高度 = 盒頂到表格外框內緣 + 2px:捲動盒下面還有水平代理捲軸,只加高 2px 被推出框的是代理、不是盒子;
       //  - min-height 也釘:盒子的 max-height 由元件的 ResizeObserver 依填滿高度重算,只改 max-height / height 下一幀就被改回去。
-      await page.evaluate((sel) => {
-        const el = [...document.querySelectorAll(sel)].find((e) => e.scrollHeight > e.clientHeight + 1); if (!el) return
-        const r = el.getBoundingClientRect(), o = el.closest('[data-data-table-outer]')
-        const frameBottom = o ? o.getBoundingClientRect().bottom - parseFloat(getComputedStyle(o).borderBottomWidth) : r.bottom
-        const h = Math.max(r.height, frameBottom - r.top) + 2
-        el.style.maxHeight = `${h}px`; el.style.height = `${h}px`; el.style.minHeight = `${h}px`; el.style.flex = 'none'
-      }, SCROLLER_SEL)
+      await page.evaluate(RAISE, SCROLLER_SEL)
       selftest.clipRed = (await page.evaluate(INSPECT)).some((it) => it.clips.length)
       // 重新開一次(同一套等待:渲染完成 → 注入捲軸 CSS → 靜止),取代舊的 reload + 固定睡 900ms
       try { await open(page, id, geo) } catch (error) {
@@ -349,14 +374,7 @@ for (const geo of MATRIX) {
       }
       // (ii) pointer-events:none 遮蓋垂直捲軸外側一半 → C 仍綠、D 必紅
       // 遮的是「真的畫出來的」直捲軸:單盒結構的捲動盒自己的捲軸藏起來(厚度 0),要遮的是直向代理
-      await page.evaluate((sel) => {
-        const el = [...document.querySelectorAll(sel)].find((e) => e.scrollHeight > e.clientHeight + 1 && e.offsetWidth - e.clientWidth > 0); if (!el) return
-        el.scrollIntoView({ block: 'center' })
-        const r = el.getBoundingClientRect(), sbV = el.offsetWidth - el.clientWidth
-        const d = document.createElement('div'); d.id = 'selftest-overlay'
-        Object.assign(d.style, { position: 'fixed', left: `${r.right - sbV / 2}px`, top: `${r.top}px`, width: `${sbV / 2}px`, height: `${r.height}px`, background: '#fff', pointerEvents: 'none', zIndex: 2147483647 })
-        document.body.appendChild(d)
-      }, SCROLLER_SEL)
+      await page.evaluate(COVER, [SCROLLER_SEL, 'none'])
       const rep = await page.evaluate(INSPECT)
       selftest.coverStillGreen = rep.every((it) => Object.values(it.cover).every((v) => v === 'self'))
       selftest.pixelRed = false
@@ -394,6 +412,15 @@ if (instrumentFailures.length) {
   for (const f of failures) console.log(`✗ ${f.id} [${f.tag} ${f.pos}] rect=${f.rect.join(',')} → ${f.bad.join(';')}`)
   process.exit(2)
 }
+if (NATIVE && checked === uncovered) {
+  console.log(`✗ ${INSTRUMENT_FAIL_MARKER}:--native:這台的捲軸不佔位(厚度都是 0),${checked} 個捲動區一個都沒量到 —— 這一組要在捲軸佔位的系統上跑(Windows、Linux),不是產品裁決,也不算通過`)
+  process.exit(1)
+}
+if (SELFTEST && NATIVE) {
+  const ok = nativeRed.length === MATRIX.length && nativeRed.every(({ clip, cover }) => clip && cover)
+  console.log(`${ok ? '✓' : '✗'} selftest --native:${nativeRed.map(({ tag, clip, cover }) => `${tag} 加高 2px → 裁切紅=${clip}、蓋住外側一半 → 蓋住紅=${cover}`).join(';')}`)
+  process.exit(ok ? 0 : 1)
+}
 if (SELFTEST) {
   const ok = selftest.clipRed && selftest.coverStillGreen && selftest.pixelRed && selftest.inventoryNamed && selftest.inventoryEffective
   console.log(`${ok ? '✓' : '✗'} selftest:加高 2px → 裁切紅=${selftest.clipRed};pointer-events:none 遮蓋 → hit-test 仍綠=${selftest.coverStillGreen}、像素紅=${selftest.pixelRed}`)
@@ -413,8 +440,13 @@ if (!ONLY && MATRIX.some((g) => !g.native) && eMeasured.length === 0) {
   process.exit(1)
 }
 console.log(`E 動態縮高量了 ${eMeasured.length} 則 × 幾何:${eMeasured.join('、') || '(--only,無填滿高度的表)'}`)
-console.log(`DataTable 捲軸可見閘:${ids.length} 支 story × ${MATRIX.length} 組幾何(${MATRIX.map((g) => g.native ? '原生' : `${g.sb}px@${g.dpr}`).join(' / ')}),檢查 ${checked} 個捲動區×位置${uncovered ? `;原生組 ${uncovered} 個為覆蓋式捲軸(厚度 0)未覆蓋` : ''}`)
+console.log(`DataTable 捲軸可見閘:${ids.length} 支 story × ${MATRIX.length} 組幾何(${MATRIX.map((g) => g.native ? `原生@${g.dpr}` : `${g.sb}px@${g.dpr}`).join(' / ')}),檢查 ${checked} 個捲動區×位置${uncovered ? `;原生組 ${uncovered} 個為覆蓋式捲軸(厚度 0)未覆蓋` : ''}`)
 for (const f of failures) console.log(`✗ ${f.id} [${f.tag} ${f.pos}] rect=${f.rect.join(',')} → ${f.bad.join(';')}`)
+
+if (NATIVE) {
+  console.log(failures.length ? `✗ ${failures.length} 條斷言失敗` : '✓ 系統自己畫的捲軸:三種縮放都完整在裁切框內、沒被蓋住(像素與覆蓋清單由模擬厚度的那幾組量)')
+  process.exit(failures.length ? 1 : 0)
+}
 
 const measuredTotal = [...coverage.values()].reduce((n, c) => n + c.now, 0)
 if (WRITE_INVENTORY) {

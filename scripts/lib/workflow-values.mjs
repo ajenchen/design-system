@@ -85,8 +85,8 @@ export function omittedReleaseSteps(source) {
 }
 
 const UBUNTU_RUNNER = 'ubuntu-24.04'
-/** 唯一的例外:這一支 workflow 的這一個 job 另外可以開這一台寫死版本的 macOS(量 macOS 的 Chromium 與 Safari,Linux 上量不到)。逐行比與看值兩層都讀這一份 */
-const RUNNER_EXCEPTIONS = Object.freeze({ '.github/workflows/a11y-and-size.yml': Object.freeze({ 'platform-chrome': 'macos-15' }) })
+/** 唯一的例外:這一支 workflow 的這兩個 job 各自另外可以開一台寫死版本的機器(量 macOS 與 Windows 才有的捲軸、字型與 Safari,Linux 上量不到)。逐行比與看值兩層都讀這一份 */
+const RUNNER_EXCEPTIONS = Object.freeze({ '.github/workflows/a11y-and-size.yml': Object.freeze({ 'platform-chrome': 'macos-15', 'platform-windows': 'windows-2025' }) })
 /** 這一支的這一個 job 能不能開 label 這一台 */
 export const runnerAllowed = (file, job, label) => label === UBUNTU_RUNNER || (Object.hasOwn(RUNNER_EXCEPTIONS, file) && Object.hasOwn(RUNNER_EXCEPTIONS[file], job) && label === RUNNER_EXCEPTIONS[file][job])
 

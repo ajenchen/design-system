@@ -7,7 +7,7 @@ on:
   schedule:
     # Drift monitor; merge safety is owned by the single CI gate. One red run does not block release; 2 consecutive
     # non-green runs with no open backlog item naming this file stop release:auto before merge (BL-279 rule-placement.md「觸發層級」T3).
-    # Exception: when only platform-chrome is red, release:status lists it and nothing stops; its reds do not count towards the other jobs
+    # Exception: when only platform-chrome or platform-windows is red, release:status lists it and nothing stops; its reds do not count towards the other jobs
     # (scripts/lib/defense-health.mjs SCHEDULE_NOTICE_ONLY_JOBS).
     # 19:43 UTC(台灣 03:43):跟白天的 PR 檢查錯開。platform-chrome 用的 macOS 跟 PR 那一輪共用帳號的同時工作名額,所以一次只開一台(max-parallel: 1)。
     # 這是最早時間:GitHub 的排程會晚到(2026-12 實測:02:00 那條晚 6–7 小時、產品 repo 17:41 那條晚 5 小時);push 請求檔與 repository_dispatch 是按下去就跑
@@ -174,7 +174,7 @@ jobs:
       - name: Steps connector geometry (system CJK font)
         if: ${{ !cancelled() && matrix.lane == 'desktop' && steps.ready.outcome == 'success' }}
         run: node scripts/gates/browser/steps-connector-geometry-invariant.mjs
-      # 小月曆的點離數字多遠跟系統字型有關。規格的距離表沒有 SF,這台只驗點沒有碰到數字,不驗距離
+      # 小月曆的點離數字多遠跟系統字型有關。規格的距離表沒有 SF 與 Segoe UI,這兩台只驗點沒有碰到數字,不驗距離
       - name: Calendar side column dots and alignment (system UI font)
         if: ${{ !cancelled() && matrix.lane == 'desktop' && steps.ready.outcome == 'success' }}
         run: node scripts/gates/browser/calendar-side-column-align-invariant.mjs
@@ -198,3 +198,53 @@ jobs:
           path: ${{ runner.temp }}/safari
           if-no-files-found: ignore
           retention-days: 14
+
+  # Windows 上會不一樣的:系統畫的佔位捲軸(有箭頭,厚度跟著縮放變)與 DS 為非 Mac 寫的那一條路、125% 與 150% 縮放、系統字型(Segoe UI 與它配的中文)的字寬與字高。
+  # 沒放進來的:修飾鍵與滾輪快捷鍵(理由同上面 Mac 那一格);強制高對比 —— 檢查核對的是「用了哪一個系統色」,不看那個顏色在這台是多少,哪台跑都一樣
+  platform-windows:
+    name: Windows browser checks
+    needs: [platform-build]
+    if: ${{ !cancelled() && needs.platform-build.result == 'success' && needs.platform-build.outputs.run == 'true' }}
+    runs-on: windows-2025
+    timeout-minutes: 25
+    env:
+      GOVERNANCE_BROWSER_CHANNEL: chrome
+      GOVERNANCE_BROWSER_REQUIRED: '1'
+      # 簽出的檔要跟 commit 逐字相同:Windows 的 git 預設把換行改成 CRLF,路徑也只准 260 字
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.longpaths
+      GIT_CONFIG_VALUE_1: 'true'
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version-file: .node-version }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: platform-build
+          path: ${{ runner.temp }}/platform-build
+      - id: ready
+        name: Put the shared build in place
+        run: |
+          node scripts/lib/platform-checks.mjs --unpack="$RUNNER_TEMP/platform-build"
+          node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/platform-build"
+      - name: Scrollbar thumb follows the hand (classic scrollbars)
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        env:
+          DS_HARNESS_PAGES: ${{ runner.temp }}/platform-build/harness-pages
+        run: node scripts/gates/browser/data-table-scrollbar-follows.mjs
+      - name: System scrollbars stay inside the table at 100%, 125% and 150%
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: node scripts/gates/browser/data-table-scrollbar-visibility.mjs --native
+      - name: Steps connector geometry (system CJK font)
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: node scripts/gates/browser/steps-connector-geometry-invariant.mjs
+      - name: Calendar side column dots and alignment (system UI font)
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: node scripts/gates/browser/calendar-side-column-align-invariant.mjs
+      - name: Header tabs slot geometry (system CJK font)
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: node scripts/gates/browser/header-tabs-slot-invariants.mjs --browser-only

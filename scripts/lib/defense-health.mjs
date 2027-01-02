@@ -60,7 +60,7 @@
 // @implements packages/design-system/ds-canonical/skills/knowledge-prune/references/phase5-report-template.md#prune commit 訊息 「防線健康拿那個 commit 當時的待辦正本比:它還看不到的項,之後做完照樣點名」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「連續 3 次排程沒綠起,點名還要對得上最近一次紅在哪」
-// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**只列、不停的只有一個**:`a11y-and-size.yml` 的 `Platform-dependent browser checks`」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**只列、不停的只有兩個**:`a11y-and-size.yml` 的 `Platform-dependent browser checks` 與 `Windows browser checks`」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」 value:SHOULD_FIRE_MIN
 // @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」
 // 檢查的帳(BL-338;規劃 2.C;BL-341 步驟 C2):
@@ -114,11 +114,11 @@ export const DEFENSE_ESCALATE_WEEKLY_STREAK = 1
 // @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md 「連續 3 次排程沒綠起,點名還要對得上最近一次紅在哪」
 export const DEFENSE_CAUSE_NON_GREEN_STREAK = 3
 /**
- * 紅了只列出、不擋合併的排程 job(workflow 檔 → GitHub 顯示的 job 名,去掉矩陣格名):每天在 GitHub 的 Mac 上跑的那一個。
- * 它的紅也不算進同一支其他 job 的連續次數;其他 job 照舊會停。名字跟 workflow 對不上 → ci-workflow-scope.test.mjs 紅。
+ * 紅了只列出、不擋合併的排程 job(workflow 檔 → GitHub 顯示的 job 名,去掉矩陣格名):每天在 GitHub 的 Mac 與 Windows 上跑的那兩個。
+ * 它們的紅也不算進同一支其他 job 的連續次數;其他 job 照舊會停。名字跟 workflow 對不上 → ci-workflow-scope.test.mjs 紅。
  */
-// @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md 「**只列、不停的只有一個**:`a11y-and-size.yml` 的 `Platform-dependent browser checks`」
-export const SCHEDULE_NOTICE_ONLY_JOBS = Object.freeze({ 'a11y-and-size.yml': Object.freeze(['Platform-dependent browser checks']) })
+// @value-source: packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md 「**只列、不停的只有兩個**:`a11y-and-size.yml` 的 `Platform-dependent browser checks` 與 `Windows browser checks`」
+export const SCHEDULE_NOTICE_ONLY_JOBS = Object.freeze({ 'a11y-and-size.yml': Object.freeze(['Platform-dependent browser checks', 'Windows browser checks']) })
 const noticeOnly = (file, job) => Object.hasOwn(SCHEDULE_NOTICE_ONLY_JOBS, file) && SCHEDULE_NOTICE_ONLY_JOBS[file].includes(jobFamily(job?.name))
 /** 說好的時間剩不到幾分鐘、還沒做完,就提醒先告訴使用者(promiseReadings notice)。@value-source: packages/design-system/ds-canonical/rules/work-process.md 「離說好的時間不到 20 分」 */
 export const PROMISE_NOTICE_MINUTES = 20

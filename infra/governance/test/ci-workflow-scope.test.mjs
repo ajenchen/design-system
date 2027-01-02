@@ -2504,7 +2504,7 @@ const SCHEDULED_RUN_NOT_APPLICABLE = {
 }
 
 /** 不開在 Linux 上的 job:每天的平台檢查,等建置那一格、不自己接排程請求閘 */
-const PLATFORM_JOBS = { 'a11y-and-size.yml': ['platform-chrome'] }
+const PLATFORM_JOBS = { 'a11y-and-size.yml': ['platform-chrome', 'platform-windows'] }
 test('排程監看在分支上合併前就跑、合併後立刻讀回:push 只看自己的請求檔 + repository_dispatch、request-gate 逐字相同、名單雙向、其他 job 照閘輸出、--selftest 實跑', () => {
   const workflowFiles = readdirSync(resolve(ROOT, '.github/workflows')).filter((name) => /\.ya?ml$/.test(name)).sort()
   // (1) 名單雙向:有 schedule 的 workflow = 名單 ∪ 寫明不適用;有請求檔觸發或 request-gate 的 workflow = 名單
@@ -2550,7 +2550,7 @@ test('排程監看在分支上合併前就跑、合併後立刻讀回:push 只�
       if (id === REQUEST_GATE_JOB) continue
       // 夜間整套另等 PR 的 CI(wait-for-ci):那一格照閘判、只有排程不等;整套照那一格的結果判
       const waits = file === 'governance-harnesses.yml' ? document.jobs['wait-for-ci'] : null, isWait = job === waits
-      // 每天的 Mac 檢查不自己接閘:它等那一格建置,建置那一格照閘判(下面「平台格」那一條逐格驗)
+      // 每天的 Mac 與 Windows 檢查不自己接閘:它等那一格建置,建置那一格照閘判(下面「平台格」那一條逐格驗)
       if (PLATFORM_JOBS[file]?.includes(id)) continue
       assert.deepEqual([job.needs].flat(), waits && !isWait ? [REQUEST_GATE_JOB, 'wait-for-ci'] : [REQUEST_GATE_JOB], `${file} ${id}:必須 needs ${REQUEST_GATE_JOB}`)
       const evaluate = (job, event_name, run, waited) => Boolean(evaluateExpression(job.if, { github: { event_name }, needs: { [REQUEST_GATE_JOB]: { outputs: { run } }, 'wait-for-ci': { result: waited } }, cancelled: false }))
@@ -3798,6 +3798,7 @@ test('平台格:用那台裝好的瀏覽器、不安裝任何東西、Linux 建�
   // 這一格不在 PR 上跑:所在的 workflow 沒有 pull_request;也不搶 PR 那一輪的名額超過一個
   const { on, jobs } = loadYaml(readWorkflow('a11y-and-size.yml'))
   const mac = jobs['platform-chrome']
+  assert.ok(jobs['platform-windows']['timeout-minutes'] <= mac['timeout-minutes'], 'Windows 跟 Mac 同時跑,不把整支拖得更久')
   assert.equal(mac.strategy['max-parallel'], 1)
   assert.doesNotMatch(readWorkflow('a11y-and-size.yml'), /^\s{2}pull_request/m)
   // 從排定的時間起,到兩條線都跑滿上限為止,別支排程不得開跑
