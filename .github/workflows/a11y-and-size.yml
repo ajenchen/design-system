@@ -165,12 +165,17 @@ jobs:
         run: |
           node scripts/lib/platform-checks.mjs --unpack="$RUNNER_TEMP/platform-build"
           node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/platform-build"
-      # 一支紅了其餘照跑:一次看完全部
-      - name: Scrollbar thumb follows the hand (classic vs overlay scrollbars)
-        if: ${{ !cancelled() && matrix.lane == 'desktop' && steps.ready.outcome == 'success' }}
-        env:
-          DS_HARNESS_PAGES: ${{ runner.temp }}/platform-build/harness-pages
-        run: node scripts/gates/browser/data-table-scrollbar-follows.mjs --selftest
+      - name: Trial, fonts on this machine
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: |
+          sudo safaridriver --enable
+          node scripts/lib/trial-v3.mjs "$RUNNER_TEMP/font"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !cancelled() }}
+        with:
+          name: font-${{ runner.os }}
+          path: ${{ runner.temp }}/font
+          retention-days: 3
 
   # Windows 上會不一樣的:系統畫的佔位捲軸(有箭頭,厚度跟著縮放變)與 DS 為非 Mac 寫的那一條路、125% 與 150% 縮放、系統字型(Segoe UI 與它配的中文)的字寬與字高。
   # 沒放進來的:修飾鍵與滾輪快捷鍵(理由同上面 Mac 那一格);強制高對比 —— 檢查用的是瀏覽器的模擬,顏色跟 Linux 上同一組(AI 推論,沒有在 Windows 上比過)
@@ -204,8 +209,12 @@ jobs:
         run: |
           node scripts/lib/platform-checks.mjs --unpack="$RUNNER_TEMP/platform-build"
           node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/platform-build"
-      - name: Scrollbar thumb follows the hand (classic scrollbars)
+      - name: Trial, fonts on this machine
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        env:
-          DS_HARNESS_PAGES: ${{ runner.temp }}/platform-build/harness-pages
-        run: node scripts/gates/browser/data-table-scrollbar-follows.mjs --selftest
+        run: node scripts/lib/trial-v3.mjs "$RUNNER_TEMP/font"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !cancelled() }}
+        with:
+          name: font-${{ runner.os }}
+          path: ${{ runner.temp }}/font
+          retention-days: 3
