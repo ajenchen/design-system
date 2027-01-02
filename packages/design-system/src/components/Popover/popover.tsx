@@ -422,7 +422,7 @@ const createPopoverContent = (wrap: typeof outsideWhileOpen) => wrap(React.forwa
   const coverRef = useLatest(coverAnchor)
   // 錨點看不看得到由 DS 判(lib/overlay-anchor-visibility.ts;視窗那一關扣 collisionPadding、捲動區裡只露一小條也算看得到)。
   // 蓋在錨點上時不經它(上方 coverAwareAnchorOf 另判)
-  const attachAnchorVisibility = useAnchorVisibility<HTMLDivElement>("popover", !coverAnchor && hideWhenDetached, collisionPadding, followAnchorSize, guardUnseenKeys, dismiss ?? undefined)
+  const attachAnchorVisibility = useAnchorVisibility<HTMLDivElement>("popover", !coverAnchor && hideWhenDetached, collisionPadding, followAnchorSize, guardUnseenKeys, dismiss)
   // 擺放(全 DS 一支,lib/overlay-placement.ts;規則 tokens/elevation/elevation.spec.md「擺放」):左右側兩側都放不下 → 改擺;
   // 包在 FieldMenuAlignScope 裡(欄位類選單)→ align 跟著欄位位置。collisionPadding 給逐邊物件 = consumer 自訂碰撞,不改擺;coverAnchor 不介入
   const fieldAlign = React.useContext(FieldMenuAlignContext)

@@ -7,7 +7,7 @@
 // - 右側操作:../../patterns/action-bar/toolbar.tsx Toolbar(2026-12-19 BL-633:整條一個 Tab 停點、← → 換鈕;放不下時搜尋框先縮到下限,再依 排序 → 篩選 收進 ⋮,
 //   action-bar.spec.md 第七節「末端溢出的操作列」;⋮ = ToolbarOverflowMenu 放固定項目 = 常駐,圖示 MoreVertical、讀屏名稱 = I18nProvider 的 toolbar.more)
 // - ⋮ 的項目:../DropdownMenu/dropdown-menu.tsx(開關項 = CheckboxItem indicator="switch";停用說原因 = disabledReason)
-import { useState, type MutableRefObject } from 'react'
+import type { MutableRefObject } from 'react'
 import type { ColumnDef, SortingState } from '@tanstack/react-table'
 import type { DataTableFeatures } from '@/design-system/components/DataTable/data-table'
 import { ArrowUpDown, CircleX, Download, Filter as FilterIcon, Layers, Pencil, Search, Trash2 } from 'lucide-react'
@@ -51,7 +51,6 @@ function FilterPanel({
   statuses: Status[]
   members: Member[]
 }) {
-  const [open, setOpen] = useState(false)
   const people = members.map(toPersonValue)
   const filterColumns: Array<ColumnDef<DataTableFeatures, WorkItem>> = [
     { id: 'title', header: 'Title', meta: { type: 'string' } },
@@ -62,8 +61,8 @@ function FilterPanel({
     { id: 'assignees', header: 'Assignees', meta: { type: 'multiPerson', people } },
   ]
   return (
-    <ToolbarPanelItem priority={2} icon={FilterIcon} label="Filter" active={isFilterTreeActive(value)} activeLabel="applied" open={open} onOpenChange={setOpen} width="hug">
-      <DataTableFilterPanel columns={filterColumns} value={value} onChange={onChange} onClose={() => setOpen(false)} />
+    <ToolbarPanelItem priority={2} icon={FilterIcon} label="Filter" active={isFilterTreeActive(value)} activeLabel="applied" width="hug">
+      <DataTableFilterPanel columns={filterColumns} value={value} onChange={onChange} />
     </ToolbarPanelItem>
   )
 }
@@ -95,7 +94,6 @@ export function BoardToolbar({
   prefs: BoardPrefs
   updatePrefs: (patch: Partial<BoardPrefs>) => void
 }) {
-  const [sortOpen, setSortOpen] = useState(false)
   return (
     <div className="flex min-w-0 items-center justify-between gap-[var(--layout-space-loose)] pb-[var(--layout-space-tight)]">
       <div className="min-w-40 max-w-xs flex-1">
@@ -111,13 +109,8 @@ export function BoardToolbar({
       </div>
       <Toolbar aria-label="Board view actions" className="flex-nowrap justify-end">
         <FilterPanel value={filterTree} onChange={setFilterTree} types={filterTypes} statuses={filterStatuses} members={filterMembers} />
-        <ToolbarPanelItem priority={1} icon={ArrowUpDown} label="Sort" active={sorting.length > 0} activeLabel="applied" open={sortOpen} onOpenChange={setSortOpen} width="hug">
-          <DataTableSortManager
-            columns={[...BOARD_SORT_COLUMNS]}
-            sorting={sorting}
-            onSortingChange={setSorting}
-            onClose={() => setSortOpen(false)}
-          />
+        <ToolbarPanelItem priority={1} icon={ArrowUpDown} label="Sort" active={sorting.length > 0} activeLabel="applied" width="hug">
+          <DataTableSortManager columns={[...BOARD_SORT_COLUMNS]} sorting={sorting} onSortingChange={setSorting} />
         </ToolbarPanelItem>
         <ToolbarOverflowMenu>
           <DropdownMenuItem startIcon={Pencil} onSelect={() => toast({ title: 'Edit view opens the view settings dialog in the product' })}>

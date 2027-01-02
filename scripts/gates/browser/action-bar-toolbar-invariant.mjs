@@ -6,6 +6,7 @@
 // @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**預設接口 = `./toolbar.tsx` `Toolbar`(2026-12-19 BL-633)**:產品只給「有哪些按鈕(`ToolbarGroup` 分群、`ToolbarItem`)、誰先收(`priority`)、收起時在選單裡顯示什麼(`menuItem`)」,下面這一段的量法、觸發鈕、選單、群組之間的分隔線(第五節)、沒有觸發鈕的組整組收起時那條線一起藏、整條一個 Tab 停點(`keyboard-model-canonical.md`「工具列:整條一站 + ← →」)都由它做,不新訂行為;末端 / 群組溢出照第六節「判斷標準」由「有沒有任何一組給 `overflow`」決定。」
 // @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「**同一排有欄位、搜尋框時,不夠的寬由它們讓,工具列最窄 = 收到底還留著的那幾顆加起來**」
 // @implements packages/design-system/src/patterns/action-bar/action-bar.spec.md#七、空間不足時的降級 「寫了明確下限的先縮到下限,`Toolbar` 的按鈕才收;會撐開卻沒寫下限的不替按鈕讓(讓了會縮到看不見),照瀏覽器對半分;外層沒有上限、整排會被標題整句字撐寬時,按鈕收到整排不凸出為止」
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical(2026-05-14 codex+Layer A) 「放在那裡,開一次、關一次面板,整張表都跟著重算一次(BL-1633)」
 /**
  * @gate-contract
  *   保證: 工具列在每一個寬度都照 action-bar.spec.md 第七節降級 —— 資料工具列搜尋框守住下限與上限、列不溢出;群組溢出依 priority 收、
@@ -63,7 +64,9 @@
  *   (6) 兩則資料表整頁示範(2026-12-29):連下限都放不下時次要的收進末端「⋯」—— 看得見的按鈕一行不折行、離搜尋框至少一個 loose、最後一顆不凸出、這一列與整頁都不左右捲、
  *       帶字的主按鈕一直都在、搜尋框縮到下限之前不收;320 與 360 兩格一定要量到有收。對照組:操作群外層 `flex-shrink: 0`(2026-12-29 前的寫法)→ (6) 紅;
  *   (7) 收進「⋯」的篩選 / 排序 / 欄位顯示,選了打開同一個面板、右緣對齊「⋯」、在它下面、按 Esc 焦點回「⋯」;看板工具列(篩選、排序)把那一列壓到 220 量同一條,並驗那一列不溢出。對照組:打開前拿掉「⋯」的記號 → 每一次都紅。
- *   (8) 收進「⋯」的排序套用了,「⋯」變成按下的樣子、名稱說出「排序」;沒套用、或放寬到排序回到列上時是平常的樣子。對照組:套用後拿掉按下的樣子 → 紅
+ *   (8) 收進「⋯」的排序套用了,「⋯」變成按下的樣子、名稱說出「排序」;沒套用、或放寬到排序回到列上時是平常的樣子。對照組:套用後拿掉按下的樣子 → 紅;
+ *   (9) 資料表那兩則開、關一次面板,頁面與整張表不重畫(2027-01-02 BL-1633:「開著沒」放在頁面 → 開一次面板就連同整張表重畫):看的是 React 交給表格的那一份 props 有沒有換新的。
+ *       對照組:面板開著時讓頁面重畫一次 → 六次都紅
  * 空間夠(內容寬 ≥ 下限 + gap + 操作群寬)時 (1)(2)(3)(4) 全部必成立;空間連下限都放不下時(操作鈕多的列在極窄寬度)
  * 只驗 (3) 下限守住與 (4) 不超過上限,並把該格印成「已知極窄極限」(不算失敗、也不靜默 —— action-bar.spec.md 七:本輪不收合搜尋框)。
  * 對照組(--selftest,四組各跑一輪、各自必紅;第三組 = 操作群外層不准縮 → (6)、第四組 = 操作群折成兩行 → (6)):
@@ -1822,7 +1825,30 @@ async function measurePass(sabotage) {
 const BOARD = { id: Object.values(index.entries).find((e) => e.type === 'story' && /appshell-展示--board-view-by-status$/u.test(e.id))?.id, bar: '[data-toolbar][aria-label="Board view actions"]', labels: ['Filter', 'Sort'], titles: { Filter: 'Filters' }, squeeze: 220 }
 const PANELS = [...STORIES.filter(FOLDS).map((id) => ({ id, bar: '[data-toolbar-actions] [data-toolbar]', labels: ['篩選', '排序', '欄位顯示'] })), BOARD]
 const PANEL_CELLS = PANELS.reduce((sum, p) => sum + p.labels.length, 0)
-/** (7) 收進「⋯」的篩選 / 排序 / 欄位顯示:選了打開同一個面板、貼著「⋯」、按 Esc 焦點回「⋯」。`broken` = 打開前拿掉「⋯」的記號(面板找不到要貼哪一顆) */
+const REDRAW_CELLS = PANELS.reduce((sum, p) => sum + (FOLDS(p.id) ? p.labels.length : 0), 0)
+// 頁面端:頁面那一層有沒有重畫過。每畫一次就給表格一份新的 props 物件(React 記在節點上),跟上次看到的比;找不到表格 = null
+const PAGE_REDREW = () => {
+  const el = document.querySelector('[data-data-table-outer]'), isTable = (f) => typeof f.type !== 'string' && f.memoizedProps?.columns && f.memoizedProps?.data
+  let fiber = el?.[Object.keys(el).find((k) => k.startsWith('__reactFiber$'))]
+  while (fiber && !isTable(fiber)) fiber = fiber.return
+  while (fiber?.return && isTable(fiber.return)) fiber = fiber.return
+  if (!fiber) return null
+  const now = [fiber.memoizedProps, fiber.alternate?.memoizedProps].filter(Boolean), before = window.__tableProps ?? now
+  window.__tableProps = [...before, ...now]
+  return now.some((props) => !before.includes(props))
+}
+// 對照組用:讓頁面那一層重畫一次(把它第一個值是物件的 state 換成同內容的新物件)= 「開著沒」放在頁面時開一次面板的效果
+const REDRAW_PAGE = () => {
+  const el = document.querySelector('[data-data-table-outer]')
+  for (let f = el?.[Object.keys(el).find((k) => k.startsWith('__reactFiber$'))], past = false; f; f = f.return) {
+    past ||= Boolean(f.memoizedProps?.columns && f.memoizedProps?.data)
+    for (let hook = past && typeof f.type === 'function' && !f.memoizedProps?.columns ? f.memoizedState : null; hook; hook = hook.next) {
+      if (hook.queue?.dispatch && hook.memoizedState && Object.getPrototypeOf(hook.memoizedState) === Object.prototype) { hook.queue.dispatch({ ...hook.memoizedState }); return true }
+    }
+  }
+  return false
+}
+/** (7) 收進「⋯」的篩選 / 排序 / 欄位顯示:選了打開同一個面板、貼著「⋯」、按 Esc 焦點回「⋯」。(9) 開、關一次面板,頁面與表格不重畫。`broken` = 打開前拿掉「⋯」的記號(面板找不到要貼哪一顆),開著時讓頁面重畫一次 */
 async function measurePanels(broken = false) {
   const out = []
   for (const { id, bar, labels, titles, squeeze } of PANELS) {
@@ -1840,6 +1866,17 @@ async function measurePanels(broken = false) {
         await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
         return row.scrollWidth <= row.clientWidth + 1
       }, [bar, squeeze]) : true
+      // (9) 只看資料表的兩則;看板沒有表格。第一次打開篩選面板會補一列空條件(改到頁面的篩選條件),那一次本來就要重畫,先開一次再開始看
+      const watched = FOLDS(id)
+      if (watched) {
+        await more.click()
+        await page.getByRole('menuitem', { name: labels[0], exact: true }).click()
+        await page.waitForSelector('[role="dialog"]')
+        await page.keyboard.press('Escape')
+        await page.waitForSelector('[role="dialog"]', { state: 'detached' })
+        await settleAfterInteraction(page, { frames: 10 })
+        if (await page.evaluate(PAGE_REDREW) === null) { instrumentFails.push({ cell: `${name} 的表格`, detail: '找不到表格記在節點上的 props(React 換了記法?)' }); continue }
+      }
       if (broken) await more.evaluate((el) => el.removeAttribute('data-toolbar-trigger'))
       for (const label of labels) {
         await more.click()
@@ -1852,10 +1889,12 @@ async function measurePanels(broken = false) {
           const D = d.getBoundingClientRect(), M = el.getBoundingClientRect()
           return { name: d.getAttribute('aria-label') ?? document.getElementById(d.getAttribute('aria-labelledby'))?.textContent, right: Math.round(D.right - M.right), below: Math.round(D.top - M.bottom) }
         })
+        if (broken && watched && !(await page.evaluate(REDRAW_PAGE))) instrumentFails.push({ cell: `[對照組] ${name} 的頁面`, detail: '找不到可以叫它重畫的 state' })
         await page.keyboard.press('Escape')
         await settleAfterInteraction(page, { frames: 10 })
+        const redrew = watched ? await page.evaluate(PAGE_REDREW) : undefined
         const back = await more.evaluate((el) => document.activeElement === el && !document.querySelector('[role="dialog"]'))
-        out.push({ label: `${name}「${label}」`, ok: squeezed && Boolean(at) && at.name === (titles?.[label] ?? label) && Math.abs(at.right) <= 1 && at.below >= 0 && at.below <= 16 && back, detail: `面板 ${JSON.stringify(at)}、焦點${back ? '回' : '沒回'}「⋯」${squeezed ? '' : '、那一列溢出'}` })
+        out.push({ label: `${name}「${label}」`, redrew, ok: !redrew && squeezed && Boolean(at) && at.name === (titles?.[label] ?? label) && Math.abs(at.right) <= 1 && at.below >= 0 && at.below <= 16 && back, detail: `面板 ${JSON.stringify(at)}、焦點${back ? '回' : '沒回'}「⋯」${redrew ? '、頁面連同整張表跟著重畫' : ''}${squeezed ? '' : '、那一列溢出'}` })
       }
     } catch (error) {
       if (!(error instanceof StoryRenderInstrumentError) && !/Timeout/u.test(String(error))) throw error
@@ -2048,6 +2087,8 @@ if (SELFTEST) {
     console.log(reds[k] >= 1 ? `✓ selftest:對照組「${s.name}」讓 ${reds[k]} 格 ${s.expect} 紅,量具會紅` : `✗ selftest:對照組「${s.name}」沒有任何一格 ${s.expect} 紅 —— 量具無效`)
   }
   if (mine('搜尋框')) console.log(markReds.length === 1 ? '✓ selftest:對照組「套用了,⋯ 沒有按下的樣子」(8) 紅' : `✗ selftest:對照組「套用了,⋯ 沒有按下的樣子」應紅 1 格,量到 ${markReds.length}`)
+  const redrawReds = panelReds.filter((c) => c.redrew).length
+  if (mine('搜尋框')) console.log(redrawReds === REDRAW_CELLS ? `✓ selftest:對照組「開面板時頁面重畫一次」${REDRAW_CELLS} 次都 (9) 紅` : `✗ selftest:對照組「開面板時頁面重畫一次」應 ${REDRAW_CELLS} 次 (9) 紅,量到 ${redrawReds} 次 —— 量具無效`)
   if (mine('搜尋框')) console.log(panelReds.length === PANEL_CELLS ? `✓ selftest:對照組「面板找不到⋯」讓 ${PANEL_CELLS} 次打開都 (7) 紅,量具會紅` : `✗ selftest:對照組「面板找不到⋯」應讓 ${PANEL_CELLS} 次打開都 (7) 紅,量到 ${panelReds.length} 次 —— 量具無效`)
   for (const [n, patch] of (mine('收合') ? COLLAPSE_PATCHES : []).entries()) {
     console.log(collapseReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${collapseReds[n]} 格 ${patch.expect} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有任何一格 ${patch.expect} 紅 —— 量具無效`)
@@ -2070,7 +2111,7 @@ if (SELFTEST) {
   for (const [n, patch] of (mine('直向') ? VERTICAL_PATCHES : []).entries()) {
     console.log(verticalReds[n] >= 1 ? `✓ selftest:對照組「${patch.name}」讓 ${verticalReds[n]} 格 ${patch.kind} 紅,量具會紅` : `✗ selftest:對照組「${patch.name}」沒有任何一格 ${patch.kind} 紅 —— 量具無效`)
   }
-  process.exit(verticalReds.every((n) => n >= 1) && reds.every((n) => n >= 1) && (!mine('搜尋框') || (panelReds.length === PANEL_CELLS && markReds.length === 1)) && collapseReds.every((n) => n >= 1) && (!mine('縮放') || (scaleReds >= 1 && samplingReds >= 1)) && labelReds.every((n) => n >= 1) && titleReds.every((n) => n >= 1) && (!mine('斷點') || bpReds >= 1) && shrinkReds.every((n) => n >= 1) && strictReds.every((n) => n >= 1) && instrumentFails.length === 0 ? 0 : 1)
+  process.exit(verticalReds.every((n) => n >= 1) && reds.every((n) => n >= 1) && (!mine('搜尋框') || (panelReds.length === PANEL_CELLS && redrawReds === REDRAW_CELLS && markReds.length === 1)) && collapseReds.every((n) => n >= 1) && (!mine('縮放') || (scaleReds >= 1 && samplingReds >= 1)) && labelReds.every((n) => n >= 1) && titleReds.every((n) => n >= 1) && (!mine('斷點') || bpReds >= 1) && shrinkReds.every((n) => n >= 1) && strictReds.every((n) => n >= 1) && instrumentFails.length === 0 ? 0 : 1)
 }
 const cells = await measurePass(null)
 const panels = await measurePanels()
@@ -2217,7 +2258,7 @@ rec(roomy >= 1, `空間放得下上限 ${CAP}px 的格子量到 ${roomy} 格(至
 const wantFolded = STORIES.filter(FOLDS).flatMap((id) => [320, 360].map((w) => `${id.replace(/^design-system-components-/u, '')} @${w}`))
 const unfolded = wantFolded.filter((l) => !folded.has(l))
 rec(wantFolded.length === 4 && unfolded.length === 0, `連下限都放不下時次要的收進「⋯」:兩則 × 320 / 360 都量到有收${unfolded.length ? `(沒收:${unfolded.join('、')})` : ''}`)
-for (const c of panels) rec(c.ok, `收進「⋯」的 ${c.label}:打開同一個面板、貼著「⋯」、Esc 後焦點回「⋯」 | ${c.detail}`)
+for (const c of panels) rec(c.ok, `收進「⋯」的 ${c.label}:打開同一個面板、貼著「⋯」、Esc 後焦點回「⋯」${c.redrew === undefined ? '' : '、頁面不重畫'} | ${c.detail}`)
 for (const c of marks) rec(c.ok, `${c.label} | ${c.detail}`)
 rec(marks.length === MARK_CELLS, `「⋯」的已套用標示:量到 ${marks.length} 格(收起沒套用、收起有套用、放回來 = ${MARK_CELLS})`)
 rec(panels.length === PANEL_CELLS, `面板:量到 ${panels.length} 次(資料表兩則各 3 顆 + 看板 2 顆 = ${PANEL_CELLS})`)

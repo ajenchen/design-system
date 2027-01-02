@@ -80,10 +80,12 @@ export function ScrollbarFilm({ axis, box }: { axis: 'x' | 'y'; box: React.RefOb
  * 比可視範圍高一輪花樣(`cycle`),移滿一輪從頭來(0 = 不跟,載入中)。
  * 位置平常由捲動事件寫;滑鼠在內容上、手指碰到、或正在捲的時候,另外掛上捲動時間軸的動畫,主執行緒忙時照樣跟。
  * 不捲就拿掉:這種動畫永遠不會播完,一直掛著的話,等「頁面上的動畫都停了」的程式(產品的測試、截圖工具)會一直等下去。
+ * `ground` = 骨架自己墊一層不透明的底,顏色同釘選欄(左、右釘選欄的骨架才要;BL-1631):釘選欄疊在中間欄上面,它那一層的磚還沒畫好時是透明的,
+ * 沒有這層底,中間欄的骨架就從它的骨架條之間透上來,列底線也疊兩次。底畫在會移動的這一塊上,它比可視範圍高一輪,移到哪都蓋滿;不另外多一層。
  * `total` = 列的總高:換了就在同一次畫面更新照新的重掛。不能用 ResizeObserver 看列那一層:量列高的通知當場把它改高,
  * 那一輪送不到,瀏覽器會往頁面丟「ResizeObserver loop」錯誤(同 lib/pause-watch.ts)。
  */
-export function SkeletonFilm({ cycle, total, height = `calc(100% + ${cycle}px)`, children }: { cycle: number; total: number; height?: string; children: React.ReactNode }) {
+export function SkeletonFilm({ cycle, total, ground, height = `calc(100% + ${cycle}px)`, children }: { cycle: number; total: number; ground?: boolean; height?: string; children: React.ReactNode }) {
   const ref = React.useRef<HTMLDivElement>(null), again = React.useRef<(() => void) | undefined>(undefined)
   useLayoutEffect(() => {
     const el = ref.current!, box = el.closest<HTMLElement>('[data-datatable-hscroll]'), { ScrollTimeline } = window as Window & { ScrollTimeline?: Timeline }
@@ -136,5 +138,5 @@ export function SkeletonFilm({ cycle, total, height = `calc(100% + ${cycle}px)`,
     return () => { off.abort(); ro.disconnect(); clearTimeout(timer); stop() }
   }, [cycle])
   useLayoutEffect(() => again.current?.(), [total])
-  return <div ref={ref} className="absolute inset-0" style={{ height, willChange: cycle ? 'transform' : undefined }}>{children}</div>
+  return <div ref={ref} className={ground ? 'dtMountedGround absolute inset-0' : 'absolute inset-0'} style={{ height, willChange: cycle ? 'transform' : undefined }}>{children}</div>
 }
