@@ -403,12 +403,9 @@
   --dt-outer-inset: initial; /* 格子裡的表格不繼承外層那張的框寬 */
 }
 /* 沒改外框時,那一圈由最上層畫,根節點自己的不畫:換成一張寬 0 的空圖。框色照舊是真的那一個,產品加的漸變才跟一般元素一樣從看得見的框色起步(BL-1159)。
-   沒有外框(`bordered={false}`)時 `--dt-outer-bw` 沒有值,這一條不成立,產品自己加的框照畫。
-   高對比模式不換:內陰影在那裡不畫,看得到的外框就是根節點這一條。 */
-@media (forced-colors: none) {
-  [data-data-table-outer]:not([data-own-frame]) {
-    border-image: linear-gradient(transparent, transparent) 1 / calc(0 * var(--dt-outer-bw));
-  }
+   沒有外框(`bordered={false}`)時 `--dt-outer-bw` 沒有值,這一條不成立,產品自己加的框照畫。 */
+[data-data-table-outer]:not([data-own-frame]) {
+  border-image: linear-gradient(transparent, transparent) 1 / calc(0 * var(--dt-outer-bw));
 }
 /* 產品自己改了外框(框寬、框線、框色、比 `rounded-md` 大的圓角):外框由根節點自己畫,內容照圓角裁切,最上層那一圈只留焦點框。
    有圓角時捲動開始會回主執行緒問一次,同 `bordered={false}`(data-table-scroll-performance.spec.md「捲動開始不回主執行緒」)。 */

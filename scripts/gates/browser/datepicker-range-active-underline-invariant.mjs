@@ -20,13 +20,11 @@
  *        (K 面板關著、鍵盤 Tab 到那一顆)那一顆畫自己的焦點框(solid 2px、offset −2px,框帶像素 = 它 computed 的 outline 顏色),另一顆不畫;盒內不鋪底;
  *          (KF)外框照 field-wrapper.tsx `focus-within:!border-primary` 轉主色(錯誤時紅)—— 框中框(user「確認的話就照你建議」,確認不成立 → 採 (i));
  *        (N 沒有線)盒子底 → 框線之間(內縮那幾列,含 2026-11-26 那條線的位置)沒有主色 / 錯誤色 / 焦點色像素;
- *        (F / FK 高對比模式,`page.emulateMedia({ forcedColors: 'active' })`,md 密度 md 尺寸)開著那一端鋪系統色 Highlight(半透明時與 Canvas 合成;
- *          背景色在該模式被強制換成底色、只有系統色不換 —— W3C css-color-adjust-1);鍵盤那一顆照畫焦點框(outline 在該模式照畫,顏色由瀏覽器換,量「有墨」);
  *        (T 長日期)文字段截斷(scrollWidth > clientWidth、text-overflow: ellipsis),盒子右緣到下一個元素之間那條縫零墨點。
  *        標準 / 寬鬆密度 × sm / md / lg × 帶 / 不帶時間、錯誤態(兩種密度)、長日期,起訖兩端;裝置像素比 1 與 2。(2026-12-08 BL-353 前另量 Calendar 詳情的時間欄;起訖拆成「開始」「結束」兩個 DatePicker 後 Calendar 不再用 DatePicker.Range,那一段拿掉)
  *   紅: 任一列不符 → 逐列點名(案例 / 端點 / 出現方式 / 像素比,量到的值)exit 1。`--selftest` 在 DS 原始碼上造單一根因突變(MUTANTS),
- *        每個突變必須**剛好**紅它負責的那幾列,契約列每一條都要被某個突變弄紅過:拿掉焦點框、兩顆都畫焦點框 → K / FK 列;開著不鋪底 → 非高對比的 O 列與 H 列;
- *        錯誤時仍鋪淺藍 → 錯誤態 O 列;高對比不換系統色 → F 列;盒子撐滿欄位高 → G 列;箭頭兩側變成 12 → G 與唯讀、停用的 S 列;檢視跟著改成 12 → 檢視的 S 列;結束的字到右側變成 12 → 結束端 G、W 與 U 列;停用時變成 12 → 停用那幾列 S 與 W 列;開始那一段分到比較多的寬 → W 與 U 列;欄寬退回「兩段相加再平分」→ 放得下的 U 列;兩段不縮 → 外層只有 200 的 U 列;放回那條線 → N 列;外框改成 (ii) 不亮 → KF 列;拿掉外框的「浮層開著」記號 → OF 與 H 列;
+ *        每個突變必須**剛好**紅它負責的那幾列,契約列每一條都要被某個突變弄紅過:拿掉焦點框、兩顆都畫焦點框 → K 列;開著不鋪底 → O 列與 H 列;
+ *        錯誤時仍鋪淺藍 → 錯誤態 O 列;盒子撐滿欄位高 → G 列;箭頭兩側變成 12 → G 與唯讀、停用的 S 列;檢視跟著改成 12 → 檢視的 S 列;結束的字到右側變成 12 → 結束端 G、W 與 U 列;停用時變成 12 → 停用那幾列 S 與 W 列;開始那一段分到比較多的寬 → W 與 U 列;欄寬退回「兩段相加再平分」→ 放得下的 U 列;兩段不縮 → 外層只有 200 的 U 列;放回那條線 → N 列;外框改成 (ii) 不亮 → KF 列;拿掉外框的「浮層開著」記號 → OF 與 H 列;
  *        起訖兩半加滑過底色 → H 列;文字段水平不裁 → T 列。
  *   綠: 現行原始碼每列都量到且符合;對照列(C-)在現行原始碼與每個突變上都綠:沒聚焦、面板沒開時兩顆都不鋪底、不畫框、外框是一般框色
  *        (顏色辨認是活的:同一張圖上框線那一列數得到框色)。harness 載不起來 / 焦點沒落到該落的那一顆 / 面板沒開 / 底色與欄位底色分不出來 /
@@ -124,9 +122,7 @@ const MODES = ['view', 'readonly', 'disabled']
 const MODE_CASES = ['md', 'lg'].flatMap((density) => ['sm', 'md', 'lg'].flatMap((size) => MODES.map((mode) => ({ id: `${density}-${size}-${mode}`, density, size, mode }))))
 const PLACEHOLDER = ['入住日期', '退房日期']
 const caseScope = (id) => `[data-case="${id}"]`
-/** 高對比模式量哪一欄;滑過量哪幾欄;--shot 存哪幾欄 */
-const FORCED_CASE = 'md-md'
-const FORCED_FILL = 'Highlight'
+/** 滑過量哪幾欄;--shot 存哪幾欄 */
 const HOVER_CASES = ['md-md', 'lg-lg']
 const SHOT_CASES = ['md-md', 'lg-lg', 'md-md-error']
 
@@ -138,8 +134,6 @@ const replaceAll = (src, pattern, replacement, want) => {
 }
 const BOX_ANCHOR = /const RANGE_END_BOX = 'rounded-md focus-visible:not-data-pointer-focus:focus-ring-inset(?=')/
 const FILL_ANCHOR = /error \? 'data-\[active-end=true\]:bg-error-subtle' : 'data-\[active-end=true\]:bg-primary-subtle'/g
-/** 高對比那一套規則不在元件裡、在 `styles/base.css` 最後一段(BL-847),突變改的是編好的樣式:從狀態名單拿掉「開著」 */
-const FORCED_ANCHOR = /\[aria-haspopup\]\[aria-expanded=['"]?true['"]?\]:not\(\[role=['"]?combobox['"]?\]\),\s*/g
 const HEIGHT_ANCHOR = /const RANGE_END_HEIGHT = \{ sm: 'h-\[var\(--tag-height-sm\)\]', md: 'h-\[var\(--tag-height-md\)\]', lg: 'h-\[var\(--tag-height-lg\)\]' \} as const/
 const TEXT_CLASS_ANCHOR = /const RANGE_END_TEXT_CLASS = 'min-w-0 truncate'/
 const EDIT_ARROW_ANCHOR = /className="shrink-0 text-fg-muted" aria-hidden/
@@ -169,12 +163,12 @@ const MUTANTS = [
     what: '停在其中一顆時兩顆都畫焦點框 —— 有框,但一樣分不出在起日還是迄日',
     redWhen: kindIs('ring'),
     apply: (src) => replaceOnce(src, BOX_ANCHOR, "const RANGE_END_BOX = '[:has(>button:focus-visible)>&]:focus-ring-inset rounded-md focus-visible:not-data-pointer-focus:focus-ring-inset "),
-    scope: { cases: ['md-md'], forced: true },
+    scope: { cases: ['md-md'] },
   },
   {
     id: 'no-open-fill', file: MUTANT_FILE,
     what: '面板開著那一端不鋪底(一般與錯誤都不鋪)',
-    redWhen: (row) => (row.kind === 'fill' && !row.forced) || row.kind === 'hover',
+    redWhen: kindIs('fill', 'hover'),
     apply: (src) => replaceAll(src, FILL_ANCHOR, "error ? '' : ''", 1),
   },
   {
@@ -183,13 +177,6 @@ const MUTANTS = [
     redWhen: (row) => row.kind === 'fill' && row.error,
     apply: (src) => replaceAll(src, FILL_ANCHOR, "error ? 'data-[active-end=true]:bg-primary-subtle' : 'data-[active-end=true]:bg-primary-subtle'", 1),
     scope: { cases: ['md-md', 'md-md-error', 'lg-md-error'] },
-  },
-  {
-    id: 'forced-fill-vanishes', file: 'styles/base.css',
-    what: '高對比模式不換系統色(背景色被強制換成底色,作用端看不出來)',
-    redWhen: (row) => row.kind === 'fill' && row.forced,
-    applyCss: (css) => replaceAll(css, FORCED_ANCHOR, '', 1),
-    scope: { cases: ['md-md'], forced: true },
   },
   {
     id: 'box-full-height', file: MUTANT_FILE,
@@ -289,9 +276,9 @@ const MUTANTS = [
     scope: { cases: ['md-md', 'md-md-long'] },
   },
 ]
-// scope(選填):只跑這幾欄(forced = 是否也跑高對比段、modes = S 列、widths = W 列、hug = U 列)—— 只給「該紅的列只出現在少數幾欄」的突變用,
+// scope(選填):只跑這幾欄(modes = S 列、widths = W 列、hug = U 列)—— 只給「該紅的列只出現在少數幾欄」的突變用,
 // 省 CI 時間(25 分上限);範圍裡必須同時有該紅與不該紅的列,「剛好紅該紅的」才有意義。沒有 scope = 全部跑。
-// 覆蓋率照舊對全部契約列算:每一種列都至少有一個不帶 scope 的突變能讓它全部紅(F、H、T 列由帶 scope 的突變負責,範圍已含全部那種列)。
+// 覆蓋率照舊對全部契約列算:每一種列都至少有一個不帶 scope 的突變能讓它全部紅(H、T 列由帶 scope 的突變負責,範圍已含全部那種列)。
 
 const HARNESS = `
 import * as React from 'react'
@@ -347,7 +334,7 @@ createRoot(document.getElementById('root')).render(<App />)
  * 頁面端:兩顆盒子、外框、箭頭、結束端右側下一個元素的幾何,與要比對的顏色(全部經 canvas 換成 sRGB 0–255;截圖量的就是 sRGB)。
  * 尺寸由外框實高對 --field-height-* 反推(同一密度裡三檔互不相同),Tag 高與內縮再由 token 現算 —— 不信元件自己的盒高。
  */
-const GEOMETRY = ({ scope, end, fillProbe, forced }) => {
+const GEOMETRY = ({ scope, end, fillProbe }) => {
   const root = document.querySelector(scope)
   const btns = root ? [...root.querySelectorAll('button[aria-haspopup="dialog"]')] : []
   if (btns.length !== 2) return { missing: `${scope} 裡起訖按鈕 ${btns.length} 顆(應 2)` }
@@ -366,7 +353,7 @@ const GEOMETRY = ({ scope, end, fillProbe, forced }) => {
   const probeColor = (css) => { const p = document.createElement('div'); p.style.background = css; wrap.appendChild(p); const v = toRgba(getComputedStyle(p).backgroundColor); p.remove(); return v }
   const probeLen = (css) => { const p = document.createElement('div'); p.style.cssText = `position:absolute;visibility:hidden;height:0;width:${css}`; wrap.appendChild(p); const v = p.getBoundingClientRect().width; p.remove(); return v }
   const textLeft = (span) => { const rg = document.createRange(); rg.selectNodeContents(span); return rg.getBoundingClientRect().left }
-  // 欄位實際的底:從外框往上找第一個不透明的背景(高對比模式一律是系統色 Canvas)
+  // 欄位實際的底:從外框往上找第一個不透明的背景
   const effBg = () => { for (let e = wrap; e; e = e.parentElement) { const v = toRgba(getComputedStyle(e).backgroundColor); if (v[3] > 0) return v.slice(0, 3) } return [255, 255, 255] }
   const wcs = getComputedStyle(wrap), bcs = getComputedStyle(btn), scs = getComputedStyle(spans[i])
   const B = parseFloat(wcs.borderTopWidth)
@@ -376,8 +363,7 @@ const GEOMETRY = ({ scope, end, fillProbe, forced }) => {
   // 清除鈕外面包一層 display: contents(不佔位、量出來是 0)→ 量裡面那一顆
   const boxed = (el) => (el && getComputedStyle(el).display === 'contents' ? boxed(el.firstElementChild) : el)
   const afterEnd = boxed(btns[1].nextElementSibling)
-  const canvasRgb = probeColor('Canvas').slice(0, 3)
-  const bgRgb = forced ? canvasRgb : effBg()
+  const bgRgb = effBg()
   // 框色可能半透明(一般框 `--border` = oklch(0 0 0 / 0.15)):截圖上看到的是它疊在欄位底上的合成色
   const over = (rgba) => { const a = rgba[3] / 255; return [0, 1, 2].map((k) => Math.round(rgba[k] * a + bgRgb[k] * (1 - a))) }
   // 主色 / 錯誤色讀語意 token 本身(`--primary` / `--error`):Tailwind `@theme inline` 不在執行期輸出 `--color-*`,讀那個會拿到透明
@@ -392,7 +378,7 @@ const GEOMETRY = ({ scope, end, fillProbe, forced }) => {
     textEnd: btn.getBoundingClientRect().right - parseFloat(bcs.paddingRight),
     borderWidth: B, radius: parseFloat(wcs.borderTopLeftRadius) || 0, borderRgb: over(toRgba(wcs.borderTopColor)),
     fillRgba: probeColor(fillProbe), primaryRgb: over(tok['--primary']), errorRgb: over(tok['--error']),
-    defaultBorderRgb: over(tok['--border']), canvasRgb, bgRgb,
+    defaultBorderRgb: over(tok['--border']), bgRgb,
     outlineRgb: toRgba(bcs.outlineColor).slice(0, 3), outlineStyle: bcs.outlineStyle, outlineWidth: parseFloat(bcs.outlineWidth), outlineOffset: parseFloat(bcs.outlineOffset),
     expectInset: (fieldH - 2 * B - tagH) / 2, expectTagH: tagH,
     fieldPx: probeLen('var(--field-px)'), gap: parseFloat(wcs.columnGap), arrowBlank: (arrow.getBoundingClientRect().width * 5) / 24, suffixBlank: (arrow.getBoundingClientRect().width * 3) / 24,
@@ -448,7 +434,7 @@ const fmtRgb = (rgb) => (Array.isArray(rgb[0]) ? rgb : [rgb]).map((c) => `rgb(${
 const sameColor = (x, y, tol) => [0, 1, 2].every((k) => Math.abs(x[k] - y[k]) <= tol)
 /** rgb 可以是一個顏色或一組顏色(任一個相符就算) */
 const isColor = (png, i, rgb, tol) => (Array.isArray(rgb[0]) ? rgb : [rgb]).some((c) => [0, 1, 2].every((k) => Math.abs(png.data[i + k] - c[k]) <= tol))
-/** RGBA 疊在底色上畫出來的顏色(source-over;系統色可能半透明,macOS Chromium 的 Highlight alpha 0.8) */
+/** RGBA 疊在底色上畫出來的顏色(source-over) */
 const composite = (rgba, bg) => { const a = rgba[3] / 255; return [0, 1, 2].map((k) => Math.round(rgba[k] * a + bg[k] * (1 - a))) }
 const nearPx = (a, b) => Math.abs(a - b) <= GEOM_TOLERANCE_PX
 
@@ -511,8 +497,8 @@ async function runOnce(dpr, mutate, only = null, style = STYLE, steps = null) {
       await d.settle()
       const checks = []
       const tag = (id) => `d${dpr}-${id}`
-      const geo = async (scope, end, { fillProbe = 'var(--primary-subtle)', forced = false } = {}) => {
-        const g = await page.evaluate(GEOMETRY, { scope, end, fillProbe, forced })
+      const geo = async (scope, end, { fillProbe = 'var(--primary-subtle)' } = {}) => {
+        const g = await page.evaluate(GEOMETRY, { scope, end, fillProbe })
         if (g.missing) throw new InstrumentError(`${scope}:${g.missing}`)
         if (!g.size) throw new InstrumentError(`${scope}:外框高對不上任何一檔 --field-height-*`)
         return g
@@ -560,10 +546,10 @@ async function runOnce(dpr, mutate, only = null, style = STYLE, steps = null) {
           detail: `盒底 → 框線之間主色 / 錯誤色 / 焦點色像素比例 ${fmt(leaked)}(應 0);框線那一列${borderSeen ? '數得到' : '數不到'}框色 ${fmtRgb(g.borderRgb)}` })
       }
 
-      /** O / F:面板開著那一端 */
-      const open = async (id, scope, end, { error = false, forced = false } = {}) => {
-        const fillProbe = forced ? FORCED_FILL : error ? 'var(--error-subtle)' : 'var(--primary-subtle)'
-        const g = await geo(scope, end, { fillProbe, forced })
+      /** O:面板開著那一端 */
+      const open = async (id, scope, end, { error = false } = {}) => {
+        const fillProbe = error ? 'var(--error-subtle)' : 'var(--primary-subtle)'
+        const g = await geo(scope, end, { fillProbe })
         if (g.activeEnd !== 'true') throw new InstrumentError(`${id}:點 ${end} 端之後面板沒開在這一端(data-active-end=${g.activeEnd})`)
         const fillRgb = composite(g.fillRgba, g.bgRgb)
         if (sameColor(fillRgb, g.bgRgb, FILL_TOLERANCE * 2)) throw new InstrumentError(`${id}:底色 ${fmtRgb(fillRgb)} 與欄位底色 ${fmtRgb(g.bgRgb)} 分不出來 —— 量不到`)
@@ -571,18 +557,16 @@ async function runOnce(dpr, mutate, only = null, style = STYLE, steps = null) {
         const filled = ratio(png, clip, dpr, fillRect(g.box), fillRgb, FILL_TOLERANCE)
         const otherBare = ratio(png, clip, dpr, fillRect(g.otherBox), g.bgRgb, FILL_TOLERANCE)
         const noRing = g.outlineStyle === 'none' || g.outlineWidth === 0
-        checks.push({ id: tag(`${forced ? 'F' : 'O'}-${id}-${end}`), kind: 'fill', error, forced,
+        checks.push({ id: tag(`O-${id}-${end}`), kind: 'fill', error,
           pass: filled >= COVERAGE && otherBare >= COVERAGE && noRing,
           detail: `${end} 端盒子底色 ${fmtRgb(fillRgb)} 覆蓋 ${fmt(filled)}(應 ≥ ${COVERAGE})、另一顆沒鋪 ${fmt(otherBare)}、作用端${noRing ? '沒有' : '有'}焦點框(焦點應在日曆)` })
-        if (!forced) {
-          // 錯誤態不量開著的外框:錯誤紅框不分開著關著(Field state machine),由同一欄的對照列(沒聚焦時外框是錯誤紅)與 field-open-border-invariant 管;
-          // 量了也沒有任何本元件的單一根因能讓它紅(拿掉「浮層開著」記號時錯誤框照樣紅)= 零證據的綠燈
-          if (!error) {
-            const lit = ratio(png, clip, dpr, frameRect(g), g.primaryRgb, LINE_TOLERANCE) >= COVERAGE
-            checks.push({ id: tag(`OF-${id}-${end}`), kind: 'oframe', pass: lit, detail: `面板開著外框${lit ? '' : '不'}是主色` })
-          }
-          noLine(`${id}-${end}-open`, g, png, clip)
+        // 錯誤態不量開著的外框:錯誤紅框不分開著關著(Field state machine),由同一欄的對照列(沒聚焦時外框是錯誤紅)與 field-open-border-invariant 管;
+        // 量了也沒有任何本元件的單一根因能讓它紅(拿掉「浮層開著」記號時錯誤框照樣紅)= 零證據的綠燈
+        if (!error) {
+          const lit = ratio(png, clip, dpr, frameRect(g), g.primaryRgb, LINE_TOLERANCE) >= COVERAGE
+          checks.push({ id: tag(`OF-${id}-${end}`), kind: 'oframe', pass: lit, detail: `面板開著外框${lit ? '' : '不'}是主色` })
         }
+        noLine(`${id}-${end}-open`, g, png, clip)
         return { g, fillRgb }
       }
 
@@ -601,25 +585,23 @@ async function runOnce(dpr, mutate, only = null, style = STYLE, steps = null) {
         await d.settle()
       }
 
-      /** K / FK:面板關著、鍵盤停在那一顆 */
-      const keyboard = async (id, scope, end, { error = false, forced = false } = {}) => {
-        const g = await geo(scope, end, { forced })
+      /** K:面板關著、鍵盤停在那一顆 */
+      const keyboard = async (id, scope, end, { error = false } = {}) => {
+        const g = await geo(scope, end)
         if (!g.focused || !g.focusVisible) throw new InstrumentError(`${id}:焦點不在 ${end} 端(或不是可見焦點)`)
-        if (!forced && sameColor(g.outlineRgb, g.bgRgb, LINE_TOLERANCE)) throw new InstrumentError(`${id}:焦點框顏色 ${fmtRgb(g.outlineRgb)} 與底色分不出來 —— 量不到`)
+        if (sameColor(g.outlineRgb, g.bgRgb, LINE_TOLERANCE)) throw new InstrumentError(`${id}:焦點框顏色 ${fmtRgb(g.outlineRgb)} 與底色分不出來 —— 量不到`)
         const { png, clip } = await shotField(page, g)
-        // 一般模式:框帶像素 = computed outline 顏色;高對比模式:outline 顏色由瀏覽器換成系統色,量「框帶不是底色」
-        const band = (b) => (forced ? 1 - ratio(png, clip, dpr, ringRect(b), g.bgRgb, LINE_TOLERANCE) : ratio(png, clip, dpr, ringRect(b), g.outlineRgb, LINE_TOLERANCE))
+        // 框帶像素 = computed outline 顏色
+        const band = (b) => ratio(png, clip, dpr, ringRect(b), g.outlineRgb, LINE_TOLERANCE)
         const ring = band(g.box), otherRing = band(g.otherBox)
         const bare = ratio(png, clip, dpr, fillRect(g.box), g.bgRgb, FILL_TOLERANCE)
         const shape = g.outlineStyle === 'solid' && nearPx(g.outlineWidth, 2) && nearPx(g.outlineOffset, -2)
-        checks.push({ id: tag(`${forced ? 'FK' : 'K'}-${id}-${end}`), kind: 'ring', forced,
+        checks.push({ id: tag(`K-${id}-${end}`), kind: 'ring',
           pass: shape && ring >= COVERAGE && otherRing < OTHER_MAX && bare >= COVERAGE,
-          detail: `${end} 端焦點框 ${g.outlineStyle} ${g.outlineWidth}px offset ${g.outlineOffset}(應 solid 2 / −2)、框帶${forced ? '有墨' : ` ${fmtRgb(g.outlineRgb)}`} ${fmt(ring)}、另一顆 ${fmt(otherRing)}、盒內沒鋪底 ${fmt(bare)}` })
-        if (!forced) {
-          const lit = ratio(png, clip, dpr, frameRect(g), error ? g.errorRgb : g.primaryRgb, LINE_TOLERANCE) >= COVERAGE
-          checks.push({ id: tag(`KF-${id}-${end}`), kind: 'kframe', size: g.size, pass: lit, detail: `鍵盤停在 ${end} 端時外框${lit ? '' : '不'}是${frameName(error)}(選項 (i):框中框)` })
-          noLine(`${id}-${end}-keyboard`, g, png, clip)
-        }
+          detail: `${end} 端焦點框 ${g.outlineStyle} ${g.outlineWidth}px offset ${g.outlineOffset}(應 solid 2 / −2)、框帶 ${fmtRgb(g.outlineRgb)} ${fmt(ring)}、另一顆 ${fmt(otherRing)}、盒內沒鋪底 ${fmt(bare)}` })
+        const lit = ratio(png, clip, dpr, frameRect(g), error ? g.errorRgb : g.primaryRgb, LINE_TOLERANCE) >= COVERAGE
+        checks.push({ id: tag(`KF-${id}-${end}`), kind: 'kframe', size: g.size, pass: lit, detail: `鍵盤停在 ${end} 端時外框${lit ? '' : '不'}是${frameName(error)}(選項 (i):框中框)` })
+        noLine(`${id}-${end}-keyboard`, g, png, clip)
         return g
       }
       const shoot = async (name, g) => {
@@ -699,27 +681,6 @@ async function runOnce(dpr, mutate, only = null, style = STYLE, steps = null) {
       }
       await latinOff?.()
 
-      // 高對比模式(forced-colors):開著那一端鋪 Highlight;鍵盤那一顆照畫焦點框
-      if (!only || only.forced) {
-        const scope = caseScope(FORCED_CASE)
-        await page.emulateMedia({ forcedColors: 'active' })
-        await d.settle(); await parkPointer(page)
-        await d.focus(`[data-before="${FORCED_CASE}"]`)
-        for (const end of ENDS) {
-          await d.press('Tab')
-          const g = await keyboard(FORCED_CASE, scope, end, { forced: true })
-          if (end === 'start') await shoot(`${FORCED_CASE}-forced-keyboard`, g)
-        }
-        for (const end of ENDS) {
-          await clickEnd(scope, end)
-          const { g } = await open(FORCED_CASE, scope, end, { forced: true })
-          if (end === 'start') await shoot(`${FORCED_CASE}-forced-open`, g)
-          await d.press('Escape')
-        }
-        await page.emulateMedia({ forcedColors: 'none' })
-        await d.settle()
-      }
-
       return checks
     }).finally(() => { watch.dispose(); dispose() })
   } finally {
@@ -784,8 +745,8 @@ try {
       run: async (m) => {
         if (!m) return runVariant('現行原始碼(selftest 基準,必須全綠)', null)
         try {
-          return await runVariant(`突變 ${m.id}:${m.what}${m.scope ? `(只跑 ${m.scope.cases.join(' / ')}${m.scope.forced ? ' + 高對比' : ''})` : ''}`,
-            m.apply ? () => mutantFor(SOURCE_ROOT, MUTANT_FILE, m.apply) : null, m.scope ?? null, m.applyCss?.(STYLE) ?? STYLE)
+          return await runVariant(`突變 ${m.id}:${m.what}${m.scope ? `(只跑 ${m.scope.cases.join(' / ')})` : ''}`,
+            () => mutantFor(SOURCE_ROOT, MUTANT_FILE, m.apply), m.scope ?? null)
         } catch (error) {
           if (error instanceof InstrumentError) error.message = `突變 ${m.id}:${error.message}`
           throw error

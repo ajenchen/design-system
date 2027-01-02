@@ -202,7 +202,7 @@ if (SELFTEST) {
 const VARIANT = String.raw`(?:[\w-]*(?:\[(?:[^\[\]\s]|\[[^\]\s]*\])*\])?(?:\/[\w-]+)?:)`
 const ANIMATE_TOKEN = /(?<![\w-])((?:[\w-]+:|[\w-]*\[[^\]\s]*\]:)*!?animate-[\w-]+!?)/g
 // 不提高權重的變體:媒體查詢類(含 motion-safe / motion-reduce / print / 斷點 / contrast)
-const NON_SPECIFIC = /^(motion-safe|motion-reduce|print|sm|md|lg|xl|2xl|max-sm|max-md|max-lg|max-xl|max-2xl|contrast-more|contrast-less|portrait|landscape|forced-colors)$/
+const NON_SPECIFIC = /^(motion-safe|motion-reduce|print|sm|md|lg|xl|2xl|max-sm|max-md|max-lg|max-xl|max-2xl|contrast-more|contrast-less|portrait|landscape)$/
 const STATE_GATED_OPEN_CLOSE = /^animate-(in|out|overlay-(enter|exit)|collapsible-(up|down)|accordion-(up|down))$/
 
 // 註解不算宣告:檔頭說明「修前長什麼樣」不該被當成宣告(Tailwind 雖然也會掃到註解,但沒有元素掛它)。

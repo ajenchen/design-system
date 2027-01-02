@@ -510,18 +510,6 @@ html:not([data-uf-pointer]) .uf-title:focus,
 .uf-frame[data-picked='true'] .uf-edge {
   outline-color: var(--uf-blue);
 }
-/* Forced colours paint every title and line alike. The screen an action led to is the current
-   one, so it is marked like any other current item: its title is filled. */
-@media (forced-colors: active) {
-  .uf-frame[data-picked='true'] .uf-edge {
-    outline-color: Highlight;
-  }
-  .uf-frame[data-picked='true'] .uf-title b {
-    forced-color-adjust: none;
-    color: HighlightText;
-    background: Highlight;
-  }
-}
 .uf-wires {
   position: absolute;
   inset: 0;

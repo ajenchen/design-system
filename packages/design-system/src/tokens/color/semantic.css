@@ -571,15 +571,6 @@
   --chart-5:                  var(--color-deep-orange-6);
 }
 
-/* Windows 高對比:框色由系統統一給、疊幾次都同色,不用調,角也照舊是直的 */
-@media (forced-colors: active) {
-  [data-theme="dark"] {
-    --border-seam:        initial;
-    --border-seam-off:    initial;
-    --border-seam-corner: initial;
-  }
-}
-
 
 /* ── Tailwind Utility Bridge ── */
 @theme inline {

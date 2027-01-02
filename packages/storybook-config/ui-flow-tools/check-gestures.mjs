@@ -1701,44 +1701,6 @@ try {
     await picked.waitFor({ state: 'detached' })
     assert.deepEqual(await read(), plain, '按 Esc，細邊或標題沒有恢復')
   })
-  await test('強制高對比下也看得出跳到哪一張', async ({ page, pane, button, box }) => {
-    if (Object.keys(graph.nodes).length < 2) return console.log('略過，只有一張畫面，沒有連線')
-    await page.emulateMedia({ forcedColors: 'active' })
-    await button('全圖').click()
-    await box()
-    await page.locator('button.uf-action').first().evaluate((el) => el.click())
-    const picked = page.locator('.uf-frame[data-picked=true]')
-    await picked.waitFor()
-    await box()
-    const read = () =>
-      pane.evaluate((el) => {
-        const at = (frame) => {
-          const { outlineWidth, outlineColor } = getComputedStyle(frame.querySelector('.uf-edge'))
-          const { color, backgroundColor } = getComputedStyle(frame.querySelector('.uf-title b'))
-          return { text: color, fill: backgroundColor, edge: outlineColor, line: outlineWidth }
-        }
-        const others = [...el.querySelectorAll('.uf-frame:not([data-picked=true])')]
-        return { here: at(el.querySelector('.uf-frame[data-picked=true]')), others: others.map(at) }
-      })
-    const held = async (when) => {
-      const { here, others } = await read()
-      assert.equal(here.line, '1px', when + '，細邊變粗了')
-      assert.equal(here.edge, here.fill, when + '，細邊跟標題的底不同色')
-      assert.notEqual(here.text, here.fill, when + '，標題的字跟底同色')
-      for (const other of others) {
-        assert.notEqual(here.fill, other.fill, when + '，標題的底跟其他張一樣')
-        assert.notEqual(here.edge, other.edge, when + '，細邊跟其他張一樣')
-      }
-    }
-    await page.mouse.move(5, 5)
-    await held('跳到之後')
-    await picked.locator('.uf-title').hover()
-    await held('滑過標題')
-    const step = await picked.getAttribute('data-step')
-    await page.keyboard.press('Tab')
-    await picked.locator('.uf-open').focus()
-    assert.deepEqual(await framed(pane), [step], '鍵盤停在這張畫面上，2px 框不見了')
-  })
   await test('鍵盤停在標題或圖示，只有它自己的焦點框', async ({ page, pane }) => {
     const frame = page.locator('[data-step="' + graph.start + '"]').first()
     await page.keyboard.press('Tab')

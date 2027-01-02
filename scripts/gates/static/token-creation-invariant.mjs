@@ -84,8 +84,7 @@
  *   C12 樣式不認行內樣式(2026-12-27,BL-1410):樣式檔與程式裡的字串不准有 `[style…]` 選擇器。頁面上只要有一條,每改一次行內樣式
  *      瀏覽器就多查一遍(一般頁面約 3 倍;寫成 `[style*=…] > x` 還會往下找遍整棵子樹),用不到那條規則的頁面也一樣。0.1.0-beta.167 一條都沒有,
  *      0.1.0-beta.168 期間進來四處(圖表座標字、`--field-block`、`--field-hidden-gap`、伺服器先畫的那一格),兩處正是拿它認「這個元素上寫了某個 CSS 變數」。
- *      要傳「有沒有寫」就同時掛一個記號屬性(`data-*`),選擇器認記號。放行:`@media (forced-colors: active)` 裡的(平常不生效;4,500 個元素的表格拖外框一格 0.084ms,167 0.087ms)、
- *      `querySelector*` / `matches` / `closest` 的參數(不是規則,叫到才查)、登記在 INLINE_STYLE_SELECTORS 的(寫明理由;數目不符或已經沒有了也紅)。
+ *      要傳「有沒有寫」就同時掛一個記號屬性(`data-*`),選擇器認記號。放行:`querySelector*` / `matches` / `closest` 的參數(不是規則,叫到才查)、登記在 INLINE_STYLE_SELECTORS 的(寫明理由;數目不符或已經沒有了也紅)。
  * 三件跨條的事:拿不到 main → **紅**(INSTRUMENT-FAIL,不是跳過);讀者一律去掉註解(程式檔用 TypeScript 語法樹只取字串);
  * 已知名單「只能變短」= 比 main 的那份多一筆就紅、修好了還留著也紅。
  *
@@ -265,10 +264,9 @@ function scanCss(text) {
     utilities.set(m[1], [...m[2].matchAll(new RegExp(`var\\(\\s*(${NAME})`, 'g'))].map((x) => x[1]))
   }
   const stack = [], styleSelectors = []
-  // 只有「強制高對比開著」那一種平常不生效;`none`、`not`、逗號接別的條件平常照樣生效
   const noteStyle = (from, to) => {
     const seg = src.slice(from, to), head = seg.trim()
-    if (INLINE_STYLE.test(head) && !stack.some((x) => /^@media\s*\(\s*forced-colors\s*:\s*active\s*\)$/.test(x))) styleSelectors.push({ line: lineAt(from + seg.search(/\S/)), text: head.replace(/\s+/g, ' ') })
+    if (INLINE_STYLE.test(head)) styleSelectors.push({ line: lineAt(from + seg.search(/\S/)), text: head.replace(/\s+/g, ' ') })
   }
   let start = 0
   for (let i = 0; i < src.length; i++) {
@@ -1142,13 +1140,13 @@ function selftest() {
     ['C12', true, 'components/Field/fixture.tsx', 'class 字串裡的任意選擇器', () => run({ files: withFiles({ [`${DS_ROOT}/components/Field/fixture.tsx`]: "export const c = '[&[style*=width]]:hidden'\n" }) })],
     ['C12', true, 'components/Chart/chart.tsx 登記 3 個', '登記過的檔又多一條', () => run({ files: withFiles({ [`${DS_ROOT}/components/Chart/chart.tsx`]: `${files.get(`${DS_ROOT}/components/Chart/chart.tsx`)}\nexport const more = '.x[style*="a"]{color:red}'\n` }) })],
     ['C12', true, 'components/Chart/chart.tsx 登記 3 個', '登記過的那一條裡多接一個選擇器', () => run({ files: withFiles({ [`${DS_ROOT}/components/Chart/chart.tsx`]: files.get(`${DS_ROOT}/components/Chart/chart.tsx`).replace(':where(.chart-recharts) :where(.recharts-cartesian', '.extra[style*="x"],\n:where(.chart-recharts) :where(.recharts-cartesian') }) })],
-    // 平常也生效、卻長得像高對比的;分號結尾、沒有大括號的(複查時量到繞得過)
+    // 包在條件裡的;分號結尾、沒有大括號的(複查時量到繞得過)
     ...[
-      ['高對比關著的條件', "@media (forced-colors: none) { .a[style*='x'] { color: red; } }"], ['高對比前面加 not', "@media not (forced-colors: active) { .a[style*='x'] { color: red; } }"], ['高對比之外還接別的條件', "@media (forced-colors: active), screen { .a[style*='x'] { color: red; } }"],
+      ['包在 `@media` 裡', "@media (min-width: 500px) { .a[style*='x'] { color: red; } }"],
       ['`@custom-variant` 短寫', "@custom-variant sized (&[style*='width']);"], ['`@apply` 的任意選擇器', '.a { @apply [&[style*=width]]:hidden; }'], ['`@source inline`', '@source inline("[&[style*=width]]:hidden");'],
     ].map(([label, css]) => ['C12', true, 'components/Field/fixture.css', label, () => run({ files: withFiles({ [`${DS_ROOT}/components/Field/fixture.css`]: `${css}\n` }) })]),
     ['C12', true, 'components/Chart/chart.tsx 登記 3 個', '登記過的拿掉了,登記沒有跟著拿掉', () => run({ files: withFiles({ [`${DS_ROOT}/components/Chart/chart.tsx`]: 'export const none = 1\n' }) })],
-    ['C12', false, 'components/Field/fixture', '認記號屬性、只在註解裡提到、強制高對比裡的、用 querySelectorAll 找的', () => run({ files: withFiles({ [`${DS_ROOT}/components/Field/fixture.css`]: "/* 不寫 [style*='--x'] */\n[data-field-block]:has(> .w-fit) { max-width: 1px; }\n@media (forced-colors: active) {\n  @layer base { [style*='background-color']:empty { forced-color-adjust: none; } }\n}\n", [`${DS_ROOT}/components/Field/fixture.tsx`]: "// 不寫 [style*=…]\nexport const f = (el: Element) => el.querySelectorAll('[style*=\"--field-min\"]')\n" }) })],
+    ['C12', false, 'components/Field/fixture', '認記號屬性、只在註解裡提到、用 querySelectorAll 找的', () => run({ files: withFiles({ [`${DS_ROOT}/components/Field/fixture.css`]: "/* 不寫 [style*='--x'] */\n[data-field-block]:has(> .w-fit) { max-width: 1px; }\n", [`${DS_ROOT}/components/Field/fixture.tsx`]: "// 不寫 [style*=…]\nexport const f = (el: Element) => el.querySelectorAll('[style*=\"--field-min\"]')\n" }) })],
     ['C6', false, 'components/FixtureOrphan/sub.css', '同上,被串頭 @import 的那支不重複報', () => run({ files: withFiles({ [`${DS_ROOT}/components/FixtureOrphan/sub.css`]: '.x { color: red; }\n', [`${DS_ROOT}/components/FixtureOrphan/index.css`]: "@import './sub.css';\n" }) })],
     // C7(審查案例 C:按鈕裡寫 --color-teal-6)
     ['C7', true, '--color-teal-6', '產品讀原料色', () => run({ files: withFiles({ 'apps/template/src/fixture-read.tsx': "export const c = 'text-[var(--color-teal-6)]'\n" }) })],
