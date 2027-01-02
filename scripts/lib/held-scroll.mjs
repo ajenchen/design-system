@@ -15,7 +15,7 @@ export const TRIES = 3
 const ACKS_AHEAD = 200
 
 /** 打開浮層之後要捲走開它的那一格,先等連續這麼多格都沒有變動 = 已經給人看過了。打開後 12 格內(packages/design-system/src/lib/watch-shift.ts `STILL_FRAMES`)就捲走的,
- * 浮層照規格直接收起、不是藏(popover.spec.md「才剛打開,錨點就捲到看不到」),量到的會是另一件事。等的是格數,機器快慢都一樣 */
+ * 浮層照規格直接收起、不是藏(dropdown-menu.spec.md「邊界案例」),量到的會是另一件事。等的是格數,機器快慢都一樣 */
 export const LOOKED_FRAMES = 20
 
 /** 看不到才重量。回 [最後一次的結果, 量了幾次] */

@@ -30,7 +30,7 @@
  * 所以 Radix 寫在外殼上的錨點大小寬高都是 0、DS 判的那一個卻有大小時,不蓋回(讓 Radix 藏著)。
  * 外殼樣式由 React 在 commit 寫入,MutationObserver 的回呼在同一輪 microtask、畫面畫出來之前跑 —— 不會先閃一下 Radix 的結果。
  *
- * 錨點記在這裡,所以另外幾件要跟著它的也在這支:錨點被推走時叫浮層重算位置(`watchAnchorVisibility`;elevation.spec.md「擺放」)、觸發元素變大小時先把寬、高與剩下的高寫給浮層、才剛打開錨點就捲走時收起(`followAnchorSize`)。
+ * 錨點記在這裡,所以另外兩件要跟著它的也在這支:錨點被推走時叫浮層重算位置(`watchAnchorVisibility`;elevation.spec.md「擺放」)、觸發元素變大小時先把寬、高與剩下的高寫給浮層(`followAnchorSize`)。
  *
  * 判看不看得到時不經這支的:蓋在錨點上的浮層(PopoverContent `coverAnchor`)—— 交給 Radix 的是虛擬矩形,DS 另在定位計算的那一刻判(`popover.tsx` `coverAwareAnchorOf`)。
  * 使用者:PopoverContent(不蓋上時)/ DropdownMenuContent / HoverCardContent / TooltipContent(四個都帶 `hideWhenDetached`)。
@@ -57,8 +57,8 @@ type CollisionPadding = number | Partial<Record<"top" | "right" | "bottom" | "le
  */
 function outsidePaddedViewport(rect: OverlayRect, viewport: OverlaySize, padding: CollisionPadding): boolean {
   if (rect.top >= 0 && rect.left >= 0 && rect.top + rect.height <= viewport.height && rect.left + rect.width <= viewport.width) return false
-  const inset = (side: "top" | "right" | "bottom" | "left") => (typeof padding === "number" ? padding : padding[side] ?? 0)
-  return rect.top + rect.height <= inset("top") || rect.left + rect.width <= inset("left") || rect.top >= viewport.height - inset("bottom") || rect.left >= viewport.width - inset("right")
+  const p = typeof padding === "number" ? { top: padding, right: padding, bottom: padding, left: padding } : { top: 0, right: 0, bottom: 0, left: 0, ...padding }
+  return rect.top + rect.height <= p.top || rect.left + rect.width <= p.left || rect.top >= viewport.height - p.bottom || rect.left >= viewport.width - p.right
 }
 
 /**
@@ -81,8 +81,10 @@ export const COVERED_EDGES_ATTR = "data-covered-edges"
 const overflowApplies = ({ display }: CSSStyleDeclaration) => display !== "inline" && display !== "contents"
 
 export function clipEdgesOf(anchor: Element): OverlayClipEdges[] {
+  const view = anchor.ownerDocument.defaultView
+  if (!view) return []
   const edges: OverlayClipEdges[] = []
-  const anchorStyle = getComputedStyle(anchor)
+  const anchorStyle = view.getComputedStyle(anchor)
   let position = anchorStyle.position
   const stuck = { x: false, y: false }
   const noteSticky = (s: CSSStyleDeclaration) => {
@@ -92,7 +94,7 @@ export function clipEdgesOf(anchor: Element): OverlayClipEdges[] {
   }
   noteSticky(anchorStyle)
   for (let el = anchor.parentElement; el && position !== "fixed" && el !== el.ownerDocument.body && el !== el.ownerDocument.documentElement; el = el.parentElement) {
-    const style = getComputedStyle(el)
+    const style = view.getComputedStyle(el)
     if (style.display === "contents") continue // 沒有外框:`position` 也沒有作用,不能當成絕對定位的包含區塊
     if (position === "absolute" && style.position === "static") continue
     position = style.position
@@ -103,8 +105,8 @@ export function clipEdgesOf(anchor: Element): OverlayClipEdges[] {
     const r = el.getBoundingClientRect()
     const covered = (value: string, isStuck: boolean) => (!isStuck && el.hasAttribute(COVERED_EDGES_ATTR) ? Number.parseFloat(value) || 0 : 0)
     edges.push({
-      ...(clipX && { left: r.left + covered(style.scrollPaddingLeft, stuck.x), right: r.right - covered(style.scrollPaddingRight, stuck.x) }),
-      ...(clipY && { top: r.top + covered(style.scrollPaddingTop, stuck.y), bottom: r.bottom - covered(style.scrollPaddingBottom, stuck.y) }),
+      ...(clipX ? { left: r.left + covered(style.scrollPaddingLeft, stuck.x), right: r.right - covered(style.scrollPaddingRight, stuck.x) } : null),
+      ...(clipY ? { top: r.top + covered(style.scrollPaddingTop, stuck.y), bottom: r.bottom - covered(style.scrollPaddingBottom, stuck.y) } : null),
     })
     // 黏住只對最近的那一個捲動區有意義;這一層自己黏在更外面的捲動區時從這裡重新記
     stuck.x = stuck.y = false
@@ -155,9 +157,9 @@ function anchorOf(registry: Registry): { rect: DOMRect; element: Element | null 
  * 這裡讀的是登記處,**不是** Radix 的 context(它不外露)—— 平常兩者一致(Popover 同時有 Anchor 與 Trigger 時,
  * react-popper 1.5.1 起每次重畫把錨點交回 Anchor);不一致時不蓋回可見由 `watchAnchorVisibility` 直接量(`radixAnchorLost`)。
  */
-export function positionRectOf(registry: Registry, family: OverlayFamily): DOMRect | undefined {
+export function positionRectOf(registry: Registry, family: OverlayFamily): DOMRect | null {
   // Popover 的先後(anchor → virtualRef → Trigger)與 `anchorOf` 相同
-  return family === "popover" ? anchorOf(registry)?.rect : registry.trigger.current?.getBoundingClientRect()
+  return (family === "popover" ? anchorOf(registry)?.rect : registry.trigger.current?.getBoundingClientRect()) ?? null
 }
 
 /**
@@ -200,11 +202,11 @@ export const guardUnseenKeys: LayerKeyGuard = (event, node, anchor) => {
 
 const unmark = (node: HTMLElement) => { node.removeAttribute(HIDDEN); node.removeAttribute(SHOWN) }
 
-interface Settings { enabled: boolean; collisionPadding: CollisionPadding; onAnchorGone?: (() => void) | null }
+interface Settings { enabled: boolean; collisionPadding: CollisionPadding; onAnchorGone?: () => void }
 
 interface AnchorSizeFollower {
   /** Radix 剛定位完:這一次的觸發元素 */
-  placedAt: (rect: DOMRect | undefined) => void
+  placedAt: (rect: DOMRect | null) => void
   stop: () => void
 }
 
@@ -221,7 +223,7 @@ export const followAnchorSize = (node: HTMLElement, wrapper: HTMLElement | null,
   let frame = 0
   let still = 0
   /** Radix 上一次定位時的觸發元素 */
-  let placed: DOMRect | undefined
+  let placed: DOMRect | null = null
   const write = (name: string, size: number) => {
     if (popperSize(wrapper, name) === size) return
     wrapper?.style.setProperty(`--radix-popper-${name}`, `${size}px`)
@@ -240,18 +242,6 @@ export const followAnchorSize = (node: HTMLElement, wrapper: HTMLElement | null,
     frame = still < STILL_FRAMES ? requestAnimationFrame(writeSize) : 0
   }
   const wake = () => { cancelAnimationFrame(frame); still = 0; writeSize() }
-  // 還在捲就打開(甩完馬上點列上的「⋯」):才剛打開,錨點就捲到看不到 = 還沒給人看過 → 收起,不留一份看不到的(BL-1629;popover.spec.md「才剛打開,錨點就捲到看不到」)。
-  // 看過一陣子才捲走的照舊只是藏起來;打開時錨點本來就看不到的(由程式打開、捲遠了才按鍵)不管,捲回來或按任何一鍵就看得到。
-  // 瀏覽器先把畫面捲走、主執行緒慢一兩格才知道,所以不能只看打開的那一格。右鍵選單(錨點另外登記了觸發區)不算:它自己一捲就收起,縮小視窗只是藏
-  let fresh = STILL_FRAMES
-  /** `later` = 逐格排進來的(瀏覽器給的時間);剛掛上、第一次判完的那一次沒有 */
-  const settle = (later?: number) => {
-    const { onAnchorGone } = settings()
-    if (!fresh-- || node.dataset.state === "closed" || (family === "dropdown-menu" && registry.anchor.current)) return
-    if (!node.hasAttribute(HIDDEN)) requestAnimationFrame(settle)
-    else if (later) onAnchorGone?.()
-  }
-  queueMicrotask(settle)
   const changed = new MutationObserver(wake)
   changed.observe(node.ownerDocument.body, { subtree: true, childList: true, characterData: true, attributes: true })
   // 頁面內容沒改也會變寬的:滑過那一列才出現的按鈕(滑鼠移到清單上就收回)、晚一點才開始的過場與動畫
@@ -315,7 +305,7 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
     const hidden = outsidePaddedViewport(position, viewport, collisionPadding)
       || coverAnchorHidden(anchor.rect, viewport, anchor.element ? clipEdgesOf(anchor.element) : [])
     // 蓋回可見只限 DS 判的就是 Radix 定位用的那一個(檔頭「蓋回可見的前提」);Radix 的錨點量不到時讓它藏著,不畫在 (0, sideOffset)
-    const lost = reference && radixAnchorLost(wrapper, reference)
+    const lost = reference !== null && radixAnchorLost(wrapper, reference)
     node.toggleAttribute(HIDDEN, hidden)
     node.toggleAttribute(SHOWN, !(hidden || lost) && wrapper?.style.visibility === "hidden")
   }
@@ -336,11 +326,11 @@ function watchAnchorVisibility(node: HTMLElement, registry: Registry, family: Ov
 
 /**
  * Content 用:回傳要掛在內容根元素上的 callback ref。`enabled` = 這一刻交給 Radix 的 `hideWhenDetached`(關著 = 不判、拿掉記號);
- * `collisionPadding` = 交給 Radix 的同一個值(第 1 關扣它);`followSize` = 大小跟著觸發元素的浮層給 `followAnchorSize`;`guardKeys` = 焦點進得去的浮層給 `guardUnseenKeys`;`onAnchorGone` = 觸發鈕整個不見、或才剛打開就捲到看不到時收起自己,同樣是焦點進得去的才給。
+ * `collisionPadding` = 交給 Radix 的同一個值(第 1 關扣它);`followSize` = 大小跟著觸發元素的浮層給 `followAnchorSize`;`guardKeys` = 焦點進得去的浮層給 `guardUnseenKeys`;`onAnchorGone` = 觸發鈕整個不見時收起自己,同樣是焦點進得去的才給。
  * Radix 的浮層內容每次重繪都重掛 ref(先 null 再節點;overlay-density.tsx `useTriggerRegionDensity` 同一段說明)—— 同一個節點不重掛觀察者;
  * 收到 null 之後節點已不在文件裡(真的卸載)才拆。
  */
-export function useAnchorVisibility<T extends HTMLElement>(family: OverlayFamily, enabled: boolean, collisionPadding: CollisionPadding, followSize?: typeof followAnchorSize, guardKeys?: LayerKeyGuard, onAnchorGone?: (() => void) | null): (node: T | null) => void {
+export function useAnchorVisibility<T extends HTMLElement>(family: OverlayFamily, enabled: boolean, collisionPadding: CollisionPadding, followSize?: typeof followAnchorSize, guardKeys?: LayerKeyGuard, onAnchorGone?: () => void): (node: T | null) => void {
   const registry = useOverlayAnchorRegistry(family)
   const settingsRef = useLatest<Settings>({ enabled, collisionPadding, onAnchorGone })
   const watching = React.useRef<{ node: T; stop: () => void } | null>(null)
