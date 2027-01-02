@@ -1,6 +1,9 @@
 // @implements packages/design-system/ds-canonical/skills/visual-audit/references/audit-architecture.md#當前覆蓋 vs Gap 「`scripts/lib/visual-audit-interaction.mjs`,目前唯一支援的 action;其他 story 仍需 `play()` + `userEvent.hover()`」
 import assert from 'node:assert/strict'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import test from 'node:test'
 import { PNG } from 'pngjs'
 // 啟動一律走 lib/launch-browser.mjs 的 launchBrowser(2026-09-25):原本三處各自 `chromium.launch()`,少了本 repo 沙箱必要的
@@ -12,14 +15,29 @@ import {
   executeVisualInteraction,
   normalizeVisualInteraction,
 } from '../../lib/visual-audit-interaction.mjs'
+import { describeCjkFont, probeCjkFont } from '../../lib/cjk-font-probe.mjs'
 import { EXAMPLE_ROOTS_PROBE } from '../../lib/example-roots-probe.mjs'
 import { alignmentPlan, proveCaptionOnly } from '../../lib/caption-only-change.mjs'
-import { alignedKeys, measureExamples, proveSwapped, shootAlignedPlan, shootSwapped, swapEntry } from '../../lib/example-align.mjs'
+import { alignedKeys, inkOf, measureExamples, proveSwapped, shootAlignedPlan, shootSwapped, swapEntry } from '../../lib/example-align.mjs'
 import { examplesKept } from '../../lib/example-kept.mjs'
 import {
   createRenderHealthMonitor,
   createStorybookRenderHealthMonitor,
 } from '../../lib/storybook-render-health.mjs'
+
+// 逐像素的三題一律開著字的彩色柔邊畫(CI 與拍標準圖的容器就是這樣,本機不一定)—— 2027-01-02 本機全綠、雲端紅兩題就差在這裡。字型照各機器自己的。
+// 只有 Linux 的瀏覽器讀這一份設定;別的系統照它自己的畫法。機器上沒有中文字型時每個字都是同一個方塊,「換了字」的題目看不出來 → 先指名缺字型,不讓各題自己紅
+const launchWithColourFringes = () => (launchWithColourFringes.ready ??= (async () => {
+  const fontSettings = join(mkdtempSync(join(tmpdir(), 'visual-audit-fonts-')), 'fonts.conf')
+  const set = (name, kind, value) => `<edit name="${name}" mode="assign"><${kind}>${value}</${kind}></edit>`
+  writeFileSync(fontSettings, `<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd"><fontconfig><include ignore_missing="yes">${process.env.FONTCONFIG_FILE ?? '/etc/fonts/fonts.conf'}</include>
+    <match target="pattern">${set('antialias', 'bool', 'true')}${set('hinting', 'bool', 'true')}${set('hintstyle', 'const', 'hintslight')}${set('rgba', 'const', 'rgb')}${set('lcdfilter', 'const', 'lcddefault')}</match></fontconfig>`)
+  const options = { env: { ...process.env, FONTCONFIG_FILE: fontSettings } }
+  const browser = await launchBrowser(options) // 另開一個量:同一個瀏覽器再開第二組頁面會自己結束(--single-process)
+  const font = await probeCjkFont(await browser.newPage())
+  await closeBrowserBetweenRounds(browser)
+  return { options, font }
+})()).then(({ options, font }) => { assert.ok(font.ok, describeCjkFont(font)); return launchBrowser(options) })
 
 test('visual interaction manifest contract is closed and hover-only', () => {
   assert.deepEqual(
@@ -276,7 +294,7 @@ test('review example outline:示範文字、說明字、位移不改骨架;元�
 })
 
 test('review example pixels:只有說明字變才證得出,元件動一點、少一塊、兩塊對調、距離變都證不出來(BL-1033)', async (t) => {
-  const browser = await launchBrowser()
+  const browser = await launchWithColourFringes()
   t.after(() => closeBrowserBetweenRounds(browser))
   const page = await browser.newPage({ viewport: { width: 480, height: 320 } })
   // doc = 說明字用文件樣式;不用 = 上一版手寫的說明字(認不出哪一段是說明)。list = 說明寫成清單(前面有圓點);wrap = 元件外面多包一層看不見的框
@@ -329,14 +347,15 @@ test('review example pixels:只有說明字變才證得出,元件動一點、少
 
 // 說明字的行高帶小數 → 範例落在別的小數位置,同一個元件邊緣差幾個點(BL-1199)。兩版原來的兩個位置各拍一次、都逐像素相同才收
 test('review example pixels:範例只是換到別的小數位置 → 對齊重拍證得出;元件真的變了,換到哪裡都證不出(BL-1199)', async (t) => {
-  const browser = await launchBrowser()
+  const browser = await launchWithColourFringes()
   t.after(() => closeBrowserBetweenRounds(browser))
   const page = await browser.newPage({ viewport: { width: 480, height: 320 } })
   const boxesOnly = (p) => p.evaluate(EXAMPLE_ROOTS_PROBE, { docChunks: ['data:text/javascript,export const none = 1'] }) // 對齊重拍只要框,跟 visual-audit.mjs 一樣
   const measure = (p) => measureExamples(p, { docChunks: ['data:text/javascript,export const none = 1'] })
   const settle = (p) => untilSettled(p, '換測試頁', { frames: 3, pendingTimers: false })
   const open = async ({ gap, body, css = '', frame = 200, html = `<div><p class="document-caption">說明</p><div style="width: ${frame}px">${body}</div></div>`, scroll = 0 }) => {
-    await page.setContent(`<style>body { margin: 0; background: #fff; font: 14px/20px sans-serif } .document-caption { margin: 0 0 ${gap}px; height: 20px } .card { width: 120px; height: 40px; border-radius: 9px; background: #9ab; color: #123 } ${css}</style>
+    // 字離元件左緣 12:緊貼著的話,有些字型的第一個字會畫到元件框外 1 像素,那一題就變成「框外的東西也移了」
+    await page.setContent(`<style>body { margin: 0; background: #fff; font: 14px/20px sans-serif } .document-caption { margin: 0 0 ${gap}px; height: 20px } .card { box-sizing: border-box; width: 120px; height: 40px; padding-left: 12px; border-radius: 9px; background: #9ab; color: #123 } ${css}</style>
       <div id="storybook-root">${html}</div>`)
     await page.evaluate((top) => {
       if (top) document.querySelector('#storybook-root > *').scrollTop = top
@@ -556,12 +575,19 @@ test('document render health accepts product roots, rejects infrastructure-only 
   monitor.dispose()
 })
 
+// 藏起元件時瀏覽器會重新切圖塊,說明表格自己的圓角跟著差 1 / 255;那一點離元件七十幾像素,算進元件就會把沒變的元件當成變了(真頁 button-state-behavior)
+test('review example pixels:拿掉元件前後只差 1 / 255 的點不算元件畫的,差 2 就算(BL-1038)', () => {
+  const shot = (value) => { const png = new PNG({ width: 40, height: 4 }); png.data.fill(255); png.data.fill(value, 0, 3); return png }
+  assert.equal(inkOf(shot(248), shot(247), [[30, 0, 38, 4]])[0].ink, '')
+  assert.equal(inkOf(shot(248), shot(246), [[30, 0, 38, 4]])[0].ink, '-30,0,4177066239')
+})
+
 // 說明表格的內距或說明文字把元件往左右推(BL-1038):把這兩樣換回上一版的值整頁重拍,跟上一版逐像素相同才算沒變。
 // 上次的判法比「字有沒有變樣」,列舉字色與粗細,漏了灰階字色、斜體、字體、底線、透明度、圓點、灰字連結;這裡每一種都留一題,外加只中幾格的內距、被擠到的元件。
 // 後面幾張表(BYSTANDERS、NAMES、TONES、TIED、SAME_WORDS)= 逐像素換得回去、但是不該放行的:只有內距或字變了,元件、說明字的樣子或示範的東西卻跟著變。
 // 一題一行,前一份與後一份;放行任何一題都紅。邊界:頁面把整欄的內距一起改(那一欄每一格都一樣)照字面就是「只有內距變」,會放行,不在這裡
 test('review example pixels:只有規格表內距或說明文字變才證得出;說明字的樣子、元件、色樣、線變一點都證不出(BL-1038)', async (t) => {
-  const browser = await launchBrowser()
+  const browser = await launchWithColourFringes()
   t.after(() => closeBrowserBetweenRounds(browser))
   const context = await browser.newContext({ viewport: { width: 480, height: 320 } })
   const docChunks = ['data:text/javascript,export function DocTable(){}']
@@ -583,7 +609,7 @@ test('review example pixels:只有規格表內距或說明文字變才證得出;
       const story = { tag: 0, type: () => null, return: { tag: 0, type: () => null, return: null } }
       const layout = { tag: 0, type: DocTable, return: story, memoizedProps: { children: [] } }
       const own = { tag: 0, type: () => null, return: story }
-      for (const el of document.querySelectorAll('#storybook-root *')) el.__reactFiber$x = { tag: 5, return: el.closest('.card, [data-own]') ? own : el.matches('.document-table, .dot') ? layout : story, memoizedProps: {} }
+      for (const el of document.querySelectorAll('#storybook-root *')) el.__reactFiber$x = { tag: 5, return: el.closest('.card, [data-own]') || el.matches('[data-row]') ? own : el.matches('.document-table, .dot, [data-row] > td') ? layout : story, memoizedProps: {} }
     })
     await settle(page)
     return page
@@ -615,7 +641,12 @@ test('review example pixels:只有規格表內距或說明文字變才證得出;
   }
   const said = (style, inner = '主要文字 Primary 0123') => ({ cell: `${CARD}<div class="document-caption" style="${style}">${inner}</div>` })
   const cellPad = (where) => [30, 22].map((px) => ({ css: `.document-table > ${where} { padding-left: ${px}px }` }))
+  // 元件的字自成一層 → 柔邊從彩色變灰階。別的系統沒有彩色柔邊,兩張本來就一樣,不是反例
+  const FRINGES = process.platform === 'linux'
+  const LAYER = 'will-change: transform'
+  const label = (text, style = '', css = '') => ({ cell: `<div class="box"><button class="card"><span>${text}</span></button></div>`, css: `.card span { display: inline-block; ${style} } ${css}` })
   const FACES = [
+    ...(FRINGES ? [['元件的字自成一層', label('新增任務 Primary', LAYER), label('新增任務 Primary')]] : []),
     ['灰階字色差 1', said('color: #565656'), said('color: #555555')], ['斜體', said('font-style: italic'), said('')], ['字體', said('font-family: monospace'), said('')], ['粗細', said('font-weight: 700'), said('')],
     ['底線', said('text-decoration: underline'), said('')], ['透明度', said('opacity: .8'), said('')], ['清單圓點', { cell: `${CARD}<ul class="document-list"><li>一</li></ul>`, css: 'li::marker { color: #aaa }' }, { cell: `${CARD}<ul class="document-list"><li>一</li></ul>` }],
     ['灰字連結', said('', '<a class="document-link" href="#" style="color: #777">總覽</a>'), said('', '<a class="document-link" href="#" style="color: #555">總覽</a>')],
@@ -623,10 +654,13 @@ test('review example pixels:只有規格表內距或說明文字變才證得出;
     ['圖形字', said('', '■ 實心'), said('', '□ 實心')], ['一格的內距', ...cellPad('tbody > tr:first-child > td:last-child')], ['一欄的內距', ...cellPad('* > tr > *:last-child')], ['有元件的格的內距', ...cellPad('tbody > tr > td:has(.card)')],
   ]
   for (const [n, [what, now, was = {}]] of FACES.entries()) {
-    const more = n % 2 || /格|欄/.test(what) ? { name: '主要按鈕(整頁只放一顆)' } : { pad: 8.3 } // 只中幾格的那幾題要配「只換字」:內距一起變時別格會先擋下
-    const { proven, bytes } = await prove(was, { ...now, ...more })
-    assert.notDeepEqual(bytes, (await measure({ ...was, ...more })).bytes, `對照:${what}真的看得出來(不然這一題不是反例)`)
-    assert.equal(proven, false, `${what}跟著${more.pad ? '內距' : '字'}一起變:不該證得出`)
+    const [name, pad] = [{ name: '主要按鈕(整頁只放一顆)' }, { pad: 8.3 }]
+    const covers = /自成一層/.test(what) ? [name, pad] : [n % 2 || /格|欄/.test(what) ? name : pad] // 只中幾格的那幾題要配「只換字」:內距一起變時別格會先擋下
+    for (const more of covers) {
+      const { proven, bytes } = await prove(was, { ...now, ...more })
+      assert.notDeepEqual(bytes, (await measure({ ...was, ...more })).bytes, `對照:${what}真的看得出來(不然這一題不是反例)`)
+      assert.equal(proven, false, `${what}跟著${more.pad ? '內距' : '字'}一起變:不該證得出`)
+    }
   }
   // 只變了內距或字,元件卻被排版連帶改到:換回去逐像素一樣,要靠換值前後元件自己有沒有變
   const row = (text) => `<div style="display: flex; justify-content: space-between; width: 400px"><p class="document-caption">${text}</p>${CARD}${CARD}</div>`
@@ -680,10 +714,10 @@ test('review example pixels:只有規格表內距或說明文字變才證得出;
     ['藏起來的外層、裡面看得見的元件被擠窄', ...pads({ css: '.document-table { width: 260px; table-layout: fixed }', cell: own('visibility: hidden', own('visibility: visible; height: 20px; background: #06c')) })],
     // 說明字看不看得清楚:換了之後看不清楚、本來看不清楚換了之後變清楚,都不放行
     ['字疊到隔壁格', ...words((t) => ({ css: `${FIX} .document-label { white-space: nowrap }`, name: t, cell: `<div class="document-caption">圖說在這裡</div>${CARD}` }), '短', '主要按鈕(整頁只放一顆,其餘都用次要按鈕)')],
-    ['字折行壓到下一段', ...words((t) => ({ after: `<div style="width: 120px">${say(t, 'height: 16px')}${say('第二段')}</div>` }), '短', LONGER)],
-    ['同一排、後一段被壓到', ...words((t) => ({ css: ONELINE, after: flex('margin-top: 8px', say(t, 'width: 40px'), say('後一段')) }))],
-    ['本來疊著、換了之後分開', ...words((t) => ({ css: ONELINE, after: flex('margin-top: 8px', say(t, 'width: 40px'), say('後一段')) }), '這一段說明字比較長', '短')],
-    ['字跑出左邊', ...words((t) => ({ css: ONELINE, after: flex('justify-content: flex-end; width: 60px; margin-top: 8px', say(t, 'flex: none')) }), '短', '這一段說明字比較長一點點')],
+    ['字折行壓到下一段', ...words((t) => ({ after: `<div style="width: 120px">${say(t, 'height: 16px')}${say('第二段')}${CARD}</div>` }), '短', LONGER)],
+    ['同一排、後一段被壓到', ...words((t) => ({ css: ONELINE, after: flex('margin-top: 8px', say(t, 'width: 40px'), say('後一段'), CARD) }))],
+    ['本來疊著、換了之後分開', ...words((t) => ({ css: ONELINE, after: flex('margin-top: 8px', say(t, 'width: 40px'), say('後一段'), CARD) }), '這一段說明字比較長', '短')],
+    ['字跑出左邊', ...words((t) => ({ css: ONELINE, after: flex('justify-content: flex-end; width: 160px; margin-top: 8px', say(t, 'flex: none'), `<div style="flex: none">${CARD}</div>`) }), '短', '這一段說明字比較長一點點')],
     ['字壓到表格外 1 像素的線', ...words((t) => ({ css: ONELINE, after: `<div style="position: relative; margin-top: 8px">${say(t)}${own('position: absolute; left: 60px; top: 0; width: 1px; height: 16px; background: #c00')}</div>` }))],
     ['影子落在換了字的標題上', ...words((t) => ({ before: `${SHADE}${say(t)}` }), '甲', '乙')],
     ['同一段折行後自己疊自己', ...words((t) => ({ css: '.document-caption { line-height: 8px }', after: `<p class="document-caption" style="width: 80px">${t}</p>` }), '短', LONGER)],
@@ -705,6 +739,14 @@ test('review example pixels:只有規格表內距或說明文字變才證得出;
     ['輸入框的標籤', ...named((t) => ({ after: `<label class="document-label" style="display: block">${t}</label><input data-own style="width: 80px">` }))],
     ['格子自己寫的字上了色', ...named((t) => ({ css: '.tone { color: #c00 }', body: `<table class="document-table"><tbody><tr><td class="document-label tone">${t}</td><td>${CARD}</td></tr></tbody></table>` }))],
     ['字本身上了色', ...named((t) => ({ css: '.tone { color: #c00 }', cell: `${CARD}<div class="document-caption"><span class="tone">${t}</span></div>` }))],
+    // 認不出是說明的一律照舊問:附近有色樣(不管隔著什麼、在不在同一張表),或頁面自己排的一框裡只有字
+    ['色樣在表格左邊、名字在表格裡', ...named((t) => ({ after: flex('gap: 8px; margin-top: 8px', '<div style="width: 40px; height: 46px; background: #06c"></div>', table(t)) }))],
+    ['色樣在表格裡、名字在表格下面', ...named((t) => ({ body: `<table class="document-table"><tbody><tr><td>${DOT}</td></tr></tbody></table>${say(t)}${CARD}` }))],
+    ['色卡的名字跟複製鈕同一排', ...named((t) => ({ after: `<div style="width: 120px; margin-top: 8px"><div style="height: 24px; background: #06c"></div>${flex('gap: 4px; margin-top: 4px', '<button data-own style="width: 16px; height: 16px; border: 0; background: #ddd" aria-label="複製"></button>', say(t))}</div>` }))],
+    ['色樣跟名字隔 32、名字底下另有元件', ...named((t) => ({ body: `<p class="document-text">規格</p><div style="width: 120px; height: 24px; background: #06c"></div><div style="margin-top: 32px">${say(t)}${CARD}</div>` }))],
+    ['間距當樣本', ...words((t) => ({ after: flex('gap: 48px; margin-top: 8px', say(t), say('右')) }), 'gap-6', 'gap-8')],
+    ['間距當樣本、排在表格的格子裡', ...words((t) => ({ cell: CARD, after: `<table class="document-table"><tbody><tr><td>${flex('gap: 48px', say(t), say('右'))}</td></tr></tbody></table>` }), 'gap-6', 'gap-8')],
+    ['等寬字當樣本', ...words((t) => ({ css: '.font-mono { font-family: monospace }', after: `<p class="document-text font-mono">${t}</p>` }), '等寬字體 Mono 0123', '等寬字體 Code 4567')],
   ]
   // 字自己就是樣本(字自己或包著它的外層另外給了樣子),樣本的字、樣本的名字換了
   const TONES = [
@@ -723,8 +765,11 @@ test('review example pixels:只有規格表內距或說明文字變才證得出;
   const BOX = '.box { container-type: inline-size } '
   const boxed = `<div class="box"><div>${say('圖說')}</div></div>${CARD}`
   const TIED = [
+    ['整頁另外掛了濾鏡', { name: '短', css: '' }, { name: LONG, css: 'html { filter: grayscale(1) }' }],
     ['元件的漸層釘在畫面上', ...words((t) => ({ name: t, css: '.card { background: linear-gradient(90deg, #06c, #c00) fixed !important }' }), '短', LONG)],
     ['元件裡面(影子 DOM)的漸層釘在畫面上', ...words((t) => ({ name: t, cell: '<div data-own role="button" style="width: 80px"><template shadowrootmode="open"><i style="display: block; height: 24px; background: linear-gradient(90deg, #06c, #c00) fixed"></i></template></div>' }), '短', LONG)],
+    ['滑桿鈕的底圖釘在畫面上(換色的點不到一成)', ...words((t) => ({ name: t, css: '.r { appearance: none; width: 100px; height: 28px; margin: 0; background: #dde } .r::-webkit-slider-thumb { appearance: none; width: 10px; height: 14px; border: 0; background: linear-gradient(90deg, #06c, #c00 400px) fixed }', cell: '<input type="range" data-own class="r" value="50">' }), '短', LONG)],
+    ...(FRINGES ? [['格子變窄,元件的字才自成一層', ...pads(label('新增', '', `${FIX}${BOX}@container (max-width: 115px) { .box .card span { ${LAYER} } }`))]] : []),
     ['格子變窄,圖說換色', ...pads({ css: `${FIX}${BOX}@container (max-width: 115px) { .box p { color: #c00 !important } }`, cell: boxed })],
     ['圖說的字級跟著格寬', ...pads({ css: `${FIX}${BOX}.box p { font-size: 9cqw }`, cell: boxed })],
     ['格子變窄,圖說前面多一點', ...pads({ css: `${FIX}${BOX}@container (max-width: 115px) { .box p::before { content: '・' } }`, cell: boxed })],
@@ -741,8 +786,9 @@ test('review example pixels:只有規格表內距或說明文字變才證得出;
   const passed = []
   for (const [what, before, after] of [...BYSTANDERS, ...NAMES, ...TONES, ...TIED, ...SAME_WORDS]) {
     const { proven, reason, bytes } = await prove(before, after)
-    if (BYSTANDERS.some(([name]) => name === what)) assert.doesNotMatch(reason ?? '', /:自己指定了樣子的字換了/, `${what}:要由排版或看不看得清楚擋下,不是把字當成樣本`)
+    if (BYSTANDERS.some(([name]) => name === what)) assert.doesNotMatch(reason ?? '', /:(自己指定了樣子的字換了|頁面自己排的一框裡只有字)/, `${what}:要由排版或看不看得清楚擋下,不是把字當成樣本`)
     assert.notDeepEqual(bytes, (await measure(before)).bytes, `${what}:圖要真的變了(不然這一題不是反例)`)
+    if (/釘在畫面上/.test(what)) assert.match(reason ?? '', /換了位置/, `${what}:要認出是樣子跟著位置變,不是拍兩次差一點`)
     if (proven) passed.push(what)
   }
   assert.deepEqual(passed, [], '這幾題放行了:元件、說明字的樣子或示範的東西跟著變,不能自己換')
@@ -758,6 +804,9 @@ test('review example pixels:只有規格表內距或說明文字變才證得出;
     ['元件自己的漸層跟著元件走', ...words((t) => ({ name: t, css: '.card { background: linear-gradient(90deg, #06c, #c00) !important }' }), '短', LONG)],
     ['影子落在沒換的標題上', ...pads({ before: `${SHADE}${say('標題')}` }, 8)],
     ['表格上面另有元件', ...pads({ before: `<div style="margin-bottom: 8px">${CARD}</div>` }, 8)],
+    ['鈕裡有轉圈:它自成一層,藏起來時別處的字會從灰階柔邊換成彩色', ...pads({ css: '@keyframes spin { to { transform: rotate(1turn) } } .spin { display: inline-block; width: 10px; height: 10px; border: 2px solid #fff; border-right-color: #06c; border-radius: 50%; animation: spin 9s linear infinite paused }', cell: '<button class="card"><i class="spin"></i> 儲存中</button>', after: `<div style="position: relative">${say('儲存時鈕裡轉圈,放開之前不能再點')}</div>` }, 8)],
+    ['表格的一列拆成範例檔自己的元件', ...pads({ body: `<table class="document-table"><tbody><tr data-row><td>xs</td><td>${CARD}</td></tr></tbody></table>` }, 8)],
+    ['元件外面包了一層、那一層跟著格子變寬', ...pads({ css: FIX, cell: own('', CARD) }, 8)],
     ['兩張圖並排、圖說變長', ...words((t) => ({ after: flex('gap: 16px; margin-top: 8px', `<div>${CARD}${say(t)}</div>`, `<div>${CARD}${say('短')}</div>`) }))],
   ]) {
     const { proven, reason } = await prove(before, after)
