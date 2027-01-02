@@ -226,12 +226,13 @@ function followListContent(root: HTMLElement, kept: ReturnType<typeof rowPlace> 
 /**
  * Command 根的 observer —— 列會隨搜尋過濾重掛、列裡的東西(如頭像名片)也可能自己重繪、反白會被滑鼠 / 鍵盤搬動、
  * cmdk 每次重繪都會把自己那份(可能是空的)aria-activedescendant 寫回去,所以用 MutationObserver 收,不靠某一次 render。
- * 同一個 observer 管四件事:
+ * 同一個 observer 管五件事:
  *   (1) 列上可聚焦東西不在 Tab 路上(B9)、列上有操作鈕的清單換成 grid 角色(BL-790)—— 都是 ./command-row-roles.ts syncCommandRows
  *   (2) 游標弄丟時放回第一項(`syncActiveOption`;指標移到停用項清掉的反白,換了搜尋字才補,BL-134 ./command-pointer-release.ts)
  *   (3) 反白列 id → 寫上本 Command 的搜尋框與清單,並連同清單 id 回報給觸發欄位內握著焦點的輸入框
  *       (onActiveOptionChange;卸載時回報 undefined)
  *   (4) 清單換了內容 → 反白與捲動跟著走(followListContent)
+ *   (5) 焦點走到別的東西上 → 反白列的鍵盤框收起來(`syncActiveOption`,使用者 2027-01-02「有bug就修一修」)
  */
 function useCommandRootObserver(
   rootRef: React.RefObject<HTMLDivElement | null>,
@@ -246,34 +247,38 @@ function useCommandRootObserver(
     let reported: CommandActiveOption | undefined
     const report = (active: CommandActiveOption | undefined) => onActiveOptionChangeRef.current?.(active)
     const list = followListContent(root, keptRef.current, releasedRef, moveToRef)
-    const syncActiveOption = (repair: boolean) => {
+    const syncActiveOption = (readOnly?: boolean | Event) => {
       const active = getActiveOption(root)
       if (active) releasedRef.current = false // 指標移回可選列 / 鍵盤搬了游標:清掉的狀態結束
       // 游標弄丟了就放回第一項。cmdk 自己有這條修補(被反白的那一列卸載 → 選第一項,#L321-L333),但它的排程以槽號當 Map 的 key
       // (#L1046-L1058 `fns.current.set(id, cb)`),同一次 commit 卸載好幾列時只剩**最後一列**的檢查會跑 —— 反白列不是最後卸載的那一列就沒人補。
       // 會一次卸載很多列的正是搜尋字在觸發欄位(清單在 cmdk 外面過濾)與遠端搜尋換一批結果:實測 Select 打「日」後 0 列反白、Enter 沒反應(2026-09-30)。
-      if (!active && repair && !releasedRef.current && root.querySelector(SELECTABLE_OPTION_SELECTOR)) return moveCursorToFirstOption(root)
+      if (!active && !readOnly && !releasedRef.current && root.querySelector(SELECTABLE_OPTION_SELECTOR)) return moveCursorToFirstOption(root)
       const id = active?.id || undefined
       root.querySelectorAll('[cmdk-input], [cmdk-list]').forEach((host) => applyIdRef(host, 'aria-activedescendant', id))
       const listboxId = root.querySelector('[cmdk-list]')?.id || undefined
-      if (reported && reported.id === id && reported.listboxId === listboxId) return
-      reported = { id, listboxId }
-      report(reported)
+      if (reported?.id !== id || reported?.listboxId !== listboxId) report(reported = { id, listboxId })
+      // 鍵盤框只在「按 Enter、↑ ↓ 會動到這一列」時畫(command.spec.md「A11y 預設」,使用者 2027-01-02「有bug就修一修」):焦點在包著它的清單 / 捲動區,或 aria-activedescendant 指到它的搜尋框(觸發欄位內的也是)。
+      // 在別的東西上(底部按鈕、欄位裡的 ×、列裡的東西、清單外面)→ 框讓給那個東西。直接寫在列上、不重繪整份清單
+      const at = document.activeElement
+      if (active) active.style.outlineStyle = at?.contains(active) || at?.getAttribute('aria-activedescendant') === id ? '' : 'none'
     }
     syncCommandRows(root)
     // 掛上的這一刻 cmdk 的第一個反白還在它自己的排程裡(列註冊後才選第一項 / 已選項)→ 只讀不補;下一格畫面 cmdk 已定,再讀一次並補
-    syncActiveOption(false)
-    const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => {
+    syncActiveOption(true)
+    const raf = requestAnimationFrame(() => {
       list.putBack()
-      syncActiveOption(true)
-    }) : 0
+      syncActiveOption()
+    })
     const observer = new MutationObserver((records) => {
       if (records.some((r) => r.type === 'childList' || r.attributeName === 'tabindex')) syncCommandRows(root)
       list.follow()
-      syncActiveOption(true)
+      syncActiveOption()
     })
     observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['tabindex', 'data-selected', 'aria-activedescendant', 'data-typed'] })
+    document.addEventListener('focusin', syncActiveOption) // 收到事件 = 只讀不補
     return () => {
+      document.removeEventListener('focusin', syncActiveOption)
       cancelAnimationFrame(raf)
       keptRef.current = list.stop()
       observer.disconnect()
@@ -695,11 +700,7 @@ const createCommandItem = (Row: typeof MenuItem) => React.forwardRef<
         cursorByKeyboard
           ? 'data-[selected=true]:focus-ring-inset'
           : 'data-[selected=true]:bg-neutral-hover',
-        // @focus-suppress A — 焦點用 → 進到這一列裡的東西(按鈕 / 名片頭像,B9 路線乙,見 command-row-keys.ts)時,
-        //   上一行畫在反白列上的鍵盤框讓給那個東西:一個項目只有一個指示器(focus-canonical「一個項目只有一個指示器」);
-        //   承擔者:被聚焦的那個東西自己的全域外描邊(styles/base.css `:focus-visible`)。
-        //   特異性 (0,3,0) 高過上一行的 (0,2,0),不靠 Tailwind 排序。
-        'data-[selected=true]:has-[:focus-visible]:outline-none',
+        // 焦點不在管這份清單的地方(底部按鈕、欄位裡的 ×、列裡的按鈕 / 名片頭像、清單外面)→ 框讓給那個東西,由根的 `syncActiveOption` 收(使用者 2027-01-02「有bug就修一修」)
         // 選中 × 互動疊加(owner:item-anatomy.spec.md「選中 × 互動疊加」,2026-08-11 user 拍板):
         // 選中底色釘住(指標反白也不變);鍵盤游標的框直接疊在上面。
         // 2026-09-08 之前這段只在 SelectMenu / AgentPanel 各手刻一份,CommandItem 自己的 `selected` 是死的。

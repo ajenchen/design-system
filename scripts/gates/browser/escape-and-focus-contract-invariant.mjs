@@ -87,6 +87,7 @@
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「Enter / Space(focus 在全選按鈕,或 `footer` 放的按鈕)— 按那一顆按鈕,不會動到反白的那一項」
  * @implements packages/design-system/src/components/Command/command.spec.md#A11y 預設 「焦點在列以外、同一個面板裡的按鈕或連結上(例:選單底部的「全選」「新增來源」)時,`Enter` 也是按那一顆,不選反白列」
  * @implements packages/design-system/src/components/Command/command.spec.md#A11y 預設 「按 `↑` `↓` `Home` `End` 是搬反白,焦點跟著回 home,接著按 `Enter` 選的就是反白列」
+ * @implements packages/design-system/src/components/Command/command.spec.md#A11y 預設 「走到底部按鈕、欄位裡的「移除」×、列裡的東西、清單外面 → 框讓給那個東西」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「非搜尋模式開啟時 DOM 焦點落在清單 `[cmdk-list]`(`handleNonSearchableAutoFocus`)」
  * @implements packages/design-system/src/components/SelectMenu/select-menu.spec.md#A11y 預設 「不可打字時清單 `[cmdk-list]`(`handleNonSearchableAutoFocus`),讓 cmdk 內建方向鍵 / Enter / Home / End 導覽生效,而且反白的 `aria-activedescendant` 就寫在握著焦點的這個元素上,讀屏一打開就念得出反白的是哪一項」
  * @implements packages/design-system/src/components/LinkInput/link-input.spec.md#A11y 預設 「點 / Tab 到下一欄 — 提交,焦點在那一欄;輸入框等焦點落定才換回連結(`../../lib/focus-landing.ts`,InlineEdit 同一支)」
@@ -223,9 +224,9 @@
  *                      自己做的清單從列上的「⋯」、右鍵選單刪一列,選單跟著那一列一起不見的也算;選單開著、那一列捲到看不到才拿掉的不算,焦點不自己跑去別列(2026-12-26,BL-1083);
  *                      在外層對話框裡只在那裡面找;跟自己那一層一起消失的(Alert 裡的;對話框裡的按鈕關掉自己、同一下打開下一個)→ 進那一層之前的那一顆;
  *                      連頁面外殼一起換掉 → 不搬,不冒出「跳到主要內容」、側欄開關按得到;只換 `main` → 新內容的第一站
- *   E-menu-footer-enter 多選 SelectMenu 開著、焦點走到底部按鈕(全選、產品的 footer 按鈕)按 Enter → 按到那顆按鈕,不勾 / 不取消反白的那一列
+ *   E-menu-footer-enter 多選 SelectMenu 開著、焦點走到底部按鈕(全選、產品的 footer 按鈕)按 Enter → 按到那顆按鈕,不勾 / 不取消反白的那一列;這時清單裡沒有一列畫框,焦點回清單再畫回來(使用者 2027-01-02「有bug就修一修」)
  *   E-menu-footer-arrow 同上,點過「全選」再按 ↓ → 焦點回清單那一邊,接著按 Enter 勾的是反白的那一列,不是再按一次「全選」
- *   E-menu-footer-space 單選 SelectMenu 開著、焦點在底部產品放的按鈕上按空白鍵 → 按到那顆按鈕,不選反白的那一項、清單不收(BL-1048)
+ *   E-menu-footer-space 單選 SelectMenu 開著、焦點在底部產品放的按鈕上按空白鍵 → 按到那顆按鈕,不選反白的那一項、清單不收(BL-1048);清單裡沒有一列畫框(使用者 2027-01-02「有bug就修一修」)
  *   F-return-ring-key  用滑鼠關掉對話框、焦點還給開啟者(不畫框)→ 之後按方向鍵畫鍵盤框(單按 Shift 不算);產品的 onFocus / onBlur 沒有多收到一次(BL-1048)
  *   T-truncated-late-link   同一段先是短字、之後才換成連結:Tab 到連結 → 一樣顯示全文;程式把焦點放到連結 → 第一次不出,同 0.1.0-beta.169(BL-1048)
  *   T-truncated-inner-link  交進來的內容沒變、裡面的元件自己換出連結:Tab 到連結 → 一樣顯示全文(BL-1241)
@@ -5618,22 +5619,25 @@ async function runChecks(page, only, claim = () => true) {
     Object.entries(moreGone).every(([how, at]) => /^(swap|wait)/.test(how) ? /^還開著.*叫關 0 次$/.test(at) : how.startsWith('stay') ? /^還開著.*叫關 1 次$/.test(at) : at === `BUTTON:新增項目,叫關 ${how.startsWith('all') ? 0 : 1} 次`), moreGone)
   })
 
-  await part(async () => {
+  const framedRows = () => page.evaluate(() => [...document.querySelectorAll('[cmdk-item]')].filter((row) => { const look = getComputedStyle(row); return look.outlineStyle !== 'none' && parseFloat(look.outlineWidth) > 0 }).map((row) => row.textContent).join())
+  await part(STYLED, async () => {
   // ── E-menu-footer-enter ──(反白停在第一列「團隊會議」:Enter 被 cmdk 拿走時,勾選的會是它)
   await scene('menuSelect')
   await d.click('[data-menu-trigger]')
   await waitSel('[data-menu-add]', '來源選單沒開')
-  const footerFocus = []
-  await d.press('Tab'); footerFocus.push(await page.evaluate(() => document.activeElement.textContent))
+  const footerFocus = [], framed = []
+  await d.press('Tab'); footerFocus.push(await page.evaluate(() => document.activeElement.textContent)); framed.push(await framedRows())
   await d.press('Enter')
   const afterSelectAll = await page.evaluate(() => window.__menuValue.join(','))
-  await d.press('Tab'); footerFocus.push(await page.evaluate(() => document.activeElement.textContent))
+  await d.press('Tab'); footerFocus.push(await page.evaluate(() => document.activeElement.textContent)); framed.push(await framedRows())
+  await d.press('ArrowDown'); framed.push(await framedRows()) // 焦點回清單:框畫回反白的那一列(也證明量得到框)
+  await d.press('Tab'); await d.press('Tab'); framed.push(await framedRows())
   await d.press('Enter')
   const footerDialog = await page.evaluate(() => ({ dialog: !!document.querySelector('#scene-dialog[data-state="open"]'), value: window.__menuValue.join(',') }))
   await d.press('Escape')
   if (footerFocus[0] !== '全選' || footerFocus[1] !== '新增來源') throw new InstrumentError(`Tab 沒有依序走到「全選」「新增來源」:${JSON.stringify(footerFocus)}`)
-  check('E-menu-footer-enter', 'contract', '多選 SelectMenu 底部的按鈕按 Enter = 按那顆按鈕:「全選」→ 兩項都勾;「新增來源」→ 對話框打開、勾選不變(修前:沒反應,反白的「團隊會議」被切換)',
-    afterSelectAll === 'meetings,tasks' && footerDialog.dialog && footerDialog.value === 'meetings,tasks', { footerFocus, afterSelectAll, ...footerDialog })
+  check('E-menu-footer-enter', 'contract', '多選 SelectMenu 底部的按鈕按 Enter = 按那顆按鈕:「全選」→ 兩項都勾;「新增來源」→ 對話框打開、勾選不變(修前:沒反應,反白的「團隊會議」被切換);焦點在這兩顆上時清單裡沒有一列畫框,按 ↓ 回清單時反白的那一列有(修前一直有,同時兩個框)',
+    afterSelectAll === 'meetings,tasks' && footerDialog.dialog && footerDialog.value === 'meetings,tasks' && framed.join('|') === '||專案任務|', { footerFocus, afterSelectAll, ...footerDialog, framed })
   })
 
   await part(async () => {
@@ -5651,16 +5655,16 @@ async function runChecks(page, only, claim = () => true) {
   check('E-menu-footer-arrow', 'contract', '多選 SelectMenu 點過「全選」再按 ↓ → 焦點離開那顆按鈕,Enter 取消反白的那一列,另一項還勾著', !arrowed.onButton && picked === 'meetings', { onAll, ...arrowed, picked })
   })
 
-  await part(async () => {
+  await part(STYLED, async () => {
   // ── E-menu-footer-space ──(反白停在第一列「台北倉」)
   await scene('menuSelectSingle')
   await d.click('[data-menu-trigger]')
   await waitSel('[data-menu-add]', '倉庫選單沒開')
   await d.focus('[data-menu-add]')
   await d.press('Space')
-  const single = await page.evaluate(() => ({ ...window.__menuSingle, open: !!document.querySelector('[data-menu-add]'), focus: document.activeElement.textContent }))
-  check('E-menu-footer-space', 'contract', '單選 SelectMenu 底部的按鈕按空白鍵 = 按那顆按鈕:按到一次、值不變、清單留著(修前:選到反白的「台北倉」、收起)',
-    single.added === 1 && single.value === '' && single.open && single.focus === '新增倉庫', single)
+  const single = { ...await page.evaluate(() => ({ ...window.__menuSingle, open: !!document.querySelector('[data-menu-add]'), focus: document.activeElement.textContent })), framed: await framedRows() }
+  check('E-menu-footer-space', 'contract', '單選 SelectMenu 底部的按鈕按空白鍵 = 按那顆按鈕:按到一次、值不變、清單留著(修前:選到反白的「台北倉」、收起),清單裡沒有一列畫框',
+    single.added === 1 && single.value === '' && single.open && single.focus === '新增倉庫' && single.framed === '', single)
   })
 
   await part(STYLED, async () => {

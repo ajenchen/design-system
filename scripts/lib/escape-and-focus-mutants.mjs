@@ -1263,6 +1263,13 @@ export const MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(pressed && \(p\.multiple \|\| pressed !== triggerRef\.current\)\) return/, 'if (pressed && p.multiple) return'),
   },
   {
+    id: 'command-row-frame-ignores-focus',
+    what: '反白列的框只看是不是鍵盤搬的,不看焦點在哪(使用者 2027-01-02「有bug就修一修」,修前:`Tab` 到底部按鈕,清單裡那一列還留著框)',
+    file: 'components/Command/command.tsx',
+    expectRed: ['E-menu-footer-enter', 'E-menu-footer-space'],
+    apply: (src) => replaceOnce(src, /if \(active\) active\.style\.outlineStyle = [^\n]*/, ''),
+  },
+  {
     id: 'truncated-link-no-tip',
     what: '截斷的字裡的連結拿到鍵盤焦點時不出提示(BL-1048 修前)',
     file: 'patterns/element-anatomy/truncated-text.tsx',
