@@ -1849,19 +1849,6 @@
     },
     {
       "kind": "overlap",
-      "key": "Verify static(tsc + tests + build) › Governance records, public surface and release notes invariants (static)",
-      "verdict": "keep",
-      "reason": "逐輪讀過失敗註解。多數是各紅各的(帳本漏寫、待辦沒回寫、排在過去的版號、prune 提交缺行,對面是簽章驗證、規格引用)。真的重複只在夜間移來那一步:它也跑公開介面與發版說明的現況判定,run 52524548811 兩邊對同一句帳本理由紅、52483742027 對面也紅在公開介面。留的理由:夜間那步只在改到相關檔時才跑,這一步每個 PR 都跑;待辦回寫、排程、prune 提交格式也只有這裡判",
-      "window": {
-        "prs": 3,
-        "runs": 103
-      },
-      "commit": "0c715d6187618426b81809ad19397da9ab4f7f3f",
-      "fingerprint": "4aecba3953c60d60",
-      "at": "2027-01-01T01:48:04.129Z"
-    },
-    {
-      "kind": "overlap",
       "key": "Verify static(tsc + tests + build) › Focus and drag invariants (static)",
       "verdict": "keep",
       "reason": "使用者 2026-12-22 同意留。逐輪讀過失敗註解,各紅各的:這邊紅在產生檔沒同步、互指段落過期、同名常數不同值、滑過才出現的零件寫法、對照組注入點過期;對面四步紅在帳本、待辦、規格引用、不存在的腳本名。最像的是互指段落與腳本名失效(run 52483742027、52550397227 都一起紅),一支比規格互指段落、一支查治理文件寫到的腳本存不存在,對象不同。2026-12-24 做過弄壞對照也是這個結論 → 留",
@@ -2119,6 +2106,19 @@
       "commit": "5df46cc895ae3d9156cd36ca482addd99a32c7f0",
       "fingerprint": "dfd2c48080e01088",
       "at": "2027-01-02T01:40:37.769Z"
+    },
+    {
+      "kind": "overlap",
+      "key": "Verify static(tsc + tests + build) › Governance records, public surface and release notes invariants (static)",
+      "verdict": "keep",
+      "reason": "定義變了一行(發版說明涵蓋併進公開介面比對,同一支跑兩段),判準沒動,重判一次。上次判定之前的輪次沿用當時逐輪讀過的結論:多數各紅各的;真的重複只在夜間移來那一步也跑公開介面與發版說明,而那一步只在改到相關檔時才跑。這次補讀之後進窗的三輪:(1) run 52836433134 這一步是待辦沒回寫,對面「Static gates that used to run only nightly」是一支讀 workflow 的自測 2 格失敗;(2) run 53015019937 這一步是 lib/README 沒列新檔,對面是四支腳本住錯資料夾;(3) run 53045983910 這一步是待辦沒回寫、發版說明漏登記,對面「Registered test scripts nothing was running」是弄壞對照對不上元件原始碼。沒有一輪是同一件事。反例(對面看不到)不算證據。留:待辦回寫、排程、整理提交的格式與 owner 文件只有這裡每個 PR 都判",
+      "window": {
+        "prs": 3,
+        "runs": 117
+      },
+      "commit": "8c4a6ba5caf83760e4578f78f44a219c823ab076",
+      "fingerprint": "241f67e3a588ff83",
+      "at": "2027-01-02T10:01:07.807Z"
     }
   ]
 }
