@@ -1187,13 +1187,49 @@ function useWorkspaceSources() {
 }
 
 /**
+ * 工具列「來源」選單。開著沒由它自己記,不放在整頁:放在整頁的話,開關一次選單就連同整個月曆重畫一次(BL-1633)。
+ *
+ * 按鈕觸發、勾了就生效、底部要放「新增來源」→ SelectMenu 型清單(popover.spec.md「按鈕彈出的清單:選單、選單型清單、面板」;BL-213,
+ * 2026-12-03 前是 Popover + Command 手工拼)。沒有標題列(觸發鈕的字已說清楚、只有一組,同段「文意可見」;user 2026-12-02「行事曆來源的選單，
+ * 不要有 header 吧？直接用像是 select menu 那種 ssot,且最小寬度大概 240px左右看怎樣合適」)、寬度下限 = SelectMenu 預設 max(觸發鈕寬, 15rem)。
+ * 每一列的勾選框染成來源色(選項 `checkboxColor`,勾選框同時是顏色圖例);顯示 / 隱藏來源不是「挑一批」→ 不放全選;清單不放列尾「⋯」——
+ * 改名 / 改色 / 移除放常駐側欄的 CalendarEventSourceItem 或產品自己的管理頁(calendar-parts.spec.md「來源」)
+ */
+function SourcesMenu({ sources, visibility, onVisibilityChange, onAddSource }: {
+  sources: CalendarEventSource[]
+  visibility: Record<string, boolean>
+  onVisibilityChange: (next: Record<string, boolean>) => void
+  onAddSource: () => void
+}) {
+  const [open, setOpen] = React.useState(false)
+  return (
+    <SelectMenu
+      multiple
+      showSelectAll={false}
+      align="end"
+      aria-label="來源"
+      open={open}
+      onOpenChange={setOpen}
+      options={sources.map((source) => ({ value: source.id, label: source.name, checkboxColor: source.color }))}
+      value={sources.filter((source) => visibility[source.id] !== false).map((source) => source.id)}
+      onValueChange={(next) => onVisibilityChange(Object.fromEntries(sources.map((source) => [source.id, (next as string[]).includes(source.id)])))}
+      // 開「新增來源」對話框前先收起選單
+      footer={<CalendarAddEventSourceButton onClick={() => { setOpen(false); onAddSource() }} />}
+    >
+      {/* 帶字的來源選單觸發鈕:tertiary(Button 預設)、不帶 pressed(哪些來源被藏起來,看選單裡的勾就知道)——
+          AI 建議、user 2026-12-02 採納「按鈕問題照你建議」(BL-191 / BL-198)。工具列帶字下拉鈕的通用規則見 action-bar.spec.md(BL-191) */}
+      <Button variant="tertiary" size="sm" startIcon={Layers} endIcon={ChevronDown}>來源</Button>
+    </SelectMenu>
+  )
+}
+
+/**
  * 工作區行事曆(module 層元件):工具列右邊「來源」開選單(勾 = 顯示那個來源的事件,勾選框就是顏色圖例;最後「新增來源」開對話框),
  * 「新增 ▾」選單先選種類;任務點了開產品自己的任務對話框(標準 DS Dialog)、會議開內建詳情、公司活動整本唯讀。
  */
 function WorkspaceSourcesCalendar() {
   // 來源清單與顯示 / 隱藏都是產品存的,選單與月曆讀同一份
   const { sources, visibility, setVisibility, openAddSource, addSourceDialog } = useWorkspaceSources()
-  const [sourcesOpen, setSourcesOpen] = React.useState(false)
   return (
     <>
     {addSourceDialog}
@@ -1219,28 +1255,7 @@ function WorkspaceSourcesCalendar() {
             <CalendarNextButton />
           </CalendarNavigation>
           <CalendarTitle />
-          {/* 按鈕觸發、勾了就生效、底部要放「新增來源」→ SelectMenu 型清單(popover.spec.md「按鈕彈出的清單:選單、選單型清單、面板」;BL-213,
-              2026-12-03 前是 Popover + Command 手工拼)。沒有標題列(觸發鈕的字已說清楚、只有一組,同段「文意可見」;user 2026-12-02「行事曆來源的選單，
-              不要有 header 吧？直接用像是 select menu 那種 ssot,且最小寬度大概 240px左右看怎樣合適」)、寬度下限 = SelectMenu 預設 max(觸發鈕寬, 15rem)。
-              每一列的勾選框染成來源色(選項 `checkboxColor`,勾選框同時是顏色圖例);顯示 / 隱藏來源不是「挑一批」→ 不放全選;清單不放列尾「⋯」——
-              改名 / 改色 / 移除放常駐側欄的 CalendarEventSourceItem 或產品自己的管理頁(calendar-parts.spec.md「來源」) */}
-          <SelectMenu
-            multiple
-            showSelectAll={false}
-            align="end"
-            aria-label="來源"
-            open={sourcesOpen}
-            onOpenChange={setSourcesOpen}
-            options={sources.map((source) => ({ value: source.id, label: source.name, checkboxColor: source.color }))}
-            value={sources.filter((source) => visibility[source.id] !== false).map((source) => source.id)}
-            onValueChange={(next) => setVisibility(Object.fromEntries(sources.map((source) => [source.id, (next as string[]).includes(source.id)])))}
-            // 開「新增來源」對話框前先收起選單
-            footer={<CalendarAddEventSourceButton onClick={() => { setSourcesOpen(false); openAddSource() }} />}
-          >
-            {/* 帶字的來源選單觸發鈕:tertiary(Button 預設)、不帶 pressed(哪些來源被藏起來,看選單裡的勾就知道)——
-                AI 建議、user 2026-12-02 採納「按鈕問題照你建議」(BL-191 / BL-198)。工具列帶字下拉鈕的通用規則見 action-bar.spec.md(BL-191) */}
-            <Button variant="tertiary" size="sm" startIcon={Layers} endIcon={ChevronDown}>來源</Button>
-          </SelectMenu>
+          <SourcesMenu sources={sources} visibility={visibility} onVisibilityChange={setVisibility} onAddSource={openAddSource} />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="primary" size="sm" startIcon={Plus} endIcon={ChevronDown}>新增</Button>

@@ -2595,10 +2595,8 @@ export const WithBulkActions: Story = {
     )
     const [sorting, setSorting] = React.useState<SortingState>([])
     const [filterTree, setFilterTree] = React.useState<FilterTree>(() => createEmptyFilterTree('flat'))
+    // 表頭 ⌄「篩選此欄」挑的欄位:叫篩選面板打開並先填好,面板用掉就清掉。面板開著沒由 ToolbarPanelItem 自己記,開關面板不重畫表格
     const [filterPrefilledId, setFilterPrefilledId] = React.useState<string | undefined>(undefined)
-    const [filterOpen, setFilterOpen] = React.useState(false)
-    const [sortOpen, setSortOpen] = React.useState(false)
-    const [columnsOpen, setColumnsOpen] = React.useState(false)
     // 整份商品:表格只顯示一頁,搜尋與篩選走整份,所以「全部」的筆數跟著變(data-table.spec.md「Selection × filter / sort 互動」)。
     // 「新增商品」「移除」真的會改資料
     const [products, setProducts] = React.useState<Product[]>(createProductDataset)
@@ -2649,31 +2647,29 @@ export const WithBulkActions: Story = {
           <Toolbar aria-label="商品操作">
             {/* L3 Filter:global panel(flat conditions MVP)
                 pressed prop:套用條件後 trigger 維持 active 視覺(toggle pressed,Button 設計準則) */}
-            <ToolbarPanelItem priority={3} icon={Filter} label="篩選" active={isFilterTreeActive(filterTree)} open={filterOpen} onOpenChange={setFilterOpen} width="hug">
+            <ToolbarPanelItem priority={3} icon={Filter} label="篩選" active={isFilterTreeActive(filterTree)} openFor={filterPrefilledId} width="hug">
               <DataTableFilterPanel
                 columns={baseColumns}
                 value={filterTree}
                 onChange={setFilterTree}
                 prefilledColumnId={filterPrefilledId}
                 onPrefillConsumed={() => setFilterPrefilledId(undefined)}
-                onClose={() => setFilterOpen(false)}
               />
             </ToolbarPanelItem>
             {/* L3 Sort:global panel(多欄條件)
                 pressed prop:套用條件後 trigger 維持 active 視覺 */}
-            <ToolbarPanelItem priority={2} icon={ArrowUpDown} label="排序" active={sorting.length > 0} open={sortOpen} onOpenChange={setSortOpen} width="hug">
+            <ToolbarPanelItem priority={2} icon={ArrowUpDown} label="排序" active={sorting.length > 0} width="hug">
               {/* 這個後台沒有存預設排序 → 不傳 defaultSorting(標題列不出現「恢復預設」);「清除全部」在加排序那一排最右(clearable 預設開) */}
               <DataTableSortManager
                 columns={baseColumns}
                 sorting={sorting}
                 onSortingChange={setSorting}
-                onClose={() => setSortOpen(false)}
               />
             </ToolbarPanelItem>
             {/* L3 column visibility:Popover panel
                 標題 / search input / column list with Checkbox / Show all
                 drag-reorder 留 A.4(跟 column reorder 一起做)*/}
-            <ToolbarPanelItem priority={1} icon={Eye} label="欄位顯示" open={columnsOpen} onOpenChange={setColumnsOpen}>
+            <ToolbarPanelItem priority={1} icon={Eye} label="欄位顯示">
               {/* Issue 3(2026-05-10):從 inline 149-line panel 改用 SSOT primitive
                   `<DataTableColumnVisibilityPanel>`(搜尋 + DnD reorder 是固定零件、恆在;恢復預設給 defaultVisibility 才有;
                   columnOrder / onColumnOrderChange 必填)。SKU 永遠鎖在第一位 = `lockedIds=['sku']`。 */}
@@ -2713,10 +2709,7 @@ export const WithBulkActions: Story = {
             columnVisibility={columnVisibility}
             onColumnVisibilityChange={setColumnVisibility}
             getRowId={(row) => row.sku}
-            onColumnFilterTrigger={(columnId) => {
-              setFilterPrefilledId(columnId)
-              setFilterOpen(true)
-            }}
+            onColumnFilterTrigger={setFilterPrefilledId}
             tableOptions={{
               // 沒有生效條件時不交篩選狀態:表格引擎看到有值,每次資料變動都跑一輪篩選(每一列都過、結果相同)
               state: { sorting, globalFilter: isFilterTreeActive(filterTree) ? filterTree : undefined, columnOrder },
@@ -4084,9 +4077,6 @@ export const RoadmapAllInOne: StoryObj<{ idColumnWidth: number }> = {
     const [columnVisibility, setColumnVisibility] = React.useState<Record<string, boolean>>({})
     const [sorting, setSorting] = React.useState<SortingState>([])
     const [filterTree, setFilterTree] = React.useState<FilterTree>(() => createEmptyFilterTree('flat'))
-    const [filterOpen, setFilterOpen] = React.useState(false)
-    const [sortOpen, setSortOpen] = React.useState(false)
-    const [columnsOpen, setColumnsOpen] = React.useState(false)
     // Issue 7:nested row expansion state(預設展開前 2 個 top-row 的 sub-tasks)
     const [expanded, setExpanded] = React.useState<Record<string, boolean>>({ 'RDM-100': true, 'RDM-101': true })
     // Issue 7:column order(enableColumnReorder 用 controlled state,DnD 後 setColumnOrder)
@@ -4194,24 +4184,22 @@ export const RoadmapAllInOne: StoryObj<{ idColumnWidth: number }> = {
         >
           {/* 操作群 = Toolbar(同 WithBulkActions;BL-633):整條一站 + ← →、末端「⋯」= ToolbarOverflowMenu,放不下時依 priority 收進去 */}
           <Toolbar aria-label="排程操作">
-            <ToolbarPanelItem priority={3} icon={Filter} label="篩選" active={isFilterTreeActive(filterTree)} open={filterOpen} onOpenChange={setFilterOpen} width="hug">
+            <ToolbarPanelItem priority={3} icon={Filter} label="篩選" active={isFilterTreeActive(filterTree)} width="hug">
               <DataTableFilterPanel
                 columns={columns}
                 value={filterTree}
                 onChange={setFilterTree}
-                onClose={() => setFilterOpen(false)}
               />
             </ToolbarPanelItem>
-            <ToolbarPanelItem priority={2} icon={ArrowUpDown} label="排序" active={sorting.length > 0} open={sortOpen} onOpenChange={setSortOpen} width="hug">
+            <ToolbarPanelItem priority={2} icon={ArrowUpDown} label="排序" active={sorting.length > 0} width="hug">
               {/* 沒有存預設排序 → 不傳 defaultSorting;「清除全部」在加排序那一排最右 */}
               <DataTableSortManager
                 columns={columns}
                 sorting={sorting}
                 onSortingChange={setSorting}
-                onClose={() => setSortOpen(false)}
               />
             </ToolbarPanelItem>
-            <ToolbarPanelItem priority={1} icon={Eye} label="欄位顯示" open={columnsOpen} onOpenChange={setColumnsOpen}>
+            <ToolbarPanelItem priority={1} icon={Eye} label="欄位顯示">
               {/* Issue 3(2026-05-10)+ F1 fix(2026-05-10):primitive
                   `<DataTableColumnVisibilityPanel>` + columnOrder/onColumnOrderChange wired
                   →  panel 內啟 drag handle(per user 抓:為什麼還會有偏移?為什麼沒 drag?(轉述))。
