@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:3be931eae46f33f06f415a050d167a2aa480153afeede68bd7e46df3230d6a7c",
+      "hash": "sha256:4eb4b70c0e2df864fe54676c33bf32dd7282060c4f9ba4f4a11f4381daaa3749",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1894,12 +1894,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:5ea736d03381454a39fe6832ec9455da67e820be7ac3897f546f751d161a97a7",
+      "hash": "sha256:adff6b7a8df992d867037280efc5fb864cf4591bbc26dc88fba5de6f492b8021",
       "id": "governance-root-script-registry",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "package.json",
-      "size": 41853,
+      "size": 41754,
       "type": "file"
     },
     {
@@ -2334,12 +2334,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:334a336c5a00b6ddb57daa15144588cdb3ab91161f20173b0f8a0850dc10a26e",
+      "hash": "sha256:412d86e2f1e708ccbcaaca6150f525e4e78b620013900a701db122ea40e8d4bd",
       "id": "protected-root-classification-inventory",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/protected-root-classification.json",
-      "size": 57006,
+      "size": 56631,
       "type": "file"
     },
     {
@@ -2865,8 +2865,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 930,
-      "hash": "sha256:f8f95619c43a5df765372b88a169aa56f503ece8a9a872e67293d76cfba213e9",
+      "files": 926,
+      "hash": "sha256:4bbb3fee6b1aad3e6e65813b887c36221019dc99bcd5b1aa269493f188bd0a8d",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",

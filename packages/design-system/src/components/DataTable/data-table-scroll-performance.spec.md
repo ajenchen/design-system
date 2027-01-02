@@ -6,7 +6,7 @@
 > - **捲動開始不等主執行緒**:表格上面浮出任何接指標的東西,都要自己一個合成層(「捲動開始不回主執行緒」);永遠不接指標的不用【AI 推導 2026-12-23:出事的是同一層裡有的地方接、有的地方不接】。
 > - **怎麼量、怎麼判**:「比值閘的 A/A 修正子與雜訊底」到「dpr1 擷取缺口判定表」;追到哪裡算夠在「標竿與目標」。
 
-> **本 spec 是 DataTable 捲動效能的獨立 SSOT**:捲動機制的判準與量法住這裡。三區域架構 / 六之二 Column 寬度 API + 不變條件 / 捲軸 canonical 與其他 API、行為住 `./data-table.spec.md`,缺陷現況住 `./data-table-known-defects.spec.md`。程式碼對應 `data-table.tsx`(虛擬化、`syncHoverUnderPointer`、`setHoveredRow`、`rowDragScrollLatch`)與 `lib/`(`scroll-outrun.ts`、`row-cache-key.ts`、`render-input-deps.ts`、`use-measured-state.ts`);機械閘 `scripts/gates/browser/data-table-fast-scroll.mjs` / `data-table-scroll-cost.mjs` / `data-table-scroll-perception.mjs` / `data-table-pinned-alignment.mjs` / `data-table-overscan-adaptive-invariant.mjs` / `data-table-row-cache-deps-invariant.mjs` / `data-table-hover-exclusivity-invariant.mjs` / `data-table-row-under-pointer-invariant.mjs`,量測工具 `runtime-perf-datatable.mjs`。
+> **本 spec 是 DataTable 捲動效能的獨立 SSOT**:捲動機制的判準與量法住這裡。三區域架構 / 六之二 Column 寬度 API + 不變條件 / 捲軸 canonical 與其他 API、行為住 `./data-table.spec.md`,缺陷現況住 `./data-table-known-defects.spec.md`。程式碼對應 `data-table.tsx`(虛擬化、`syncHoverUnderPointer`、`setHoveredRow`、`rowDragScrollLatch`)與 `lib/`(`scroll-outrun.ts`、`row-cache-key.ts`、`render-input-deps.ts`、`use-measured-state.ts`);機械閘 `scripts/gates/browser/data-table-fast-scroll.mjs` / `data-table-scroll-cost.mjs` / `data-table-scroll-perception.mjs` / `data-table-pinned-alignment.mjs` / `data-table-overscan-adaptive-invariant.mjs` / `data-table-row-cache-deps-invariant.mjs` / `data-table-hover-exclusivity-invariant.mjs` / `data-table-row-under-pointer-invariant.mjs`。改前改後比快慢:`state-compare.mjs --timing`。
 >
 > **Layout Family**:同 `data-table.spec.md`(composite / multi-section);本檔不另立 family(sub-spec,Dim 16 豁免)。
 
@@ -34,16 +34,16 @@ A1 緩衝不低於 consumer 的 overscan / A2 不超過 AG Grid 的 10(`rowBuffe
 
 ### 六之三、Runtime perf budget canonical(2026-05-14 codex+Layer A)
 
-`scripts/tools/runtime-perf-datatable.mjs`(Playwright,cooldown 60-90s)+ 60fps 16.67ms canonical(web.dev / MDN long-task >50ms)。**4 test cases**:
+改前改後有沒有變慢:`scripts/tools/state-compare.mjs --timing`(量 `RoadmapAllInOne`,不比下表的數字)。下表目標照 60fps 16.67ms canonical(web.dev / MDN long-task >50ms)。**4 test cases**:
 
 | Case | Story | Avg / p95 / long-task | 目標(沒有自動檢查) |
 |---|---|---|---|
 | A Plain virt | `VirtualScroll` | ≤16.67/≤33/0 | hard |
-| B Rich budget | `RoadmapPerfBudget`(500×13 rich+inline-edit,fixed 600px;2026-05-17 整併誤 retire → 2026-06-12 R2 重建,gate 恢復可跑) | ≤50/≤80/≤1 | hard |
+| B Rich budget | `RoadmapPerfBudget`(500×13 rich+inline-edit,fixed 600px;2026-05-17 整併誤 retire → 2026-06-12 R2 重建) | ≤50/≤80/≤1 | hard |
 | C Row drag | `RowDragWithVirtualization` | ≤33/≤50/longest<100 | soft(DnD thermal) |
 | D Edit isolation | `<Profiler>` TBD | skip ≥ visible−active | hard |
 
-**怎麼讀這張表**:門檻對應 1x、閒置的機器(2026-06-12 靜態建置各 3 趟:A 16.56/16.8/0、B 24.0/33.4/0、C 16.67/16.8/0,都在線內)。工具預設的 4x 節流在有背景負載的機器上全部超標約 2.3 倍,連沒動過的 A 也是;4x 門檻要不要重校 = user 決策(本表數字不動)。
+**怎麼讀這張表**:門檻對應 1x、閒置的機器(2026-06-12 靜態建置各 3 趟:A 16.56/16.8/0、B 24.0/33.4/0、C 16.67/16.8/0,都在線內)。當時量這張表的手動工具 0.1.0-beta.170 起退場。4x 節流在有背景負載的機器上全部超標約 2.3 倍,連沒動過的 A 也是;4x 門檻要不要重校 = user 決策(本表數字不動)。
 
 **13 欄以上又開滿功能的表**(`RoadmapAllInOne`)要不要拆成兩層(清單只留重點欄、其餘放詳情):先重量再定【AI 推導】;最近一次量是 2026-09-08,同一則範例平均每幀 17.7ms。當時的修法 → `cell-registry.tsx` `buildCellWithSurface` 上方註解。
 

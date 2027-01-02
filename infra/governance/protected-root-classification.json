@@ -1487,10 +1487,6 @@
           {
             "glob": "scripts/tools/branch-cleanup.mjs",
             "purpose": "手動工具:squash 合併後清本機分支 —— 分支尖端等於某個已合併 PR 的 head 才刪(squash 後 git 的祖先判定恆為未合併),對不上就跳過;用法見檔頭"
-          },
-          {
-            "glob": "scripts/tools/data-table-hover-follow.mjs",
-            "purpose": "手動量測:游標連續移動時 DataTable 列高亮跟不跟得上(固定節奏送滑鼠移動,量頁面實收次數與最大間隔);與 data-table-hover-after-scroll.mjs(單次延遲)、measure:data-table-hover-scroll-cost 同族,回報 hover 卡頓時跑"
           }
         ]
       },
