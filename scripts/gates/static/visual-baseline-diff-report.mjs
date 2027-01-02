@@ -363,7 +363,7 @@ function selftestCaptionOnly() {
   }
   // 換值重拍(BL-1038):第一條路證不出時才看。兩邊各換成另一版的值,都要跟另一版一樣,而且元件沒被連帶改到、說明文字沒被蓋到
   const shotOld = { asis: ['甲', '乙'], swapped: ['丙', '丁'], legible: true }
-  const shotNew = { asis: ['丙', '丁'], swapped: ['甲', '乙'], steady: true, units: [{ x: 10, y: 30, w: 60, h: 20 }] }
+  const shotNew = { asis: ['丙', '丁'], swapped: ['甲', '乙'], steady: true, legible: true, units: [{ x: 10, y: 30, w: 60, h: 20 }] }
   const swappedFaces = [
     ['兩邊換過去都一樣', {}, {}, null],
     ['這一版換回去還是不同', {}, { swapped: ['甲', '戊'] }, /這一版換回上一版的內距與說明文字/],
@@ -374,6 +374,8 @@ function selftestCaptionOnly() {
     ['沒量元件有沒有被擠到', {}, { steady: undefined }, /沒有量元件/],
     ['說明文字被蓋到', { legible: '元件跟說明文字疊在一起' }, {}, /疊在一起/],
     ['沒量說明文字有沒有被蓋到', { legible: undefined }, {}, /沒有量說明文字/],
+    ['上一版本來就看不清楚', {}, { legible: '元件跟說明文字疊在一起' }, /上一版的畫面:.*疊在一起/],
+    ['沒量上一版看不看得清楚', {}, { legible: undefined }, /上一版的畫面:沒有量/],
     ['圖裡一塊元件都沒有', {}, { units: [] }, /看不到任何範例/],
   ]
   const again = (one, buffer, swapped, pngSha256) => { const made = sideOf(one, buffer, {}, pngSha256); made.aligned['x.png'].swapped = swapped; return made }

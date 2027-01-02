@@ -557,7 +557,9 @@ test('document render health accepts product roots, rejects infrastructure-only 
 })
 
 // 說明表格的內距或說明文字把元件往左右推(BL-1038):把這兩樣換回上一版的值整頁重拍,跟上一版逐像素相同才算沒變。
-// 上次的判法比「字有沒有變樣」,列舉字色與粗細,漏了灰階字色、斜體、字體、底線、透明度、圓點、灰字連結;這裡每一種都留一題,外加只中幾格的內距、被擠到的元件
+// 上次的判法比「字有沒有變樣」,列舉字色與粗細,漏了灰階字色、斜體、字體、底線、透明度、圓點、灰字連結;這裡每一種都留一題,外加只中幾格的內距、被擠到的元件。
+// 後面三張表(BYSTANDERS、NAMES、SAME_WORDS)= 逐像素換得回去、但是不該放行的:只有內距或字變了,元件、說明字的樣子或示範的東西卻跟著變。
+// 一題一行,前一份與後一份;放行任何一題都紅。邊界:頁面把整欄的內距一起改(那一欄每一格都一樣)照字面就是「只有內距變」,會放行,不在這裡
 test('review example pixels:只有規格表內距或說明文字變才證得出;說明字的樣子、元件、色樣、線變一點都證不出(BL-1038)', async (t) => {
   const browser = await launchBrowser()
   t.after(() => closeBrowserBetweenRounds(browser))
@@ -566,11 +568,11 @@ test('review example pixels:只有規格表內距或說明文字變才證得出;
   const settle = (p) => untilSettled(p, '換測試頁', { frames: 3, pendingTimers: false })
   const CARD = '<button class="card">新增任務</button>'
   const DOT = '<i class="dot"></i>'
-  const html = ({ pad = 12, name = '主要按鈕', cell = `${CARD}<div class="document-caption">${DOT}--primary</div>`, css = '', after = '' }) => `<style>body { margin: 16px; background: #fff; font: 14px/20px sans-serif; color: #222 } .document-table { border-collapse: collapse }
+  const html = ({ pad = 12, name = '主要按鈕', cell = `${CARD}<div class="document-caption">${DOT}--primary</div>`, css = '', before = '', after = '', body = null }) => `<style>body { margin: 16px; background: #fff; font: 14px/20px sans-serif; color: #222 } .document-table { border-collapse: collapse }
     .document-table > * > tr > * { padding: ${pad}px; border: 1px solid #ddd; text-align: left; vertical-align: top; font-weight: 400 } .document-caption { font-size: 12px; line-height: 16px; color: #555; margin-top: 6px }
     .card { display: inline-block; height: 28px; border: 0; border-radius: 6px; background: #06c; color: #fff; padding: 0 12px; font: inherit } .dot { display: inline-block; width: 10px; height: 10px; margin-right: 4px; background: #06c } ${css}</style>
-    <div id="storybook-root"><div><p class="document-text">規格</p><table class="document-table"><thead><tr><th class="document-label">名稱</th><th class="document-label">用法</th></tr></thead>
-    <tbody><tr><td><div class="document-label">${name}</div></td><td>${cell}</td></tr><tr><td><div class="document-label">次要</div></td><td>${CARD}</td></tr></tbody></table>${after}</div></div>`
+    <div id="storybook-root"><div>${body ?? `${before}<p class="document-text">規格</p><table class="document-table"><thead><tr><th class="document-label">名稱</th><th class="document-label">用法</th></tr></thead>
+    <tbody><tr><td><div class="document-label">${name}</div></td><td>${cell}</td></tr><tr><td><div class="document-label">次要</div></td><td>${CARD}</td></tr></tbody></table>${after}`}</div></div>`
   const open = async (what) => {
     const page = await context.newPage()
     await page.setContent(html(what))
@@ -580,7 +582,7 @@ test('review example pixels:只有規格表內距或說明文字變才證得出;
       const story = { tag: 0, type: () => null, return: { tag: 0, type: () => null, return: null } }
       const layout = { tag: 0, type: DocTable, return: story, memoizedProps: { children: [] } }
       const own = { tag: 0, type: () => null, return: story }
-      for (const el of document.querySelectorAll('#storybook-root *')) el.__reactFiber$x = { tag: 5, return: el.closest('.card') ? own : el.matches('.document-table, .dot') ? layout : story, memoizedProps: {} }
+      for (const el of document.querySelectorAll('#storybook-root *')) el.__reactFiber$x = { tag: 5, return: el.closest('.card, [data-own]') ? own : el.matches('.document-table, .dot') ? layout : story, memoizedProps: {} }
     })
     await settle(page)
     return page
@@ -592,13 +594,18 @@ test('review example pixels:只有規格表內距或說明文字變才證得出;
     await page.close()
     return { bytes, got }
   }
-  const measure = (page) => measureExamples(page, { docChunks })
+  // 同一份頁面只量一次(很多題的前一份一樣)
+  const measured = new Map()
+  const measure = async (what) => { const key = JSON.stringify(what); if (!measured.has(key)) measured.set(key, await shoot(what, (page) => measureExamples(page, { docChunks }))); return measured.get(key) }
   const prove = async (before, after) => {
-    const [old, head] = [await shoot(before, measure), await shoot(after, measure)]
+    const [old, head] = [await measure(before), await measure(after)]
+    const bytes = head.bytes
     const entry = swapEntry(old.got, head.got)
-    if (entry.reason) return { proven: false, ...entry, bytes: head.bytes }
-    const [a, b] = [await shoot(before, (page) => shootSwapped(page, entry, 'old', { docChunks, settle })), await shoot(after, (page) => shootSwapped(page, entry, 'new', { docChunks, settle }))]
-    return { ...proveSwapped(a.got, b.got), bytes: head.bytes }
+    if (entry.reason) return { proven: false, ...entry, bytes }
+    const b = await shoot(after, (page) => shootSwapped(page, entry, 'new', { docChunks, settle }))
+    if (b.got.problem) return { ...proveSwapped(b.got, b.got), bytes } // 這一版就證不出:上一版那一邊不用再拍,結論一樣
+    const a = await shoot(before, (page) => shootSwapped(page, entry, 'old', { docChunks, settle }))
+    return { ...proveSwapped(a.got, b.got), bytes }
   }
   for (const [what, after] of [['內距變小', { pad: 8.3 }], ['內距變大', { pad: 15 }], ['第一欄的字變長', { name: '主要按鈕(整頁只放一顆)' }], ['內距與字都變', { pad: 9, name: '主要' }]]) {
     const { proven, reason, blocks } = await prove({}, after)
@@ -617,7 +624,7 @@ test('review example pixels:只有規格表內距或說明文字變才證得出;
   for (const [n, [what, now, was = {}]] of FACES.entries()) {
     const more = n % 2 || /格|欄/.test(what) ? { name: '主要按鈕(整頁只放一顆)' } : { pad: 8.3 } // 只中幾格的那幾題要配「只換字」:內距一起變時別格會先擋下
     const { proven, bytes } = await prove(was, { ...now, ...more })
-    assert.notDeepEqual(bytes, (await shoot({ ...was, ...more })).bytes, `對照:${what}真的看得出來(不然這一題不是反例)`)
+    assert.notDeepEqual(bytes, (await measure({ ...was, ...more })).bytes, `對照:${what}真的看得出來(不然這一題不是反例)`)
     assert.equal(proven, false, `${what}跟著${more.pad ? '內距' : '字'}一起變:不該證得出`)
   }
   // 只變了內距或字,元件卻被排版連帶改到:換回去逐像素一樣,要靠換值前後元件自己有沒有變
@@ -630,5 +637,98 @@ test('review example pixels:只有規格表內距或說明文字變才證得出;
     const { proven, reason } = await prove(before, after)
     assert.equal(proven, false, `${what}:不該證得出`)
     assert.match(reason, /大小|位置|元件/, what)
+  }
+  const LONG = '主要按鈕(整頁只放一顆)'
+  const LONGER = '主要按鈕整頁只放一顆其餘都用次要按鈕,這一句會折成好幾行'
+  const FIX = '.document-table { width: 300px; table-layout: fixed } '
+  const SPACE = 'justify-content: space-between; width: 400px; margin-top: 8px'
+  const own = (style, inner = '') => `<div data-own style="${style}">${inner}</div>` // 元件畫的一塊
+  const say = (text, style = '') => `<p class="document-caption" style="margin: 0; ${style}">${text}</p>`
+  const flex = (style, ...inner) => `<div style="display: flex; ${style}">${inner.join('')}</div>`
+  const table = (text = '主要', style = '') => `<table class="document-table"><tbody><tr><td><div class="document-label" style="${style}">${text}</div></td><td><div class="document-label">用法</div></td></tr></tbody></table>`
+  const words = (make, from = '短', to = '這一段說明字比較長') => [make(from), make(to)]
+  const pads = (what, to = 20) => [what, { ...what, pad: to }]
+  const LINE = own('height: 1px; background: #06c')
+  const VERTICAL = own('height: 100%; min-height: 20px; width: 1px; background: #06c')
+  const BYSTANDERS = [
+    // 1 像素的線、沒有大小只有影子的東西
+    ['分隔線跟著格子變短', ...pads({ css: FIX, cell: LINE })],
+    ['分隔線跟著格子變長', ...pads({ pad: 20, css: FIX, cell: LINE }, 6)],
+    ['框線樣本(高 0)跟著格子變短', ...pads({ css: FIX, cell: `${own('height: 0; border-top: 1px solid #06c')}<div class="document-caption">--border</div>` })],
+    ['分隔線被字擠短', ...words((t) => ({ body: `${table(t, 'white-space: nowrap').replace('<div class="document-label">用法</div>', `${LINE}<div class="document-caption">線</div>`).replace('<table', '<table style="width: 300px"')}${CARD}` }))],
+    ['直線跟著列變高', ...words((t) => ({ css: 'td { height: 1px } .document-table { width: 200px }', name: t, cell: `${VERTICAL}<span class="document-caption">線</span>` }), '短', LONGER)],
+    ['表外的線被字擠短', ...words((t) => ({ body: table() + flex('align-items: center; gap: 8px; width: 300px; margin-top: 8px', say(t), own('flex: 1; height: 1px; background: #06c'), `<b data-own role="button">存</b>`) }))],
+    ['只有影子的點換位', ...pads({ css: FIX, cell: flex('justify-content: space-between', CARD, own('width: 0; height: 0; box-shadow: 0 0 0 3px #c00')) }, 6)],
+    // 元件之間、元件跟沒換的字之間的距離
+    ['兩顆分在兩個外框裡', ...words((t) => ({ after: flex(SPACE, flex('gap: 8px', say(t), CARD), flex('gap: 8px', CARD, say('後'))) }))],
+    ['兩顆各包一層', ...words((t) => ({ after: flex(SPACE, `<div>${CARD}</div>`, `<div>${CARD}</div>`, say(t)) }))],
+    ['中間夾著看不見的說明字', ...words((t) => ({ after: flex(SPACE, say(t), CARD, say('讀屏', 'display: none'), CARD) }))],
+    ['說明字在原始碼中間、畫面上在最後', ...words((t) => ({ after: flex(SPACE, CARD, say(t, 'order: 3'), CARD) }))],
+    ['中間有沒換的說明字', ...words((t) => ({ after: flex(SPACE, say(t), CARD, say('註'), CARD) }))],
+    ['上面對齊的欄名跟元件錯開', ...words((t) => ({ after: flex('gap: 8px; margin-top: 8px', say('項目', 'width: 24px'), say('元件')) + flex('gap: 8px', say(t), CARD) }), '名字')],
+    ['沒換的名字跟元件分開', ...words((t) => ({ after: flex(SPACE, say(t), say('名稱'), CARD) }))],
+    ['格子裡沒換的圖說釘在底部', ...words((t) => ({ name: t, css: `${FIX} td { height: 1px }`, cell: flex('flex-direction: column; justify-content: space-between; height: 100%', CARD, '<div class="document-caption">圖說</div>') }), '短', LONGER)],
+    // 元件跟表格
+    ['表格右邊的元件被擠到下面', ...words((t) => ({ body: flex('flex-wrap: wrap; gap: 8px; width: 280px', table(t, 'white-space: nowrap'), CARD) }), '短', LONG)],
+    ['表格變窄,靠右的元件分開', ...pads({ body: flex('justify-content: space-between; align-items: flex-start; width: 400px', table(), CARD) })],
+    ['標註點疊在表格上', ...words((t) => ({ css: `${FIX} #storybook-root > div { position: relative }`, name: t, after: '<i data-own style="position: absolute; left: 280px; top: 140px; width: 8px; height: 8px; background: #c00"></i>' }), '短', LONGER)],
+    ['元件凸出格子壓到格線', ...pads({ cell: '<button class="card" style="margin-left: -6px">新增任務</button>' }, 5.5)],
+    ['純色外圈壓到格線', ...pads({ css: 'tbody tr:first-child .card { box-shadow: 0 0 0 6px #06c }' }, 5)],
+    ['藏起來的外層、裡面看得見的元件被擠窄', ...pads({ css: '.document-table { width: 260px; table-layout: fixed }', cell: own('visibility: hidden', own('visibility: visible; height: 20px; background: #06c')) })],
+    // 說明字看不看得清楚:換了之後看不清楚、本來看不清楚換了之後變清楚,都不放行
+    ['字疊到隔壁格', ...words((t) => ({ css: `${FIX} .document-label { white-space: nowrap }`, name: t, cell: `<div class="document-caption">圖說在這裡</div>${CARD}` }), '短', '主要按鈕(整頁只放一顆,其餘都用次要按鈕)')],
+    ['字折行壓到下一段', ...words((t) => ({ after: `<div style="width: 120px">${say(t, 'height: 16px')}${say('第二段')}</div>` }), '短', LONGER)],
+    ['同一排、後一段被壓到', ...words((t) => ({ after: flex('margin-top: 8px', say(t, 'width: 40px; white-space: nowrap'), say('後一段')) }))],
+    ['本來疊著、換了之後分開', ...words((t) => ({ after: flex('margin-top: 8px', say(t, 'width: 40px; white-space: nowrap'), say('後一段')) }), '這一段說明字比較長', '短')],
+    ['字跑出左邊', ...words((t) => ({ after: flex('justify-content: flex-end; width: 60px; margin-top: 8px', say(t, 'white-space: nowrap; flex: none')) }), '短', '這一段說明字比較長一點點')],
+    ['字壓到表格外 1 像素的線', ...words((t) => ({ after: `<div style="position: relative; margin-top: 8px">${say(t, 'white-space: nowrap')}${own('position: absolute; left: 60px; top: 0; width: 1px; height: 16px; background: #c00')}</div>` }))],
+    ['同一段折行後自己疊自己', ...words((t) => ({ after: `<p class="document-caption" style="width: 80px; line-height: 8px">${t}</p>` }), '短', LONGER)],
+    ['表格右邊被外框切掉', ...words((t) => ({ body: `<div style="width: 150px; overflow: hidden">${table(t, 'white-space: nowrap').replace('<table', '<table style="width: max-content"')}</div>${CARD}` }), '短', '主要按鈕整')],
+    ['整頁漸層底跟著頁高拉長', ...pads({ css: 'body { background: linear-gradient(#fff, #9cf) }' })],
+    ['字長出自己的底色', ...words((t) => ({ css: '.tone { background: #eef; width: 60px; white-space: nowrap }', after: `<p class="document-caption tone">${t}</p>` }))],
+  ]
+  const named = (make) => words(make, '--primary', '--danger')
+  const NAMES = [
+    ['整格塗色', ...named((t) => ({ css: 'tbody tr:first-child td:last-child { background: #cdf }', cell: `<div class="document-label">${t}</div>` }))],
+    ['表外的色樣', ...named((t) => ({ after: `<div>${DOT}<span class="document-caption">${t}</span></div>` }))],
+    ['表外、在色樣下一塊', ...named((t) => ({ after: `<div><div style="width: 40px; height: 20px; background: #06c"></div>${say(t)}</div>` }))],
+    ['頂到整頁寬的元件', ...named((t) => ({ css: '#storybook-root { margin: -16px }', before: own('background: #fff3cd; padding: 8px', `<span class="document-text">${t}</span>`) }))],
+    ['色點加名稱的一列', ...named((t) => ({ after: flex('gap: 12px; padding: 8px 0', '<span class="document-label" style="display: flex; gap: 6px"><span style="width: 8px; height: 8px; background: #06c"></span>底色</span>', `<div class="document-label">${t}</div>`) }))],
+    ['色樣自己一格、名字在隔壁格', ...named((t) => ({ name: t, cell: DOT }))],
+    ['塗色的空格、名字在隔壁格', ...named((t) => ({ css: 'tbody tr:first-child td:last-child { background: #06c }', name: t, cell: '' }))],
+    ['名字是色樣那一欄的欄名', ...named((t) => ({ body: `<table class="document-table"><thead><tr><th class="document-label">${t}</th></tr></thead><tbody><tr><td>${DOT}</td></tr></tbody></table>${CARD}` }))],
+    ['名字的格子合併好幾列', ...named((t) => ({ body: `<table class="document-table"><tbody><tr><td rowspan="2"><div class="document-label">${t}</div></td><td><div class="document-label">一般</div></td></tr><tr><td>${DOT}</td></tr></tbody></table>${CARD}` }))],
+    ['輸入框的標籤', ...named((t) => ({ after: `<label class="document-label" style="display: block">${t}</label><input data-own style="width: 80px">` }))],
+    ['格子自己寫的字上了色', ...named((t) => ({ css: '.tone { color: #c00 }', body: `<table class="document-table"><tbody><tr><td class="document-label tone">${t}</td><td>${CARD}</td></tr></tbody></table>` }))],
+    ['字本身上了色', ...named((t) => ({ css: '.tone { color: #c00 }', cell: `${CARD}<div class="document-caption"><span class="tone">${t}</span></div>` }))],
+  ]
+  // 同一句話,粗體、連結、程式碼罩到的字變了
+  const SAME_WORDS = [
+    ['粗體', (a, b) => `<b>${a}</b>${b}`, ['重要', '說明請看總覽'], ['重要說明', '請看總覽']],
+    ['行內程式碼', (a, b, c) => `${a}<code class="document-code">${b}</code>${c}`, ['寫', 'size', ' sm 就好'], ['寫', 'size sm', ' 就好']],
+    ['連結', (a, b, c) => `${a}<a class="document-link">${b}</a>${c}`, ['請看', '總覽', '頁的說明'], ['請看', '總覽頁', '的說明']],
+    ['連結換到後面同一個詞', (a, b, c) => `${a}<a class="document-link">${b}</a>${c}`, ['請看', '總覽', ',再看總覽頁'], ['請看總覽,再看', '總覽', '頁']],
+  ].map(([what, make, ...texts]) => [what, ...texts.map((text) => ({ css: '.document-code { background: #eee } .document-link { color: #06c }', cell: `${CARD}<div class="document-caption">${make(...text)}</div>` }))])
+  const passed = []
+  for (const [what, before, after] of [...BYSTANDERS, ...NAMES, ...SAME_WORDS]) {
+    const { proven, bytes } = await prove(before, after)
+    assert.notDeepEqual(bytes, (await measure(before)).bytes, `${what}:圖要真的變了(不然這一題不是反例)`)
+    if (proven) passed.push(what)
+  }
+  assert.deepEqual(passed, [], '這幾題放行了:元件、說明字的樣子或示範的東西跟著變,不能自己換')
+  // 圖形字可能是拿字當樣本,一個都不准變;只有字母、數字、一般標點可以換(不用開頁面)
+  const glyph = (was, now) => swapEntry(...[was, now].map((text) => ({ docText: 1, sheet: { pads: [], own: [], words: [text] }, roots: [], outline: [] }))).reason?.includes('圖形字') ?? false
+  const GLYPHS = [['1 主要', '1\uFE0F\u20E3 主要'], ['1\uFE0F\u20E3 主要', '2\uFE0F\u20E3 主要'], ['主要', '\u2139\uFE0F 主要'], ['主要', '\u203C\uFE0F 主要'], ['① 主要', '② 主要'], ['❶ 主要', '① 主要'], ['• 主要', '‣ 主要'], ['舊名稱', '舊\u0336名\u0336稱\u0336'], ['Primary', '\u{1D40F}rimary'], ['10²', '102'], ['→ 下一步', '⇒ 下一步'], ['★ 4', '☆ 4'], ['✓ 有', '✗ 有'], ['ＡＢ', 'AB']]
+  assert.deepEqual(GLYPHS.filter(([was, now]) => !glyph(was, now)), [], '圖形字變了:不該放行')
+  for (const [was, now] of [['主要', LONG], ['A → B', 'C → D'], ['① 甲', '① 乙'], ['「甲」、乙', '『甲』；乙'], ['size="sm"', 'size="md"']]) assert.equal(glyph(was, now), false, `${was} → ${now}:只換了字,不算圖形字`)
+  // 放行的那一面也要守:表格外另有元件的頁、內距與說明字推著元件走,都證得出
+  for (const [what, before, after] of [
+    ['表格下面另有元件', ...pads({ after: `<div style="margin-top: 8px">${CARD}</div>` }, 8)],
+    ['表格下面另有元件、字折行變高', ...words((t) => ({ css: '.document-label { max-width: 90px }', name: t, after: `<div style="margin-top: 8px">${CARD}</div>` }), '短', LONG)],
+    ['表格上面另有元件', ...pads({ before: `<div style="margin-bottom: 8px">${CARD}</div>` }, 8)],
+    ['兩張圖並排、圖說變長', ...words((t) => ({ after: flex('gap: 16px; margin-top: 8px', `<div>${CARD}${say(t)}</div>`, `<div>${CARD}${say('短')}</div>`) }))],
+  ]) {
+    const { proven, reason } = await prove(before, after)
+    assert.equal(proven, true, `${what}:${reason}`)
   }
 })
