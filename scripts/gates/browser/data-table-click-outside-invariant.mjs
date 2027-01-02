@@ -4534,7 +4534,7 @@ const AGAIN_MUTANTS = [
     apply: (src) => replaceOnce(src, /Math\.min\(offset \+ \(options\.adjustments \?\? 0\), box\.scrollHeight - box\.clientHeight\)/, 'offset + (options.adjustments ?? 0)') },
   { id: 'smooth-up-regrow-writes', group: 'again-jump', what: '頁面長高後虛擬化器再補的那一次(不帶 adjustments)照舊寫 `scrollTop`:停在最底附近', file: DATA_TABLE, red: ['H-again-smooth-up'],
     apply: (src) => replaceOnce(src, /const up = !called && /, 'const up = options.adjustments !== undefined && ') },
-  { id: 'smooth-up-skipped', group: 'again-jump', what: '往上、不是滾輪就乾脆不補列高(試過的做法):平滑捲到得了,但拖列、選字、滾輪鍵慢慢往上時看得到的列一直跳', file: DATA_TABLE, red: ['H-again-up-steady'],
+  { id: 'smooth-up-skipped', group: 'again-jump', what: '往上、不是滾輪就乾脆不補列高(試過的做法):平滑捲到得了,但拖列、選字、滾輪鍵慢慢往上時看得到的列一直跳', file: DATA_TABLE, red: ['H-again-jump', 'H-again-up-steady'],
     apply: (src) => replaceOnce(src, /if \(!\(keep \|\| up\) \|\| !scrollWithContent\(/, 'if (!(keep || up) || (options.adjustments === undefined && !scrollWithContent(').replace(/box\.clientHeight\)\)\) elementScroll\(/, 'box.clientHeight)))) elementScroll(') },
   { id: 'late-hold-left-in', group: 'again-wheel', what: '換回畫面上那一份時,漏了滾輪正在滾時「先記著、還沒補」的那一段', file: DATA_TABLE, red: ['H-again-wheel'],
     apply: (src) => replaceOnce(src, /, _holdOffset: v\['_holdOffset'\] \}/, ' }') },
