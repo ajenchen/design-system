@@ -53,6 +53,8 @@ import { handBackToastFocus, inToastList } from '@/design-system/lib/toast-focus
 import { attrValue } from '@/design-system/lib/attr-value'
 import { landingClaims } from '@/design-system/lib/landing-claims'
 import { isBlocked, layerOf as listedLayer } from '@/design-system/lib/overlay-order'
+import { isOutOfSight } from '@/design-system/lib/overlay-anchor-visibility'
+import { STILL_FRAMES } from '@/design-system/lib/watch-shift'
 
 /**
  * 「焦點掉了沒」的唯一判準(2026-11-27,workspace H 組 H16):元件裡握著焦點的東西卸載之後,要不要把焦點收回來。
@@ -981,4 +983,22 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
     noteDeclinedReturn(event)
   }, [handled, latest])
   return { ref, onCloseAutoFocus: handleCloseAutoFocus }
+}
+
+/**
+ * 還在快捲就用指標打開的:才剛打開,錨點就被捲到看不到 = 還沒給人看過 → `close`,不留一份看不到、焦點卻在裡面的(BL-1629;規則住 `components/DropdownMenu/dropdown-menu.spec.md`「邊界案例」)。
+ * 鍵盤打開的、由程式打開的、看過一陣子才捲走的照舊只是藏起來。數影格不數毫秒:瀏覽器先把畫面捲走、主執行緒慢一兩格才知道,頁面卡住時更久。
+ * 看的是 `box` = 錨點;按了之後原地換成它的(表格的格子點下去才換成欄位,按到的字已經不在)= 還在的最近一層,就是那一格。
+ * 導覽卡不會一捲就收:開導覽的那顆鈕還在 → 它不包著導覽的對象;按了就不見 → 還在的最近一層是外面那一大塊,不會整塊捲走。
+ * 沒有寬度 = 只是先不畫(`Suspense` 重新載入),等一下會放回來,不算捲走。`close` 回 false = 這一格還不收(選單要等真的捲過),下一格再看。
+ */
+export function closeIfSweptAway(anchor: Element | null, close: () => unknown): void {
+  const { kind, path } = getLastUserInput(), pressed = path.find(({ el }) => el.isConnected)?.el
+  const box = anchor?.contains(pressed!) ? anchor : pressed
+  let fresh = kind === 'pointer' && box?.contains(anchor) ? STILL_FRAMES : 0
+  const age = () => {
+    if (!fresh--) return
+    if (!isOutOfSight(box!) || !(box as HTMLElement).offsetWidth || close() === false) requestAnimationFrame(age)
+  }
+  age()
 }
