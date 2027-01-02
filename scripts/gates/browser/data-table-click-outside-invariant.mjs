@@ -1845,6 +1845,7 @@ try {
       const controlRed = result.checks.filter((c) => c.kind === 'control' && !c.pass).map((c) => c.id)
       if (controlRed.length) problems.push(`${m.id}:對照列 ${controlRed.join(' / ')} 紅了 —— 突變弄壞的是量具,不是契約`)
       if (JSON.stringify(red) !== JSON.stringify(want)) problems.push(`${m.id}:紅的是 [${red.join(', ')}],應剛好是 [${want.join(', ')}]`)
+      else if (!controlRed.length) console.log(`  → 剛好紅了該紅的 ${red.length} 列`) // 這一行讓 scripts/lib/product-red-lines.mjs 不把故意弄壞印的 ✗ 當成產品紅
     }
     await runLanes({
       items: [...(OWNER ? [null] : []), ...mine], // null = 現行原始碼(基準)
