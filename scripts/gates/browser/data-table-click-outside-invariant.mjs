@@ -3555,7 +3555,7 @@ const SOURCE_ROWS = [
       await d.settle()
       return [true, '拿掉之後沒有丟錯'] // 丟了的話由 ds-source-rows.mjs 判這一列紅
     } },
-  { id: 'Q-keep-place-more', group: 'keep', show: 'keep-virtual', what: '捲到最底停住,底下再載入 50 列(虛擬捲動;單行、換行、釘欄)→ 當場最多掛 6 列、原本掛著的一列都不卸,看得到的列每一格畫面都停在原處;停一下之後底下補滿捲動用的緩衝(BL-1619)',
+  { id: 'Q-keep-place-more', group: 'keep', show: 'keep-virtual', what: '捲到最底停住,底下再載入 50 列(虛擬捲動;單行、換行、釘欄)→ 當場最多掛 6 列、原本掛著的一列都不卸,看得到的列每一格畫面都停在原處;停一下之後底下補滿捲動用的緩衝;停在中間時一列都沒少掛,整張只重畫一次(BL-1619)',
     run: async ({ page, d }) => {
       const out = [], on = `() => [...document.querySelectorAll('[data-datatable-panel="center"] [data-row-index]')].map((row) => +row.dataset.rowIndex)`
       for (const [name, tail] of [['單行', '-flat'], ['換行', ''], ['釘欄', '-pins']]) {
@@ -3569,7 +3569,11 @@ const SOURCE_ROWS = [
         if (seen.was < 12) throw new InstrumentError(`${name}:載入前只掛著 ${seen.was} 列,不是「捲過、補滿了」的樣子`)
         out.push([name, seen, filled])
       }
-      return [out.every(([, seen, filled]) => seen.added > 0 && seen.added <= 6 && seen.lost === 0 && seen.far <= 1 && filled >= 8), out.map(([name, seen, filled]) => `${name}:當場多掛 ${seen.added} 列、卸掉 ${seen.lost} 列、看得到的列移了 ${seen.far === 999 ? '(有列不見)' : seen.far},停一下之後底下有 ${filled} 列`).join(' | ')]
+      await keepAt(page, d, 'keep-virtual-flat', 0.5); await untilSettled(page, '停在中間')
+      const drawn = async () => { const n = await page.evaluate(() => (window.__dtRowRenderStats ??= { fresh: 0, renders: 0, missIdx: {} }).renders); return n }
+      const from = await drawn(); await page.evaluate(() => window.__keep('再載入')); await untilSettled(page, '停在中間再載入'); const redrawn = (await drawn()) - from
+      if (!redrawn) throw new InstrumentError('載入之後沒有數到重畫')
+      return [redrawn === 1 && out.every(([, seen, filled]) => seen.added > 0 && seen.added <= 6 && seen.lost === 0 && seen.far <= 1 && filled >= 8), out.map(([name, seen, filled]) => `${name}:當場多掛 ${seen.added} 列、卸掉 ${seen.lost} 列、看得到的列移了 ${seen.far === 999 ? '(有列不見)' : seen.far},停一下之後底下有 ${filled} 列`).join(' | ') + ` | 停在中間再載入:整張重畫 ${redrawn} 次`]
     } },
   { id: 'Q-keep-place-sorted', group: 'keep', show: 'keep-virtual', what: '換行的表(虛擬捲動)剛打開、捲過之後停住,整份倒過來排 → 新掛的列不超過看得到的加兩側各 5 列(捲過停住的再多 5 列:量到真高時位置往下推,會換掉幾列;不照估計高多掛、量到真高又卸,也不補滿捲動用的緩衝);高的列換成矮很多的列,同一張畫面就掛滿、不留空白(BL-1618)',
     run: async ({ page, d }) => {
@@ -3975,11 +3979,13 @@ const SOURCE_MUTANTS = [
   { id: 'place-not-kept', group: 'keep', what: '虛擬捲動的表換資料時不把看得到的列留在原處(修前)', file: DATA_TABLE, red: ['Q-keep-place', 'Q-keep-place-filter', 'Q-keep-place-rolling', 'Q-keep-place-hidden', 'Q-keep-place-interrupted'],
     apply: (src) => replaceOnce(src, /anchorTo: keepPlace \? 'end' : 'start'/, "anchorTo: 'start'") },
   { id: 'more-filled-at-once', group: 'keep', what: '載入更多的那一下就把捲動用的 10 列全掛上(修前;BL-1619)', file: DATA_TABLE, red: ['Q-keep-place-more'],
-    apply: (src) => replaceOnce(src, /else if \(useVirtual && S\.wide && S\.lastRows\?\.length !== rows\.length\) S\.wide = 3/, '') },
+    apply: (src) => replaceOnce(src, /else if \(S\.wide && was\[[^\n]* S\.wide = 3/, '') },
   { id: 'more-drops-rows', group: 'keep', what: '載入更多的那一下照小的緩衝重算,原本掛著的列被卸掉', file: DATA_TABLE, red: ['Q-keep-place-more'],
     apply: (src) => replaceOnce(src, /; S\.wide > 2 && i <= range\.endIndex/, '; false && i <= range.endIndex') },
   { id: 'more-never-filled', group: 'keep', what: '載入更多之後沒有補滿捲動用的緩衝', file: DATA_TABLE, red: ['Q-keep-place-more'],
     apply: (src) => replaceOnce(src, /    if \(S\.wide > 2\) setTimeout\([^\n]*\n/, '') },
+  { id: 'more-drawn-twice', group: 'keep', what: '停在中間再載入,一列都沒少掛,150 毫秒後照樣整張再重畫一次', file: DATA_TABLE, red: ['Q-keep-place-more'],
+    apply: (src) => replaceOnce(src, /was\[was\.length - 1\]\?\.index === S\.lastRows!\.length - 1 && /, '') },
   { id: 'sorted-by-estimate', group: 'keep', what: '整批列換掉的那一次照估計高掛列:量到真高又卸掉多的(修前;BL-1618)', file: DATA_TABLE, red: ['Q-keep-place-sorted'],
     apply: (src) => replaceOnce(src, /S\.swapped = useVirtual/, 'S.swapped = false') },
   { id: 'sorted-still-wide', group: 'keep', what: '捲過停住再排序,量到真高把位置往下推的那一段算成使用者捲的:停下時補滿捲動用的緩衝(修前;BL-1618)', file: DATA_TABLE, red: ['Q-keep-place-sorted'],
