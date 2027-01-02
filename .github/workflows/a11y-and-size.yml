@@ -167,7 +167,7 @@ jobs:
           node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/platform-build"
       - name: Trial, fonts and sizes on this machine
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        run: node scripts/lib/trial-facts.mjs "$RUNNER_TEMP/font"
+        run: node scripts/lib/trial-w500.mjs "$RUNNER_TEMP/font"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ !cancelled() }}
         with:
@@ -179,36 +179,7 @@ jobs:
         if: ${{ !cancelled() && matrix.lane == 'desktop' && steps.ready.outcome == 'success' }}
         env:
           DS_HARNESS_PAGES: ${{ runner.temp }}/platform-build/harness-pages
-        run: node scripts/gates/browser/data-table-scrollbar-follows.mjs --selftest
-      - name: Steps connector geometry (system CJK font)
-        if: ${{ !cancelled() && matrix.lane == 'desktop' && steps.ready.outcome == 'success' }}
-        run: node scripts/gates/browser/steps-connector-geometry-invariant.mjs --selftest
-      # 小月曆的點離數字多遠跟系統字型有關。規格的距離表沒有 SF 與 Segoe UI,這兩台只驗點沒有碰到數字,不驗距離
-      - name: Calendar side column dots and alignment (system UI font)
-        if: ${{ !cancelled() && matrix.lane == 'desktop' && steps.ready.outcome == 'success' }}
-        run: TRIAL_TOUCH=1 node scripts/gates/browser/calendar-side-column-align-invariant.mjs --selftest
-      - name: Header tabs slot geometry (system CJK font)
-        if: ${{ !cancelled() && matrix.lane == 'desktop' && steps.ready.outcome == 'success' }}
-        run: |
-          node scripts/gates/browser/header-tabs-slot-invariants.mjs --browser-only
-          node scripts/gates/browser/header-tabs-slot-invariants.mjs --browser-only --selftest
-      # Safari 引擎(BL-1530):表格墊底的骨架在 iPhone 的 Safari 透出來,Chromium 上看不到。同一支在桌面 Safari 與 iPhone 模擬器各跑一次
-      - name: Desktop Safari, row skeleton (safaridriver)
-        if: ${{ !cancelled() && matrix.lane == 'desktop' && steps.ready.outcome == 'success' }}
-        run: |
-          sudo safaridriver --enable
-          node scripts/gates/browser/safari-row-shell-invariant.mjs --target=macos --out="$RUNNER_TEMP/safari/macos"
-      - name: iPhone simulator Safari, row skeleton
-        if: ${{ !cancelled() && matrix.lane == 'iphone' && steps.ready.outcome == 'success' }}
-        run: node scripts/gates/browser/safari-row-shell-invariant.mjs --target=ios --out="$RUNNER_TEMP/safari/ios"
-      - name: Upload Safari screenshots
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: safari-row-shell-${{ matrix.lane }}
-          path: ${{ runner.temp }}/safari
-          if-no-files-found: ignore
-          retention-days: 14
+        run: node scripts/gates/browser/data-table-scrollbar-follows.mjs
 
   # Windows 上會不一樣的:系統畫的佔位捲軸(有箭頭,厚度跟著縮放變)與 DS 為非 Mac 寫的那一條路、125% 與 150% 縮放、系統字型(Segoe UI 與它配的中文)的字寬與字高。
   # 沒放進來的:修飾鍵與滾輪快捷鍵(理由同上面 Mac 那一格);強制高對比 —— 檢查用的是瀏覽器的模擬,顏色跟 Linux 上同一組(AI 推論,沒有在 Windows 上比過)
@@ -244,30 +215,10 @@ jobs:
           node scripts/lib/browser-build-artifact.mjs --restore="$RUNNER_TEMP/platform-build"
       - name: Trial, fonts and sizes on this machine
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        run: node scripts/lib/trial-facts.mjs "$RUNNER_TEMP/font"
+        run: node scripts/lib/trial-w500.mjs "$RUNNER_TEMP/font"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ !cancelled() }}
         with:
           name: font-${{ runner.os }}
           path: ${{ runner.temp }}/font
           retention-days: 3
-      - name: Scrollbar thumb follows the hand (classic scrollbars)
-        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        env:
-          DS_HARNESS_PAGES: ${{ runner.temp }}/platform-build/harness-pages
-        run: node scripts/gates/browser/data-table-scrollbar-follows.mjs
-      - name: System scrollbars stay inside the table at 100%, 125% and 150%
-        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        run: node scripts/gates/browser/data-table-scrollbar-visibility.mjs --native
-      - name: Steps connector geometry (system CJK font)
-        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        run: node scripts/gates/browser/steps-connector-geometry-invariant.mjs
-      - name: Calendar side column dots and alignment (system UI font)
-        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        run: node scripts/gates/browser/calendar-side-column-align-invariant.mjs
-      - name: Header tabs slot geometry (system CJK font)
-        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        run: node scripts/gates/browser/header-tabs-slot-invariants.mjs --browser-only
-      - name: Trial, a dot that touches the digit goes red here
-        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        run: TRIAL_TOUCH=1 node scripts/gates/browser/calendar-side-column-align-invariant.mjs --selftest

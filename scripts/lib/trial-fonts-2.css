@@ -1,0 +1,103 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   草稿 —— 取代 packages/design-system/src/tokens/typography/typography.css
+   「Tailwind Theme Bridge」那一段(現在的第 59–90 行)。還沒套用。
+
+   規則(一句話):拉丁字先用品牌字與系統字;中日韓的字照「頁面語言」挑自己的字型,
+   沒寫語言、或語言不是中日韓(en、de…)時用繁中。
+
+   - 每一份清單是同一組字型名,只差順序;少了哪一種字型,就往下找下一個有那個字的。
+   - 中日韓的字型名排在 system-ui 前面:Windows 的 system-ui 是「作業系統語言」的介面字型
+     (繁中 Windows = 正黑體、日文 Windows = Yu Gothic UI),排在前面會蓋掉頁面語言。
+     CSS Fonts 4 對 system-ui 的註:lang="ja" in Chinese locale 時 lang 可能不影響字型。
+   - Noto 排在 system-ui 後面:Linux 的英數字才不會改由 Noto 的中文版畫。
+   - DS 不載入字型檔(不變);找不到任何一個名字時,交給瀏覽器的 sans-serif。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* Windows 的正黑體、雅黑、Malgun 只有一般與粗體,沒有 500。瀏覽器替 500 挑字時會落到「一般」,
+   標題與按鈕就跟內文一樣細。下面替它們各取一個 DS 自己的名字:400 用一般、500 以上用粗體。
+   只讀使用者電腦裡已有的字型(local),不下載任何檔;沒有這幾套字型的電腦(Mac、Linux、手機)跳過,
+   照清單往下找。清單裡原名留在後面,給擋掉 local() 的瀏覽器用。 */
+@font-face { font-family: "DS JhengHei"; font-weight: 400; src: local("Microsoft JhengHei UI"), local("Microsoft JhengHei UI Regular"); }
+@font-face { font-family: "DS JhengHei"; font-weight: 500 900; src: local("Microsoft JhengHei UI Bold"); }
+@font-face { font-family: "DS YaHei"; font-weight: 400; src: local("Microsoft YaHei UI"), local("Microsoft YaHei UI Regular"); }
+@font-face { font-family: "DS YaHei"; font-weight: 500 900; src: local("Microsoft YaHei UI Bold"); }
+@font-face { font-family: "DS Malgun"; font-weight: 400; src: local("Malgun Gothic"), local("Malgun Gothic Regular"); }
+@font-face { font-family: "DS Malgun"; font-weight: 500 900; src: local("Malgun Gothic Bold"); }
+
+@theme {
+  /* 預設 = 繁中(沒寫 lang / 英文 / 德文…都用這一份) */
+  --font-sans:
+    Roboto,
+    -apple-system, BlinkMacSystemFont,
+    "Segoe UI Variable", "Segoe UI",
+    /* 繁中 */ "PingFang TC", "DS JhengHei", "Microsoft JhengHei UI", "Microsoft JhengHei",
+    /* 簡中 */ "PingFang SC", "DS YaHei", "Microsoft YaHei UI", "Microsoft YaHei",
+    /* 日文 */ "Hiragino Sans", "Yu Gothic UI", Meiryo,
+    /* 韓文 */ "Apple SD Gothic Neo", "DS Malgun", "Malgun Gothic",
+    system-ui,
+    "Noto Sans TC", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR",
+    sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji";
+}
+
+/* 各語言換自己的順序。掛在 <html lang> 與任何自己寫了 lang 的元素上;
+   :where() 讓權重是 0。語言寫 zh-Hans / zh-Hant(只寫 zh 分不出繁簡,用預設的繁中)。
+   這幾條不放 @layer:@theme 產出在 @layer theme 裡,圖層外的一定蓋得過,不依賴使用端的匯入順序。 */
+:where(:root, [lang]):where(:lang(zh-Hant), :lang(zh-TW), :lang(zh-HK), :lang(zh-MO)) {
+  /* 跟預設同一份;要寫,是為了日文頁裡的一段繁中(lang="zh-Hant")換得回來 */
+  --font-sans:
+    Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI",
+    "PingFang TC", "DS JhengHei", "Microsoft JhengHei UI", "Microsoft JhengHei",
+    "PingFang SC", "DS YaHei", "Microsoft YaHei UI", "Microsoft YaHei",
+    "Hiragino Sans", "Yu Gothic UI", Meiryo,
+    "Apple SD Gothic Neo", "DS Malgun", "Malgun Gothic",
+    system-ui,
+    "Noto Sans TC", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR",
+    sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+}
+
+:where(:root, [lang]):where(:lang(zh-Hans), :lang(zh-CN), :lang(zh-SG)) {
+  --font-sans:
+    Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI",
+    "PingFang SC", "DS YaHei", "Microsoft YaHei UI", "Microsoft YaHei",
+    "PingFang TC", "DS JhengHei", "Microsoft JhengHei UI", "Microsoft JhengHei",
+    "Hiragino Sans", "Yu Gothic UI", Meiryo,
+    "Apple SD Gothic Neo", "DS Malgun", "Malgun Gothic",
+    system-ui,
+    "Noto Sans SC", "Noto Sans TC", "Noto Sans JP", "Noto Sans KR",
+    sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+}
+
+:where(:root, [lang]):where(:lang(ja)) {
+  --font-sans:
+    Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI",
+    "Hiragino Sans", "Yu Gothic UI", Meiryo,
+    "PingFang TC", "DS JhengHei", "Microsoft JhengHei UI", "Microsoft JhengHei",
+    "PingFang SC", "DS YaHei", "Microsoft YaHei UI", "Microsoft YaHei",
+    "Apple SD Gothic Neo", "DS Malgun", "Malgun Gothic",
+    system-ui,
+    "Noto Sans JP", "Noto Sans TC", "Noto Sans SC", "Noto Sans KR",
+    sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+}
+
+:where(:root, [lang]):where(:lang(ko)) {
+  --font-sans:
+    Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI",
+    "Apple SD Gothic Neo", "DS Malgun", "Malgun Gothic",
+    "PingFang TC", "DS JhengHei", "Microsoft JhengHei UI", "Microsoft JhengHei",
+    "PingFang SC", "DS YaHei", "Microsoft YaHei UI", "Microsoft YaHei",
+    "Hiragino Sans", "Yu Gothic UI", Meiryo,
+    system-ui,
+    "Noto Sans KR", "Noto Sans TC", "Noto Sans SC", "Noto Sans JP",
+    sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+}
+
+/* 頁面裡的一小段別的語言:font-family 繼承的是「算好的清單」,只換變數不會動,
+   所以自己寫了中日韓 lang 的元素要重新讀一次變數。
+   放 @layer base、權重 0:font-mono 這類工具類、preflight 的 code / pre 都照樣蓋得過。
+   lang="en" 不在這裡:日文頁裡一塊英文介面,裡面的漢字照外層(讀的人的語言)。 */
+@layer base {
+  :where([lang]:lang(zh), [lang]:lang(ja), [lang]:lang(ko)) {
+    font-family: var(--font-sans);
+  }
+}
