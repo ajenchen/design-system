@@ -1638,8 +1638,9 @@ export function screenQuestionNumbers(skillText) {
   const numbers = lines.slice(from + 1, end < 0 ? undefined : end).map((line) => /^(\d+)\. /.exec(line)?.[1]).filter(Boolean).map(Number)
   return numbers.every((n, i) => n === i + 1) ? numbers : []
 }
-const SCREEN_MARK_RE = /^[\s#>*-]*畫面問答\s*[::]\s*(.+?)[\s*]*$/
-const SCREEN_ANSWER_RE = /^\s*(?:[-*]\s+)?\|?\s*(\d+)\s*[.、|]\s*\**(沒事|不合理|量不到|不適用)\**(?=$|[\s|,,。::;;((])(.*)$/
+const SCREEN_MARK_RE = /^[\s#>*-]*畫面問答\s*[:\uFF1A]\s*(.+?)[\s*]*$/
+/** 答案後面可以接任何標點(半形、全形、破折號都算);直接接字的(「沒事件」)不算答案 */
+const SCREEN_ANSWER_RE = /^\s*(?:[-*]\s+)?\|?\s*(\d+)\s*[.、|]\s*\**(沒事|不合理|量不到|不適用)\**(?![\p{L}\p{N}])(.*)$/u
 const IMAGE_REF_RE = /[^\s|`「」()()]+\.(?:png|jpe?g|webp|gif)\b/i
 const SPEC_REF_RE = /[\w@./-]+\.(?:md|mdx|tsx?|css|mjs):\d+/
 /**
@@ -3469,6 +3470,8 @@ async function selftest() {
     red(sheet('Foo'), '儀器失效', '題目讀不到', { questions: [] })
     green(sheet('Foo 清單', { 2: '2. 不合理 按不到,shots/a.png,foo.spec.md:12', 9: '9. 量不到(沒有強制色環境)' }), '每題都答、不合理附圖與規格')
     green(`畫面問答:Foo\n| 題 | 判 | 說明 |\n|---|---|---|\n${questions.map((n) => `| ${n} | 不適用 | 無 |`).join('\n')}`, '表格寫法')
+    green(`#### 畫面問答\uFF1AFoo 清單\n${questions.map((n) => `${n}. 沒事${['\uFF08點過\uFF09', '\uFF0C點過', '\uFF1A點過', '——點過', '、點過', '(點過)'][n % 6]}`).join('\n')}`, '全形冒號、答案後面接全形標點或破折號')
+    red(sheet('Foo 清單', { 3: '3. 沒事件可記' }), '第 3 題沒有答案', '答案後面直接接字(不是那四個答案)')
     green(`${sheet('Foo 寬')}\n${sheet('bar 窄')}`, '兩個元件各一個畫面(大小寫不拘)', { components: ['Foo', 'Bar'] })
     green('沒有問答', '沒改到看得見的元件', { visible: false, components: [] })
     green('沒有問答', '讀不到改了哪些檔(照印量不到、不在這裡擋)', { visible: null, components: [] })
