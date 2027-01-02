@@ -2153,7 +2153,7 @@ const CASES: any = {
   'under-fill': () => <Capped />,
   'jump-short': () => <Around><T columns={LINES} data={R30} maxHeight={300} apiRef={JUMP_API} /></Around>,
   'jump-wrap': () => <Around><T columns={WRAP} data={TALL} maxHeight={300} /></Around>, 'jump-lines': () => <Around><T columns={LINES} data={R400} maxHeight={300} rowActions={actions} apiRef={JUMP_API} /></Around>,
-  'up-left': () => <Up pinnedLeftColumns={PINS} />, 'up-right': () => <Up pinnedRightColumns={PINS_C2} />, 'up-both': () => <Up pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'up-actions': () => <Up rowActions={actions} />, 'up-more': () => <More />, 'up-pick': () => <Up pinnedLeftColumns={PINS} selectable />, 'up-dialog': () => <UpDialog />, 'up-sheet': () => <Up spreadsheetMode />,
+  'up-left': () => <Up pinnedLeftColumns={PINS} />, 'up-right': () => <Up pinnedRightColumns={PINS_C2} />, 'up-both': () => <Up pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'up-actions': () => <Up rowActions={actions} />, 'up-guess': () => <Up rowActions={actions} estimateRowHeight={400} maxHeight={1100} />, 'up-guess-both': () => <Up pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} estimateRowHeight={400} maxHeight={1100} />, 'up-more': () => <More />, 'up-pick': () => <Up pinnedLeftColumns={PINS} selectable />, 'up-dialog': () => <UpDialog />, 'up-sheet': () => <Up spreadsheetMode />,
   'again-left': () => <Again pinnedLeftColumns={PINS} />, 'again-right': () => <Again pinnedRightColumns={PINS_C2} />, 'again-both': () => <Again pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'keep-pins': () => <Keep n={28} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'keep-virtual': () => <Keep n={200} />, 'keep-virtual-room': () => <Keep n={200} maxHeight={600} />, 'keep-virtual-tall': () => <Keep n={200} tall={100} maxHeight={600} />, 'keep-30-flat': () => <Keep n={30} flat />, 'keep-31-flat': () => <Keep n={31} flat />, 'keep-30': () => <Keep n={30} />, 'keep-31': () => <Keep n={31} />, 'keep-30-pins': () => <Keep n={30} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'keep-31-pins': () => <Keep n={31} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'keep-30-pick': () => <Keep n={30} selectable />, 'keep-31-pick': () => <Keep n={31} selectable />, 'keep-virtual-flat': () => <Keep n={200} flat />, 'keep-virtual-pins': () => <Keep n={200} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />,
   'again-virtual': () => <Again n={200} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />,
   'lanes-late': () => <Lanes late pinnedLeftColumns={['note']} pinnedRightColumns={['memo']} />, 'lanes-both': () => <Lanes pinnedLeftColumns={['note']} pinnedRightColumns={['memo']} />, 'lanes-right': () => <Lanes pinnedRightColumns={['memo']} />,
@@ -3198,7 +3198,7 @@ const SOURCE_ROWS = [
       seen.push([`放開後馬上按住橫捲軸再放開 捲軸差 ${both.off}`, both.at > 1000 && Math.abs(both.off) <= 1])
       return [seen.every(([, ok]) => ok), seen.map(([text]) => text).join('、')]
     } },
-  { id: 'Q-grown-overlap', group: 'jump', show: 'up-actions', motion: 'no-preference', what: '有換行欄的長表,按 PageDown 連跳、拖直捲軸、從最底平滑捲回最上面:列第一次露出來才量到真高,每一張送出的畫面裡相鄰兩列都不疊(≤ 1.5px),左右釘選面板裡的也一樣',
+  { id: 'Q-grown-overlap', group: 'jump', show: 'up-actions', motion: 'no-preference', what: '有換行欄的長表,按 PageDown 連跳、拖直捲軸、從最底平滑捲回最上面:列第一次露出來才量到真高,每一張送出的畫面裡相鄰兩列都不疊(≤ 1.5px),左右釘選面板裡的也一樣;產品給的估計高比真的高很多,跳到沒看過的地方也不疊、不空一截',
     run: async ({ page, d }) => {
       const seen = []
       // 看**真的送出去的那一張**:每一格換一個 IntersectionObserver,它記的位置是瀏覽器在尺寸通知都處理完、繪製之前算的那一份。
@@ -3247,6 +3247,32 @@ const SOURCE_ROWS = [
         await untilSettled(page, `${name} ${by}`)
         if (!got.fresh || got.lanes < (show === 'up-both' ? 3 : 1)) throw new InstrumentError(`${name} ${by}:沒有做出「一步露出好幾列沒量過的」(6 步裡 ${got.fresh} 步、${got.lanes} 個區、捲了 ${got.went}px)`)
         seen.push([`${name} ${by}${by === '平滑捲回最上面' ? '' : ' 6 步'} 最多疊 ${got.worst}px${got.worst > 1.5 ? `(${got.where})` : ''}`, got.worst <= 1.5])
+      }
+      // 瀏覽器通知列高的那一刻才掛上新的列,固定會發生:產品給的估計高(400)比真的高很多,跳到沒看過的地方,照估計掛的列連兩側緩衝都算上也填不滿一屏,
+      // 一量到真高就當場補掛。跟掛幾列緩衝、捲動走到哪、機器快慢都無關(只靠平滑捲時要剛好碰上:同一份程式有時 0px、有時 103px)。
+      // 這時估得比真的高,沒當場量就是空一截,所以疊與空都算
+      for (const [name, show] of [['列操作', 'up-guess'], ['左右都釘', 'up-guess-both']]) {
+        await page.evaluate(() => { // 表格建觀察者之前換上:每次通知前後各看一次掛著哪幾列
+          window.__show('blank'); const Real = window.ResizeObserver, rows = () => new Set([...document.querySelectorAll('[data-row-index]')].map((row) => row.dataset.rowIndex)); window.__told = new Set()
+          window.ResizeObserver = class extends Real { constructor(tell) { super((...all) => { const was = rows(); try { tell(...all) } finally { for (const at of rows()) if (!was.has(at)) window.__told.add(at) } }) } }; window.__untold = () => { window.ResizeObserver = Real }
+        }); await d.settle(); await page.evaluate((show) => window.__show(show), show); await d.settle()
+        const got = await page.evaluate(async () => {
+          const box = document.querySelector('[data-datatable-hscroll]'), out = { worst: 0, where: '', told: [] }
+          for (const part of [0.3, 0.6, 0.9]) {
+            window.__told.clear(); box.scrollTop = Math.round((box.scrollHeight - box.clientHeight) * part) + 7 // + 7:最上面那一列有一截在外面,量到真高才要補位置
+            for (let frame = 1; frame <= 4; frame++) {
+              const shot = await new Promise((done) => requestAnimationFrame(() => { const eye = new IntersectionObserver((list) => { eye.disconnect(); late.disconnect(); done(list) }), late = new MutationObserver((list) => { for (const { addedNodes } of list) for (const node of addedNodes) if (node instanceof Element) for (const row of [...(node.matches('[data-row-index]') ? [node] : []), ...node.querySelectorAll('[data-row-index]')]) eye.observe(row) }); late.observe(box, { subtree: true, childList: true }); for (const el of [box, ...box.querySelectorAll('[data-row-index]')]) eye.observe(el) }))
+              const view = shot.find((one) => one.target === box).boundingClientRect, lanes = new Map()
+              for (const { target: row, boundingClientRect: q } of shot) if (row !== box && row.isConnected && q.height && q.bottom > view.top && q.top < view.bottom) lanes.set(row.parentElement, [...(lanes.get(row.parentElement) ?? []), [+row.dataset.rowIndex, q.top, q.bottom]])
+              for (const rows of lanes.values()) { rows.sort((a, b) => a[0] - b[0]); rows.forEach(([at, top], i) => { const off = i && rows[i - 1][0] === at - 1 ? Math.abs(top - rows[i - 1][2]) : 0; if (off > out.worst) { out.worst = off; out.where = `跳到 ${part} 第 ${frame} 張、第 ${at} 列` } }) }
+            }
+            out.told.push(window.__told.size)
+          }
+          window.__untold(); return { ...out, worst: Math.round(out.worst * 10) / 10 }
+        })
+        await untilSettled(page, `${name} 估得太高`)
+        if (got.told.some((n) => !n)) throw new InstrumentError(`${name} 估得太高:跳三次,通知列高時各掛上 ${got.told.join('、')} 列,沒有每次都做出「通知裡才掛上新的列」`)
+        seen.push([`${name} 估得太高、通知裡才掛上 ${got.told.join('、')} 列 最多差 ${got.worst}px${got.worst > 1.5 ? `(${got.where})` : ''}`, got.worst <= 1.5])
       }
       return [seen.every(([, ok]) => ok), seen.map(([text]) => text).join('、')]
     } },
@@ -4012,7 +4038,7 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /\n +if \(vBarRef\.current\?\.end && [^\n]*\n/, '\n') },
   { id: 'bar-clamp-before-event', group: 'jump', what: '瀏覽器夾低位置後、捲動事件還沒到就量:被當成有人捲走,再長高就停在半路(修前)', file: DATA_TABLE, red: ['Q-bar-bottom'],
     apply: (src) => replaceOnce(src, /\n +if \(bar\?\.end && left < 1\) [^\n]*\n/, '\n') },
-  { id: 'new-row-measured-next-frame', group: 'jump', what: '讀不到「瀏覽器正在通知列高」(函式庫把 `observer.isDelivering` 改名):這時掛上的列等下一格才量,先照估計的高送出去,跟旁邊的列疊到(修前;BL-1461)', file: DATA_TABLE, red: ['Q-grown-overlap'],
+  { id: 'new-row-measured-next-frame', group: 'jump', what: '讀不到「瀏覽器正在通知列高」(函式庫把 `observer.isDelivering` 改名):這時掛上的列等下一格才量,先照估計的高送出去,跟旁邊的列疊到、估得太高時空一截(修前;BL-1461)', file: DATA_TABLE, red: ['Q-grown-overlap'],
     apply: (src) => replaceOnce(src, /v\['observer'\]\?\.isDelivering\?\.\(\)/, "v['observer']?.renamed?.()") },
   { id: 'grown-rows-late', group: 'jump', what: '量到真高只排程重畫,不當場把下面的列推開:畫面先送出去,相鄰兩列疊在一起(修前)', file: DATA_TABLE, red: ['Q-grown-overlap'],
     apply: PUSH_LATE },
