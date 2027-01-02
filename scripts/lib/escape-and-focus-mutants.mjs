@@ -1716,7 +1716,7 @@ export const MUTANTS = [
     what: '選單開著、沒有捲過,那一列就整個拿掉也當成被捲走:焦點掉到 body(BL-1450 修前)',
     file: 'components/DropdownMenu/dropdown-menu-keyboard.ts',
     expectRed: ['F-opener-gone', 'F-more-gone'],
-    apply: (src) => replaceOnce(src, /awayRef\.current = false\n {4}const doc/, 'awayRef.current = true\n    const doc'),
+    apply: (src) => replaceOnce(src, /(const \{ awayRef, .*\n {4}awayRef\.current = )false/, '$1true'),
   },
   {
     id: 'trigger-gone-layer-stays',
