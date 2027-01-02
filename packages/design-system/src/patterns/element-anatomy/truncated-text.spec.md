@@ -93,9 +93,9 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 - **焦點停在外面那一個上時,由它當觸發點**(2026-12-26,BL-1336):焦點不會經過裡面的字,提示只掛在字上就變成滑過看得到、鍵盤停上去看不到。
   - 連結的檢視、麵包屑、表格的網址格與標題格 → `<TruncatedText>` 的內部參數 `host`(DS 內部用):觸發點換成連結或按鈕,量的照舊是字。滑過連結的任何一處都出,跟滑過字相同。
   - 人員欄位(頭像 + 名字)與單選的標籤、自己畫的值、有框的連結 → 整個欄位(「觸發欄位裡的純文字值」下一段);頭像出名片,兩個不一起開。
-  - 表格這類在按鍵處理裡自己搬焦點的地方、產品自己 `focus()`,第一次停上去也要出 → 焦點到的那一下只量那一段,放不下就在同一次重畫補開(`tooltip.tsx` `opensOnFocus`)。
+  - 表格這類在按鍵處理裡自己搬焦點的地方、產品自己 `focus()`,第一次停上去也要出 → 焦點到的那一下只量那一段,放不下就趕在同一格畫面補開(`tooltip.tsx` `opensOnFocus`)。
     - 列剛出現、程式就把焦點放上去也算(用鍵盤換下一頁或在搜尋框打完字後焦點跳到第一筆、一打開頁面焦點就在第一筆):出不出只看那個焦點是不是鍵盤給的,跟其他提示同一條(`tooltip.spec.md`「程式搬來的焦點不顯示」);用滑鼠換頁的照舊不出【AI 推導】。
-    - 補開要在這一下跑完就畫好,不排到之後的工作;排了的話,機器忙時下一格畫面還沒有全文。有框的欄位同一條(`lib/flush-soon.ts` `flushSoon`)【AI 推導】。
+    - 量完之後,補開要在這一下跑完就畫好,不排到之後的工作;排了的話,機器忙時下一格畫面還沒有全文。有框的欄位同一條(`lib/flush-soon.ts` `flushSoon`)【AI 推導】。
     - 按鍵本身一段字都不量:先量就得猜焦點會去哪,猜不準就整頁一起量(0.1.0-beta.168 起按任何功能鍵都這樣,Esc 關選單、PageDown 跟著變慢;BL-1617、BL-1627)【AI 推導】。
     - AG Grid 37.0.0 也是焦點到了那一格才判([baseTooltipStateManager.ts#L232-L242](https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-stack/src/tooltip/baseTooltipStateManager.ts#L232-L242)),要顯示前才讀那一格的寬([tooltipFeature.ts#L48-L64](https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/tooltip/tooltipFeature.ts#L48-L64))。
   - 唯讀的 Select、Combobox「不限」、DatePicker、NumberInput、Field 裡的單選(焦點停在外框)→ `host`。
