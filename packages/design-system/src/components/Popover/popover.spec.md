@@ -156,7 +156,7 @@ Popover 是**點擊觸發的浮層容器**——提供定位、動畫、焦點�
     - **黏在捲動區邊上的東西蓋住的那幾條也算看不到**(2026-12-23):捲動區掛 `data-covered-edges` 時,`scroll-padding` 就是被蓋住的寬(DataTable 的釘選欄與黏頂表頭),錨點整個在那底下 = 藏;錨點自己在黏住的那一塊裡(釘選欄的「⋮」、表頭選單)那一軸不扣。機械閘 `scripts/gates/browser/data-table-header-scroll-sync.mjs` B9。
     - ② 判的錨點 = 登記處的 anchor → virtualRef → Trigger:右鍵選單判**整個觸發區**(ContextMenuTrigger 為了密度登記的),不是定位用的那一點(`../ContextMenu/context-menu.tsx` `ContextMenuAnchor`)—— 指標打開時那一點寬高都是 0,判它會被「沒有版面」判成看不到,滑鼠打開的選單就一律隱形。錨點失去版面時不畫出來仍照 `../Tooltip/tooltip.spec.md`「錨點失去版面」。機械閘 `scripts/gates/browser/overlay-cover-anchor-invariant.mjs` P 列。
   - **才剛打開,錨點就捲到看不到 → 收起,不是藏**(2027-01-02,BL-1629):還在快捲就點列上的「⋯」,按下去時那一列還在,畫面一更新就捲走了。這一份還沒給人看過,留著只會把焦點放在看不到的地方,再按 `Esc` 整張表跳回那一列。所以打開後 12 個影格內(約 0.2 秒,`../../lib/watch-shift.ts` `STILL_FRAMES`)錨點看不到就收起,焦點還給觸發點、畫面不動;看過一陣子才捲走的,照上面只是藏起來、按 `Esc` 捲回那一列(BL-1234)。
-    - 只管 Popover 與 DropdownMenu。右鍵選單一捲動就收起(`../ContextMenu/context-menu.spec.md`「怎麼收起」);HoverCard / Tooltip 不是按了才開,不適用。
+    - 只管 Popover 與 DropdownMenu,用 Popover 做的(Select、Combobox、DatePicker 等)也跟著。右鍵選單一捲動就收起(`../ContextMenu/context-menu.spec.md`「怎麼收起」);HoverCard / Tooltip 不是按了才開,不適用。
     - 打開的那一刻錨點本來就看不到的(由程式打開、焦點停在捲走的按鈕上按 `Enter`)照上面藏起來:捲回來或按任一個鍵就看得到。用鍵盤打開的,收起時照舊把觸發點捲回畫面(焦點不可被遮住,`../../lib/overlay-focus-return.ts` 檔頭)。
     - 對照:AG Grid 37.0.0 收起格裡的浮層時也把焦點還給格、不捲動(`this.eCell.focus({ preventScroll: true })`,<https://unpkg.com/ag-grid-community@37.0.0/dist/package/main.esm.mjs> 13939 行)。【AI 推導:幾個影格算「才剛打開」、還沒看過就收起】
     - 機械閘 `scripts/gates/browser/data-table-row-under-pointer-invariant.mjs`。

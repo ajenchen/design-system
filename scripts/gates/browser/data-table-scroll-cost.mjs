@@ -612,10 +612,10 @@ const solidLayers = async (page, browser, css = '') => {
     walk(events.filter((e) => e.ph === 'O' && /LayerTreeHostImpl/u.test(e.name)).at(-1)?.args)
     const tall = await page.evaluate(() => { const [cover] = document.querySelectorAll('[data-row-shell-cover]'); return cover.getBoundingClientRect().height * devicePixelRatio })
     const sizes = (selector) => page.evaluate((s) => [...document.querySelectorAll(s)].map((p) => p.getBoundingClientRect()).map((r) => [r.width * devicePixelRatio, r.height * devicePixelRatio]), selector)
-    const opaque = (boxes) => boxes.filter(([w, h]) => layers.some((l) => l.contents_opaque && Math.abs(l.bounds.width - w) <= 1 && Math.abs(l.bounds.height - h) <= 1)).length
+    const own = (boxes, ok) => boxes.filter(([w, h]) => layers.some((l) => ok(l) && Math.abs(l.bounds.width - w) <= 1 && Math.abs(l.bounds.height - h) <= 1)).length, opaque = (boxes) => own(boxes, (l) => l.contents_opaque)
     const plates = await sizes('[data-row-shell-plate]'), plated = opaque(plates), beds = await sizes(PINNED_BED), bedded = opaque(beds)
     const rows = layers.filter((l) => Math.abs(l.bounds.height - tall) <= 1)
-    return { plates: plates.length, plated, beds: beds.length, bedded, layers: rows.length, solid: rows.filter((l) => l.contents_opaque).length }
+    return { plates: plates.length, plated, beds: beds.length, bedLayers: own(beds, () => true), bedded, read: layers.length, layers: rows.length, solid: rows.filter((l) => l.contents_opaque).length }
   } finally { if (style) await style.evaluate((n) => n.remove()).catch(() => {}) }
 }
 // 骨架自己一層,不跟真列同一層(2026-12-29;data-table-scroll-performance.spec.md「骨架只有一塊」)。
@@ -1520,7 +1520,7 @@ try {
         if (!solidCtrl.solid) { failed++; controlBad++ }
       }
       const plateCtrl = await solidLayers(page, browser, PLATE_CLEAR_CSS)
-      if (!plateCtrl.plates) instrument('S7', ':對照組裡找不到看得到的列底下那塊板子')
+      if (!plateCtrl.plates || !solid.read || !plateCtrl.read) instrument('S7', `:對照組裡看得到的列底下那塊板子 ${plateCtrl.plates} 塊、讀到的圖層 ${solid.read} / ${plateCtrl.read} 個 —— 沒量到`)
       else {
         const plateOk = solid.plates > 0 && solid.plated === solid.plates, plateCtrlOk = plateCtrl.plated < plateCtrl.plates
         if (!plateOk) failed++
@@ -1529,7 +1529,8 @@ try {
         if (!plateCtrlOk) { failed++; controlBad++ }
       }
       const pinnedBedCtrl = await solidLayers(page, browser, PINNED_BED_CLEAR_CSS)
-      if (!solid.beds || !pinnedBedCtrl.beds) instrument('S7', ':找不到釘選欄墊底的骨架')
+      // 骨架自己的那一層沒讀到時,「0 塊不透明」不是量到的結果:產品那條會誤報,對照組那條會白白通過
+      if (!solid.beds || [solid, pinnedBedCtrl].some((m) => m.bedLayers < m.beds)) instrument('S7', `:釘選欄墊底的骨架 ${solid.beds} 塊,讀到它自己那一層的 ${solid.bedLayers} 塊、對照組 ${pinnedBedCtrl.bedLayers} 塊 —— 沒量到`)
       else {
         const pinnedBedOk = solid.bedded === solid.beds, pinnedBedCtrlOk = !pinnedBedCtrl.bedded
         if (!pinnedBedOk) failed++
