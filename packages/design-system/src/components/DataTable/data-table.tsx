@@ -3729,14 +3729,15 @@ function DataTableInner<TData extends RowData>(
     // 只看「換掉大半」不看 rows 身分:送出一格編輯、刪一列也會換身分,那時縮回去只會讓下一次捲動重掛同一批列。
     // 停住時列數變了而大半留著(捲到最底載入更多、刪幾列):新的列先只掛 overscan 那麼多,停捲判定的時間過了再補到 10(BL-1619)。
     // 捲到最底時底下本來就沒有列,一次補滿要多畫 10 列,捲軸跟著晚變長。已經掛著的一列都不卸(範圍函式結尾);一開始捲就補滿,捲動中不少掛。
-    // 列數沒變(送出一格編輯)不走這條:沒有新的列要掛,只會多重畫一次。
+    // 列數沒變(送出一格編輯)、整張都畫的表(沒有緩衝)不走這條:沒有新的列要掛,只會多重畫一次。
     // 停住時整批列換掉(`swapped`,BL-1618;排序、篩選):沒量過的列照估計高排,列會換行時估得比真的矮,一屏算出來就太多列 —— 多掛的要畫、要量,
     // 量完又卸。這一次最多掛到「換掉之前看得到幾列」,量到真高之後當場再補一次(提交時 bumpShellTick,同一張畫面),不夠的在那一次補滿。
-    // 捲動還沒停就換掉的不走這條:那條路本來就比較快,不動它。
-    // 有沒有在捲看 `moved`(不含跟著內容補的位置):量到真高把位置往下推的那一段不是使用者捲的,不補滿捲動用的緩衝。
+    // 捲動還沒停就換掉的不走這條,照舊:6 欄、限高 600 的表量到它已經比 0.1.0-beta.167 快;1,000 列有換行欄的表放慢 4 倍時仍慢(566 對 701 毫秒),還沒做完(BL-1618)。
+    // 「正在捲」要 `scrolling`、`moved`(不含跟著內容補的位置)都成立:量到真高把位置往下推的那一段 `moved` 是 0,不是使用者捲的,不補滿捲動用的緩衝;
+    // 停下那一次重畫常常才看到最後不到一列的那一小段,`moved` 不是 0 但已經停了,要照「停下」補滿。
     const moved = Math.abs(offsetNow - (renderOffsetPrev ?? offsetNow))
     S.swapped = false
-    if (moved) S.wide = S.wide > 1 ? 2 : 1
+    if (scrolling && moved) S.wide = S.wide > 1 ? 2 : 1
     else if (!scrolling) {
       if (S.wide === 1) S.wide = 2
       else if (S.lastRows !== rows) {
@@ -3745,7 +3746,7 @@ function DataTableInner<TData extends RowData>(
         if (gone * 2 > was.length) {
           S.wide = 0
           S.swapped = useVirtual
-        } else if (S.wide && S.lastRows?.length !== rows.length) S.wide = 3
+        } else if (useVirtual && S.wide && S.lastRows?.length !== rows.length) S.wide = 3
       }
     }
     S.overscan = S.wide === 2 ? Math.max(effectiveOverscan, AG_GRID_ROW_BUFFER) : effectiveOverscan
