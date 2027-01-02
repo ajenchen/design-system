@@ -86,12 +86,11 @@ function useDocumentTheme(): string | null {
     typeof document !== 'undefined' ? document.documentElement.getAttribute('data-theme') : null,
   )
   React.useEffect(() => {
-    if (typeof document === 'undefined') return
     const root = document.documentElement
     const update = () => setTheme(root.getAttribute('data-theme'))
     update()
     const obs = new MutationObserver(update)
-    obs.observe(root, { attributes: true, attributeFilter: ['data-theme'] })
+    obs.observe(root, { attributeFilter: ['data-theme'] })
     return () => obs.disconnect()
   }, [])
   return theme

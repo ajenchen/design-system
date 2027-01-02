@@ -44,7 +44,7 @@ export function useMarkInlineLayout(columns: string | undefined, ref: React.Ref<
     const mark = () => {
       observer.observe(el, { childList: true })
       for (const child of el.children) {
-        observer.observe(child, { attributes: true, attributeFilter: ['style'] })
+        observer.observe(child, { attributeFilter: ['style'] })
         const own = OWN_LAYOUT_STYLE.test(child.getAttribute('style') ?? ''), marked = child.getAttribute('data-field-own-layout')
         if (own && marked === null) child.setAttribute('data-field-own-layout', 'style')
         else if (!own && marked === 'style') child.removeAttribute('data-field-own-layout')

@@ -224,9 +224,9 @@
  *                      自己做的清單從列上的「⋯」、右鍵選單刪一列,選單跟著那一列一起不見的也算;選單開著、那一列捲到看不到才拿掉的不算,焦點不自己跑去別列(2026-12-26,BL-1083);
  *                      在外層對話框裡只在那裡面找;跟自己那一層一起消失的(Alert 裡的;對話框裡的按鈕關掉自己、同一下打開下一個)→ 進那一層之前的那一顆;
  *                      連頁面外殼一起換掉 → 不搬,不冒出「跳到主要內容」、側欄開關按得到;只換 `main` → 新內容的第一站
- *   E-menu-footer-enter 多選 SelectMenu 開著、焦點走到底部按鈕(全選、產品的 footer 按鈕)按 Enter → 按到那顆按鈕,不勾 / 不取消反白的那一列;這時清單裡沒有一列畫框,焦點回清單再畫回來(使用者 2027-01-02「有bug就修一修」)
+ *   E-menu-footer-enter 多選 SelectMenu 開著、焦點走到底部按鈕(全選、產品的 footer 按鈕)按 Enter → 按到那顆按鈕,不勾 / 不取消反白的那一列;這時清單裡沒有一列畫框(強制高對比也是),焦點回清單再畫回來(使用者 2027-01-02「有bug就修一修」)
  *   E-menu-footer-arrow 同上,點過「全選」再按 ↓ → 焦點回清單那一邊,接著按 Enter 勾的是反白的那一列,不是再按一次「全選」
- *   E-menu-footer-space 單選 SelectMenu 開著、焦點在底部產品放的按鈕上按空白鍵 → 按到那顆按鈕,不選反白的那一項、清單不收(BL-1048);清單裡沒有一列畫框(使用者 2027-01-02「有bug就修一修」)
+ *   E-menu-footer-space 單選 SelectMenu 開著、焦點在底部產品放的按鈕上按空白鍵 → 按到那顆按鈕,不選反白的那一項、清單不收(BL-1048);清單裡沒有一列畫框(使用者 2027-01-02「有bug就修一修」);按 ↓ 回清單框回來,焦點離開頁面又收掉
  *   F-return-ring-key  用滑鼠關掉對話框、焦點還給開啟者(不畫框)→ 之後按方向鍵畫鍵盤框(單按 Shift 不算);產品的 onFocus / onBlur 沒有多收到一次(BL-1048)
  *   T-truncated-late-link   同一段先是短字、之後才換成連結:Tab 到連結 → 一樣顯示全文;程式把焦點放到連結 → 第一次不出,同 0.1.0-beta.169(BL-1048)
  *   T-truncated-inner-link  交進來的內容沒變、裡面的元件自己換出連結:Tab 到連結 → 一樣顯示全文(BL-1241)
@@ -5646,12 +5646,13 @@ async function runChecks(page, only, claim = () => true) {
   await d.press('Tab'); footerFocus.push(await page.evaluate(() => document.activeElement.textContent)); framed.push(await framedRows())
   await d.press('ArrowDown'); framed.push(await framedRows()) // 焦點回清單:框畫回反白的那一列(也證明量得到框)
   await d.press('Tab'); await d.press('Tab'); framed.push(await framedRows())
+  await page.emulateMedia({ forcedColors: 'active' }); framed.push(await framedRows()); await page.emulateMedia({ forcedColors: null })
   await d.press('Enter')
   const footerDialog = await page.evaluate(() => ({ dialog: !!document.querySelector('#scene-dialog[data-state="open"]'), value: window.__menuValue.join(',') }))
   await d.press('Escape')
   if (footerFocus[0] !== '全選' || footerFocus[1] !== '新增來源') throw new InstrumentError(`Tab 沒有依序走到「全選」「新增來源」:${JSON.stringify(footerFocus)}`)
-  check('E-menu-footer-enter', 'contract', '多選 SelectMenu 底部的按鈕按 Enter = 按那顆按鈕:「全選」→ 兩項都勾;「新增來源」→ 對話框打開、勾選不變(修前:沒反應,反白的「團隊會議」被切換);焦點在這兩顆上時清單裡沒有一列畫框,按 ↓ 回清單時反白的那一列有(修前一直有,同時兩個框)',
-    afterSelectAll === 'meetings,tasks' && footerDialog.dialog && footerDialog.value === 'meetings,tasks' && framed.join('|') === '||專案任務|', { footerFocus, afterSelectAll, ...footerDialog, framed })
+  check('E-menu-footer-enter', 'contract', '多選 SelectMenu 底部的按鈕按 Enter = 按那顆按鈕:「全選」→ 兩項都勾;「新增來源」→ 對話框打開、勾選不變(修前:沒反應,反白的「團隊會議」被切換);焦點在這兩顆上時清單裡沒有一列畫框(強制高對比也是),按 ↓ 回清單時反白的那一列有(修前一直有,同時兩個框)',
+    afterSelectAll === 'meetings,tasks' && footerDialog.dialog && footerDialog.value === 'meetings,tasks' && framed.join('|') === '||專案任務||', { footerFocus, afterSelectAll, ...footerDialog, framed })
   })
 
   await part(async () => {
@@ -5677,8 +5678,12 @@ async function runChecks(page, only, claim = () => true) {
   await d.focus('[data-menu-add]')
   await d.press('Space')
   const single = { ...await page.evaluate(() => ({ ...window.__menuSingle, open: !!document.querySelector('[data-menu-add]'), focus: document.activeElement.textContent })), framed: await framedRows() }
-  check('E-menu-footer-space', 'contract', '單選 SelectMenu 底部的按鈕按空白鍵 = 按那顆按鈕:按到一次、值不變、清單留著(修前:選到反白的「台北倉」、收起),清單裡沒有一列畫框',
-    single.added === 1 && single.value === '' && single.open && single.focus === '新增倉庫' && single.framed === '', single)
+  await d.press('ArrowDown')
+  single.back = await framedRows()
+  await page.evaluate(() => document.activeElement.blur())
+  single.left = `${await framedRows()}@${await page.evaluate(() => document.activeElement.tagName)}`
+  check('E-menu-footer-space', 'contract', '單選 SelectMenu 底部的按鈕按空白鍵 = 按那顆按鈕:按到一次、值不變、清單留著(修前:選到反白的「台北倉」、收起),清單裡沒有一列畫框;按 ↓ 回清單框回來,焦點離開頁面又收掉(修前還留著,按什麼都動不到它)',
+    single.added === 1 && single.value === '' && single.open && single.focus === '新增倉庫' && single.framed === '' && single.back && single.left === '@BODY', single)
   })
 
   await part(STYLED, async () => {

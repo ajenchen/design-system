@@ -62,9 +62,9 @@ function comboboxFocusHolder(root: HTMLElement): Element | null {
   const active = doc.activeElement
   const combobox = active?.closest('[role="combobox"][aria-controls]')
   if (!combobox) return null
-  const controlsRoot = (combobox.getAttribute('aria-controls') ?? '').split(/\s+/).some((id) => {
-    const controlled = id ? doc.getElementById(id) : null
-    return !!controlled && (controlled.contains(root) || root.contains(controlled))
+  const controlsRoot = (combobox.getAttribute('aria-controls') as string).split(/\s+/).some((id) => {
+    const controlled = doc.getElementById(id)
+    return controlled && (controlled.contains(root) || root.contains(controlled))
   })
   return controlsRoot ? active : null
 }
@@ -148,8 +148,8 @@ const isSame = (a: number, b: number) => Math.abs(a - b) < 1 // 換算過縮放�
 /** 那一列(用選項的值認:換一批選項後同一項可能是新的元素)在清單露出來的範圍裡的哪裡:離上緣多遠、範圍多高、露出一部分沒有、整列都露出來沒有 */
 function rowPlace(row: HTMLElement) {
   const value = row.getAttribute('data-value'), box = row.closest<HTMLElement>('[data-radix-scroll-area-viewport]'), port = box?.getBoundingClientRect(), r = row.getBoundingClientRect()
-  if (!box || !port) return { value, top: 0, room: 0, seen: true, whole: true }
-  const scale = layoutBorderBox(box).height / port.height || 1 // 浮層的進場動畫從 95% 放大,量到的是縮小後的距離 → 換算回版面的。高要含小數:取整數的話,離得遠的那一項會差幾十 px
+  if (!port) return { value, top: 0, room: 0, seen: true, whole: true }
+  const scale = layoutBorderBox(box as HTMLElement).height / port.height || 1 // 浮層的進場動畫從 95% 放大,量到的是縮小後的距離 → 換算回版面的。高要含小數:取整數的話,離得遠的那一項會差幾十 px
   return { value, top: (r.top - port.top) * scale, room: port.height * scale, seen: r.bottom > port.top && r.top < port.bottom, whole: r.top >= port.top - 1 && r.bottom <= port.bottom + 1 }
 }
 
@@ -232,7 +232,7 @@ function followListContent(root: HTMLElement, kept: ReturnType<typeof rowPlace> 
  *   (3) 反白列 id → 寫上本 Command 的搜尋框與清單,並連同清單 id 回報給觸發欄位內握著焦點的輸入框
  *       (onActiveOptionChange;卸載時回報 undefined)
  *   (4) 清單換了內容 → 反白與捲動跟著走(followListContent)
- *   (5) 焦點走到別的東西上 → 反白列的鍵盤框收起來(`syncActiveOption`,使用者 2027-01-02「有bug就修一修」)
+ *   (5) 焦點走到別的東西上 → 反白列的鍵盤框收起來(`syncActiveOption`)
  */
 function useCommandRootObserver(
   rootRef: React.RefObject<HTMLDivElement | null>,
@@ -253,15 +253,15 @@ function useCommandRootObserver(
       // 游標弄丟了就放回第一項。cmdk 自己有這條修補(被反白的那一列卸載 → 選第一項,#L321-L333),但它的排程以槽號當 Map 的 key
       // (#L1046-L1058 `fns.current.set(id, cb)`),同一次 commit 卸載好幾列時只剩**最後一列**的檢查會跑 —— 反白列不是最後卸載的那一列就沒人補。
       // 會一次卸載很多列的正是搜尋字在觸發欄位(清單在 cmdk 外面過濾)與遠端搜尋換一批結果:實測 Select 打「日」後 0 列反白、Enter 沒反應(2026-09-30)。
-      if (!active && !readOnly && !releasedRef.current && root.querySelector(SELECTABLE_OPTION_SELECTOR)) return moveCursorToFirstOption(root)
+      else if (!readOnly && !releasedRef.current && root.querySelector(SELECTABLE_OPTION_SELECTOR)) return moveCursorToFirstOption(root)
       const id = active?.id || undefined
       root.querySelectorAll('[cmdk-input], [cmdk-list]').forEach((host) => applyIdRef(host, 'aria-activedescendant', id))
       const listboxId = root.querySelector('[cmdk-list]')?.id || undefined
       if (reported?.id !== id || reported?.listboxId !== listboxId) report(reported = { id, listboxId })
-      // 鍵盤框只在「按 Enter、↑ ↓ 會動到這一列」時畫(command.spec.md「A11y 預設」,使用者 2027-01-02「有bug就修一修」):焦點在包著它的清單 / 捲動區,或 aria-activedescendant 指到它的搜尋框(觸發欄位內的也是)。
-      // 在別的東西上(底部按鈕、欄位裡的 ×、列裡的東西、清單外面)→ 框讓給那個東西。直接寫在列上、不重繪整份清單
+      // 鍵盤框只在「按 Enter 會選到這一列」時畫(command.spec.md「A11y 預設」):焦點在這份清單裡包著它的那一層(清單 / 捲動區),或 aria-activedescendant 指到它的搜尋框(觸發欄位內的也算)。
+      // 在別的東西上(底部按鈕、欄位裡的 ×、列裡的東西、清單外面)或離開了頁面(焦點在 body)→ 框讓出去。畫不畫只在這裡決定,直接寫在列上、不重繪整份清單;強制高對比也聽這裡(styles/base.css 不另畫鍵盤框)
       const at = document.activeElement
-      if (active) active.style.outlineStyle = at?.contains(active) || at?.getAttribute('aria-activedescendant') === id ? '' : 'none'
+      if (active) active.style.outlineStyle = (root.contains(at) && (at as Element).contains(active)) || at?.getAttribute('aria-activedescendant') === id ? '' : 'none'
     }
     syncCommandRows(root)
     // 掛上的這一刻 cmdk 的第一個反白還在它自己的排程裡(列註冊後才選第一項 / 已選項)→ 只讀不補;下一格畫面 cmdk 已定,再讀一次並補
@@ -275,10 +275,12 @@ function useCommandRootObserver(
       list.follow()
       syncActiveOption()
     })
-    observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['tabindex', 'data-selected', 'aria-activedescendant', 'data-typed'] })
+    observer.observe(root, { childList: true, subtree: true, attributeFilter: ['tabindex', 'data-selected', 'aria-activedescendant', 'data-typed'] })
     document.addEventListener('focusin', syncActiveOption) // 收到事件 = 只讀不補
+    document.addEventListener('focusout', syncActiveOption) // 焦點離開頁面時沒有 focusin
     return () => {
       document.removeEventListener('focusin', syncActiveOption)
+      document.removeEventListener('focusout', syncActiveOption)
       cancelAnimationFrame(raf)
       keptRef.current = list.stop()
       observer.disconnect()
@@ -700,7 +702,7 @@ const createCommandItem = (Row: typeof MenuItem) => React.forwardRef<
         cursorByKeyboard
           ? 'data-[selected=true]:focus-ring-inset'
           : 'data-[selected=true]:bg-neutral-hover',
-        // 焦點不在管這份清單的地方(底部按鈕、欄位裡的 ×、列裡的按鈕 / 名片頭像、清單外面)→ 框讓給那個東西,由根的 `syncActiveOption` 收(使用者 2027-01-02「有bug就修一修」)
+        // 焦點走開時這個框由根的 `syncActiveOption` 收
         // 選中 × 互動疊加(owner:item-anatomy.spec.md「選中 × 互動疊加」,2026-08-11 user 拍板):
         // 選中底色釘住(指標反白也不變);鍵盤游標的框直接疊在上面。
         // 2026-09-08 之前這段只在 SelectMenu / AgentPanel 各手刻一份,CommandItem 自己的 `selected` 是死的。

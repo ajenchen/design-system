@@ -1270,6 +1270,13 @@ export const MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(active\) active\.style\.outlineStyle = [^\n]*/, ''),
   },
   {
+    id: 'command-row-frame-stays-off-page',
+    what: '焦點離開頁面(落到 body)也當成在清單外層裡,反白列的框留著(修前)',
+    file: 'components/Command/command.tsx',
+    expectRed: ['E-menu-footer-space'],
+    apply: (src) => replaceOnce(src, /root\.contains\(at\) && /, ''),
+  },
+  {
     id: 'truncated-link-no-tip',
     what: '截斷的字裡的連結拿到鍵盤焦點時不出提示(BL-1048 修前)',
     file: 'patterns/element-anatomy/truncated-text.tsx',

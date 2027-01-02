@@ -61,5 +61,5 @@ export function relayItemRemoval(menu: HTMLElement | null) {
     if (target) handFocusTo(target)
   })
   menu.addEventListener('focusin', onFocusIn)
-  observer.observe(menu, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'style'] })
+  observer.observe(menu, { childList: true, subtree: true, attributeFilter: ['hidden', 'class', 'style'] })
 }

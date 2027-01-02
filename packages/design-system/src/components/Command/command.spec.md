@@ -23,7 +23,7 @@ Command 是**搜尋 + 鍵盤導覽的指令清單**——提供搜尋框、分�
 - 尺寸(sm / md / lg)由 Command 根的 `size` 一次給搜尋列、項目、群組標題、訊息列。
 - 列的左右內距由根的 `gutter` 決定:不傳或 `'field'` = 對齊欄位的字(`--field-px`,裸選單與下拉);`'surface'` = 對齊浮層標題與內文(`--layout-space-loose`,清單放在有標題列的 Dialog / Popover 內文裡)。owner `../../patterns/element-anatomy/item-anatomy.spec.md`「Token: `--item-px`」。
 
-**Command 自己唯一的長相 = 反白**(cmdk `data-selected`):滑鼠搬來的反白 = 滑過底色 `bg-neutral-hover`;鍵盤搬來的 = 畫框 `focus-ring-inset`、不上底色,滑鼠停留列的底色一起消失。它是臨時的游標、不是選中,永遠不用 `bg-neutral-selected`;與選中底色疊加照 item-anatomy「選中 × 互動疊加」。規則 owner = `ds-canonical/references/focus-canonical.md` 規則一「兩類元件」+ 規則二,user 原話住 `../Menu/menu-item.spec.md`「狀態」表「鍵盤焦點／游標」列;由 `CommandItem` 依反白來歷分流(`hooks/use-input-modality.ts` `useCursorMover`),消費者不各自手刻。
+**Command 自己唯一的長相 = 反白**(cmdk `data-selected`):滑鼠搬來的反白 = 滑過底色 `bg-neutral-hover`;鍵盤搬來的 = 畫框 `focus-ring-inset`(焦點走到別的東西上就收,見「A11y 預設」)、不上底色,滑鼠停留列的底色一起消失。它是臨時的游標、不是選中,永遠不用 `bg-neutral-selected`;與選中底色疊加照 item-anatomy「選中 × 互動疊加」。規則 owner = `ds-canonical/references/focus-canonical.md` 規則一「兩類元件」+ 規則二,user 原話住 `../Menu/menu-item.spec.md`「狀態」表「鍵盤焦點／游標」列;由 `CommandItem` 依反白來歷分流(`hooks/use-input-modality.ts` `useCursorMover`),消費者不各自手刻。
 
 **搜尋字的前後空白與清空**:比對前去掉頭尾空白(cmdk 自己不去,「日本 」會找不到「日本」);搜尋字清空後清單回到原本的順序(cmdk 依分數直接搬 DOM、清空時不搬回去),只搬位置、列不重掛 —— 焦點停在列裡的鈕上就留在那一顆,列自己記住的事也還在。只管 cmdk 自己過濾的清單;`shouldFilter={false}` 的清單順序由 consumer 決定。實作 `command-search.tsx`
 
@@ -119,7 +119,7 @@ Consumer 保留 cmdk 原結構、使用 `<CommandInput>` / `<CommandList>` / `<C
 
   焦點在列以外、同一個面板裡的按鈕或連結上(例:選單底部的「全選」「新增來源」)時,`Enter` 也是按那一顆,不選反白列(2026-12-22);按 `↑` `↓` `Home` `End` 是搬反白,焦點跟著回 home,接著按 `Enter` 選的就是反白列【AI 推導】。
 
-  **反白列的鍵盤框只在「在這裡按 `Enter`、`↑` `↓` 會動到這一列」時畫**(0.1.0-beta.170;使用者 2027-01-02 看到打開選單按 `Tab` 到底部按鈕時畫面上同時兩個框,原話「有bug就修一修」;怎麼分是 AI 推導):焦點在搜尋框、清單、清單捲動區、觸發欄位內的搜尋框 → 畫;走到底部按鈕、欄位裡的「移除」×、列裡的東西、清單外面 → 框讓給那個東西(一個指示器,`focus-canonical.md`)。讓出時不補滑過底色,選中底色照舊;反白停在原處,焦點回來框就回來。
+  **反白列的鍵盤框只在「在這裡按 `Enter` 會選到這一列」時畫**(0.1.0-beta.170;使用者 2027-01-02 看到打開選單按 `Tab` 到底部按鈕時畫面上同時兩個框,原話「有bug就修一修」;怎麼分是 AI 推導):焦點在搜尋框、清單、清單捲動區、觸發欄位內的搜尋框 → 畫;走到底部按鈕、欄位裡的「移除」×、列裡的東西、清單外面 → 框讓給那個東西(一個指示器,`focus-canonical.md`),焦點離開頁面也收;強制高對比同一條。讓出時不補滑過底色,選中底色照舊;反白停在原處,焦點回來框就回來。
   依據:React Aria「we only show the focus ring on the virtually focused collection when are actually interacting with the Autocomplete」(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/autocomplete/useAutocomplete.ts#L495-L509>);Primer 的搜尋框一失焦就清掉那一列的標示、回來再標(<https://github.com/primer/behaviors/blob/34459f446f1389d29697bdd7bb76fdb44ab1b56b/src/focus-zone.ts#L826-L844>);VS Code 清單失焦時,那一列的外框與底色預設都是空的(<https://github.com/microsoft/vscode/blob/2ec783d855253a817b5787fb48bc6c3d8d31c0c5/src/vs/platform/theme/common/colors/listColors.ts#L57-L63>)。
 
   列裡的輸入框保留自己的方向鍵、`Home` / `End`、`Enter` 與打字(不搬反白、不選這一列),插入點在字尾按 `→` 才走到後面那一個。`Esc` 不規定、照舊交給外殼。實作 `command-row-keys.ts` `routeCommandRowKeys` + `command-row-roles.ts` `syncCommandRows`;判定與 Sidebar / TreeView / FileUpload 同一份 `../../lib/roving-list-keyboard.ts` `resolveRovingKey`,消費者不另寫。
