@@ -1947,7 +1947,7 @@
   }
  },
  "textOnlyRules": [
-  {"ref":"packages/design-system/ds-canonical/skills/propose-options/SKILL.md#要 user 在選項間拍板,用結構化選擇題工具","sha":"5a196bf984ee","rest":true,"reason":"AI 仍要做:改了「現況與出處寫進題目(檢查只看題目)」—— hooks/lib/approval-evidence.mjs 判的是 user 選了哪一個,不判題目寫了什麼;「每個選項的說明寫「優點…;缺點…」」也由出題的人做"},
+  {"ref":"packages/design-system/ds-canonical/skills/propose-options/SKILL.md#要 user 在選項間拍板,用結構化選擇題工具","sha":"5a196bf984ee","rest":true,"reason":"AI 仍要做:改了「現況與出處寫進題目(檢查只看題目)」—— packages/design-system/ds-canonical/hooks/lib/approval-evidence.mjs 判的是 user 選了哪一個,不判題目寫了什麼;「每個選項的說明寫「優點…;缺點…」」也由出題的人做"},
   {"ref":"packages/design-system/ds-canonical/rules/work-process.md#適用","sha":"ee1171c42a42","rest":true,"reason":"AI 仍要做:改了「自驗。」(拿掉「即可」)、「交接資料夾只放那一批的狀態與指向本檔,不另寫規則、不另放工具」、「先想機器不限時最快怎麼走,再照現有排。」與「沒有才走,動手前一次講清要 user 授權的範圍」。work-process-ssot-invariant.mjs 只判引用、版本與退場說法,這幾句的判定不用改;check_audit_sample_escape.sh、check-agents-bootstrap.mjs、scripts/lib/defense-health.mjs 只在註解引這一段當出處"},
   {"ref":"packages/design-system/ds-canonical/skills/ui-flow/SKILL.md#先認要做哪個平台","sha":"aae8026faae4","reason":"AI 仍要做:改了「先從使用者的話、這次改到的檔、手上的原型、專案裝了什麼看出要做哪個平台」與「使用者點名過那個套件就登記，沒點名過先問他一次」—— 要讀使用者的話才判得出,機器判不了"},
   {"ref":"packages/design-system/ds-canonical/skills/propose-options/SKILL.md#user 看過的頁要改就出新的成品(原 Sub-rule 10)","sha":"f5b4c3d0d99a","rest":true,"reason":"hooks/lib/review-page-guard.mjs 看過:件數本來就不算「改到內容」(檔頭「件數除外」),這次只把規則文字補齊成「留下的題目一字不改(標題裡的件數照改)」,引文同步,判定不變。"},

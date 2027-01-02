@@ -13969,7 +13969,6 @@
         "2026-12-30 寫入前擋下帳加了「該不該擋」與「沒啟動幾次」(024ea3869);中間換了寫法或讀不到的照實算量不到。已在 0.1.0-beta.169 的整合分支,PR 上還沒綠",
         "2026-12-30T17:44:32Z 他同意這一件剩下的排下一版(原話登在 BL-1142 source)。這版沒有記到花費:合回紀錄 0 筆;前 112 個提交是事後補的包名,之後的才自己帶包名,包名不是花費。下一版從第一天記起。題目當下把這一件這版的進度寫得太好,同一天約 17:49Z 在同一串更正,請他要改就說編號;到寫這一筆時他沒有要改",
         "2026-12-31 0.1.0-beta.170 從第一個合回點起記帳:170-mp1、170-mp2 都有協調者從頭的對話紀錄;三個別台做的包由那一台自己記花費",
-        "defense-health/unmeasured/governance-share/0.1.0-beta.170",
         "2026-12-31 從頭載入全部檢查的一段工作實測:結束前檢查擋 6 次,其中 1 次之後只改說法。治理佔比沒算:這一段做的全是治理類",
         "2027-01-01 7e45fb1bc:先記帳、後來才帶花費的包可以補回去(agent-token-readback --fill-usage);只寫到暫存區的指令不再算改了庫裡的檔,分類才量得到;給了開工時間沒給交件時間 = 算到現在,同一個工作階段連做兩包不再互相抵銷",
         "2027-01-01 b33a9e11d 用工具重補:BL-1477、先跑名單、BL-1574 到 BL-1581 三包有花費,其中 BL-1477 與先跑名單的核對花費沒讀到,寫量不到、不寫 0;header-groups 兩次、開版、發版前檢查、表格工具列、發版提速共六包次寫明為什麼沒有實作花費(header-groups 帳上的數字只有核對那一支)",
@@ -13982,8 +13981,6 @@
         "2027-01-02 0.1.0-beta.170 讀回:15 個合回點、59 包次,有花費 27、分得出產品與治理的 17。那 17 包合計:產品 8%、治理與工具 88%、只讀 4%;只佔不到三成的包次,不能當整版的比例。其餘的對話紀錄在別台電腦或舊帳號,這裡讀不到,補不回來",
         "2027-01-02 結束前檢查在有載入檢查的那幾台:擋 85 次,只改說法 4 次(5%)、沒回覆 6 次;單支最高是 M13(9 次裡 3 次)。其餘合回點在沒載入檢查的工作階段做,整版的比例仍判量不到",
         "2027-01-02 機制都已落地,沒有剩下的程式要寫;要有數,得整版每一包都帶花費、都在有載入檢查的工作階段做",
-        "defense-health/consumer-impact-unmeasured/0.1.0-beta.170",
-        "defense-health/unmeasured/stop-reword/M17",
         "2027-01-02 治理健康掃描:M10 那一條的提醒再觸發 1 次就滿 10 次,要照「重犯就補強制面」重看它是不是該換擋法,併在本項一起看"
       ],
       "verifiedAt": "311b7756f",
@@ -38717,7 +38714,10 @@
         "2027-01-02 整理檢查程式(BL-1461、BL-1477、BL-1573、BL-1598、BL-1599、BL-1608、BL-1610、BL-1616、BL-1632、BL-314 之後的差額):.mjs 826 → 823,收掉 3 支只有一個使用者的共用檔 —— radius-usage.mjs 併進 radius-usage-invariant.mjs、fork-shipped-hooks.mjs 併進 check-dangling-infra-ref.mjs、retired-model-entrypoint.mjs 併進 codex-run-guarded.mjs;判準、訊息、結束碼都沒有變",
         "2027-01-02 比 v0.1.0-beta.169 多的 15 支都留,逐支一行 —— data-table-column-group-invariant.mjs:欄位分組是新功能,沒有別的檢查量它|ci-rerun-cell.mjs:只重跑紅的那一格,看守的部分已經併進它|test-ci-rerun-cell.mjs:它的測試|bash-writes.mjs:判一條指令有沒有改到檔,從兩千多行的花費腳本拆出來才能單獨測|consumer-clean-room.mjs:兩支使用端測試共用的乾淨環境|test-consumer-content-debt.mjs:最慢的那支測試拆成兩半平行跑|ds-source-rows-control.mjs:故意弄壞的那一組放在量測程式外面,量測程式才不含假頁面|example-align.mjs:範例圖對齊重拍,拍圖、給使用者看的頁、差異報告、套用基準圖四處共用|failure-lines.mjs:隨套件出貨,不能帶其他相依,輸出摘要轉用它|package-skills.mjs:別的套件自帶技能是新功能,隨套件出貨|page-exceptions.mjs:二十多支瀏覽器檢查共用的頁面錯誤收集|source-files.mjs:約 40 支各自手寫的列檔換成這一支|timing-measure.mjs:開瀏覽器量反應快慢|timing-table.mjs:只判讀數,不開瀏覽器就能測|workflow-values.mjs:工作流程檔讀出值的那一半,測試直接用它的純函式",
         "2027-01-02 守門數值清單 31 → 32 拿不掉:多的是 caption-only-change.mjs 的 MAX_ALIGNED_SHOTS(80),超過就不對齊、照原路給使用者看,往嚴的方向;拿掉等於放掉上限",
-        "defense-health/check-total/scripts-mjs/823"
+        "defense-health/check-total/scripts-mjs/823",
+        "defense-health/unmeasured/stop-reword/M17",
+        "defense-health/unmeasured/governance-share/0.1.0-beta.170",
+        "defense-health/consumer-impact-unmeasured/0.1.0-beta.170"
       ],
       "verifiedAt": "311b7756f"
     },
@@ -51080,7 +51080,9 @@
         "2026-12-31 視覺回歸最近一次紅(2026-12-30)那一張是日期格範圍:0.1.0-beta.169 已換成使用者同意的新圖。用 0.1.0-beta.170 的建置把 165 張全部重比,0 像素差(把舊圖換回去會紅);下一次排程 2027-01-06 讀回",
         "2027-01-01 查主線沒綠的根因:夜間 2026-12-31(run 52946699618,browser-8)是自測通過的那一行帶到儀器失效的標記,整合分支已修(d0c9c072a、24d07a9c6);2026-12-30(run 52730074096)弄壞用的那段在建置裡找不到、2026-12-29(run 52501564287)拖曳等 5 秒逾時,兩支隔天都綠。視覺回歸 2026-12-30 兩次(run 52735146750、52710223471)是 0.1.0-beta.168 改了日期格、標準圖沒跟著換,0.1.0-beta.169 已換",
         "2027-01-01 合併前先拍一輪標準圖(run 53084135310,d11886ec2 對主線 311b7756f):165 張逐像素全部相同,沒有要換的圖。表格最後一次改動之後要再拍一次",
-        "2027-01-02 讀回主線 311b7756f:套件大小綠(run 53117600918);夜間整套紅(run 53127493600,core 與 browser-8 兩格;browser-8 是版面邊緣自我測試把「沒量到」的字樣印在通過的那幾行,跟前一晚同一個原因,整合分支已修;core 那一格的紅是哪一支,這次沒有查到);視覺回歸與焦點深掃還沒輪到(下一次 2027-01-06、2027-01-05)"
+        "2027-01-02 讀回主線 311b7756f:套件大小綠(run 53117600918);夜間整套紅(run 53127493600,core 與 browser-8 兩格;browser-8 是版面邊緣自我測試把「沒量到」的字樣印在通過的那幾行,跟前一晚同一個原因,整合分支已修;core 那一格的紅是哪一支,這次沒有查到);視覺回歸與焦點深掃還沒輪到(下一次 2027-01-06、2027-01-05)",
+        "2027-01-02 夜間整套 core 那一格連 4 次沒綠的原因查到了(run 53127493600):scripts/tests/test-ci-steps-for-changes.mjs 跑滿 3 分被停,scripts/tests/test-validate-knowledge-prune-run.mjs 被那一格 40 分的預算切掉,37 支沒跑到。做法:那支測試從 138 秒降到 62 秒,core 拆出 core-4;雲端還沒讀到綠",
+        "defense-health/schedule-cause/governance-harnesses.yml/All-Harness(core)/Run one part of the governance harness suite"
       ],
       "verifiedAt": "311b7756f"
     },
@@ -63111,7 +63113,8 @@
         "2026-12-31 查 npm:typescript-eslint 最新 8.79.0 只收 typescript >=4.8.4 <6.1.0;typescript 最新 7.1.2,主入口不再提供程式介面,我們有 68 支腳本直接用它",
         "2026-12-31 查官方:typescript-eslint 最新正式版 8.79.0 只收 typescript >=4.8.4 <6.1.0;官方文件寫「Our packages still need TypeScript 6 or older to be installed as `typescript`」;8.78.0 說的支援 7.1 是 6、7 並存的實驗設定;「只裝 7 就能用」正在做(#13496),沒有日期",
         "2026-12-31 量過(7.1.2 只裝在暫存夾):同一份原始碼 6 與 7 報的錯逐行相同;產品開 skipLibCheck 用現在的型別輸出,6 與 7 都 0 錯、寫錯的用法都擋;用 7 輸出時 449 個型別檔有 111 個文字不同,沒有逐一證明等價",
-        "更正前一筆:typescript 7.1.2 的主入口只剩版本,但另有 typescript/sync、typescript/ast 等入口,跟 6 的寫法不同"
+        "更正前一筆:typescript 7.1.2 的主入口只剩版本,但另有 typescript/sync、typescript/ast 等入口,跟 6 的寫法不同",
+        "2027-01-02 同一族的其他開發工具也落後大版本(目標覆蓋核對查的):vite 6(最新 8)、storybook 10(11)、@vitejs/plugin-react 4(6)、size-limit 12(14)、js-yaml 4(5)、pixelmatch 7(8);產品範本也用 vite 6.4.6。沒有檢查紅、使用者看不到,也沒有他針對這幾個的要求,這一版不動;換 TypeScript 7 時一起看"
       ],
       "source": [
         {
