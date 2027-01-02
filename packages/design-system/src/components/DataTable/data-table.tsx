@@ -49,7 +49,7 @@ import { DataTableInteractionLayer } from './data-table-interaction-layer'
 import { holdFocusAcrossRegions, relayFocusFromDetachingBar, relayFocusFromDetachingRow } from './data-table-removal-focus'
 import { smoothUnlessReduced } from '@/design-system/lib/scroll-behavior'
 import { focusableContainer } from '@/design-system/lib/collection-removal-focus'
-import { DEFAULT_ROW_MOVE_ACTIONS, ROW_TREE_ROOT, buildRowTree, createRowWriteTrips, isRowMoveNoop, isRowMoveStructurallyValid, rowDropZone, rowMoveLanding, rowSiblingStep, type DataTableRowMoveAction, type DataTableRowMovePosition, type RowTree } from './lib/row-move'
+import { DEFAULT_ROW_MOVE_ACTIONS, ROW_TREE_ROOT, buildRowTree, createRowWriteTrips, isRowMoveNoop, isRowMoveStructurallyValid, rowDropZone, rowMoveLanding, rowSiblingStep, siblingsWithout, type DataTableRowMoveAction, type DataTableRowMovePosition, type RowTree } from './lib/row-move'
 import { DataTableAutoRowMoveMenu, DataTableRowIdContext, DataTableRowMoveControllerContext, DataTableRowMoveDialog, rowMoveParentCandidates, type RowMoveController, type RowMoveDialogLabels, type RowMoveItemState, type RowMoveMenuLabels } from './data-table-row-move-dialog'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { escapeLayerProps, isEscapeForControl } from '@/design-system/lib/overlay-escape'
@@ -106,7 +106,7 @@ import { snapBarEnd } from './lib/bar-release'
 import { watchRowHeights, type RowHeightWatch } from './lib/row-height-watch'
 import { columnDropSide, resolveColumnDropTarget } from './lib/column-drop'
 import { createDragAutoScroll } from '@/design-system/lib/drag-auto-scroll'
-import { useCellErrorAnnouncement } from './lib/cell-error-announcement'
+import { errorMessagesOf, useCellErrorAnnouncement } from './lib/cell-error-announcement'
 import { hasSlotContent } from '@/design-system/lib/slot-content'
 import { formatCount } from '@/design-system/lib/format-count'
 
@@ -5500,7 +5500,7 @@ function DataTableInner<TData extends RowData>(
   const rowMoveOutcome = React.useCallback((sourceId: string, targetId: string, position: DataTableRowMovePosition): DragOutcome | null => {
     const landing = rowMoveLanding(rowTree, sourceId, targetId, position)
     if (!landing) return null
-    const count = (rowTree.childrenOf.get(landing.parentId) ?? []).filter((id) => id !== sourceId).length + 1
+    const count = siblingsWithout(rowTree, landing.parentId, sourceId).length + 1
     const moved = landing.parentId !== rowTree.parentOf.get(sourceId)
     return {
       kind: 'row', name: rowNameOf(sourceId), position: landing.index + 1, count,
@@ -5600,10 +5600,7 @@ function DataTableInner<TData extends RowData>(
   // 此刻有沒有格子錯誤(讀整列每一欄,三區同一列同一個答案;有訊息的判法同 cellEl 的 cellErrorMessages)、
   // 產品有沒有宣告此刻有額外內容(getRowHasExtraContent;不量內容)。只決定對齊,不決定列高 —— 列高只有一種(BL-168 (3)(7))。
   const rowVerticalAlign = (row: typeof rows[number]): 'top' | 'middle' => resolveRowVerticalAlign(middleAligned ? 'middle' : 'top', {
-    cellError: cellErrors != null && row.getVisibleCells().some((c) => {
-      const e = cellErrors[`${row.id}:${c.column.id}`]
-      return e != null && (!Array.isArray(e) || e.length > 0)
-    }),
+    cellError: cellErrors != null && row.getVisibleCells().some((c) => errorMessagesOf(cellErrors[`${row.id}:${c.column.id}`]).length > 0),
     extraContent: getRowHasExtraContent?.(row.original) === true,
   })
   const inFirstLineSlot = (node: React.ReactNode) => <span className={FIRST_LINE_SLOT}>{node}</span>
@@ -5862,8 +5859,8 @@ function DataTableInner<TData extends RowData>(
     // onCellCommit 驗證後決定回填新 error(由 consumer 端控制 cellErrors map state)。
     const rawCellError = cellErrors?.[cellSpreadsheetId]
     // edit-clears-own-cell visual:編輯中不顯示
-    const cellErrorMessages: string[] | null = isEditingThisCell || rawCellError == null ? null : Array.isArray(rawCellError) ? rawCellError : [rawCellError]
-    const hasCellError = !!cellErrorMessages?.length
+    const cellErrorMessages = isEditingThisCell ? [] : errorMessagesOf(rawCellError)
+    const hasCellError = cellErrorMessages.length > 0
     // 出錯那一刻由表格前面的播報區唸(lib/cell-error-announcement.tsx),格裡的訊息不掛 `alert`:捲出去再捲回來會重新掛上、又唸一次
     // 格裡的訊息是 `note`:訊息已由 `aria-describedby` 念,沒有角色時瀏覽器又把它算進格的名稱,走到那一格會念兩次
     const cellErrorId = hasCellError ? cellErrorDomId(headerIdBase, cellRowId, cellColId) : undefined
@@ -6044,14 +6041,14 @@ function DataTableInner<TData extends RowData>(
             {/* 錯誤訊息一律從行首排(text-start),不跟欄位的靠右走(user 2026-12-05「A可以」= 丁;data-table.spec.md「Cell errors」):
                 靠右只為了資料之間比較位數,錯誤訊息不是資料 —— 跟「表頭一律靠左」同一個理由。 */}
             <span id={cellErrorId} role="note" data-dt-cell-error="" className="text-body text-error-text break-words text-start">
-              {cellErrorMessages!.length === 1 ? (
-                cellErrorMessages![0]
+              {cellErrorMessages.length === 1 ? (
+                cellErrorMessages[0]
               ) : (
                 // 多則錯誤 = DS 清單既有值:圓點在外、左縮排 20、項目之間 4,換行接在文字底下(不回到圓點底下)。
                 // 出處 ../AgentPanel/agent-panel.spec.md「代理回覆的內文」清單列 + ../../stories-helpers/examples/tutorial-page.tsx `TutorialList`
                 // (圓點清單、左縮排 20、間距 4);Field 的 FieldError 一個欄位只畫一行,沒有更近的多則清單。0.1.0-beta.160 前圓點放在文字裡面。
                 <ul className="list-disc ps-5 [&>li+li]:mt-1">
-                  {cellErrorMessages!.map((m, i) => <li key={i}>{m}</li>)}
+                  {cellErrorMessages.map((m, i) => <li key={i}>{m}</li>)}
                 </ul>
               )}
             </span>

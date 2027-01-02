@@ -255,10 +255,6 @@ const createDialogContent = (useCoexist: UseCoexist, Mask: typeof CoexistenceMas
   // capHeight 在沒傳(undefined / null / 空字串)時回可用高本身,同 2026-11-24 前本檔自己寫的判斷。
   const heightCap = capHeight(MODAL_AVAILABLE_HEIGHT, maxHeight)
 
-  // fill 同時寫 height 與 maxHeight 不是冗餘:(a) 讓「兩種模式回報同一個上限」可被機械驗證;
-  // (b) 擋住下方 `...style` 的逃生口 —— consumer 蓋掉 `height` 時 `maxHeight` 仍然生效。
-  const heightStyle: React.CSSProperties = { ...(height !== 'hug' && { height: heightCap }), maxHeight: heightCap }
-
   // 開啟落點(順序與理由住 dialog.spec.md「A11y 預設」開啟落點;2026-11-27 H18 寫進規格)—
   // 預設 Radix 會 focus first tabbable = 標題列的 × → Button iconOnly 的 focus-triggered tooltip 會立即顯示「關閉」,
   // 所以這裡攔下:(1) body 裡看得到的第一個可填欄位(含 DS 下拉的 role="combobox" 觸發欄位),沒有才第一個可用、在 Tab 路上的控件(排除 data-dismiss 與停用)→
@@ -349,7 +345,10 @@ const createDialogContent = (useCoexist: UseCoexist, Mask: typeof CoexistenceMas
         boxShadow: 'var(--elevation-200)',
         // 兩種寫法都是最大寬,只受所在區塊四邊的 inset 夾住、沒有下限(dialog.spec.md「寬度檔位」)
         maxWidth: `min(${widthCss}, calc(${DIALOG_BLOCK_WIDTH} - ${MODAL_VIEWPORT_INSET} * 2))`,
-        ...heightStyle,
+        // fill 同時寫 height 與 maxHeight 不是冗餘:(a) 讓「兩種模式回報同一個上限」可被機械驗證;
+        // (b) 擋住下方 `...style` 的逃生口 —— consumer 蓋掉 `height` 時 `maxHeight` 仍然生效。
+        ...(height !== 'hug' && { height: heightCap }),
+        maxHeight: heightCap,
         ...style,
       }}
       {...descriptionPresence.descriptionPresenceProps}

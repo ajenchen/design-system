@@ -1,14 +1,13 @@
 // same-row-mixed-allow: header chrome corner buttons(close)跟 row inline actions(trash)不在同 row
 import * as React from 'react'
 import { useLayoutEffect } from '@/design-system/hooks/effects'
-import { Plus, X as XIcon, RotateCcw } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import type { ColumnDef, RowData } from '@tanstack/react-table'
 import type { DataTableFeatures } from './lib/table-features'
 import { cn } from '@/lib/utils'
 import { Button } from '@/design-system/components/Button/button'
-import { SurfaceHeader, COMPACT_HEADER_SLOT } from '@/design-system/patterns/overlay-surface/overlay-surface'
 import { useRevealSelected } from '@/design-system/patterns/horizontal-overflow/horizontal-overflow'
-import { PopoverTitle, PopoverClose, PopoverBody } from '@/design-system/components/Popover/popover'
+import { PopoverBody } from '@/design-system/components/Popover/popover'
 import { ScrollArea, ScrollBar } from '@/design-system/components/ScrollArea/scroll-area'
 import { resolveWeekStartsOn } from '@/design-system/lib/date-locale'
 import { useI18n } from '@/design-system/lib/i18n/i18n-context'
@@ -44,7 +43,7 @@ import {
   resolveDataTableFilterPanelLabels,
   type DataTableFilterPanelLabels,
 } from './data-table-filter-labels'
-import { usePanelBulkAction } from './lib/panel-bulk-action'
+import { PanelHeader, usePanelBulkAction } from './lib/panel-bulk-action'
 import { panelRowMinWidth, panelWidthStyle, useWarnBelowPanelFloor, type DataTablePanelWidthProps, type PanelWidthFloor } from './lib/panel-width'
 
 // Re-export public API from filter-tree(篩選樹的公開函式從篩選面板這支出口)
@@ -388,17 +387,15 @@ function DataTableFilterPanelInner<TData extends RowData>({
       style={{ ...panelWidthStyle({ width, minWidth, maxWidth }, widthFloor, value.mode === 'nested' ? `${FILTER_NESTED_EXTRA_PX}px` : undefined), ...style }}
       {...props}
     >
-      {/* Popover 派輕量 chrome — slot 走 COMPACT_HEADER_SLOT(=21,衍生自 PopoverTitle text-body line-box),header 自然 ~45px */}
-      {/* 右側「恢復預設 │ ×」走 SurfaceHeader 的右側按鈕位(分隔線由 SurfaceHeader 放,overlay-surface.spec.md「SurfaceHeader」右側按鈕位)。
-          × 恆渲染(data-table.spec.md L4「Header 恢復預設 / 清除全部」;M23(f) 禁以 callback 有無當渲染閘),關閉由 PopoverClose 內建,
-          onClose 只是通知 —— 所以面板必須放在 Popover 裡(2026-11-10 前沒傳 onClose 就沒有 ×,n7 第七節 3)。 */}
-      <SurfaceHeader
-        className={COMPACT_HEADER_SLOT}
-        actions={showReset ? <Button variant="text" size="sm" iconOnly startIcon={RotateCcw} aria-label={labels.resetToDefault} onClick={(e) => { if (defaultValue) bulk.run(e, defaultValue, labels.resetToDefaultDone) }} /> : undefined}
-        dismiss={<PopoverClose asChild><Button ref={dismissRef} data-dismiss iconOnly dismiss size="sm" startIcon={XIcon} aria-label={labels.close} onClick={onClose} /></PopoverClose>}
-      >
-        <PopoverTitle>{labels.title}</PopoverTitle>
-      </SurfaceHeader>
+      {/* 標題列與排序面板同一份(lib/panel-bulk-action.tsx `PanelHeader`) */}
+      <PanelHeader
+        title={labels.title}
+        resetLabel={labels.resetToDefault}
+        onReset={showReset ? (e) => { if (defaultValue) bulk.run(e, defaultValue, labels.resetToDefaultDone) } : undefined}
+        closeLabel={labels.close}
+        onClose={onClose}
+        dismissRef={dismissRef}
+      />
 
       {/* Body — flat / nested 條件;空條件 → 直接顯 + 加篩選 CTA
           (無條件時不需要 Empty 元件大區塊,單顆 CTA 引導即可。SurfaceFooter 整層拔除,

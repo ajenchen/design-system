@@ -29,9 +29,12 @@ interface CellErrorSpeech {
   batch: { count: number } | null
 }
 
+/** 一格的錯誤訊息,一則或多則都收成清單;沒有錯 = 空的。格裡畫的、整列的對齊、播報都照這一份判「有沒有錯」 */
+export const errorMessagesOf = (error: string | string[] | null | undefined): string[] => (error == null ? [] : Array.isArray(error) ? error : [error])
+
 const textsOf = (errors: CellErrors): Map<string, string> => new Map(
   Object.entries(errors ?? {})
-    .filter(([, error]) => error != null && (!Array.isArray(error) || error.length > 0))
+    .filter(([, error]) => errorMessagesOf(error).length > 0)
     .map(([cell, error]) => [cell, Array.isArray(error) ? error.join('\n') : error]),
 )
 

@@ -192,26 +192,24 @@ interface PreparedCondition {
   complete: boolean
   /** filterValue 側是否 Person(物件或含 Person 的陣列) */
   filterIsPerson: boolean
-  /** person 比對 ops 的 filter 側 id array(cellValue 是 Person 時也走 person path,故照 op 準備) */
-  filterPersonIds: string[] | null
-  /** 文字 ops 用:String(filterValue).toLowerCase() */
-  filterTextLower: string | null
-  /** is / is_not 陣列(多值 OR 語意)逐元素轉小寫 */
-  filterTextLowerArr: string[] | null
+  /** person 比對 ops 的 filter 側 id array(cellValue 是 Person 時也走 person path) */
+  filterPersonIds: string[]
+  /** 文字 ops 用:整個值轉小寫 */
+  filterTextLower: string
+  /** is / is_not(單值 = 一個;多值 OR 語意)逐個轉小寫 */
+  filterTextsLower: string[]
   /** 單值 date ops(is_before 家族;is / is_not 的日期比對)— datePrecision 已套 */
-  filterDateMs: number | null
-  /** is_between 兩端(空端 = ±Infinity,語意同原 inline 邏輯) */
-  filterDateStart: number | null
-  filterDateEnd: number | null
+  filterDateMs: number
+  /** is_between 兩端(空端 = ±Infinity);不是兩格的陣列 = null */
+  filterDateRange: [number, number] | null
   /** is_relative:快取區間 + 計算當日 stamp(跨日自動重算 — 所有 relative 區間都是
    *  calendar day 的純函數,同日內恆定,見 localDayKey) */
   relRange: [number, number] | null
   relDayKey: number
 }
 
-const PERSON_CAPABLE_OPS = new Set(['is', 'is_not', 'has_any_of', 'has_all_of', 'has_none_of'])
-const DATE_SINGLE_OPS = new Set(['is_before', 'is_after', 'is_on_or_before', 'is_on_or_after'])
-const TEXT_OPS = new Set(['contains', 'does_not_contain', 'starts_with', 'ends_with', 'is', 'is_not'])
+const asList = (v: unknown): unknown[] => (Array.isArray(v) ? v : [v])
+const lower = (v: unknown): string => String(v).toLowerCase()
 
 const preparedCache = new WeakMap<FilterCondition, PreparedCondition>()
 
@@ -219,22 +217,18 @@ function prepareCondition(c: FilterCondition): PreparedCondition {
   const hit = preparedCache.get(c)
   if (hit) return hit
   const fv = c.value
-  const isBetweenPair = c.op === 'is_between' && Array.isArray(fv) && fv.length === 2
+  const values = asList(fv)
+  // 每一種讀法都先算好,不分 op:一個條件只算一次,matchOperator 只拿現成的
   const prepared: PreparedCondition = {
     complete: isConditionComplete(c),
-    filterIsPerson: isPersonObject(fv) || (Array.isArray(fv) && fv.some(isPersonObject)),
-    filterPersonIds: PERSON_CAPABLE_OPS.has(c.op)
-      ? (Array.isArray(fv) ? fv.map(personId) : [personId(fv)])
+    filterIsPerson: values.some(isPersonObject),
+    filterPersonIds: values.map(personId),
+    filterTextLower: lower(fv),
+    filterTextsLower: values.map(lower),
+    filterDateMs: toDateMs(fv, c.datePrecision),
+    filterDateRange: Array.isArray(fv) && fv.length === 2
+      ? [fv[0] ? toDateMs(fv[0], c.datePrecision) : -Infinity, fv[1] ? toDateMs(fv[1], c.datePrecision) : Infinity]
       : null,
-    filterTextLower: TEXT_OPS.has(c.op) ? String(fv).toLowerCase() : null,
-    filterTextLowerArr:
-      (c.op === 'is' || c.op === 'is_not') && Array.isArray(fv) ? fv.map((v) => String(v).toLowerCase()) : null,
-    filterDateMs:
-      DATE_SINGLE_OPS.has(c.op) || ((c.op === 'is' || c.op === 'is_not') && (c.datePrecision !== undefined || fv instanceof Date))
-        ? toDateMs(fv, c.datePrecision)
-        : null,
-    filterDateStart: isBetweenPair ? (fv[0] ? toDateMs(fv[0], c.datePrecision) : -Infinity) : null,
-    filterDateEnd: isBetweenPair ? (fv[1] ? toDateMs(fv[1], c.datePrecision) : Infinity) : null,
     relRange: null,
     relDayKey: 0,
   }
@@ -400,7 +394,7 @@ function localDayKey(d: Date): number {
 }
 
 // code-quality-allow: long-function — 13-operator switch dispatch table,table-driven 重構會把 op-specific guards 拆出反增 indirection
-function matchOperator(op: string, cellValue: unknown, filterValue: unknown, datePrecision?: 'day' | 'ms', prepared?: PreparedCondition, weekStartsOn?: WeekStartsOn): boolean {
+function matchOperator(op: string, cellValue: unknown, filterValue: unknown, datePrecision: 'day' | 'ms' | undefined, prepared: PreparedCondition, weekStartsOn?: WeekStartsOn): boolean {
   // 不需 value 的 op
   switch (op) {
     case 'is_set':     return !isEmptyValue(cellValue)
@@ -412,19 +406,18 @@ function matchOperator(op: string, cellValue: unknown, filterValue: unknown, dat
   // 需 value 但 value 空 → 視為 incomplete,pass-through
   if (isEmptyValue(filterValue)) return true
 
+  // 「不是」= 同一格用「是」判出來的相反:人員、日期、多值、文字四條路都一樣,所以只寫「是」
+  if (op === 'is_not') return !matchOperator('is', cellValue, filterValue, datePrecision, prepared)
+
   // Person-aware specialization(person_single / person_multi)— 物件透過 name 比對。
   // 偵測:cellValue 或 filterValue 任一是 Person object(或包 Person 的陣列)→ 走 personId path。
   // D3 perf:filterValue 側偵測 + id array 消費 prepared 快取(cellValue 側必然 per-row)。
   const cellIsPerson = isPersonObject(cellValue) || (Array.isArray(cellValue) && cellValue.some(isPersonObject))
-  const filterIsPerson = prepared
-    ? prepared.filterIsPerson
-    : isPersonObject(filterValue) || (Array.isArray(filterValue) && filterValue.some(isPersonObject))
-  if (cellIsPerson || filterIsPerson) {
-    const cellIds = Array.isArray(cellValue) ? cellValue.map(personId) : [personId(cellValue)]
-    const filterIds = prepared?.filterPersonIds ?? (Array.isArray(filterValue) ? filterValue.map(personId) : [personId(filterValue)])
+  if (cellIsPerson || prepared.filterIsPerson) {
+    const cellIds = asList(cellValue).map(personId)
+    const filterIds = prepared.filterPersonIds
     switch (op) {
-      case 'is':         return cellIds.length === 1 && filterIds.length >= 1 && filterIds.includes(cellIds[0])
-      case 'is_not':     return !(cellIds.length === 1 && filterIds.length >= 1 && filterIds.includes(cellIds[0]))
+      case 'is':         return cellIds.length === 1 && filterIds.includes(cellIds[0])
       case 'has_any_of': return cellIds.some((c) => filterIds.includes(c))
       case 'has_all_of': return filterIds.every((f) => cellIds.includes(f))
       case 'has_none_of':return !cellIds.some((c) => filterIds.includes(c))
@@ -432,12 +425,11 @@ function matchOperator(op: string, cellValue: unknown, filterValue: unknown, dat
     }
   }
 
-  // (date 精度 helper 已提升為 top-level `toDateMs`;文字 ops 的 filterValue 「轉小寫」 消費
-  //  prepared 快取,快取裡沒有該欄位時 inline 算 — D3 perf)
+  // filterValue 那一側一律拿 prepared 現成的(D3 perf);這裡只轉 cellValue
 
   switch (op) {
-    case 'contains':         return String(cellValue ?? '').toLowerCase().includes(prepared?.filterTextLower ?? String(filterValue).toLowerCase())
-    case 'does_not_contain': return !String(cellValue ?? '').toLowerCase().includes(prepared?.filterTextLower ?? String(filterValue).toLowerCase())
+    case 'contains':         return lower(cellValue ?? '').includes(prepared.filterTextLower)
+    case 'does_not_contain': return !lower(cellValue ?? '').includes(prepared.filterTextLower)
     // 2026-05-12 Round 6 fix(user 抓 Roadmap 進階篩選「全部」結果空)— impl-vs-spec drift。
     // Per `filter-operators.spec.md` L116「is 直接接受多值,不另設 is_any_of」+ L103-116
     // select(is/is_not + select_multi ValueShape OR 語意)+ L31-32(select.is / person.is 都走
@@ -449,29 +441,11 @@ function matchOperator(op: string, cellValue: unknown, filterValue: unknown, dat
       // 在 day 精度下相等(原字串小寫相等連同日不同格式都漏)
       if (isDateComparison(cellValue, filterValue, datePrecision)) {
         const a = toDateMs(cellValue, datePrecision)
-        const b = prepared?.filterDateMs ?? toDateMs(filterValue, datePrecision)
-        return !Number.isNaN(a) && a === b
+        return !Number.isNaN(a) && a === prepared.filterDateMs
       }
-      if (Array.isArray(filterValue)) {
-        const cellLower = String(cellValue ?? '').toLowerCase()
-        const filterLowers = prepared?.filterTextLowerArr ?? filterValue.map((v) => String(v).toLowerCase())
-        return filterLowers.some((v) => cellLower === v)
-      }
-      return String(cellValue ?? '').toLowerCase() === (prepared?.filterTextLower ?? String(filterValue).toLowerCase())
-    case 'is_not':
-      if (isDateComparison(cellValue, filterValue, datePrecision)) {
-        const a = toDateMs(cellValue, datePrecision)
-        const b = prepared?.filterDateMs ?? toDateMs(filterValue, datePrecision)
-        return Number.isNaN(a) || a !== b
-      }
-      if (Array.isArray(filterValue)) {
-        const cellLower = String(cellValue ?? '').toLowerCase()
-        const filterLowers = prepared?.filterTextLowerArr ?? filterValue.map((v) => String(v).toLowerCase())
-        return filterLowers.every((v) => cellLower !== v)
-      }
-      return String(cellValue ?? '').toLowerCase() !== (prepared?.filterTextLower ?? String(filterValue).toLowerCase())
-    case 'starts_with':      return String(cellValue ?? '').toLowerCase().startsWith(prepared?.filterTextLower ?? String(filterValue).toLowerCase())
-    case 'ends_with':        return String(cellValue ?? '').toLowerCase().endsWith(prepared?.filterTextLower ?? String(filterValue).toLowerCase())
+      return prepared.filterTextsLower.includes(lower(cellValue ?? ''))
+    case 'starts_with':      return lower(cellValue ?? '').startsWith(prepared.filterTextLower)
+    case 'ends_with':        return lower(cellValue ?? '').endsWith(prepared.filterTextLower)
 
     case 'equals':     return toCellNumber(cellValue) === Number(filterValue)
     case 'not_equals': return toCellNumber(cellValue) !== Number(filterValue)
@@ -480,15 +454,14 @@ function matchOperator(op: string, cellValue: unknown, filterValue: unknown, dat
     case 'lt':         return toCellNumber(cellValue) < Number(filterValue)
     case 'lte':        return toCellNumber(cellValue) <= Number(filterValue)
 
-    case 'is_before':       return toDateMs(cellValue, datePrecision) < (prepared?.filterDateMs ?? toDateMs(filterValue, datePrecision))
-    case 'is_after':        return toDateMs(cellValue, datePrecision) > (prepared?.filterDateMs ?? toDateMs(filterValue, datePrecision))
-    case 'is_on_or_before': return toDateMs(cellValue, datePrecision) <= (prepared?.filterDateMs ?? toDateMs(filterValue, datePrecision))
-    case 'is_on_or_after':  return toDateMs(cellValue, datePrecision) >= (prepared?.filterDateMs ?? toDateMs(filterValue, datePrecision))
+    case 'is_before':       return toDateMs(cellValue, datePrecision) < prepared.filterDateMs
+    case 'is_after':        return toDateMs(cellValue, datePrecision) > prepared.filterDateMs
+    case 'is_on_or_before': return toDateMs(cellValue, datePrecision) <= prepared.filterDateMs
+    case 'is_on_or_after':  return toDateMs(cellValue, datePrecision) >= prepared.filterDateMs
     case 'is_between': {
-      if (!Array.isArray(filterValue) || filterValue.length !== 2) return true
+      if (!prepared.filterDateRange) return true
       const cv = toDateMs(cellValue, datePrecision)
-      const start = prepared?.filterDateStart ?? (filterValue[0] ? toDateMs(filterValue[0], datePrecision) : -Infinity)
-      const end = prepared?.filterDateEnd ?? (filterValue[1] ? toDateMs(filterValue[1], datePrecision) : Infinity)
+      const [start, end] = prepared.filterDateRange
       return cv >= start && cv <= end
     }
     case 'is_relative': {
@@ -496,18 +469,13 @@ function matchOperator(op: string, cellValue: unknown, filterValue: unknown, dat
       // D3 perf:relativeKeyToRange 所有輸出都是 calendar day 的純函數(today / this_week /
       // past_7_days… 全是日界),同日內恆定 → 以 localDayKey 判跨日,同日重用快取區間
       // (原每 row 重算 4-10 個 Date alloc)。
-      let range: [number, number] | null
-      if (prepared) {
-        const now = new Date()
-        const dayKey = localDayKey(now)
-        if (prepared.relDayKey !== dayKey) {
-          prepared.relRange = relativeKeyToRange(String(filterValue), now, weekStartsOn)
-          prepared.relDayKey = dayKey
-        }
-        range = prepared.relRange
-      } else {
-        range = relativeKeyToRange(String(filterValue), new Date(), weekStartsOn)
+      const now = new Date()
+      const dayKey = localDayKey(now)
+      if (prepared.relDayKey !== dayKey) {
+        prepared.relRange = relativeKeyToRange(String(filterValue), now, weekStartsOn)
+        prepared.relDayKey = dayKey
       }
+      const range = prepared.relRange
       if (!range) return true  // unknown key,pass-through
       const cv = toDateMs(cellValue, 'ms')
       if (Number.isNaN(cv)) return false  // invalid cellValue → 不命中

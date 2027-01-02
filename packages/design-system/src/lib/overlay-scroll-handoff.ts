@@ -329,7 +329,7 @@ export function attachOverlayScrollHandoff(root: HTMLElement, anchor: () => Elem
   }, { passive: true })
   box.addEventListener('touchmove', (event) => {
     const point = event.touches[0]
-    if (!touch || !point || event.touches.length !== 1) return
+    if (!touch || event.touches.length !== 1) return
     // 手指往上 = 內容往下捲
     const dx = touch.x - point.clientX
     const dy = touch.y - point.clientY

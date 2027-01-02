@@ -58,16 +58,18 @@ export function isRowMoveStructurallyValid(tree: RowTree, sourceId: string, targ
   return tree.parentOf.has(sourceId) && tree.parentOf.has(targetId) && !isRowInSubtree(tree, targetId, sourceId)
 }
 
+/** 那個上層底下的列,不含來源自己 */
+export const siblingsWithout = (tree: RowTree, parentId: string, sourceId: string | null): string[] => (tree.childrenOf.get(parentId) ?? []).filter((id) => id !== sourceId)
+
 /** 搬完之後:上層,與在那個上層底下第幾個(0 起算;數的時候不含來源自己) */
 export function rowMoveLanding(tree: RowTree, sourceId: string, targetId: string, position: DataTableRowMovePosition): { parentId: string; index: number } | null {
   if (position === 'inside') {
     if (!tree.parentOf.has(targetId)) return null
-    const children = (tree.childrenOf.get(targetId) ?? []).filter((id) => id !== sourceId)
-    return { parentId: targetId, index: children.length }
+    return { parentId: targetId, index: siblingsWithout(tree, targetId, sourceId).length }
   }
   const parentId = tree.parentOf.get(targetId)
   if (parentId === undefined) return null
-  const siblings = (tree.childrenOf.get(parentId) ?? []).filter((id) => id !== sourceId)
+  const siblings = siblingsWithout(tree, parentId, sourceId)
   const at = siblings.indexOf(targetId)
   if (at < 0) return null
   return { parentId, index: position === 'before' ? at : at + 1 }
@@ -88,7 +90,7 @@ export function isRowMoveNoop(tree: RowTree, sourceId: string, targetId: string,
  * 上層是最上層就「最後一列之後」。`index` 0 起算、不含來源自己;超出範圍 = null。
  */
 export function rowMoveSlot(tree: RowTree, sourceId: string, parentId: string, index: number): { targetId: string; position: DataTableRowMovePosition } | null {
-  const siblings = (tree.childrenOf.get(parentId) ?? []).filter((id) => id !== sourceId)
+  const siblings = siblingsWithout(tree, parentId, sourceId)
   if (!Number.isInteger(index) || index < 0 || index > siblings.length) return null
   if (index < siblings.length) return { targetId: siblings[index], position: 'before' }
   if (parentId !== ROW_TREE_ROOT) return tree.parentOf.has(parentId) ? { targetId: parentId, position: 'inside' } : null
