@@ -4,6 +4,7 @@ import { useLayoutEffect } from '@/design-system/hooks/effects'
 
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
 import { frameSideOffset } from '@/design-system/tokens/elevation/overlay-geometry'
+import { flushSoon } from '@/design-system/lib/flush-soon'
 import { clippedTextInside, useFieldFocusTruncated } from '@/design-system/hooks/use-truncated'
 
 // ── 消費的 SSOT ──
@@ -25,8 +26,8 @@ export const relayTip = (own: object, handlers: React.MutableRefObject<TipHandle
       const own = except && target.closest(except)
       if (own && own !== frame && frame.contains(own)) { tip.onPointerLeave?.(event); tip.onClick?.(event); return }
     }
-    // 沒碰過的欄位由程式放上焦點(按 Enter 之後 `focus()`):這一下跑完,量好的提示才掛上 → 掛上再補送。按 Tab 的,瀏覽器在捕獲與冒泡之間就讓它掛好了
-    if (name === 'onFocus' && !tip.onFocus) queueMicrotask(() => { if (frame.contains(document.activeElement)) handlers.current.onFocus?.(Object.create(event, { currentTarget: { value: frame } })) })
+    // 沒碰過的欄位由程式放上焦點(按 Enter 之後 `focus()`):這一下跑完,量好的提示才掛上 → 掛上再補送、當場畫完(`flushSoon`)。按 Tab 的,瀏覽器在捕獲與冒泡之間就讓它掛好了
+    if (name === 'onFocus' && !tip.onFocus) flushSoon(() => { if (frame.contains(document.activeElement)) handlers.current.onFocus?.(Object.create(event, { currentTarget: { value: frame } })) })
     // 提示畫在 body,在元件樹裡卻是外框的子孫:按在提示上的事件也冒到這裡。那不是按欄位,轉了會把提示關掉、選不到提示裡的字。
     // 離開照轉:滑進提示再離開時起點是提示,不轉的話下次滑過就不出
     if (name === 'onPointerLeave' || inside) tip[name.replace('Capture', '')]?.(event)

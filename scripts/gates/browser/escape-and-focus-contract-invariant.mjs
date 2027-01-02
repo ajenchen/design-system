@@ -230,9 +230,9 @@
  *   T-truncated-inner-link  交進來的內容沒變、裡面的元件自己換出連結:Tab 到連結 → 一樣顯示全文(BL-1241)
  *   T-truncated-host   反過來,焦點停在包著字的那一個上(連結欄位、麵包屑、表格的網址格與標題格):Tab 停上去 → 提示顯示全文(BL-1336)
  *   T-truncated-host-own  同上,產品寫在連結上的 onPointerMoveCapture / onFocusCapture 第一次滑過、第一次拿到焦點就收得到,不被量測的處理蓋掉(BL-1336)
- *   T-truncated-key    按功能鍵(Esc、方向鍵、PageDown、Home、Shift …)焦點沒動 → 整頁截斷的字一段都不量;產品自己 focus() 到連結 → 只量那一段,提示當場就有(BL-1617、BL-1627)
+ *   T-truncated-key    按功能鍵(Esc、方向鍵、PageDown、Home、Shift …)焦點沒動 → 整頁截斷的字一段都不量;產品自己 focus() 到連結 → 只量那一段,提示這一下跑完就有,不等之後的工作(BL-1617、BL-1627)
  *   T-truncated-stops  同上,觸發點是欄位或按鈕自己(選單、前面有頭像的選單、前面有頭像的標籤、日期、日期區間、數字的唯讀,時間、日期、日期區間的編輯,表格可排序的表頭(含停上去才被 ⌄ 擠窄的),智慧代理的標題鈕);而且讀屏不把同一句再當說明念一次(BL-1353)
- *   T-truncated-gap    有框的欄位(單選自己畫的值、人員編輯、有框的連結、日期區間兩端)放不下時,全文離外框 8px:滑過、鍵盤(含 Tab 到畫面外、頁面跟著捲的)、翻到下面都一樣;滑到頭像只出名片(BL-1450)
+ *   T-truncated-gap    有框的欄位(單選自己畫的值、人員編輯、有框的連結、日期區間兩端)放不下時,全文離外框 8px:滑過、鍵盤(含 Tab 到畫面外、頁面跟著捲的)、翻到下面都一樣;滑到頭像只出名片;沒碰過的欄位由程式放上焦點,這一下跑完就有(BL-1450、BL-1627)
  *   T-truncated-tag    單選用標籤顯示,標籤的字放不下(編輯、唯讀、停用 × 三種尺寸):滑過框裡任何一處、鍵盤停上去 → 由整個欄位出全文、離外框 8px,標籤自己不出、不多一個 Tab 停點;清除 × 出它自己的;點標籤照樣開清單,清單開著時不出;放得下不出(BL-1450)
  *   T-tag-cursor       編輯中的單選、複選、選人的標籤:游標跟外框一樣是手指,欄位內可以打字的那一格是文字游標(BL-1450)
  *   T-tag-tip-side     複選的清單往上開時,標籤的全文出在下面、不蓋清單;換行、打字的地方在它下面 → 留在上面(BL-1450)
@@ -4262,6 +4262,17 @@ async function runChecks(page, only, claim = () => true) {
   let partNo = -1
   const check = (id, kind, title, pass, detail) => out.push({ id, kind, title, pass: Boolean(pass), detail, part: partNo })
   const d = makeDriver(page)
+  /**
+   * 由程式把焦點放到 `sel` → [這一下跑完的字, 下一格畫面的字](沒有提示 = null)。
+   * 「這一下跑完」= 同一個工作的微任務:要在這裡就有,下一格才一定趕得上;排到之後的工作才補開,機器忙時下一格先到,只量下一格會時紅時綠(BL-1627)。
+   */
+  const placeFocus = (sel) => page.evaluate(async (sel) => {
+    const tip = () => document.querySelector('[role="tooltip"]')?.textContent ?? null
+    document.querySelector(sel).focus()
+    await null
+    const now = tip()
+    return [now, await new Promise((done) => requestAnimationFrame(() => done(tip())))]
+  }, sel)
   const scene = async (name) => {
     // 上一個場景的浮層若還開著,先關掉、等它從頁面拿掉才換(Radix modal 開著時 body 是 pointer-events:none;直接換掉子樹會把那個狀態留在 body 上)。
     // 只等「不是開著」不夠:收起動畫還在跑,收完要還焦點時舊場景已經不在,焦點會落到新場景(CTRL-scene-swap 守)
@@ -5685,11 +5696,11 @@ async function runChecks(page, only, claim = () => true) {
   const swapIn = async () => { await d.focus('[data-trunc-load]'); await d.press('Enter'); await waitSel('[data-trunc-late]', '短字沒有換成連結'); await d.settle() }
   // 先由程式放(量過一次就不再是「第一次進到裡面」),重新掛一份再用 Tab 走
   await swapIn()
-  const placed = await page.evaluate(() => { document.querySelector('[data-trunc-late]').focus(); return new Promise((done) => requestAnimationFrame(() => done(document.querySelector('[role="tooltip"]')?.textContent ?? null))) })
+  const placed = await placeFocus('[data-trunc-late]')
   await scene('truncatedLink'); await swapIn()
   await d.press('Tab'); const onLate = await tip()
   needs(onLate.on === LONG_LINK_TEXT, 'Tab 沒有走到後來才換上的連結', onLate)
-  check('T-truncated-late-link', 'contract', '截斷的字先是短字、之後才換成連結:Tab 到連結 → 提示顯示全文;程式把焦點放上去 → 下一格畫面就有全文(修前:不出提示)', onLate.tip === LONG_LINK_TEXT && placed === LONG_LINK_TEXT, { onLate, placed })
+  check('T-truncated-late-link', 'contract', '截斷的字先是短字、之後才換成連結:Tab 到連結 → 提示顯示全文;程式把焦點放上去 → 下一格畫面就有全文(修前:不出提示)', onLate.tip === LONG_LINK_TEXT && placed.join() === [LONG_LINK_TEXT, LONG_LINK_TEXT].join(), { onLate, placed })
 
   // ── T-truncated-inner-link ──(焦點還在上一條連結上;換出來的連結排在它後面,再 Tab 一次就到)
   await page.evaluate(() => window.__innerLink('#inner'))
@@ -5723,11 +5734,11 @@ async function runChecks(page, only, claim = () => true) {
   })
   const byKey = {}
   for (const key of ['Shift', 'Control', 'Escape', 'ArrowDown', 'ArrowRight', 'PageDown', 'PageUp', 'Home', 'End', 'F2']) { await d.press(key); byKey[key] = await page.evaluate(() => window.__measured()) }
-  const moved = await page.evaluate(() => { document.querySelector('[data-host="crumb"] a').focus(); return new Promise((done) => requestAnimationFrame(() => done(document.querySelector('[role="tooltip"]')?.textContent ?? null))) })
+  const moved = await placeFocus('[data-host="crumb"] a')
   const movedRead = await page.evaluate(() => { const got = window.__measured(); window.__measuredOff(); return got })
   needs([...Object.values(byKey).flat(), ...movedRead].includes(LONG_LINK_TEXT), '從頭到尾沒有讀過麵包屑的字寬 —— 數寬度的量具沒接上', { byKey, movedRead })
   check('T-truncated-key', 'contract', '按功能鍵、焦點沒動 → 整頁截斷的字一段都不量;程式把焦點放到連結 → 只量那一段,下一格畫面就有全文(修前:按任何功能鍵都整頁一起量)',
-    Object.values(byKey).every((got) => !got.length) && movedRead.join() === LONG_LINK_TEXT && moved === LONG_LINK_TEXT, { byKey, movedRead, moved })
+    Object.values(byKey).every((got) => !got.length) && movedRead.join() === LONG_LINK_TEXT && moved.join() === [LONG_LINK_TEXT, LONG_LINK_TEXT].join(), { byKey, movedRead, moved })
   await scene('truncatedLink'); await scene('truncatedHost'); await page.evaluate(() => { window.__crumbGot = [] })
   await d.focus('[data-host-before]')
   const hostStops = []
@@ -5819,7 +5830,9 @@ async function runChecks(page, only, claim = () => true) {
   for (const how of ['key', 'mouse']) for (const name of ['own-edit', 'person-edit', 'link-edit', 'link-readonly', 'range-readonly']) {
     if (name !== 'own-edit' || how === 'mouse') await scene('truncatedFrames')
     if (how === 'key') { await d.focus('[data-host-before]'); await d.press('Enter') } else await page.click('[data-host-before]')
-    await page.evaluate((name) => { const f = document.querySelector(`[data-host="input-${name}"] [data-field-mode]`); (f.matches('[tabindex="0"]') ? f : f.querySelector('a[href], [tabindex="0"]')).focus() }, name)
+    const stop = `[data-host="input-${name}"] [data-field-mode]`
+    const [now] = await placeFocus(`${stop}[tabindex="0"], ${stop} :is(a[href], [tabindex="0"])`)
+    if (how === 'key') (placed.now ??= []).push(`${name} ${now ? '有' : '沒有'}`)
     await d.settle()
     ;(placed[how] ??= []).push(await page.evaluate((name) => `${name} ${window.tipGap(document.querySelector(`[data-host="input-${name}"] [data-field-mode]`))}`, name))
   }
@@ -5863,7 +5876,7 @@ async function runChecks(page, only, claim = () => true) {
   gaps.narrowed = await whileOpen('wide-edit', () => { document.querySelector('[data-host="input-wide-edit"]').style.width = '160px' })
   const STOPS = 'range-readonly 8,own-edit 8,bare-edit 8,code-edit 8,second-edit 8,own-readonly 8,bare-readonly 8,code-readonly 8,second-readonly 8,person-edit 8,sole-edit 8,link-edit 8,link-readonly 8,range-edit 8,range-edit 8,own-top 8'
   check('T-truncated-gap', 'contract', '有框的欄位放不下時,全文由整個欄位出、離外框 8px:單選自己畫的值(包不包截斷元件都一樣;出的是被截斷的那段字,不是選項名稱)、人員編輯、有框的連結、日期區間兩端,滑過與鍵盤一樣,翻到下面也一樣;滑到頭像只出名片、滑到清除 × 只出它自己的;提示開著時換了另給的全文、欄位變窄多截一段,字跟著換(修前:滑過離框 2px、滑到字以外沒有)',
-    gaps.fullSwapped === `${LONG_LINK_TEXT}甲 → ${LONG_LINK_TEXT}乙` && gaps.narrowed === `${LONG_LINK_TEXT} → 會計部月結對帳 ${LONG_LINK_TEXT}` && gaps.toAvatar === '' && gaps.onClear.startsWith('清除') && !gaps.onClear.includes('|') && stopGaps.join() === STOPS && placed.key.every((s) => s.endsWith(' 8')) && placed.mouse.every((s) => s.endsWith(' null')) && Object.entries(gapWant).every(([name, spots]) => Object.entries(spots).every(([spot, want]) => gaps[name][spot] === want)), { gaps, placed, stopGaps })
+    gaps.fullSwapped === `${LONG_LINK_TEXT}甲 → ${LONG_LINK_TEXT}乙` && gaps.narrowed === `${LONG_LINK_TEXT} → 會計部月結對帳 ${LONG_LINK_TEXT}` && gaps.toAvatar === '' && gaps.onClear.startsWith('清除') && !gaps.onClear.includes('|') && stopGaps.join() === STOPS && placed.key.every((s) => s.endsWith(' 8')) && placed.now.every((s) => s.endsWith(' 有')) && placed.mouse.every((s) => s.endsWith(' null')) && Object.entries(gapWant).every(([name, spots]) => Object.entries(spots).every(([spot, want]) => gaps[name][spot] === want)), { gaps, placed, stopGaps })
   for (const [name, spots] of Object.entries(frameWant)) { frames[name] = {}; for (const spot of Object.keys(spots)) frames[name][spot] = await slideOver(name, spot, { cut: !name.startsWith('fits'), tip: spots[spot] !== '' }) }
   frames.toAvatar = await slideOver('person-readonly', 'text', { then: 'avatar' })
   // 頭像 → 名片出來 → 路過名字、滑進名片:停在名片裡,提示不出、名片還在
