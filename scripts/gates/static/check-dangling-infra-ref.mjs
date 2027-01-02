@@ -205,14 +205,15 @@ for (const d of SCAN_DIRS) {
 }
 for (const f of SCAN_FILES) if (existsSync(join(ROOT, f))) files.push(f)
 // 上面那幾處以外的現行 .md:只查 hook 名(.mjs 在元件文件裡多半是第三方範例)。不跟捷徑;產生檢視、第三方、講過去的 planning / archive 不掃。
-// 同一趟收 .json 給下面的 `$schema` 判;fixtures 裡的檔是替別的位置寫的、tmp/ 不進 git,都不收。
+// 同一趟收 .json 給下面的 `$schema` 判;fixtures 裡的檔是替別的位置寫的,不收。
+// 根目錄 tmp/ 不進 git、整個不掃:別的檢查中途被中止會在 tmp/gate-scratch/ 留下規格副本,掃進去就是假紅。
 const SKIP_DIR = new Set(['node_modules', '.git', '.claude', '.agents', '.codex', 'generated', 'planning', 'archive', 'dist', 'storybook-static', 'coverage', '.next'])
 const hookOnlyFiles = []
 const jsonFiles = []
 const scanned = new Set(files)
 function walkRepo(dir) {
   for (const e of readdirSync(join(ROOT, dir), { withFileTypes: true })) {
-    if (SKIP_DIR.has(e.name)) continue
+    if (SKIP_DIR.has(e.name) || (dir === '.' && e.name === 'tmp')) continue
     const rel = dir === '.' ? e.name : `${dir}/${e.name}`
     if (e.isDirectory()) walkRepo(rel)
     else if (e.isFile() && e.name.endsWith('.md') && !scanned.has(rel)) hookOnlyFiles.push(rel)

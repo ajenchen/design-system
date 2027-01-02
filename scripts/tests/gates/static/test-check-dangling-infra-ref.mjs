@@ -190,6 +190,17 @@ try {
   writeFileSync(join(planning, 'old.md'), '# 舊計畫\n`stop_meta_gone.sh`\n')
   expectFace('(h11) planning 講的是過去的事,不查', fixture, 'green')
   rmSync(join(fixture, 'governance'), { recursive: true, force: true })
+
+  // 2027-01-02:別的檢查中途被中止,會在根目錄 tmp/(不進 git)留下整份規格副本,掃進去就是假紅。只略過根目錄那一個,別處叫 tmp 的照查。
+  for (const [label, dir, expect] of [
+    ['(h13) 根目錄 tmp/ 的副本不查', 'tmp/gate-scratch/leftover', 'green'],
+    ['(h14) 別處叫 tmp 的資料夾照查', 'packages/probe/tmp', 'red'],
+  ]) {
+    mkdirSync(join(fixture, dir), { recursive: true })
+    writeFileSync(join(fixture, dir, 'copy.md'), '# 副本\n`stop_meta_gone.sh`\n')
+    expectFace(label, fixture, expect)
+    rmSync(join(fixture, dir), { recursive: true, force: true })
+  }
   // hook 程式檔也查(2026-12-23):提示叫人去看不存在的檔,以前沒人看得到。.mjs 照程式怎麼找檔來判。
   for (const dir of ['scripts/lib', 'scripts/tools', 'packages/design-system/tools', 'packages/design-system/ds-canonical/hooks/tests']) mkdirSync(join(fixture, dir), { recursive: true })
   for (const file of ['scripts/lib/meta-shared.mjs', 'scripts/tools/meta-tool.mjs', 'packages/design-system/tools/meta-package-tool.mjs']) writeFileSync(join(fixture, file), 'export {}\n')
