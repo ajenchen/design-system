@@ -3,6 +3,7 @@
 // 「篩選寫在網址上 ≠ 回來的就是那種東西」與「0 筆 ≠ 沒有」。CI:ci.yml governance-control-plane 的 BL-279 那一步。
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**連續 2 次排程沒綠**」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「連續 3 次排程沒綠起,點名還要對得上最近一次紅在哪」
+// @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**只列、不停的只有一個**:`a11y-and-size.yml` 的 `Platform-dependent browser checks`」
 // @implements packages/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「該出手 ≥ 2、成功 0 又沒有未結待辦點名 → 與 T3 同一個合併前停點」
 // @implements packages/design-system/ds-canonical/rules/meta-patterns.md#M10 「batch-end(session ≥2 fix commits)跑一次 `/scan-similar-bugs`」
 import assert from 'node:assert/strict'
@@ -54,6 +55,34 @@ test('排程升級:連續 2 次沒綠、沒有未結待辦點名 → blocking �
   })
   assert.deepEqual(out.blocking, ['a11y-and-size.yml'])
   assert.deepEqual(out.escalated.map((item) => [item.file, item.trackedBy]), [['a11y-and-size.yml', []], ['governance-harnesses.yml', ['BL-1']]])
+})
+
+// 「只列、不停」的只有 Mac 那一格:它連紅不停、照列;同一支別的 job 連紅照停;它的紅不得讓別的 job 提早停
+test('Mac 那一格連紅 → 照列、不停;同一支別的 job 連紅 → 停;各算各的次數;分不出是誰紅 → 照停', () => {
+  const mac = (lane = 'iphone', failedStep = 'iPhone simulator Safari, row skeleton') => ({ name: `Platform-dependent browser checks (${lane})`, conclusion: 'failure', failedStep })
+  const size = { name: 'Monitor bundle size drift', conclusion: 'failure', failedStep: 'Run size-limit' }
+  const run = (redRuns, file = 'a11y-and-size.yml', streak = redRuns.length, backlog = []) => {
+    const schedules = escalateScheduledMonitors({ monitors: { a: monitor(file, streak, { failedJobs: redRuns[0], redRuns, url: 'https://github.com/o/r/actions/runs/9' }) }, backlogItems: backlog })
+    const health = fullHealth({ schedules })
+    return { keys: stopOf(health, backlog).findings.map((item) => item.key), stop: stopOf(health, backlog).stop, schedules, lines: formatDefenseHealthLines({ ...health, findings: defenseFindings(health, backlog) }) }
+  }
+  const key = 'defense-health/schedule/a11y-and-size.yml'
+  const macOnly = run([[mac()], [mac(), mac('desktop', 'Desktop Safari, row skeleton (safaridriver)')]])
+  assert.equal(macOnly.stop, false, 'Mac 連紅兩次 → 不停')
+  const shown = macOnly.lines.find((line) => line.includes('Platform-dependent browser checks'))
+  assert.match(shown, /^ {3}🔴 排程 a11y-and-size\.yml 的 Platform-dependent browser checks 連續 2 次沒綠\(只列出,不擋合併\):最近一次紅在 .*iPhone simulator Safari, row skeleton;https:/)
+  assert.ok(summarizeReleaseReport(['標題', ...macOnly.lines]).lines.includes(shown), '本機的精簡輸出也看得到那一行')
+  assert.equal(run([[mac()], [mac()], [mac()], [mac()], [mac()]], undefined, 70).stop, false, '連紅很多次也不停')
+  assert.match(run([[mac()], [mac()], [mac()], [mac()], [mac()]], undefined, 70).lines.join('\n'), /連續至少 5 次沒綠\(只列出/)
+  assert.deepEqual(run([[size], [size]]).keys, [key], '別的 job 連紅兩次 → 停')
+  assert.deepEqual(run([[size, mac()], [size, mac()]]).keys, [key], '兩個一起連紅 → 停(為了別的 job)')
+  assert.equal(run([[size, mac()], [mac()]]).stop, false, '別的 job 只紅這一次,前一次是 Mac 紅 → 不得湊成兩次')
+  assert.equal(run([[mac()], [size], [size]]).stop, false, '別的 job 最近一次已經綠了')
+  assert.deepEqual(run([[size, mac()], [size], [size]]).keys, [key, 'defense-health/schedule-cause/a11y-and-size.yml/Monitor bundle size drift/Run size-limit'], '連 3 次的紅因不列 Mac')
+  for (const unclear of [null, []]) assert.deepEqual(run([unclear, unclear]).keys, [key], '讀不到 job、或沒有 job 跑起來 → 分不出是誰紅,照停')
+  assert.deepEqual(run([[mac()], [mac()]], 'nightly.yml').keys, ['defense-health/schedule/nightly.yml'], '別支 workflow 裡同名的 job 不算例外')
+  assert.deepEqual(run([[{ ...mac(), name: 'Platform-dependent browser checks v2 (iphone)' }], [{ ...mac(), name: 'Platform-dependent browser checks v2 (iphone)' }]]).keys, [key], '名字不一樣的 job 不算例外')
+  assert.equal(run([[mac()]]).schedules.notices.length, 0, '紅一次:排程監看那一段已經列了')
 })
 
 test('一週以上才跑一次的排程:1 次沒綠就升級;每晚的 1 次不升級', () => {

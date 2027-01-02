@@ -280,6 +280,8 @@ const unguarded = () => {
 /** 對照組:按著時列數變了(載入更多)也照樣貼回最底(放開了照常不貼) */
 let pinnedCode
 const pinned = () => pinnedCode ??= bundleDsHarness({ root: ROOT, harness: HARNESS, harnessName: 'data-table-scrollbar-follows-pinned.tsx', mutate: mutantFor(ROOT, 'components/DataTable/data-table.tsx', (src) => replaceOnce(src, /bar && \(bar\.rows !== rowsRef\.current\.length \|\| /, 'bar && (bar.rows < 0 || ')) })
+// 只打包、不量:先在 Linux 打包好給 Mac 與 Windows 用(ds-source-harness.mjs DS_HARNESS_PAGES)
+if (process.argv.includes('--bundle-only')) { await unguarded(); await pinned(); process.exit(0) }
 const BROKEN = { unguarded, pinned }
 /**
  * 拖過盡頭放開,也不准跳到那一端的:按在把手以外、右鍵、按著時多了列。兩件都量:停在哪、表格自己寫到最底幾次。

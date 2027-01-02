@@ -81,10 +81,10 @@ export const SANDBOX_ARGS = ['--single-process', '--no-sandbox']
 export const SYSTEM_BROWSER_ARGS = Object.freeze(SANDBOX_ARGS.filter((arg) => arg !== '--single-process'))
 
 /**
- * launchBrowser 帶哪一組參數:GitHub 的 Windows / macOS runner 是完整機器、沒有外層沙箱,不帶 `--single-process`
- *(它在那兩個平台帶了會不會壞沒有量過;目前沒有任何雲端工作跑在這兩個平台)。Linux 與本機照舊。
+ * launchBrowser 帶哪一組參數:開這台自己裝好的完整版 Chrome / Edge(GOVERNANCE_BROWSER_CHANNEL,playwright-runtime.mjs)時不帶 `--single-process`,
+ * 理由同 SYSTEM_BROWSER_ARGS;GitHub 的 Windows / macOS runner 是完整機器、沒有外層沙箱,也不帶。其餘 Linux 與本機照舊。
  */
-export const launchArgsFor = (platform = process.platform, env = process.env) => (env.GITHUB_ACTIONS === 'true' && platform !== 'linux' ? SYSTEM_BROWSER_ARGS : SANDBOX_ARGS)
+export const launchArgsFor = (platform = process.platform, env = process.env) => (env.GOVERNANCE_BROWSER_CHANNEL || (env.GITHUB_ACTIONS === 'true' && platform !== 'linux') ? SYSTEM_BROWSER_ARGS : SANDBOX_ARGS)
 
 /**
  * 「剛開就自己關掉」:Playwright 等瀏覽器連上時,瀏覽器自己結束了(當掉)。只對這一種再開一次:還沒有頁面、還沒有任何判定,

@@ -248,6 +248,12 @@ const ROWS = [
     const picked = m.scheduledRunsToRead([20, 21, 22, 23, 24].map((id) => sched(id, id === 23 ? 'success' : 'failure').run)).fetch.map((r) => String(r.id))
     return (JSON.stringify(read) === '["20","24"]' && JSON.stringify(picked) === '["20","24"]') || JSON.stringify({ read, picked })
   }],
+  ['「只列、不停」的那個排程 job 不進重疊:它的兩步每次一起紅 → 沒有候選;別支 workflow 的同一組紅 → 照列', (m) => {
+    const sched = (id, conclusion) => ({ run: { ...run(id, conclusion, { branch: 'main' }), event: 'schedule', workflow_id: 77 }, jobs: conclusion === 'failure' ? [job('Platform-dependent browser checks (iphone)', 'failure', [step('Gate X', 'failure'), step('Gate Y', 'failure')])] : undefined })
+    const pair = (file) => pairOf(measure(m, [red(1, [A('failure'), B('success')]), green(2)], { schedules: { [file]: [sched(10, 'failure'), sched(11, 'success'), sched(12, 'failure'), sched(13, 'success')] } }), 'Platform-dependent browser checks › Gate X', 'Platform-dependent browser checks › Gate Y')?.together ?? 0
+    const got = [pair('a11y-and-size.yml'), pair('nightly.yml')]
+    return JSON.stringify(got) === '[0,2]' || JSON.stringify(got)
+  }],
   ['排程清單讀不到 → 那一支記成讀不到、另出一項量不到的發現;PR CI 那一份照量', (m) => {
     const health = readHealth(m, [red(1, [A('failure'), B('success')]), green(2), red(3, [A('failure'), B('success')]), green(4)], { unreadable: ['broken.yml'] })
     const keys = defenseFindings(health, []).map((item) => item.key)

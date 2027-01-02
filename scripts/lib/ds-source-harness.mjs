@@ -16,12 +16,11 @@
 //   · CSS / 字型用 empty loader、圖用 dataurl:harness 只量 DOM、值與焦點,不量長相。
 //   · 要量長相的列(例:可聚焦的停用與原生停用滑過 / 按住同色)另用 `compileDsCss` 把**同一棵樹**的 DS 樣式用 tailwindcss 原始碼編出來、
 //     注入頁面(2026-10-07)—— 一樣不經 build:lib / storybook,`--root=` 指到基準樹時量的是基準樹自己的樣式。
-import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { build } from 'esbuild'
-import { compile } from 'tailwindcss'
 import { describeUnsettled, settleAfterInteraction, waitForFocusStable } from './launch-browser.mjs'
 import { SELFTEST_STALE_MARKER } from './selftest-stale-marker.mjs'
 import { foreignModulesInMeta } from './repo-scratch.mjs'
@@ -285,6 +284,36 @@ export function createRoot(container, options) {
 `
 
 /**
+ * 先在一台機器打包好、別台直接拿來用(每天的 Mac / Windows 檢查:Linux 打包一次,那兩台沒裝 esbuild 與 tailwindcss)。
+ * 環境變數 DS_HARNESS_PAGES = 放打包結果的資料夾;沒設就照常當場打包。檔名 = 內容的雜湊:harness、選項、這棵樹每個 .ts / .tsx / .css 套上突變之後的全文,
+ * 任何一個字不同就找不到 —— 拿不到別的版本打包的。找不到而這台打包不了 = 儀器失效,不會安靜略過。
+ */
+async function packed(kind, options, { root, mutate }, make) {
+  const dir = process.env.DS_HARNESS_PAGES
+  if (!dir) return { text: await make(), changed: false }
+  const hash = createHash('sha256').update(JSON.stringify([kind, options]))
+  const srcDir = dsSourceDir(root)
+  let changed = false
+  // 每台機器列檔的順序與分隔符不同:先排好、統一成 '/'
+  const files = sourceFiles(srcDir, [], /\.(?:tsx?|css)$/).map((file) => [relative(srcDir, file).split(sep).join('/'), file]).sort(([a], [b]) => (a < b ? -1 : 1))
+  for (const [name, file] of files) {
+    const src = readFileSync(file, 'utf8'), text = mutate && !name.endsWith('.css') ? mutate(file, src) : src
+    changed ||= text !== src
+    hash.update(JSON.stringify([name, text.replaceAll('\r\n', '\n')]))
+  }
+  const file = join(dir, `${kind}-${hash.digest('hex')}.txt`)
+  if (existsSync(file)) return { text: readFileSync(file, 'utf8'), changed }
+  let text
+  try { text = await make() } catch (error) {
+    if (error?.code !== 'ERR_MODULE_NOT_FOUND') throw error
+    throw new InstrumentError(`${dir} 裡沒有這一份打包好的(${options.harnessName ?? kind}),這台也沒裝打包工具:${firstLine(error)}`)
+  }
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(file, text)
+  return { text, changed }
+}
+
+/**
  * @param {{ root: string, harness: string, harnessName: string, mutate?: (path: string, src: string) => string, depEnv?: typeof POINTERDOWN_OUTSIDE_ENV | (typeof POINTERDOWN_OUTSIDE_ENV)[], resolveFrom?: { dir: string, packages: string[], major?: number }, ownsReactMode?: boolean }} options
  *   `ownsReactMode` = harness 自己掛一般 / StrictMode 對照(見 REACT19_STRICT 的例外):`--react19-strict` 不再包一層。
  *   harness 的 import 以 DS 原始碼目錄為 resolveDir:寫 `@/design-system/components/...` 或 `./components/...` 都可以。
@@ -298,7 +327,14 @@ export function createRoot(container, options) {
  *   包成 InstrumentError,訊息取第一行。2026-11-15 前突變錯在 esbuild 外掛裡被包成一般的 `Build failed`,呼叫端認不出來 →
  *   未捕捉例外、exit 1、沒有標記(審查 A 第 1、2 輪)。
  */
-export async function bundleDsHarness({ root, harness, harnessName, mutate, depEnv, resolveFrom, ownsReactMode = false, platform = 'browser', format = 'iife', nodeEnv = 'production' }) {
+export async function bundleDsHarness(options) {
+  const { root, mutate, depEnv, resolveFrom, ...rest } = options
+  const { text, changed } = await packed('page', { ...rest, strict: REACT19_STRICT, depEnv: [depEnv].flat().map((env) => env?.title), resolveFrom: resolveFrom?.packages }, { root, mutate }, () => bundleNow(options))
+  return changed ? brokenOnPurpose(text) : text
+}
+
+async function bundleNow({ root, harness, harnessName, mutate, depEnv, resolveFrom, ownsReactMode = false, platform = 'browser', format = 'iife', nodeEnv = 'production' }) {
+  const { build } = await import('esbuild')
   const srcDir = dsSourceDir(root)
   if (!ownsReactMode && /\bStrictMode\b/.test(harness)) throw new InstrumentError(`${harnessName}:harness 自己寫了 StrictMode 對照卻沒宣告 ownsReactMode —— 加跑 --react19-strict 時一般模式那一掛會被多包一層、對照失效`)
   const strict = REACT19_STRICT && platform === 'browser' && !resolveFrom && !ownsReactMode
@@ -426,12 +462,12 @@ function hearLater(page, pageErrors, where, skip) {
 }
 
 /** 樹裡所有 .ts / .tsx(略過 node_modules) */
-function sourceFiles(dir, out = []) {
+function sourceFiles(dir, out = [], wanted = /\.tsx?$/) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.name === 'node_modules') continue
     const p = join(dir, entry.name)
-    if (entry.isDirectory()) sourceFiles(p, out)
-    else if (/\.tsx?$/.test(entry.name)) out.push(p)
+    if (entry.isDirectory()) sourceFiles(p, out, wanted)
+    else if (wanted.test(entry.name)) out.push(p)
   }
   return out
 }
@@ -468,7 +504,13 @@ export function dsSourceTexts(root) {
  * 選擇器的權重與產出順序和 build:lib 相同(`:is()` 取最高權重)。
  * `entry`(相對 repo 根的樣式檔)= 改從那一支編起:量範例頁時給 `.storybook/storybook.css`,範例頁自己的樣式才在;`appendCss` 接在最後面(對照組用;沒給 `entry` 也一樣)。
  */
-export async function compileDsCss({ root, extraSources = [], pickCandidates = dsCssCandidates, entry, appendCss = '' }) {
+export async function compileDsCss(options) {
+  const { root, pickCandidates, ...rest } = options
+  return pickCandidates ? compileNow(options) : (await packed('css', rest, { root }, () => compileNow(options))).text
+}
+
+async function compileNow({ root, extraSources = [], pickCandidates = dsCssCandidates, entry, appendCss = '' }) {
+  const { compile } = await import('tailwindcss')
   const srcDir = dsSourceDir(root)
   const candidates = pickCandidates([...dsSourceTexts(root), ...extraSources])
   const entryPath = entry && resolve(root, entry)
