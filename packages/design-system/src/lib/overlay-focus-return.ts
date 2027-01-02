@@ -988,17 +988,17 @@ export function useExitStartFocusReturn({ onCloseAutoFocus, onOpenAutoFocus, rad
 /**
  * 還在快捲就用指標打開的:才剛打開,錨點就被捲到看不到 = 還沒給人看過 → `close`,不留一份看不到、焦點卻在裡面的(BL-1629;規則住 `components/DropdownMenu/dropdown-menu.spec.md`「邊界案例」)。
  * 鍵盤打開的、由程式打開的、看過一陣子才捲走的照舊只是藏起來。數影格不數毫秒:瀏覽器先把畫面捲走、主執行緒慢一兩格才知道,頁面卡住時更久。
- * 看的是 `box` = 錨點;按了之後原地換成它的(表格的格子點下去才換成欄位,按到的字已經不在)= 還在的最近一層,就是那一格。
- * 導覽卡不會一捲就收:開導覽的那顆鈕還在 → 它不包著導覽的對象;按了就不見 → 還在的最近一層是外面那一大塊,不會整塊捲走。
+ * 只有按的就是這個錨點才算:按在錨點裡(看錨點),或按在包著錨點的那一個表格格子裡(點下去才換成欄位,按到的字已經不在 → 看那一格)。
+ * 按別的東西打開的(選單項、按了就消失的鈕、開導覽的鈕)一律不算:往外找到的是哪一個容器都跟這個錨點無關。
  * 沒有寬度 = 只是先不畫(`Suspense` 重新載入),等一下會放回來,不算捲走。`close` 回 false = 這一格還不收(選單要等真的捲過),下一格再看。
  */
 export function closeIfSweptAway(anchor: Element | null, close: () => unknown): void {
-  const { kind, path } = getLastUserInput(), pressed = path.find(({ el }) => el.isConnected)?.el
-  const box = anchor?.contains(pressed!) ? anchor : pressed
-  let fresh = kind === 'pointer' && box?.contains(anchor) ? STILL_FRAMES : 0
+  const { kind, path } = getLastUserInput()
+  const box = path.find(({ el }) => el === anchor || el.matches('[role$=cell]'))?.el as HTMLElement | undefined
+  if (kind !== 'pointer' || !box?.contains(anchor)) return
+  let fresh = STILL_FRAMES
   const age = () => {
-    if (!fresh--) return
-    if (!isOutOfSight(box!) || !(box as HTMLElement).offsetWidth || close() === false) requestAnimationFrame(age)
+    if (fresh-- && (!isOutOfSight(box) || !box.offsetWidth || close() === false)) requestAnimationFrame(age)
   }
   age()
 }

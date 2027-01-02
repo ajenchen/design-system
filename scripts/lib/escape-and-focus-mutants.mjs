@@ -878,6 +878,13 @@ export const MUTANTS = [
   },
   // ── 觸發鈕被捲走(2026-12-26,BL-1234)──
   {
+    id: 'swept-away-any-container',
+    what: '一打開就收只看「按到的東西往外、還在的最近一層」:按到的選單項不在了,那一層是整頁,面板被收掉',
+    file: 'lib/overlay-focus-return.ts',
+    expectRed: ['F-scroll-away'],
+    apply: (src) => replaceOnce(src, /el === anchor \|\| el\.matches\('\[role\$=cell\]'\)/, 'el.isConnected'),
+  },
+  {
     id: 'anchor-gone-drops-focus',
     what: '錨點看不到時一律用 visibility:hidden 藏浮層(焦點在裡面也是):瀏覽器把焦點丟到 body',
     file: 'lib/overlay-anchor-visibility.ts',

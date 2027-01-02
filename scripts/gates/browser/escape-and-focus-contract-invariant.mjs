@@ -295,7 +295,7 @@
  *   F-bulk-landing-own (2026-12-28)批次動作做完,產品自己把焦點放到整塊搜尋結果上(那一塊也包著進來之前的勾選框)→ 留在那裡,不被搬回勾選框
  *   F-more-gone        (2026-12-28,BL-1450)對話框裡「更多」選單 / 小面板開著,整份或只有打開它的那顆鈕不見 → 收起來,焦點到它原來位置的下一站;換成另一顆同樣的鈕、鈕自己重新載入 → 還開著;產品只收到一次關;
  *   F-scroll-away      (2026-12-26,BL-1234)列上的「⋯」開著選單 / Popover(有沒有觸發鈕都算)、或焦點只停在它上面時,把那一列捲走(虛擬捲動的表格、一般清單)→ 焦點還在原處、位置不變,
- *                      捲回來接著用、按 Esc 回「⋯」;看不到時按 Enter 不執行;資料重抓焦點還在、那一列被別人刪掉畫面不動;焦點已在別處的不搶
+ *                      捲回來接著用、按 Esc 回「⋯」;看不到時按 Enter 不執行;資料重抓焦點還在、那一列被別人刪掉畫面不動;焦點已在別處的不搶;選單收完才由程式打開的面板照常開著
  *                      畫面動不動 = 正在看的那一列(資料的列)離表頭幾 px,不是捲動位置(2026-12-27,BL-1450:上面少一列,捲動位置本來就要跟著少一列的高)
  *   F-alert-return     (2026-12-24)按 Alert 的 ×、或裡面讓它消失的動作 → 焦點回進 Alert 之前的那一顆(修前 body),它停用了、不見了 → 它的下一站,跟 Alert 整段換掉 → 不搬;對話框一打開焦點就在它的按鈕上、或進 Alert 之前的那一顆已經拿掉(按「重試」時「移除」鈕不見)時:只有它不見 → 對話框裡第一個接得住的控件,不跑到底下的頁面;從它移除最後一列 → 照樣回清單裡的上一列,不是清單後面那一顆
  *   F-enter-commit     Dialog 裡的 LinkInput 編輯後按 Enter → 回連結狀態、onChange 一次、焦點在鉛筆;InlineEdit 同(回檢視、onCommit 一次、焦點在檢視鈕)
@@ -1578,6 +1578,16 @@ function ScrollAwayScene({ kind }) {
         ? <div data-away-box style={{ height: 320, overflowY: 'auto' }}>{rows.slice(0, 80).map((r, i) => <div key={r.id} data-row-index={i} style={{ height: 40 }}>{r.name}{actions(r)}</div>)}</div>
         : <DataTable aria-label="訂單" data={rows} columns={[{ accessorKey: 'name', header: '名稱', meta: { type: 'string' } }]} getRowId={(r) => r.id} maxHeight={360} rowActions={actions} />}
       <React.Suspense><LateContent job={job} /></React.Suspense>
+    </div>
+  )
+}
+// 選單項按了、選單收完才由程式打開的面板:按到的那一項已經不在,往外只剩整頁那一層。整頁只有一屏高又捲過一屏時,那一層不在畫面上,不能因此把面板收掉
+function LateOpenScene() {
+  const [open, setOpen] = React.useState(false)
+  return (
+    <div style={{ paddingTop: 2000, height: 4000 }}>
+      <DropdownMenu><DropdownMenuTrigger asChild><Button data-act="late-more">更多</Button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem data-act="late-item" onSelect={() => setTimeout(() => { count('lateOpen'); setOpen(true) }, 250)}>改負責人</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+      <Popover open={open} onOpenChange={setOpen}><PopoverAnchor asChild><span>採購單 A-003</span></PopoverAnchor><PopoverContent data-away-layer aria-label="負責人"><input aria-label="負責人" /></PopoverContent></Popover>
     </div>
   )
 }
@@ -3891,6 +3901,7 @@ const SCENES = {
   members: () => <MemberListScene />,
   rowMenu: () => <RowMenuScene />,
   rowMenuLate: () => <RowMenuScene late />,
+  'scrollAway-late': () => <LateOpenScene />,
   ...Object.fromEntries(['menu', 'popover', 'anchored', 'list', 'card'].map((kind) => ['scrollAway-' + kind, () => <ScrollAwayScene kind={kind} />])),
   tableRemove: () => <TableRemoveScene />,
   tableRemoveOwn: () => <TableRemoveOwnScene />,
@@ -6537,7 +6548,20 @@ async function runChecks(page, only, claim = () => true) {
     await openThen('list', 'key'); await wheelTo(1400, 200); const was = await watching(); await page.evaluate((c) => window.__refresh(c), change); await d.settle(); await d.focusStable()
     away[`一般清單捲走後${what}`] = (await viewAfter(was)).slice(1)
   }
-  const FIXED = { '焦點已在別處': 'INPUT:搜尋,那一列拆掉', ...Object.fromEntries(['選單', '名片'].map((w) => [`${w}看不到時按 Enter`, '執行 0 次,捲回來看得到、焦點還在,再按一次執行 1 次'])), ...Object.fromEntries(['重抓', '前面插一列', '前面插一列、中途重來一遍'].flatMap((w) => ['key', 'focus'].map((how) => [`捲走後資料${w},${how}`, '還在,畫面沒動']))), '一般清單捲走後前面插一列': '畫面沒動', '一般清單捲走後被刪': '畫面沒動', '捲走後被刪,key': '接到別列的 ⋯,畫面沒動', '捲走後被刪,focus': '接到別列的 ⋯,畫面沒動' }
+  // 還在快捲就打開的才會一打開就收(dropdown-menu.spec.md「邊界案例」);按別的東西、晚一點才由程式打開的不收
+  await scene('scrollAway-late')
+  const above = await page.evaluate(() => {
+    for (const el of [document.documentElement, document.body]) el.style.height = '100%'
+    scrollTo(0, 1900)
+    return document.body.getBoundingClientRect().bottom < 0
+  })
+  if (!above) throw new InstrumentError('整頁沒有捲過一屏,量不到「往外那一層不在畫面上」')
+  await d.click('[data-act="late-more"]'); await waitSel('[data-act="late-item"]', '選單沒打開'); await d.settle(); await d.click('[data-act="late-item"]')
+  await page.waitForFunction(() => window.__calls.lateOpen, null, { timeout: WAIT_CAP_MS }).catch(() => { throw new InstrumentError('程式沒有叫面板打開') })
+  await settleAfterInteraction(page, { frames: LOOKED_FRAMES }); await d.settle()
+  away['選單收完才由程式打開的面板'] = (await awayState()).shown ? '開著' : '被收掉或藏起來'
+  await page.evaluate(() => { for (const el of [document.documentElement, document.body]) el.style.height = ''; scrollTo(0, 0) })
+  const FIXED = { '選單收完才由程式打開的面板': '開著', '焦點已在別處': 'INPUT:搜尋,那一列拆掉', ...Object.fromEntries(['選單', '名片'].map((w) => [`${w}看不到時按 Enter`, '執行 0 次,捲回來看得到、焦點還在,再按一次執行 1 次'])), ...Object.fromEntries(['重抓', '前面插一列', '前面插一列、中途重來一遍'].flatMap((w) => ['key', 'focus'].map((how) => [`捲走後資料${w},${how}`, '還在,畫面沒動']))), '一般清單捲走後前面插一列': '畫面沒動', '一般清單捲走後被刪': '畫面沒動', '捲走後被刪,key': '接到別列的 ⋯,畫面沒動', '捲走後被刪,focus': '接到別列的 ⋯,畫面沒動' }
   const KEPT = '捲走還在,捲回還在', ESC = ',捲走按 Esc →⋯'
   check('F-scroll-away', 'contract', '列上的「⋯」開著選單 / Popover、或焦點只停在它上面時,把那一列捲走 → 焦點不掉到頁面最外層、捲動位置不變、浮層看不到;捲回來接著用;捲走時按 Esc → 回「⋯」。看不到時按 Enter 不執行、只捲回來(選單、名片);資料重抓、前面插一列焦點還在;那一列被別人刪掉就接到別列;三種都一樣,正在看的那一列離表頭的距離不變(一般清單也是)。焦點已在別處的不搶、那一列照常拆(修前六種滾法都掉到 body)',
     Object.entries(away).every(([k, v]) => v === (FIXED[k] ?? (k.includes('focus') ? KEPT : KEPT + ESC))), away)

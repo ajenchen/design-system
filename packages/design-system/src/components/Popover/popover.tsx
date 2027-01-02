@@ -378,7 +378,7 @@ const createPopoverContent = (wrap: typeof outsideWhileOpen) => wrap(React.forwa
     onOpenAutoFocus?.(e)
     if (!e.defaultPrevented) handlePopoverOpenAutoFocus(e)
     // 還在快捲就用指標打開、一打開就被捲走 → 收起,不是藏(dropdown-menu.spec.md「邊界案例」);焦點走「還在裡面」那一條還:畫面不捲回來
-    closeIfSweptAway(regionSourceNode(anchorRegistry), () => { keptFocusRef.current = true; dismiss?.() })
+    if (hideWhenDetached) closeIfSweptAway(regionSourceNode(anchorRegistry), () => { keptFocusRef.current = true; dismiss?.() })
   }
   const exitFocus = useExitStartFocusReturn({
     onCloseAutoFocus: (e: Event) => {
