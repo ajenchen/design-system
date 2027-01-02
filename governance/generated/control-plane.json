@@ -177,7 +177,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 152,
-      "hash": "sha256:5ec97e2e944695b52f448e64db8e8b2c49e5cabce0bcfebd3ed999e56367ed1d",
+      "hash": "sha256:5e26e40e226e33a1c6ce6198525114549cedce5b91b79c0ade262d82a1465fd6",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2866,7 +2866,7 @@
         "scripts/generated/"
       ],
       "files": 926,
-      "hash": "sha256:f401f4ef32b24330d41d168a4151bf8a7bfdf0e0c99bb5adf41b5a2ab9cbab6e",
+      "hash": "sha256:8f1fa163ae7c0544eb4bf5d9f7c808043982519db265c398c14532170380fe33",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -3336,10 +3336,10 @@
           "targetDigest": "sha256:09279283ba95ac0d18cd04ff80b83f680d9e7b760ef63a70e75d84214cf6cd0e"
         },
         {
-          "expectedTargetDigest": "sha256:963c464b3b89ec7665e1e9de98bf2dcac18897328ae0b6974a19ddcf2f9c7414",
+          "expectedTargetDigest": "sha256:e87f80e920c5a81037f97d314861f71de22cc69bf75a423daf4a5046659b6b78",
           "name": "visual-audit",
-          "sourceDigest": "sha256:311a26622773f54e6aa5cff84528c3257ec886ba58c9d4f082bde36ff4fff21a",
-          "targetDigest": "sha256:963c464b3b89ec7665e1e9de98bf2dcac18897328ae0b6974a19ddcf2f9c7414"
+          "sourceDigest": "sha256:513df1153b5419969ce2184e7e7b3906dcffbb84ff789cf8e492369234f86eb9",
+          "targetDigest": "sha256:e87f80e920c5a81037f97d314861f71de22cc69bf75a423daf4a5046659b6b78"
         }
       ],
       "sourceDirectory": "packages/design-system/ds-canonical/skills",
@@ -3559,10 +3559,10 @@
           "targetDigest": "sha256:06fde447fd62e6a04fcd037f2c2febe61dcec1323ed7008b047335f1b65b6942"
         },
         {
-          "expectedTargetDigest": "sha256:13cc39f096e3ff54147f076879666e8f6220ecf7aba292107b9249bef1454a70",
+          "expectedTargetDigest": "sha256:7e38145e005d6c35735ff3de16fd21b907f1d2e2b695634f82b8990ed24c644e",
           "name": "visual-audit",
-          "sourceDigest": "sha256:311a26622773f54e6aa5cff84528c3257ec886ba58c9d4f082bde36ff4fff21a",
-          "targetDigest": "sha256:13cc39f096e3ff54147f076879666e8f6220ecf7aba292107b9249bef1454a70"
+          "sourceDigest": "sha256:513df1153b5419969ce2184e7e7b3906dcffbb84ff789cf8e492369234f86eb9",
+          "targetDigest": "sha256:7e38145e005d6c35735ff3de16fd21b907f1d2e2b695634f82b8990ed24c644e"
         }
       ],
       "sourceDirectory": "packages/design-system/ds-canonical/skills",

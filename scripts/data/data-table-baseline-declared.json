@@ -4681,6 +4681,14 @@
       "seenIn": "edit|md|fixed|t_select",
       "change": "0.1.0-beta.170 打開選單按 Tab 到底部按鈕時不再有兩個框",
       "reason": "選單每一列原本帶一個「裡面的東西拿到焦點時收掉框」的 class;現在焦點走到別的東西上,框一律由清單的根收(command.tsx syncActiveOption),這個 class 用不到了。打開編輯的 5 種選單格、三種大小、兩種列高共 30 格,雲端實量(6b117906f,run 53308015214):元素數不變、幾何 0、style 0、像素 0,只有每一列少這一個名字;比 class 前把它補回基準的寫法,其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^(?=relative (?:h-1 overflow-hidden rounded-full bg-secondary|grow overflow-hidden rounded-full h-1) )",
+      "replacement": "hc-edge ",
+      "seenIn": "matrix|md|fixed|lg|custom",
+      "change": "0.1.0-beta.170 不再支援 Windows 高對比佈景主題(使用者 2027-01-02T14:44:16Z 同意)",
+      "reason": "進度條與滑桿的底軌原本帶一個只在 Windows 高對比佈景主題才生效的 class,那組樣式整個拿掉了,class 也跟著拿掉。自訂格裡放進度條或滑桿的那幾格,元素數不變、幾何 0、style 0、像素 0,只少這一個名字;比 class 前把它補回基準的寫法,其餘差異照算。47dccbe19 本機實量 12 項自訂格全部相同、套到 48 次"
     }
   ],
   "added": [

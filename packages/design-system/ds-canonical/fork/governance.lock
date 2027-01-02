@@ -959,7 +959,7 @@
     {
       "schemaVersion": 1,
       "file": "codex/agents/skills/visual-audit/SKILL.md",
-      "sha256": "d60814526ddc4b5802253d34028382641d4d332dfd9e5df7fa5a928c2ed36644",
+      "sha256": "4bbb6a9428fe9c0766884bbcefc2cf7f10094f585480f491153ee3d56d918095",
       "source": "providers/codex/skills/visual-audit",
       "classification": null,
       "destination": null
@@ -2927,7 +2927,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/claude/skills/visual-audit/SKILL.md",
-      "sha256": "5d64186a76689fa4c6a5b4ceffd24a514571931746dc7bd43e25267337e33adf",
+      "sha256": "382390e8c879f12b3c7e7b96568f1eae14c452bfa23b80263d0ec1fc562db4d3",
       "source": "skills/visual-audit/SKILL.md",
       "classification": null,
       "destination": null
@@ -3903,7 +3903,7 @@
     {
       "schemaVersion": 1,
       "file": "providers/codex/skills/visual-audit/SKILL.md",
-      "sha256": "d60814526ddc4b5802253d34028382641d4d332dfd9e5df7fa5a928c2ed36644",
+      "sha256": "4bbb6a9428fe9c0766884bbcefc2cf7f10094f585480f491153ee3d56d918095",
       "source": "skills/visual-audit/SKILL.md",
       "classification": null,
       "destination": null
@@ -4951,7 +4951,7 @@
     {
       "schemaVersion": 1,
       "file": "skills/visual-audit/SKILL.md",
-      "sha256": "73a2dfe29bd3131ac172cfefafd9f4f466e7b7492f75995802e2d0164eb608fd",
+      "sha256": "356405716fbffc15a9e63795062f139e5aff7976c9153da8cf038317edce2756",
       "source": null,
       "classification": null,
       "destination": null
