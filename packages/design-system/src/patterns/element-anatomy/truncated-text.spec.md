@@ -51,7 +51,7 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 **指標進到那段字之前不量截斷、不掛提示的觸發層**(2026-12-22;`TruncatedText` 經 `useTruncated` 的 `enabled`)【AI 推導,依同機實測】:表格首次渲染、篩選、排序、捲動會一次掛上幾百段字,而大多數字從來沒有人滑過。
 - 指標在那段字上動的那一下同步量完、掛好,之後照舊(字換了、寬度變了都重量),所以提示的長相、出現時機、讀屏內容都不變;觸控走同一條路。
 - 指標不動、字從底下捲過去不算(捲動中不重畫)。
-- 裡面有元素(例:連結)的,第一次畫完就量 —— 鍵盤聚焦進來沒有指標可等。掛上時還沒有、之後才換出連結的(交給它的內容換了,或裡面的元件自己換的),焦點第一次進到裡面的那一下當場量完、掛好;程式放的焦點不強制同步重畫(可能還在 React 的 effect 裡),那一次不出提示。
+- 裡面有元素(例:連結)的,第一次畫完就量 —— 鍵盤聚焦進來沒有指標可等。掛上時還沒有、之後才換出連結的(交給它的內容換了,或裡面的元件自己換的),焦點第一次進到裡面的那一下當場量完、掛好;程式放的焦點不強制同步重畫(可能還在 React 的 effect 裡),緊接著的那次重畫才量,放不下就由 `Tooltip` 補開。
 - 閘 `scripts/gates/browser/data-table-scroll-cost.mjs` S6(數讀寬度的次數)。
 
 ## 何時用 / 何時不用
@@ -93,7 +93,9 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 - **焦點停在外面那一個上時,由它當觸發點**(2026-12-26,BL-1336):焦點不會經過裡面的字,提示只掛在字上就變成滑過看得到、鍵盤停上去看不到。
   - 連結的檢視、麵包屑、表格的網址格與標題格 → `<TruncatedText>` 的內部參數 `host`(DS 內部用):觸發點換成連結或按鈕,量的照舊是字。滑過連結的任何一處都出,跟滑過字相同。
   - 人員欄位(頭像 + 名字)與單選的標籤、自己畫的值、有框的連結 → 整個欄位(「觸發欄位裡的純文字值」下一段);頭像出名片,兩個不一起開。
-  - 表格這類在按鍵處理裡自己搬焦點的地方,第一次停上去也要出 → 按下導覽鍵的那一刻先量好。
+  - 表格這類在按鍵處理裡自己搬焦點的地方、產品自己 `focus()`,第一次停上去也要出 → 焦點到的那一下只量那一段,放不下就在同一次重畫補開(`tooltip.tsx` `opensOnFocus`)。
+    - 按鍵本身一段字都不量:先量就得猜焦點會去哪,猜不準就整頁一起量(0.1.0-beta.168 起按任何功能鍵都這樣,Esc 關選單、PageDown 跟著變慢;BL-1617、BL-1627)【AI 推導】。
+    - AG Grid 37.0.0 也是焦點到了那一格才判([baseTooltipStateManager.ts#L232-L242](https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-stack/src/tooltip/baseTooltipStateManager.ts#L232-L242)),要顯示前才讀那一格的寬([tooltipFeature.ts#L48-L64](https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/tooltip/tooltipFeature.ts#L48-L64))。
   - 唯讀的 Select、Combobox「不限」、DatePicker、NumberInput、Field 裡的單選(焦點停在外框)→ `host`。
   - 表格的可編輯格與可排序表頭:停點是格子、排序區自己 → 整張表一個 `FocusedTextTip`(BL-1366),停上去的下一格才量、才出;不一格掛一個,捲動不多花時間。表頭平常放得下、焦點到了才被 ⌄ 擠窄的也算;開著時資料換了,提示跟著換(BL-1371)。格裡自己是停點的(標籤、連結、頭像)由它自己出。試算表模式停的是整張表、格上只有游標,不出;進編輯看得到全文。
   - 日期區間的唯讀、停用:一個停點、兩段字 → `useFieldFocusTruncated`,鍵盤停上去、滑過外框任何一處都出起到訖整段,兩段字不各掛一個(BL-1432)。
