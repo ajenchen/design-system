@@ -574,13 +574,14 @@ test('review example pixels:只有規格表內距或說明文字變才證得出;
   const open = async (what) => {
     const page = await context.newPage()
     await page.setContent(html(what))
-    await page.evaluate(async (chunk) => {
-      const { DocTable } = await import(chunk)
+    await page.evaluate(async () => {
+      // 字面字串 = 上面的 docChunks(治理 harness 只准字面字串的 import())
+      const { DocTable } = await import('data:text/javascript,export function DocTable(){}')
       const story = { tag: 0, type: () => null, return: { tag: 0, type: () => null, return: null } }
       const layout = { tag: 0, type: DocTable, return: story, memoizedProps: { children: [] } }
       const own = { tag: 0, type: () => null, return: story }
       for (const el of document.querySelectorAll('#storybook-root *')) el.__reactFiber$x = { tag: 5, return: el.closest('.card') ? own : el.matches('.document-table, .dot') ? layout : story, memoizedProps: {} }
-    }, docChunks[0])
+    })
     await settle(page)
     return page
   }

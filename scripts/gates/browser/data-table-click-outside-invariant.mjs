@@ -544,7 +544,7 @@ const MUTANTS = [
     file: DATA_TABLE,
     expectRed: ['P-hide-keeps-y', 'P-hide-mid-scroll', 'P-first-frame-rows', 'P-first-frame-width', 'P-first-frame-at-once', 'P-first-frame-mid-fling'],
     // 快捲途中那一列另有「藏著時位置沿用藏之前的」(scrollTopOf)守著,只弄壞列高不會紅 → 兩處一起弄壞。只弄壞位置一列都不紅,所以其餘五列驗的仍是列高
-    apply: (src) => replaceOnce(zeroOffset(src), /if \(size > 0 \|\| instance\.scrollElement\?\.clientWidth\) \{/, 'if (true) {'),
+    apply: (src) => replaceOnce(zeroOffset(src), /if \(size > 0 \|\| box\?\.clientWidth\) \{/, 'if (true) {'),
   },
   {
     id: 'shown-keeps-hidden-offset',
