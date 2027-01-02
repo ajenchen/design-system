@@ -89,12 +89,12 @@ cell: ({ row }) => <TruncatedText>{row.original.customerName}</TruncatedText>
 ## A11y 預設
 
 - 截斷才顯示 tooltip(補全被裁文字);未截斷不顯示(避免噪音)。
-- Tooltip 經 Radix `TooltipTrigger`/`TooltipContent`:滑過時出現;宿主可聚焦時,聚焦也會出現(`TruncatedText` 自己不可聚焦,讀屏仍念全文;裡面的連結、按鈕拿到鍵盤焦點時也出現(先是短字、之後才換成連結也一樣:交給它的內容換了、裡面的元件自己換的都算),那一個自己有提示就由它出;**反過來,這段字放在連結、按鈕裡,焦點停在那個連結、按鈕上時也出現**,見下一條;選單列、清單列照 `item-anatomy.spec.md` 的 Hover-only 條)(對齊 W3C APG Tooltip pattern)([來源](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/tooltip/tooltip-pattern.html#L27))。
+- Tooltip 經 Radix `TooltipTrigger`/`TooltipContent`:滑過時出現;宿主可聚焦時,聚焦也會出現(`TruncatedText` 自己不可聚焦,讀屏仍念全文;裡面的連結、按鈕拿到鍵盤焦點時也出現(先是短字、之後才換成連結也一樣:交給它的內容換了、裡面的元件自己換的都算;這是使用者按 Tab 走到的,程式放的見下),那一個自己有提示就由它出;**反過來,這段字放在連結、按鈕裡,焦點停在那個連結、按鈕上時也出現**,見下一條;選單列、清單列照 `item-anatomy.spec.md` 的 Hover-only 條)(對齊 W3C APG Tooltip pattern)([來源](https://github.com/w3c/aria-practices/blob/0f765e4dc33e966026114ac12a8380db1de3b787/content/patterns/tooltip/tooltip-pattern.html#L27))。
 - **焦點停在外面那一個上時,由它當觸發點**(2026-12-26,BL-1336):焦點不會經過裡面的字,提示只掛在字上就變成滑過看得到、鍵盤停上去看不到。
   - 連結的檢視、麵包屑、表格的網址格與標題格 → `<TruncatedText>` 的內部參數 `host`(DS 內部用):觸發點換成連結或按鈕,量的照舊是字。滑過連結的任何一處都出,跟滑過字相同。
   - 人員欄位(頭像 + 名字)與單選的標籤、自己畫的值、有框的連結 → 整個欄位(「觸發欄位裡的純文字值」下一段);頭像出名片,兩個不一起開。
   - 表格這類在按鍵處理裡自己搬焦點的地方、產品自己 `focus()`,第一次停上去也要出 → 焦點到的那一下只量那一段,放不下就趕在同一格畫面補開(`tooltip.tsx` `opensOnFocus`)。
-    - 剛換頁、剛搜尋完或剛打開頁面才出現的字,程式把焦點放上去,第一次不出(包在連結裡的字、裡面包著連結的字都一樣);再按一下鍵走到它、或滑過它照常出。「才出現」從最後一次按功能鍵(Tab、方向鍵、Enter、退格)算起:注音這類輸入法組字的按鍵也算,打字的鍵與空白鍵不算(產品用 j、k 換列的,第一次也不出)。可編輯的格子照下面 `FocusedTextTip` 那一條。user 2027-01-02「不要吧？要看再自己弄就好了吧？」
+    - 剛換頁、剛搜尋完或剛打開頁面才出現的字,程式把焦點放上去,第一次不出(包在連結裡的字、裡面包著連結的字都一樣);再按一下鍵走到它、或滑過它照常出。換頁這一種是 user 2027-01-02「不要吧？要看再自己弄就好了吧？」;剛搜尋完、剛打開頁面也算【AI 推導】。「才出現」從最後一次按功能鍵(Tab、方向鍵、Enter、退格等)算起:注音這類輸入法組字的按鍵也算,打字的鍵與空白鍵不算(產品用 j、k 換列的,第一次也不出);之後才換出連結的,程式第一次放焦點一律不出,不看按過什麼鍵【AI 推導】。可編輯的格子照下面 `FocusedTextTip` 那一條。
     - 量完之後,補開要在這一下跑完就畫好,不排到之後的工作;排了的話,機器忙時下一格畫面還沒有全文。有框的欄位同一條(`lib/flush-soon.ts` `flushSoon`)【AI 推導】。
     - 按鍵本身一段字都不量:先量就得猜焦點會去哪,猜不準就整頁一起量(0.1.0-beta.168 起按任何功能鍵都這樣,Esc 關選單、PageDown 跟著變慢;BL-1617、BL-1627)【AI 推導】。
   - 唯讀的 Select、Combobox「不限」、DatePicker、NumberInput、Field 裡的單選(焦點停在外框)→ `host`。

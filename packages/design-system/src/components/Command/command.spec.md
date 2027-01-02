@@ -119,7 +119,7 @@ Consumer 保留 cmdk 原結構、使用 `<CommandInput>` / `<CommandList>` / `<C
 
   焦點在列以外、同一個面板裡的按鈕或連結上(例:選單底部的「全選」「新增來源」)時,`Enter` 也是按那一顆,不選反白列(2026-12-22);按 `↑` `↓` `Home` `End` 是搬反白,焦點跟著回 home,接著按 `Enter` 選的就是反白列【AI 推導】。
 
-  **反白列的鍵盤框只在「在這裡按 `Enter` 會選到這一列」時畫**(0.1.0-beta.170;使用者 2027-01-02 看到打開選單按 `Tab` 到底部按鈕時畫面上同時兩個框,原話「有bug就修一修」;怎麼分是 AI 推導):焦點在搜尋框、清單、清單捲動區、觸發欄位內的搜尋框 → 畫;走到底部按鈕、欄位裡的「移除」×、列裡的東西、清單外面 → 框讓給那個東西(一個指示器,`focus-canonical.md`),焦點離開頁面也收;強制高對比同一條。讓出時不補滑過底色,選中底色照舊;反白停在原處,焦點回來框就回來。
+  **反白列的鍵盤框只在「在這裡按 `Enter` 會選到這一列」時畫**(0.1.0-beta.170;核對時發現打開選單按 `Tab` 到底部按鈕,畫面上同時兩個框;使用者 2027-01-02 說「有bug就修一修」;怎麼分是 AI 推導):焦點在搜尋框、清單、清單捲動區、觸發欄位內的搜尋框 → 畫;走到底部按鈕、欄位裡的「移除」×、列裡的東西、清單外面 → 框讓給那個東西(一個指示器,`focus-canonical.md`),焦點離開頁面也收;強制高對比同一條。讓出時不補滑過底色,選中底色照舊;反白停在原處,焦點回來框就回來。
   依據:React Aria「we only show the focus ring on the virtually focused collection when are actually interacting with the Autocomplete」(<https://github.com/adobe/react-spectrum/blob/956ecbcb8803f0d0d5d5d973bb169d70c52aea02/packages/react-aria/src/autocomplete/useAutocomplete.ts#L495-L509>);Primer 的搜尋框一失焦就清掉那一列的標示、回來再標(<https://github.com/primer/behaviors/blob/34459f446f1389d29697bdd7bb76fdb44ab1b56b/src/focus-zone.ts#L826-L844>);VS Code 清單失焦時,那一列的外框與底色預設都是空的(<https://github.com/microsoft/vscode/blob/2ec783d855253a817b5787fb48bc6c3d8d31c0c5/src/vs/platform/theme/common/colors/listColors.ts#L57-L63>)。
 
   列裡的輸入框保留自己的方向鍵、`Home` / `End`、`Enter` 與打字(不搬反白、不選這一列),插入點在字尾按 `→` 才走到後面那一個。`Esc` 不規定、照舊交給外殼。實作 `command-row-keys.ts` `routeCommandRowKeys` + `command-row-roles.ts` `syncCommandRows`;判定與 Sidebar / TreeView / FileUpload 同一份 `../../lib/roving-list-keyboard.ts` `resolveRovingKey`,消費者不另寫。

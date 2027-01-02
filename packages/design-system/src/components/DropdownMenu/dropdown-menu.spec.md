@@ -293,7 +293,7 @@ user 附條件同意的三句原話、逐家出處,與「Radix 按 `Tab` 不動�
 - **Dark mode / density**:走 MenuItem + Popover SSOT 自動 adapt;density 不鎖、跟觸發點那一區(2026-11-11 user「浮層密度:跟按鈕」;鎖 md 會讓項目高對不上 lg 的觸發點;經 Portal 掛到 body 仍讀得到區塊的密度 —— `lib/overlay-density.tsx`),SSOT 見 `tokens/density/density.spec.md`。
 - **大量 item(> 100)**:先重想資訊架構(選值場景改用 SelectMenu 系 + searchable);確定要上千項時開 `virtualScroll`(見「長選單只畫看得到的列」)。
 - **才剛打開就被捲走 → 收起,不是藏**(2027-01-02,BL-1629):還在快捲就用滑鼠、觸控或筆按列上的「⋯」,按下去時那一列還在,畫面一更新就捲走了。這一份還沒給人看過,留著只會把焦點放在看不到的地方,再按 `Esc` 整張表跳回那一列。所以按觸發鈕打開後 12 個影格內(60Hz 螢幕約 0.2 秒、120Hz 約 0.1 秒;`../../lib/watch-shift.ts` `STILL_FRAMES`),外面一捲、觸發鈕跟著看不到就收起,焦點還給觸發鈕、畫面不動。
-  - 其餘照 `../Popover/popover.spec.md`「錨點只露一小條」只是藏起來、按 `Esc` 捲回那一列(BL-1234):用鍵盤打開的(焦點還給觸發鈕會把那一列捲回來,等於跟正在捲的人搶畫面)、看過一陣子才捲走的、由程式打開的、沒有在捲而觸發鈕自己不見的。
+  - 其餘照 `../Popover/popover.spec.md`「錨點只露一小條」只是藏起來、按 `Esc` 捲回那一列(BL-1234):用鍵盤打開的(焦點還給觸發鈕會把那一列捲回來,等於跟正在捲的人搶畫面)、看過一陣子才捲走的、由程式打開的、沒有在捲、觸發鈕還在頁面上只是看不到的(例:暫時不畫);整顆被拿掉的照 `../../../ds-canonical/references/keyboard-model-canonical.md`「關了之後焦點去哪」收起。
   - **Popover 與用它做的(Select、Combobox、PeoplePicker、DatePicker、TimePicker)照同一條,同一支程式**(`../../lib/overlay-focus-return.ts` `closeIfSweptAway`)。表格的格子點下去才換成欄位,按到的字已經不在,所以看的是那一格。跟選單差一點:不分是捲走還是被版面推走,按到的那一格整個看不到就收;沒有寬度(重新載入時先不畫、自己縮起來)的不算。導覽卡照舊只藏:開導覽的那顆鈕不是它指的對象,按了就消失也一樣。【AI 推導:使用者看過圖同意的是選單那一條,這裡是同一個情況(2027-01-02「有bug就修一修」)】
   - 對照 AG Grid 37.0.0(<https://unpkg.com/ag-grid-community@37.0.0/dist/package/main.esm.mjs>):格裡的選項清單在表身一捲就收起,不管開了多久(50157–50165 行,`suppressScrollWhenPopupsAreOpen` 沒開時);收起編輯器把焦點還給格、不捲動(13939 行)。我們多一個「才剛打開」的條件,跟它不同:看過之後才捲走的只藏起來(BL-1234)。【AI 推導:還沒看過就收起、只管指標按觸發鈕打開的;12 個影格是沿用「算停下」的同一個數,沒有比過別的值】
   - 機械閘 `scripts/gates/browser/data-table-row-under-pointer-invariant.mjs`。

@@ -102,7 +102,7 @@ Material 3 的滑過底色與焦點框是兩個元素;有格游標的六家日�
 **虛擬游標的框只在「鍵盤」下畫。** 真 DOM 焦點由瀏覽器的 `:focus-visible` 決定這次畫不畫;虛擬游標(`aria-activedescendant` / cmdk `data-selected` / Radix `data-highlighted`)
 的框畫在沒有真焦點、或焦點由程式搬動的那一項上,要自己判斷。兩類用兩個訊號,不能共用:
 
-- **會搶反白的浮層選單看反白來歷**:最後搬動反白的是鍵盤才畫框(`useCursorMover() === 'keyboard'`)。
+- **會搶反白的浮層選單看反白來歷**:最後搬動反白的是鍵盤才畫框(`useCursorMover() === 'keyboard'`)。cmdk 清單另看焦點在不在,見 `command.spec.md`「A11y 預設」。
   - 滑鼠移過項目就是搶,算滑鼠搬的;停著不算。
   - 算鍵盤搬的:方向鍵 / Home / End / PageUp / PageDown / Tab / Esc,以及焦點不在文字輸入框時的其他鍵(單獨的修飾鍵不算)。
   - **在文字輸入框裡打字不算搬**(字元 / Backspace / Delete / 空白是在編輯文字,反白跳到第一個符合項是函式庫的自動落點),打字前是什麼畫法就維持什麼:滑鼠點進輸入框 → 底色;Tab 進來 → 框;先按過 `↓`(已經是框)再打字 → 還是框。

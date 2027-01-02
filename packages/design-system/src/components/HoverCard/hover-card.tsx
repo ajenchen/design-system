@@ -80,7 +80,7 @@ const HoverCard = ({ openDelay = MOTION_DELAY_RICH_MS, closeDelay = MOTION_DELAY
 
 // 觸控也走滑過(2026-12-04,BL-006):Radix 的觸發點與內容讀到觸控指標就不開 / 不關(excludeTouch),
 // 這兩處在 Radix 讀之前讓它照滑鼠那條路走(lib/touch-hover.ts;開啟 / 關閉延遲照舊)。consumer 自己的 handler 先跑、看到的是真的指標種類。
-// 不是鍵盤給的焦點不開卡(規則同 Tooltip,tooltip.spec.md「A11y 預設」「程式搬來的焦點不顯示」):Radix 的 onFocus 一律排開啟 ——
+// 不是鍵盤給的焦點不開卡(規則同 Tooltip,tooltip.spec.md「A11y 預設」「不帶鍵盤焦點框的焦點不顯示提示」):Radix 的 onFocus 一律排開啟 ——
 // 滑鼠關掉對話框、焦點還給觸發點時卡片自己跳出來;滑鼠點下去的聚焦又多排一次,蓋掉滑過那一次的計時編號(react-hover-card handleOpen 不清舊的),
 // 離開時取消不到,卡片會在剛打開的對話框上面冒出來。鍵盤 Tab / Esc 還回來的焦點(:focus-visible)照開,滑過照開。
 // 點下去的聚焦只放行手指的(focusFromPress):手機上點一下就是靠這次聚焦開卡。卡片開著時用滑鼠點觸發點,卡片本來就不收(HoverCardContent `onPointerDownOutside`)。
