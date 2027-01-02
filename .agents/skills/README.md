@@ -27,7 +27,7 @@
 | | `story-writing/` | 寫、改、合併、檢閱範例 |
 | | `prototype/` | 比稿與原型 |
 | | `ui-flow/` | 把原型整理成流程畫布 |
-| | `delivery-handoff/` | 產品定案後的交付包 |
+| | `delivery-handoff/` | 定案的功能交給別人接手:文件加操作流程 |
 | | `product-story-film/` | 產品宣傳影片;帶可執行程式,套件只裝在工作資料夾 |
 | 修 bug | `bug-fix-rhythm/` | 多個修正的進行節奏 |
 | | `scan-similar-bugs/` | 修完後掃同類 |

@@ -185,7 +185,7 @@
       "sourceWorkflow": "packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md",
       "classification": "provider-neutral",
       "projection": "provider-copy",
-      "description": "Create a stakeholder-ready delivery handoff for a confirmed final product or feature.",
+      "description": "Hand over a confirmed feature on any platform: one short document of what the screens cannot show, next to its UI flow.",
       "declaredIdentifiers": [],
       "allowedAssumptions": []
     },

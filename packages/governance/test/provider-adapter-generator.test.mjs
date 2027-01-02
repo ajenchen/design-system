@@ -2868,12 +2868,12 @@ test('every canonical skill is classified and SKILL, references, and scripts are
   )
   await rm(leakedSurface)
 
-  const leakedReference = resolve(canonicalRoot, 'delivery-handoff/references/handoff-template.md')
+  const leakedReference = resolve(canonicalRoot, 'ui-flow/references/build.md')
   const originalReference = await readFile(leakedReference, 'utf8')
   await writeFile(leakedReference, `${originalReference}\nUse the Claude Task tool.\n`)
   assert.throws(
     () => scanCanonicalSkillSemantics({ sourceRoot, registry: PROVIDER_REGISTRY, semantics: PROVIDER_SKILL_SEMANTICS }),
-    /delivery-handoff:semantic assumption mismatch.*provider-identity.*provider-native-tool.*ADAPTER-BLOCKED/,
+    /ui-flow:semantic assumption mismatch.*provider-identity.*provider-native-tool.*ADAPTER-BLOCKED/,
   )
   await writeFile(leakedReference, originalReference)
 
@@ -2884,7 +2884,7 @@ test('every canonical skill is classified and SKILL, references, and scripts are
     await writeFile(leakedReference, `${originalReference}\n${authorityLeak}\n`)
     assert.throws(
       () => scanCanonicalSkillSemantics({ sourceRoot, registry: PROVIDER_REGISTRY, semantics: PROVIDER_SKILL_SEMANTICS }),
-      /delivery-handoff:provider view cannot be canonical authority or edit\/execute\/enumeration target.*ADAPTER-BLOCKED/,
+      /ui-flow:provider view cannot be canonical authority or edit\/execute\/enumeration target.*ADAPTER-BLOCKED/,
       'generated provider views may be discovery/delivery projections, never canonical authority or edit targets',
     )
   }

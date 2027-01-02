@@ -20,22 +20,7 @@
     },
     {
       "path": ".agents/skills/delivery-handoff/SKILL.md",
-      "sha256": "ef404de160821c5020bcd3619bd4ae1d31905ede47ba106a440647dd6f09f377",
-      "mode": "644"
-    },
-    {
-      "path": ".agents/skills/delivery-handoff/references/flow-diagram.md",
-      "sha256": "5437c526804b0b36404a0d34e6d6b9853d3a5fd9c6f56c4fd940c613e2e274fb",
-      "mode": "644"
-    },
-    {
-      "path": ".agents/skills/delivery-handoff/references/handoff-template.md",
-      "sha256": "cb74a15b7fbe6fb9d5deab77ff65647ca9d2a4e18f8f56f8cd2ea0e7b5312d18",
-      "mode": "644"
-    },
-    {
-      "path": ".agents/skills/delivery-handoff/references/inventory-checklist.md",
-      "sha256": "791905ee615e86ea80746a8a728f0bced23733fd587ea6b83de57f56054cb91c",
+      "sha256": "8aa2432819f8430f1928a90cf8c55c1986921f57815b24749268c5fbb04bcda8",
       "mode": "644"
     },
     {
@@ -570,17 +555,12 @@
     },
     {
       "path": ".agents/skills/ui-flow/SKILL.md",
-      "sha256": "8c6afff31f8264f6b1a19f0a04da0cb39558066d9a4ec847db92c21e67a9a10d",
+      "sha256": "85cbc82eb6b05653f0dd371e2b4f7043c04cfee7579ea0df80fd46bcea5109de",
       "mode": "644"
     },
     {
       "path": ".agents/skills/ui-flow/references/build.md",
-      "sha256": "022865c5fe10f0e20a976b152ffaaf06e2a7cda62f204bb4056d3dac50a1bfc2",
-      "mode": "644"
-    },
-    {
-      "path": ".agents/skills/ui-flow/references/review.md",
-      "sha256": "d082bb1f42ec20e75ac187926d5e34fb24d74452707039aec30a411fe778aabb",
+      "sha256": "6d1276dd2cd1d8553d326686b301fc4c2110fd9cf8da58f9f37ff738ac6996d0",
       "mode": "644"
     },
     {
@@ -630,22 +610,7 @@
     },
     {
       "path": ".claude/skills/delivery-handoff/SKILL.md",
-      "sha256": "2e737ee765713db005be5c41b898c539202346460fcc421164d668c9e640dac6",
-      "mode": "644"
-    },
-    {
-      "path": ".claude/skills/delivery-handoff/references/flow-diagram.md",
-      "sha256": "5437c526804b0b36404a0d34e6d6b9853d3a5fd9c6f56c4fd940c613e2e274fb",
-      "mode": "644"
-    },
-    {
-      "path": ".claude/skills/delivery-handoff/references/handoff-template.md",
-      "sha256": "cb74a15b7fbe6fb9d5deab77ff65647ca9d2a4e18f8f56f8cd2ea0e7b5312d18",
-      "mode": "644"
-    },
-    {
-      "path": ".claude/skills/delivery-handoff/references/inventory-checklist.md",
-      "sha256": "791905ee615e86ea80746a8a728f0bced23733fd587ea6b83de57f56054cb91c",
+      "sha256": "57128227efb1f97dbf20c2776d4724506450a4a3bade008438cde218a3d562e1",
       "mode": "644"
     },
     {
@@ -1180,17 +1145,12 @@
     },
     {
       "path": ".claude/skills/ui-flow/SKILL.md",
-      "sha256": "f66943790ed7478c40569e44d21af5f335f7a4510401124ccdeac984d67df98e",
+      "sha256": "10ee374277b72c5d1217ee8da75072f274af6ea169e9f8cdbdba433604cd254e",
       "mode": "644"
     },
     {
       "path": ".claude/skills/ui-flow/references/build.md",
-      "sha256": "022865c5fe10f0e20a976b152ffaaf06e2a7cda62f204bb4056d3dac50a1bfc2",
-      "mode": "644"
-    },
-    {
-      "path": ".claude/skills/ui-flow/references/review.md",
-      "sha256": "d082bb1f42ec20e75ac187926d5e34fb24d74452707039aec30a411fe778aabb",
+      "sha256": "6d1276dd2cd1d8553d326686b301fc4c2110fd9cf8da58f9f37ff738ac6996d0",
       "mode": "644"
     },
     {
@@ -1290,7 +1250,7 @@
     },
     {
       "path": ".storybook/main.ts",
-      "sha256": "b494230d860930120ff84572411154f0c62aa5ca03d74cbd6e0d66de63361bd2",
+      "sha256": "4ebf1afd05726f4a8535cec4bbf62fb25e50152524453df94da7d13ad886db65",
       "mode": "644"
     },
     {
@@ -1480,12 +1440,12 @@
     },
     {
       "path": "governance/consumer-governance.md",
-      "sha256": "46cdbe582a678398aa7a87973c835e29d2001603e1aa879d0f687cce079672e7",
+      "sha256": "dc4848721136607d1cc077471b6d5fa0e593c4e6d2265761f3e98b1c8d7696e0",
       "mode": "644"
     },
     {
       "path": "governance/lock.json",
-      "sha256": "dd26235e6e405df5e2a0196fbd2dfd3197c973a9dfc884a563d9d6fb2f0d1777",
+      "sha256": "5759825049b5a42de6a5eb02f1f98d7d5607af6af8f9f199b10a43f488594172",
       "mode": "644"
     },
     {

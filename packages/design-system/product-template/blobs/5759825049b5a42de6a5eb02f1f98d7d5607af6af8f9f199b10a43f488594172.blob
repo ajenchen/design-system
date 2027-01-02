@@ -42,7 +42,7 @@
     "implementationSha256": "98b74118fb5b410b77ad2994aa9105fa7609c7353822f8c5213cce54d94f0af4"
   },
   "payload": {
-    "forkCorpusLockSha256": "f66de182c78a1128c53d86df2c7ef41e274852d5f9e8ba4b8a570011281a30f7",
+    "forkCorpusLockSha256": "0edeb14b57acb20fb583371f43fe607e8d3676efa2b9be357ad7957f91b48fc8",
     "discoveryPolicySha256": "fba289aeeb5a3f11139b9589f7ab08b5e8c8799c7bdf8f0ea57ebfeb8e7c9da6",
     "providerMaterializersSha256": "732e85b01a12e7dd19469e26e4427f0e0cfe5117a78fc9f69c2f0f89702f463a",
     "providerLifecycleSha256": "bdc2825555478cb737407089644f4e0fe6034a91e3147f37da784dff28fc19c1",
@@ -53,13 +53,13 @@
       "claude": {
         "instructionSha256": "e68f439d4e62d31ccbdfcc9e14e9f7b0986fa3f623df12415d17ee2f2ff22345",
         "hookSha256": "c77294149d5fbefa0f9a5b8bb00ecfcb563a0c13cbc48a85511f19091b189d1a",
-        "skillsSha256": "4afe573a50cee82216df29ece18772f7258137713445cf6f0000a178e1054dd9",
+        "skillsSha256": "45c7a27e4772506d0a22d66eb57c66aa491220bbca564c2cad3580d62a2607dd",
         "treeDigests": {}
       },
       "codex": {
         "instructionSha256": "4787dc2564c0daa58637937fef68706bfc8be8ce2b11aa4a3c0b238e60d10ef2",
         "hookSha256": "673ed8a90b039f37d3900619f74293842542b2b574fbf54c99ea4bcd5ea71898",
-        "skillsSha256": "ade8b959361d13b80a46180a2dc11c1bdad477e353292fda38c1e04570cf77f6",
+        "skillsSha256": "972fd268656e47417da2d4d2c6bbd43c43452e202d6b95de80fb12086ebe5e84",
         "treeDigests": {}
       },
       "generic": {
@@ -74,7 +74,7 @@
     },
     "governanceCheckSha256": "0ae1f7e8180d488d52a4da4a2adbc7e4182500ca4240cd51c8c47047694ef190",
     "utilityRegistrySha256": "0bf3d20a395a05026ab8771060beaadd45a9298fea100ed1b8ec339c7fcf5cf4",
-    "sharedSkillsSha256": "d8354e478fdadd652bb2392fbbe4d94991a1834cdb9f73bb790c98f618ae3ffa",
+    "sharedSkillsSha256": "2c85ddc911590b672701b82b92a0dec592c688f0829258ae4c964f914416a6c9",
     "sharedSkillCount": 13,
     "requiredScripts": {
       "audit:a11y": "node scripts/audit-consumer-a11y.mjs",
@@ -97,7 +97,7 @@
       ".github/workflows/audit.yml": "10abae84db1009fcb2d4036b465dac94270d28971b7a284bca73ba2057142bc4",
       ".github/workflows/sync-design-system.yml": "caf032478cdf9f0bee59a64c0c125a0a9c38e314118fde60244fd6bfec8044ba",
       ".npmrc": "2984e2fb8b6ba8fad758ad0e18c3bc49be706a1e1ed56e1fc2b45ec4dfdc7f07",
-      "governance/consumer-governance.md": "46cdbe582a678398aa7a87973c835e29d2001603e1aa879d0f687cce079672e7",
+      "governance/consumer-governance.md": "dc4848721136607d1cc077471b6d5fa0e593c4e6d2265761f3e98b1c8d7696e0",
       "governance/provider-cli-toolchain.json": "5280bc83de46486d6fd13e29349eee849d347970ed5fdf32412d463629124170",
       "governance/provider-cli-toolchain.package-lock.json": "d0a5fceebe21101b67848e7ace1856e9bc35f6532e4ba4deaf64462fe4fc81bb",
       "governance/schemas/content-debt-baseline.schema.json": "34be0eec6bee58a945df130dd86077f7c70531de3d2b7f5aa400699b66a7f292",

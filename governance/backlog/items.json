@@ -40657,7 +40657,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/skills/ui-flow/references/build.md:43",
+              "at": "packages/design-system/ds-canonical/skills/ui-flow/references/build.md:12",
               "anchor": "錯誤畫面的備註"
             }
           ],
@@ -40673,7 +40673,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/skills/ui-flow/references/build.md:43",
+              "at": "packages/design-system/ds-canonical/skills/ui-flow/references/build.md:12",
               "anchor": "使用者接下來能做什麼"
             }
           ],
@@ -41025,8 +41025,8 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/skills/ui-flow/references/build.md:43",
-              "anchor": "錯誤畫面用同一句訊息就夠時"
+              "at": "packages/storybook-config/README.md:187",
+              "anchor": "錯誤用同一句訊息就夠時"
             }
           ],
           "reason": "「這個情境先不用有備注，因為可能就是同一句就夠了」:產品流程的那一則已拿掉;技能寫明同一句訊息就夠時不寫備註",
@@ -56104,8 +56104,8 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/skills/ui-flow/references/build.md:37",
-              "anchor": "新分頁有 Storybook 工具列"
+              "at": "packages/storybook-config/README.md:200",
+              "anchor": "新分頁只有工具列和這個畫面"
             }
           ],
           "reason": "「我點了畫布流程裡面的元素不會出現 dev mode」:先前給的是單獨一則範例的網址,本來就沒有外框與 Dev Mode。交接規則寫明分享帶外框的網址,單獨的 iframe.html 只開預覽;之後給的都是帶外框的",
@@ -63585,7 +63585,7 @@
           "state": "landed",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/skills/ui-flow/references/review.md:24",
+              "at": "packages/design-system/ds-canonical/skills/ui-flow/references/build.md:29",
               "anchor": "流程圖的排法也都一樣"
             },
             {
@@ -63609,7 +63609,7 @@
               "state": "landed",
               "landed": [
                 {
-                  "at": "packages/design-system/ds-canonical/skills/ui-flow/references/review.md:24",
+                  "at": "packages/design-system/ds-canonical/skills/ui-flow/references/build.md:29",
                   "anchor": "流程圖的排法也都一樣"
                 }
               ],
@@ -76945,8 +76945,8 @@
           "reason": "「不能切換 主題等mode」:問句,原因:範本把 theme 與 density 寫死;範本已拿掉那一行。產品既有 8 份由產品庫自己改,不在這棵樹",
           "landed": [
             {
-              "at": "packages/design-system/ds-canonical/skills/ui-flow/references/build.md:13",
-              "anchor": "沿用既有的 Storybook preset"
+              "at": "packages/design-system/ds-canonical/skills/ui-flow/references/build.md:8",
+              "anchor": "流程 story 不寫 `globals`"
             }
           ],
           "review": {

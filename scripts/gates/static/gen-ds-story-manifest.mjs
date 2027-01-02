@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
- * @takes-over packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md#Phase 1 「Component / story 母集 = `node scripts/gates/static/gen-ds-story-manifest.mjs` 產出的 manifest(禁憑記憶列)」
- * @implements packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md#Phase 1 「Component / story 母集 = `node scripts/gates/static/gen-ds-story-manifest.mjs` 產出的 manifest」
+ * @implements packages/design-system/ds-canonical/rules/work-process.md#本機檢查 「最後一次新增 / 改名 story 後重生一次」
  * gen-ds-story-manifest.mjs — 產生出貨的範例清單
  *
  * @gate-contract
@@ -14,7 +13,6 @@
  *
  * 誰讀這份清單:
  *   - check_full_story_visual_interaction_sweep.sh:稽核報告的則數不得少於 totalStories
- *   - delivery-handoff 技能:元件與範例的母集
  *   - 產品端:套件公開路徑 `@qijenchen/design-system/ds-story-manifest.json`(範本 README 叫人讀它)
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
@@ -61,7 +59,6 @@ const manifest = {
     canonicalSource: 'storybook-static/index.json(npm run build-storybook 的產出)',
     consumedBy: [
       'packages/design-system/ds-canonical/hooks/check_full_story_visual_interaction_sweep.sh(totalStories)',
-      'packages/design-system/ds-canonical/skills/delivery-handoff/SKILL.md(元件與範例的母集)',
       '產品端:@qijenchen/design-system/ds-story-manifest.json(範本 README「Before composing a DS component」)',
     ],
     generatedAt: new Date().toISOString(),

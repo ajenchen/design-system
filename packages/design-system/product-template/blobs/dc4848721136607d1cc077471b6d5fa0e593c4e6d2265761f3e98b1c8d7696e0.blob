@@ -139,9 +139,10 @@ product-owned `governance/package-skills.json`, then run `npm run skills:refresh
 - Package authors only publish `skills/<name>/SKILL.md`: no extra field or registration, and no
   format beyond the platform prefix below.
 - A skill for another platform starts its description with that platform (`iOS app: …`) and does only that
-  platform. The design system's skills that build, check, or hand over screens do only the web and
+  platform. The design system's skills that build or check screens do only the web and
   hand over by reading those descriptions, so they name no package and a new platform needs no change here;
-  when it is unclear and both are installed, `/ui-flow` asks once. Each package must also work alone: never point into the other package's files.
+  when it is unclear and both are installed, `/ui-flow` asks once. Delivering a finished feature is the same on
+  every platform: `/delivery-handoff` writes the document and takes the flow from that platform's skill. Each package must also work alone: never point into the other package's files.
 - The generated folders ignore themselves in Git: do not commit or edit them. Names come from the
   full package name, so other packages never change them: `example-ios-components-build-screen`; names are cut at 64 characters and descriptions at 1024,
   the limits of the Agent Skills format. Edited ones are written back by the next `skills:refresh`.

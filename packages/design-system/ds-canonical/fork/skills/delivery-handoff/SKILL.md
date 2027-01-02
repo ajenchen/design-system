@@ -1,80 +1,39 @@
 ---
 name: delivery-handoff
-description: Generate stakeholder-ready handoff documentation when a product / feature is confirmed final. Produces Storybook handoff page + UI flow diagram + component usage inventory + token consumption report + a11y checklist + per-screen spec. Invoke via /delivery-handoff when user says「要交付」「handoff」「交付文件」「給 X 團隊的文件」「產品確認要上線了」. **只在產品確認 final 後才 invoke**,非 prototype 階段。
+description: 把定案的功能交給別人接手（哪個平台都用這支）：一份只寫「畫面上看不出來的事」的文件，加上操作流程，放在同一個 Storybook 資料夾。Invoke via /delivery-handoff when user says「要交付」「handoff」「交付文件」「給 X 團隊的文件」「產品確認要上線了」，或要替定案的功能寫 PRD、需求文件。還沒定案不用，走 /prototype；只要流程圖走 /ui-flow。
 ---
-
-> **Product-role projection(build 自動)**:本 skill 的執行步驟已只保留本 product repo 實際存在的指令。DS-author-only executor 會被改寫為 browser/manual/product-CI 等價驗證,不得在 product 中嘗試不存在的腳本。
 <!-- @implements node_modules/@qijenchen/design-system/ds-canonical/skills/design-system-audit/references/rule-placement.md#觸發層級 「**user 主動叫的服務**(`on-demand`,理由寫 `service`):做原型、拍片、交付包、指定的獨立審查……是 user 要的產出,不是防線,可以 user 叫才跑;但說明不得宣稱定期 / 自動」 -->
 
-# Delivery Handoff Workflow
+# 交付一個功能
 
-功能定案後，把流程、每個畫面的規格、用到的元件與設計代碼，整理成一份給工程、PM、QA 或其他團隊看的交付包。內容一律取自真實的程式與 Storybook，不另畫示意圖。
+一個功能一個資料夾：一份文件，加上操作流程。讀者點資料夾先看到文件，再從文件走進流程。
 
-## When to run
+## 開始前
 
-使用者說要交付、要 handoff、要給某團隊的文件，或產品確認要上線，而且下面的前提都成立時執行。
+- 功能已經定案，程式合併了或準備合併，畫面檢查過、沒有非修不可的問題（網頁用 `/product-ui-audit`，沒有 P0；別的平台用它的技能寫的那一道）。少一項就先補那一項。
+- 範圍（一個畫面、一條流程或整個模組）和讀者，先從對話、需求和程式找；找不到才問，一次問完。
 
-還在比方案走 `/prototype`。只要檢查設計系統用得對不對，走 `/product-ui-audit`。只要一張可操作的流程畫布，走 `/ui-flow`。
+## 做法
 
-## Preconditions
+1. **做流程。** 有畫面的部分，網頁用 `/ui-flow`，別的平台用它的元件庫附的技能；怎麼認是哪個平台，照 `/ui-flow`「先認要做哪個平台」。已經有流程就更新，不另畫一張。
+2. **寫文件。** 要不要寫、怎麼寫、放在哪裡，照 `@qijenchen/storybook-config/README.md`「放在哪裡、怎麼分」；沒有要寫的，就只交流程。內容從程式、流程、測試和使用者的決定來，不憑印象。已經寫在 PRD、需求文件或計畫檔的，搬過來或連過去；同一件事只留一處。
+3. **補沒有畫面的步驟。** 跨系統或排程，用一張 Mermaid 圖說明誰先誰後，出錯和重試也要畫；每一步都對得到程式或規格，並寫明從流程的哪一張畫面接過去。圖怎麼放進文件也照同一段；還沒公開的內容，不貼到外部網站轉圖。
+4. **走一次。** 點資料夾，再點開每個連結。文件的每一條規則，都在產品或測試裡對過一次。找沒參與的人看流程時，文件一起看。文件和產品不一致就改到一致；只有會改變產品結果，或對外分享等於做出需求裡沒有的承諾時，才停下來問。
+5. **回報。** 給連結、讀者是從哪句話判定的、還沒驗的（例：還沒用讀屏聽過、自動檢查沒列到的畫面），以及還沒決定的事。
 
-- 功能已定案，有書面或對話裡的確認。
-- 只做網頁；別的平台不走這支，怎麼認照 `/ui-flow`「先認要做哪個平台」。
-- `/product-ui-audit` 沒有 P0。P1 有處理計畫（建議，不擋）。
-- 程式已經合併，或即將合併到 main。
+## 文件寫什麼
 
-少了必要的一項，先補那一項，不先出交付包。
+開頭用兩三句寫：給誰用、解決什麼、現在能做到哪裡（例：只能看，還不能新增），並連到流程。接著只回答讀者會問、畫面卻看不出來的事，用不到的不寫。講到的畫面，連到流程裡的那一張：
 
-## 5-Phase Workflow
+| 讀者會問 | 例：退款 |
+|---|---|
+| 誰能做？界線在哪？ | 客服可以退 5,000 元以內，超過要主管核准。 |
+| 出錯、中斷，或兩個人同時做呢？ | 同一筆只會退一次。銀行沒回應時每 10 分鐘再查一次，查到結果才算退成。 |
+| 畫面以外會發生什麼？ | 退款成功就寄信給買家，每天凌晨 2 點跟銀行對帳。 |
+| 哪裡看起來像錯，其實是故意的？ | 退款後庫存沒有增加，因為貨退回來驗收過才加。 |
+| 怎樣算做對？ | 當天退的每一筆，隔天都出現在對帳單上，金額相同。 |
+| 這次不做什麼？還有什麼沒決定？ | 不做部分退款。跨國手續費誰付，等財務決定。 |
 
-### Phase 0 — Scope & audience
+元件清單、設計代碼清單、尺寸和逐頁規格都不寫，讀者從流程看：網頁的流程點畫面就有，建置時跟著更新；別的平台照它的技能，畫面改了要重做流程才會更新。
 
-先從使用者的話、需求文件和程式找出下面三件事。範圍和讀者找不到才問，一次問完；格式沒說就用預設，並在回報寫明用了哪一種、可以換成什麼【AI 推導 2026-12-23】。
-
-1. **範圍**：一個畫面、一條完整流程，還是整個模組。
-2. **給誰**：這會決定重點，判定不出來就一定要問。工程和 QA 看實作參考、錯誤與邊界狀態；PM 看業務規則與邊界情況；設計看做法的理由；其他團隊看怎麼開始用。
-3. **格式**：預設是 Storybook 頁。讀者不進 Storybook 時，另附 Markdown（可轉成 PDF）。
-
-### Phase 1 — Inventory 生成
-
-照 [inventory-checklist](references/inventory-checklist.md) 對目標功能的程式跑一次，得到元件、設計代碼與無障礙清單。數字都來自指令，不憑印象。
-
-- Component / story 母集 = `inspect the installed package public exports and shipped stories` 產出的 manifest(禁憑記憶列)
-  - 產品端讀套件附的 `ds-story-manifest.json`。它列出設計系統全部的元件和 story：交付頁要連到某個元件的範例時，名稱和 story id 照它寫。
-
-### Phase 2 — UI flow 圖生成
-
-先看這條流程有沒有現成的 `/ui-flow` 流程畫布：
-
-- **有畫布**：交付頁連過去，不另畫一張。Markdown 要附圖時，從同一份流程資料匯出 Mermaid。
-- **沒有**，或跨系統、後端時序、還沒有畫面的步驟：照 [flow-diagram](references/flow-diagram.md) 手寫 Mermaid。使用者要能操作的流程圖時才跑 `/ui-flow`。
-- **一半有、一半沒有**：兩種圖都放，各畫自己的那一段，寫明從哪一步接過去。
-
-圖上的每一步都要有依據，不一致時改圖。能操作的步驟對回程式裡的路由、點擊處理或導頁；不能操作的步驟對回規格，或程式裡的排程與 API。
-
-### Phase 3 — Per-screen spec sheet
-
-每個畫面、對話框或流程步驟寫一份，格式照 [handoff-template](references/handoff-template.md)「Per-screen Markdown Spec 範本」。寫使用者看到什麼、能做什麼、會得到什麼結果，不是照抄程式註解。錯誤、空白、載入中與邊界情況必寫，否則工程和 QA 會在這裡出錯。
-
-### Phase 4 — Handoff Storybook page
-
-在 Storybook 建 `Apps/{app-kebab-name}/{Feature Name} Handoff`，讓讀者打開一頁就看到全貌。放哪些 story、檔案放哪裡，照 [handoff-template](references/handoff-template.md)「Storybook Handoff Page 結構」。
-
-### Checkpoint — Handoff evidence/readback receipt
-
-交付前逐項打開確認，再把結果寫進回報：
-
-- 範圍與讀者，以及讀者是從哪句話或哪份需求判定的。
-- 交付頁連結。有 Markdown 就附路徑。
-- 每個畫面都有規格，每個連結都點得開，流程圖的每一步都對得到畫面、程式或規格。
-- 無障礙有幾項通過、哪幾項還要人看。
-
-從需求、程式和測試判定得出答案的問題，自己改好再繼續，交付包不用先送使用者核准。只有兩種情況停下來問：發現會改變產品、UI 或 UX 結果的取捨，或對外分享等於做出需求裡沒有的商業承諾。
-
-## 世界級 handoff 標準(reference)
-
-對標 Figma Dev Mode 與 Zeplin（點得到元件、設計代碼與間距，逐頁規格）、Shopify Polaris 的 pattern 頁（流程、用法、邊界情況都有），以及 Material Design（畫面、規格、程式碼並列）。要量尺寸、間距或查設計代碼，讀者按 Storybook 工具列的「DS Devmode」再點元件就看得到，交付頁不自己畫標註。
-
-## Non-goals
-
-不含程式碼審查、實作與修錯、業務需求文件、發布排程與分支策略。
+讀者打得開 Storybook 就只給網址。打不開時，那個平台的工具能匯出成單一檔案，就給那個檔案；不能的，給同一份 Markdown，配上建置產生的流程圖片（網頁在 `storybook-static/ui-flow/<story id>/`）。都不另寫一份。
