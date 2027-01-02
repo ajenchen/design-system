@@ -4684,7 +4684,7 @@
     },
     {
       "attr": "class",
-      "pattern": "^(relative flex cursor-default select-none items-center data-\\[selected=true\\]:text-foreground (?:(?! data-\\[selected=true\\]:has-).)*?data-\\[selected=true\\]:(?:focus-ring-inset|bg-neutral-hover))(?=\\s|$)(?! data-\\[selected=true\\]:has-\\[:focus-visible\\]:outline-none)",
+      "pattern": "^(relative flex cursor-default select-none items-center data-\\[selected=true\\]:text-foreground .*? p-0 rounded-none(?: data-\\[selected=true\\]:(?:focus-ring-inset|bg-neutral-hover))?)(?! data-\\[selected=true\\]:(?:has-|focus-ring-inset|bg-neutral-hover))(?=\\s|$)",
       "replacement": "$1 data-[selected=true]:has-[:focus-visible]:outline-none",
       "seenIn": "edit|md|fixed|t_select",
       "change": "0.1.0-beta.170 打開選單按 Tab 到底部按鈕時不再有兩個框",
