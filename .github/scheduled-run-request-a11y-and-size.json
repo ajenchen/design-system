@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "branch": "claude/170-os-daily",
-  "reason": "中文 500 粗細在真的 Windows 與 Mac 上由哪個字面畫,加 Mac 捲軸把手的正式那一趟(a11y-and-size.yml)",
-  "requestedAt": "2027-01-02T06:29:09.372Z"
+  "reason": "捲軸把手那一支的對照組,在兩台各跑一次(a11y-and-size.yml)",
+  "requestedAt": "2027-01-02T06:40:32.121Z"
 }

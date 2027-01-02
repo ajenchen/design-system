@@ -289,10 +289,11 @@ const BROKEN = { unguarded, pinned }
  * 拖過盡頭放開,也不准跳到那一端的:按在把手以外、右鍵、按著時多了列。兩件都量:停在哪、表格自己寫到最底幾次。
  * 多載的那一格只看「表格寫到最底幾次」,不看停在哪:機器忙的時候,瀏覽器會把還沒處理完的拖曳補上,多載之後、放開之前就自己捲到底(BL-1503;
  * 每張畫面占住 60ms,各 24 次:0.1.0-beta.169 有 1 次、拿掉我們那段有 2 次停在最底,放開前後都沒有再動)。
- * 300 列時把手從箭頭後面開始、長 23–25px(自訂的窄捲軸沒有箭頭,在 0–26px)。沒有箭頭的 Mac 不量按箭頭那兩格 */
+ * 300 列時把手從箭頭後面開始、長 23–25px(自訂的窄捲軸沒有箭頭,在 0–26px)。沒有箭頭的 Mac 不量按箭頭那兩格;
+ * 「自訂的捲軸沒有箭頭」那一條在 Mac 上拿掉也看不出來(本來就沒有),那一格的對照改用「以為按在把手上」 */
 const PRESS_CELLS = [{ slow: 1, to: '過頭', press: 9, on: '最上面的箭頭', arrow: true }, { slow: 1, to: '過頭', press: ARROW + 27, on: '把手正下方的軌道' },
   { slow: 1, to: '過頭', button: 'right', on: '把手(右鍵)', unguarded: true }, { slow: 1, to: '過頭', add: true, on: '把手、還按著時多載 50 列', unguarded: true },
-  { slow: 1, to: '過頭', press: 29, custom: '::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#888}', on: '自訂 8px 捲軸的把手正下方', unguarded: true },
+  { slow: 1, to: '過頭', press: 29, custom: '::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#888}', on: '自訂 8px 捲軸的把手正下方', unguarded: ARROW > 0 },
   // 橫的:16 欄各 300px,把手從箭頭後面開始、長約 127px
   ...[{ press: 9, on: '橫捲軸最左邊的箭頭', arrow: true }, { press: ARROW + 182, on: '橫捲軸把手右邊的軌道' }, { button: 'right', on: '橫捲軸的把手(右鍵)', unguarded: true }].map((cell) => ({ ...cell, slow: 1, to: '過頭', x: true }))].filter((cell) => ARROW || !cell.arrow)
 /** 放開時怎麼判,逐項直接問:捲軸在 y 100–660、寬 15、箭頭 18、內容 12000,把手 24.5 高(在最頂時 18–42.5)。回「放開後被寫到哪」,null = 沒有動它 */
