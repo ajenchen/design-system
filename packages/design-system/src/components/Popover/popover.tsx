@@ -375,6 +375,8 @@ const createPopoverContent = (wrap: typeof outsideWhileOpen) => wrap(React.forwa
   const keptFocusRef = React.useRef(false)
   // consumer 的先跑、沒擋才接 DS 預設(同 Dialog / Sheet;BL-1450:修前傳了就整個取代,沒擋的會落到 Radix 預設 = 右上 ×)
   const handleOpenAutoFocus = (e: Event) => {
+    // 「互動過外面」每次打開從頭記(同 dropdown-menu-keyboard.ts 新的一份內容)。收起途中又打開也經過這裡:用觸發鈕關掉的那一下,Radix 等到關完才回報成按在外面,不清就留到這一次 → 收起時不還給觸發鈕
+    interactedOutsideRef.current = false
     pointAtContent(triggerNodeRef?.current, e.currentTarget as HTMLElement) // 收起途中又打開:Radix 剛寫回它自己的 id
     onOpenAutoFocus?.(e)
     if (!e.defaultPrevented) handlePopoverOpenAutoFocus(e)
@@ -475,7 +477,7 @@ const createPopoverContent = (wrap: typeof outsideWhileOpen) => wrap(React.forwa
           // 輕量浮層,header/footer 用 py-tight(layout-space)→ 鎖 layout-space=md 保持精簡 padding;寫在上面那組屬性之後,
           // 覆蓋讀到的版面間距檔位。[data-layout-space="md"] 有 reset selector(layoutSpace.css「鎖回標準密度」段)→ lg 上正確回到 md。
           data-layout-space="md"
-          onOpenAutoFocus={(e) => { interactedOutsideRef.current = false; focusReturn.onOpenAutoFocus(e); handleOpenAutoFocus(e) }}
+          onOpenAutoFocus={(e) => { focusReturn.onOpenAutoFocus(e); handleOpenAutoFocus(e) }}
           onCloseAutoFocus={(e) => { exitFocus.onCloseAutoFocus(e); interactedOutsideRef.current = false }}
           onInteractOutside={handleInteractOutside}
           onPointerDownOutside={onPointerDownOutside}

@@ -399,6 +399,7 @@
  *                      滑鼠選的那一項同時從清單移走、連選兩次也一樣(按到的那一項已經不在 ≠ 按在外面)
  *   F-popover-anchor   錨點型 Popover(PopoverAnchor 定位、普通按鈕開,沒有 PopoverTrigger):鍵盤開 → Esc → 焦點回開啟鈕;滑鼠開 → 點選項選完收起 → 焦點回開啟鈕
  *                      (popover.spec.md「A11y 預設」關閉返回;2026-11-27 產品 canary 回報 H20:修前 Radix 沒東西可還,焦點落 body)
+ *   F-popover-reopen   有觸發鈕的 Popover 開著,用滑鼠很快按兩下觸發鈕(收起動畫還沒播完又打開)→ Esc → 焦點回觸發鈕(修前 body)
  *   F-popover-anchor-outside 同一個錨點型 Popover,滑鼠點頁面空白處收起 → 焦點不被搶回開啟鈕(非 modal 不搶)
  *   F-outside-button 小面板、不擋頁面的側板,用右鍵、中鍵點頁面空白處收起 → 同樣不搶(這兩顆鍵按下的那一刻就收,瀏覽器還沒把焦點移走)
  *   F-toast-action     按通知的動作鈕開詳情(並存 Dialog / 非 modal Sheet / 並存 FileViewer / modal Dialog,滑鼠與鍵盤)→ 詳情留著開、焦點在詳情裡;Esc 收起後
@@ -557,7 +558,7 @@
  *   DataTable 游標的有效性不看欄是否可見 → E-datatable-hidden-col;守門不驗收(沒人認領也不重新派)→ E-unchained;
  *   DatePicker 草稿乾淨時也替 consumer 認領 → E-unchained;Combobox 不把「+N」卡算進欄位 → B-overflow;
  *   可聚焦的停用保留 aria-disabled 那一組長相(2026-10-07 前的寫法:滑過變回原本的填色)→ F-look
- *   PopoverContent 沒有觸發點時不記開啟者、不還(2026-11-27 前)→ F-popover-anchor;還焦點當成 modal(按在外面也搶回)→ F-popover-anchor-outside
+ *   PopoverContent 沒有觸發點時不記開啟者、不還(2026-11-27 前)→ F-popover-anchor;還焦點當成 modal(按在外面也搶回)→ F-popover-anchor-outside;收起途中又打開時「按過外面」不歸零 → F-popover-reopen
  *   焦點離開通知不收合 / 收合時不看滑鼠停不停在上面 / 切視窗也收合 → F-toast-resume;整則通知仍是停點 → F-toast-tab-stop;內容不照外框的高裁、字型用 sonner 的 → F-toast-stack
  *   不另外記焦點從哪來 / 握著焦點的那一則消失時不還 → F-toast-layer
  *   導覽卡只記進來那一刻的元素 → F-entered-from-layer;小面板、側板按在外面收起時不問焦點還在不在自己裡面 → 同一列(小面板另有 F-toast-layer);按下的那一刻就收也當成焦點還在裡面 → F-outside-button;按下時不記握著焦點的是誰 → 同一列與 F-toast-layer
@@ -7745,6 +7746,17 @@ async function runChecks(page, only, claim = () => true) {
   const ids = { tabs: 'own-tabs', tabsRenamed: 'own-tabs-2', popover: 'own-popover', auto: 'own-auto', menu: 'own-menu', part: 'own-list', loaded: 'own-list', reopened: 'own-popover' }
   check('F-own-id-linked', 'contract', 'Popover、選單、分頁的內容帶產品自己的 id → 按鈕、分頁的 aria-controls 指到它(收起到一半又打開也是);產品自己指到浮層裡某一塊的不動,那一塊載入完才出現的也不動',
     Object.entries(ids).every(([kind, id]) => linked[kind].id === id && linked[kind].found) && linked.loading.id === 'own-list', linked)
+
+  // ── F-popover-reopen(popover.spec.md「A11y 預設」關閉返回)── 用觸發鈕關掉的那一下,Radix 等到關完才回報成「按在外面」;收起途中又打開沿用同一份內容,那一筆不得留到這一次
+  await scene('ownId_popover'); await d.click('[data-open]'); await waitSel('#own-popover[data-state="open"]', 'popover 沒開')
+  const shutting = await holdExit(page, '#own-popover[data-state="closed"]')
+  await page.evaluate(() => { window.__node = document.querySelector('#own-popover') })
+  await page.click('[data-open]'); await waitSel('#own-popover[data-state="closed"]', '再按一下觸發鈕沒有收起')
+  await page.click('[data-open]'); await waitSel('#own-popover[data-state="open"]', '收起到一半沒有再打開'); await shutting.go(); await d.settle(); await d.focusStable()
+  const again = await page.evaluate(() => ({ same: document.querySelector('#own-popover') === window.__node, inside: window.__node.contains(document.activeElement) }))
+  needs(again.same, '收起到一半再打開:沒有沿用同一個節點,量不到', again)
+  await d.press('Escape'); await closeOverlay(); again.at = (await snap()).active
+  check('F-popover-reopen', 'contract', '有觸發鈕的 Popover 開著,用滑鼠很快按兩下觸發鈕(收起途中又打開)→ 焦點在裡面;Esc 收起後回觸發鈕(修前 body)', again.inside && again.at === 'BUTTON:篩選', again)
 
   // ── F-own-id-focus(同上那種內容,靠 aria-controls 找浮層的三處)──
   const landed = {}, at = () => page.evaluate(() => document.activeElement?.textContent?.trim().slice(0, 12) ?? null)

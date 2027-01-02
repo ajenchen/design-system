@@ -2338,8 +2338,9 @@ export const MUTANTS = [
     // F-menu-delete-parent、F-menu-closes-host 2026-12-25 起不紅:等內容卸載才還時,也認得按的那一層是從這一層開出來的(closedLayerOfLastInput),焦點照樣還得到,只是晚一點
     // 三列 -dialog:確認框卸載到 Radix 還焦點之間隔一個計時器,焦點在 body;trackFocus 微任務排空時都看,快慢機器都看得到
     // F-return-loop 連帶(BL-1368):收起動畫播完才還焦點,就來不及在播完之前從 Alert 再打開同一個對話框
+    // F-popover-reopen 連帶:同一支觀察者也管「收起過、又打開」時把焦點放進去,不認收起就停在觸發鈕上
     // F-own-id-linked 連帶(BL-1450):收起動畫播到一半又打開時,按鈕的 aria-controls 靠同一支觀察者「收起過、又打開」那一段補對;不認收起 = 也不認又打開,Radix 寫回的那個指不到東西
-    expectRed: ['N-esc-tab', 'N-esc-tab-modal', 'N-esc-tab-in-dialog', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-return-loop', 'F-own-id-linked', 'F-mask-middle-press'],
+    expectRed: ['N-esc-tab', 'N-esc-tab-modal', 'N-esc-tab-in-dialog', 'F-remove-table-dialog', 'F-remove-tree-dialog', 'F-move-tree-dialog', 'F-return-loop', 'F-own-id-linked', 'F-popover-reopen', 'F-mask-middle-press'],
     apply: (src) => replaceOnce(src, /if \(closed && !handled\.has\(node\) && node\.isConnected\) \{/, 'if (false) {'),
   },
   ...[
@@ -3208,6 +3209,13 @@ export const MUTANTS = [
     file: 'components/Popover/popover.tsx',
     expectRed: ['F-popover-anchor-outside'],
     apply: (src) => replaceOnce(src, /useTriggerlessFocusReturn\(false\)/, 'useTriggerlessFocusReturn(true)'),
+  },
+  {
+    id: 'popover-reopen-keeps-outside',
+    what: '收起途中又打開時「按過外面」不歸零(修前:只在內容掛上時歸零):用滑鼠很快按兩下觸發鈕,再按 Esc,焦點掉到 body',
+    file: 'components/Popover/popover.tsx',
+    expectRed: ['F-popover-reopen'],
+    apply: (src) => replaceOnce(src, /    interactedOutsideRef\.current = false\n(?= {4}pointAtContent)/, ''),
   },
   {
     id: 'toast-no-hand-back',
