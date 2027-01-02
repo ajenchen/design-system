@@ -74,34 +74,43 @@ export interface ToolbarPanelItemProps extends Pick<React.ComponentProps<typeof 
   active?: boolean
   /** 收進「⋯」且已套用時,選單項右邊標的字;頁面不是中文時才需要給 */
   activeLabel?: string
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  /** 面板內容 */
+  /** 從面板以外的地方叫它打開(例:表頭 ⌄ 的「篩選此欄」給欄位 id):從沒有變成有值的那一次打開。面板用掉之後清成 undefined,下次才叫得動 */
+  openFor?: string
+  /** 面板內容;面板自己的 × 按了就會收,不必另外接 */
   children: React.ReactNode
 }
 
 /**
  * 工具列上「按了開面板」的一顆(篩選、排序、欄位顯示):攤開時是只有圖示的按鈕,面板貼著它;收進「⋯」時是選單項,同一個面板貼著「⋯」。
  * 關掉後焦點回打開它的那一顆,不必自己寫(keyboard-model-canonical.md「關了之後焦點去哪」:從選單項開的 → 那個選單的觸發鈕)。
+ * 開著沒由它自己記,不放在頁面:放在頁面的話,開關一次面板就連同整張表重畫一次(BL-1633)。篩選、排序、顯示哪些欄會改到表格,照舊放在頁面。
  */
-export function ToolbarPanelItem({ priority, icon, label, active, activeLabel = '已套用', ...panel }: ToolbarPanelItemProps) {
+export function ToolbarPanelItem({ priority, icon, label, active, activeLabel = '已套用', openFor, ...panel }: ToolbarPanelItemProps) {
+  const [open, setOpen] = React.useState(false)
+  const [asked, setAsked] = React.useState(openFor)
+  if (openFor !== asked) {
+    setAsked(openFor)
+    if (openFor) setOpen(true)
+  }
   return (
     <ToolbarItem
       priority={priority}
       applied={active ? label : undefined}
       menuItem={
-        <DropdownMenuItem startIcon={icon} startIconClassName={active ? 'text-primary' : undefined} tag={active ? activeLabel : undefined} onSelect={() => panel.onOpenChange(true)}>
+        <DropdownMenuItem startIcon={icon} startIconClassName={active ? 'text-primary' : undefined} tag={active ? activeLabel : undefined} onSelect={() => setOpen(true)}>
           {label}
         </DropdownMenuItem>
       }
     >
-      {({ itemProps }) => <PanelButton itemProps={itemProps} icon={icon} label={label} active={active} {...panel} />}
+      {({ itemProps }) => <PanelButton itemProps={itemProps} icon={icon} label={label} active={active} open={open} onOpenChange={setOpen} {...panel} />}
     </ToolbarItem>
   )
 }
 
 /** 收起的那一顆是 `hidden`、量不到位置也接不到焦點 → 另開一個沒有觸發鈕、錨在「⋯」上的 Popover;兩個同時只開一個 */
-function PanelButton({ itemProps: { ref, ...itemProps }, icon, label, active, open, onOpenChange, width, children }: Omit<ToolbarPanelItemProps, 'priority' | 'activeLabel'> & {
+function PanelButton({ itemProps: { ref, ...itemProps }, icon, label, active, open, onOpenChange, width, children }: Omit<ToolbarPanelItemProps, 'priority' | 'activeLabel' | 'openFor'> & {
+  open: boolean
+  onOpenChange: (open: boolean) => void
   itemProps: { ref: (el: HTMLElement | null) => void } & Record<`data-${string}`, string>
 }) {
   const buttonRef = React.useRef<HTMLButtonElement | null>(null)

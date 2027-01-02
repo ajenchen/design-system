@@ -383,7 +383,7 @@ const TriggerBridge = /* @__PURE__ */ React.forwardRef<HTMLElement, TriggerBridg
  * 那個 commit 裡送到 span 的事件(例:工具列收成只剩圖示時 Button 換成包 Tooltip 的新元素,hooks/use-overflow-items.ts 在新元素的 ref 掛上當下
  * 把焦點還給它;autoFocus 也是這個時點)Radix 收不到 → 鍵盤焦點在它身上,提示卻沒開。
  * 所以:掛上時提示已經活著(沒壓住,或壓住後放開過)的觸發點,照修前把 Radix Trigger 直接包在 span 外面(`mountedLive`,整個生命週期不換);
- * 轉接只留給掛上時壓住的觸發點 —— 長清單的截斷提示就是這一種,減重照舊。它們放開的那一刻 span 早已掛著,那一個 commit 不會有新的聚焦。
+ * 轉接只留給掛上時壓住的觸發點 —— 長清單的截斷提示就是這一種,減重照舊。它們放開的那一刻 span 早已掛著;因為焦點到了才放開的,由下方壓住時的 onFocus 補開。
  */
 const TooltipTrigger = /* @__PURE__ */ React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Trigger>,

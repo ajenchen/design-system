@@ -12,6 +12,7 @@
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#消費者變異點(hook options) 「清單、日曆、時間面板打開的那一刻,已經出來的提示收掉」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#公開與用法(2026-12-05) 「**`ref` 掛在放字的那一格**,不掛外面整顆」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#`open` 控制而非條件 wrap(canonical) 「掛上時還沒有、之後才換出連結的(交給它的內容換了,或裡面的元件自己換的),焦點第一次進到裡面的那一下當場量完、掛好」
+ * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#`open` 控制而非條件 wrap(canonical) 「緊接著的那次重畫才量,放不下就由 `Tooltip` 補開」
  * @implements packages/design-system/src/components/Combobox/combobox.spec.md#單行溢出 「焦點在「+N」上、全部放得下而「+N」不見了 → 交給這次放回來的第一顆(它的移除鈕或頭像),放回來的都沒有東西可停(唯讀的純文字標籤)→ 交給欄位;停用的欄位自己也停不住 → 交給它原來位置的下一站,沒有才上一站」
  * @implements packages/design-system/src/components/Tag/tag.spec.md#A11y 預設 「握著焦點時變寬、不再截斷 → 焦點留到使用者離開,那之後不進 Tab 序」
  * @implements packages/design-system/src/components/DataTable/data-table.spec.md#Inline Edit — per-column opt-in 「照樣離開編輯、還原選取,只是不呼叫 `onCellCommit`」
@@ -225,7 +226,7 @@
  *   E-menu-footer-arrow 同上,點過「全選」再按 ↓ → 焦點回清單那一邊,接著按 Enter 勾的是反白的那一列,不是再按一次「全選」
  *   E-menu-footer-space 單選 SelectMenu 開著、焦點在底部產品放的按鈕上按空白鍵 → 按到那顆按鈕,不選反白的那一項、清單不收(BL-1048)
  *   F-return-ring-key  用滑鼠關掉對話框、焦點還給開啟者(不畫框)→ 之後按方向鍵畫鍵盤框(單按 Shift 不算);產品的 onFocus / onBlur 沒有多收到一次(BL-1048)
- *   T-truncated-late-link   同一段先是短字、之後才換成連結:Tab 到連結 → 一樣顯示全文(BL-1048)
+ *   T-truncated-late-link   同一段先是短字、之後才換成連結:Tab 到連結、程式把焦點放到連結 → 一樣顯示全文(BL-1048、BL-1617)
  *   T-truncated-inner-link  交進來的內容沒變、裡面的元件自己換出連結:Tab 到連結 → 一樣顯示全文(BL-1241)
  *   T-truncated-host   反過來,焦點停在包著字的那一個上(連結欄位、麵包屑、表格的網址格與標題格):Tab 停上去 → 提示顯示全文(BL-1336)
  *   T-truncated-host-own  同上,產品寫在連結上的 onPointerMoveCapture / onFocusCapture 第一次滑過、第一次拿到焦點就收得到,不被量測的處理蓋掉(BL-1336)
@@ -5680,13 +5681,14 @@ async function runChecks(page, only, claim = () => true) {
     onLink.tip === LONG_LINK_TEXT && onInput.tip === null, { onLink, onInput })
 
   // ── T-truncated-late-link ──(按鈕用 Enter 按,焦點留在按鈕上,再 Tab 到剛換上的連結)
-  await d.focus('[data-trunc-load]')
-  await d.press('Enter')
-  await waitSel('[data-trunc-late]', '短字沒有換成連結')
-  await d.settle()
+  const swapIn = async () => { await d.focus('[data-trunc-load]'); await d.press('Enter'); await waitSel('[data-trunc-late]', '短字沒有換成連結'); await d.settle() }
+  // 先由程式放(量過一次就不再是「第一次進到裡面」),重新掛一份再用 Tab 走
+  await swapIn()
+  const placed = await page.evaluate(() => { document.querySelector('[data-trunc-late]').focus(); return new Promise((done) => requestAnimationFrame(() => done(document.querySelector('[role="tooltip"]')?.textContent ?? null))) })
+  await scene('truncatedLink'); await swapIn()
   await d.press('Tab'); const onLate = await tip()
   needs(onLate.on === LONG_LINK_TEXT, 'Tab 沒有走到後來才換上的連結', onLate)
-  check('T-truncated-late-link', 'contract', '截斷的字先是短字、之後才換成連結:Tab 到連結 → 提示顯示全文(修前:不出提示)', onLate.tip === LONG_LINK_TEXT, onLate)
+  check('T-truncated-late-link', 'contract', '截斷的字先是短字、之後才換成連結:Tab 到連結 → 提示顯示全文;程式把焦點放上去 → 下一格畫面就有全文(修前:不出提示)', onLate.tip === LONG_LINK_TEXT && placed === LONG_LINK_TEXT, { onLate, placed })
 
   // ── T-truncated-inner-link ──(焦點還在上一條連結上;換出來的連結排在它後面,再 Tab 一次就到)
   await page.evaluate(() => window.__innerLink('#inner'))
