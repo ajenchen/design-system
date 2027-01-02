@@ -523,10 +523,10 @@
     }
     /* 只靠邊框換色或滑過色說的兩種,畫 2px 框、不填底:
        欄位的「焦點在這裡」「浮層開著」—— 那個模式下所有邊框同一色。認「自己用欄位框寬畫邊框」的那一層 = 欄位外框與就地編輯的檢視外框(只拿框寬去算間距的內層不算,不然會多一圈);連結自己有焦點框,也不算。
-       指令清單與下拉「剛打開、滑鼠帶過去」的反白 —— 一般模式是滑過底色;填底是「已選」。鍵盤搬的不在這裡:它的框哪個模式都是列自己那一條(class 帶 focus-ring-inset),焦點在別處時收起來也只由 Command 根決定(command.tsx `syncActiveOption`)。
+       指令清單與下拉「剛打開、滑鼠帶過去」的反白 —— 一般模式是滑過底色;填底是「已選」。鍵盤搬的不在這裡:它的框哪個模式都是列自己那一條(class 帶 focus-ring-inset),焦點在別處時收起來也只由 Command 根決定(command.tsx `syncActiveOption`)。列裡的按鈕或頭像有鍵盤框時,滑鼠再帶過去也不畫這一條,框留給它。
        寫在「選中」那一段前面:已選又反白的那一列要用選中那段的 -4px。 */
     [class*='-[length:var(--field-border-width)']:is([data-field-open], :focus-visible:not([data-pointer-focus]), :has(:focus-visible:not(a, [data-pointer-focus]))),
-    [cmdk-item][aria-selected='true']:not([class*='focus-ring-inset']) {
+    [cmdk-item][aria-selected='true']:not([class*='focus-ring-inset'], :has(:focus-visible)) {
       outline: 2px solid var(--ring) !important;
       outline-offset: -2px !important;
     }
