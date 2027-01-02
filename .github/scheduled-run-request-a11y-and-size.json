@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "branch": "claude/170-os-daily",
-  "reason": "中文字型第三版:英數字要跟現在逐像素相同,Firefox 與 Safari 一起看(a11y-and-size.yml)",
-  "requestedAt": "2027-01-02T06:44:37.360Z"
+  "reason": "Mac 上拖橫捲軸過頭放開後又退回去:記下是誰寫的(a11y-and-size.yml)",
+  "requestedAt": "2027-01-02T06:52:21.670Z"
 }
