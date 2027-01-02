@@ -136,11 +136,12 @@ product-owned `governance/package-skills.json`, then run `npm run skills:refresh
 - The design system itself is still upgraded only with `sync-all`, which refreshes the skills too.
 - On a branch that still uses 0.1.0-beta.169 or older, the generated folders block `governance:check`: remove
   them there, and run `skills:refresh` after switching back.
-- Package authors only publish `skills/<name>/SKILL.md`: no extra field, registration, or format.
+- Package authors only publish `skills/<name>/SKILL.md`: no extra field or registration, and no
+  format beyond the platform prefix below.
 - A skill for another platform starts its description with that platform (`iOS app: …`) and does only that
-  platform. The design system's skills do only the web and hand over by reading those descriptions, so they
-  name no package and a new platform needs no change here; when it is unclear and both are installed,
-  `/ui-flow` asks once. Each package must also work alone: never point into the other package's files.
+  platform. The design system's skills that build, check, or hand over screens do only the web and
+  hand over by reading those descriptions, so they name no package and a new platform needs no change here;
+  when it is unclear and both are installed, `/ui-flow` asks once. Each package must also work alone: never point into the other package's files.
 - The generated folders ignore themselves in Git: do not commit or edit them. Names come from the
   full package name, so other packages never change them: `example-ios-components-build-screen`; names are cut at 64 characters and descriptions at 1024,
   the limits of the Agent Skills format. Edited ones are written back by the next `skills:refresh`.

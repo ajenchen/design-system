@@ -48943,8 +48943,8 @@
       "orderReason": "排 0.1.0-beta.170。延後理由(user 原話):「八件都排下一版」(出處:他在下一版檢視頁的留言 2026-12-30T17:44:32Z,答的是逐件列出八件、問剩下的部分都排到下一版可以嗎那一題)\n先前(下文的「這一版」指 0.1.0-beta.169):排 0.1.0-beta.169。延後理由(user 原話):「兩題都照妳建議」(出處:新成品頁「有 4 件事這一版補不齊，留到下一版可以嗎？」的留言 2026-12-23T01:51:25Z)",
       "rootCause": "measurement-needs-owner-login-or-hooked-session",
       "goalLink": {
-        "block": "worth-it",
-        "component": "worth-write"
+        "block": "quality",
+        "component": "quality-cross-ai"
       },
       "source": [
         {
@@ -81052,7 +81052,7 @@
             },
             {
               "at": "packages/design-system/ds-canonical/templates/consumer-governance.md:139",
-              "anchor": "no extra field, registration, or format"
+              "anchor": "no extra field or registration"
             }
           ],
           "reason": "「對的話，確保整個是最有效率的最佳實務即可，不要浪費作者和消費者的時間」:消費端 AI 自己跑一支不連網的指令;作者只要放 skills/<名字>/SKILL.md",
@@ -81076,7 +81076,7 @@
             },
             {
               "at": "packages/design-system/ds-canonical/templates/consumer-governance.md:139",
-              "anchor": "no extra field, registration, or format"
+              "anchor": "no extra field or registration"
             }
           ],
           "reason": "「不浪費消費者和作者的時間」:說明裡夾帶的指令在產生清單時自動清掉,作者不用改格式、消費者不用多按一次",
@@ -81321,7 +81321,7 @@
         "block": "quality",
         "component": "quality-regress"
       },
-      "orderReason": "排 0.1.0-beta.170。③:使用者看過結果頁後問「不這版修？」(source[0])。這一版已經把能試的寫法試完,AI 判定不改;他問的是問句,不算同意,要告訴他結果、他點頭才結",
+      "orderReason": "排 0.1.0-beta.171。延後理由(user 原話):「滑鼠移到可編輯格子時淺框晚 0.012 秒出現這件事，這版照 A 先不改，可以嗎？照你建議」(出處:協調者對話 2027-01-02T04:40:36Z;A = 先不改,題目列了兩個選項的優缺)。有寫法能同時守住兩邊才重開\n先前(下文的「這一版」指 0.1.0-beta.170):排 0.1.0-beta.170。③:使用者看過結果頁後問「不這版修？」(source[0])。這一版已經把能試的寫法試完,AI 判定不改;他問的是問句,不算同意,要告訴他結果、他點頭才結",
       "suggestion": "不改。這組動畫換來頁面忙的時候把手照樣跟著手走。之後若有寫法同時守住兩邊再重開:滑過格回到 0.1.0-beta.167 的速度,頁面忙時起捲的把手不比現在晚。另一處小的可以一起看:沒被截斷的字,第一次滑過時不先為全文提示重畫一次",
       "evidence": [
         "found-by/user-followup:使用者問有沒有全盤評估過,BL-1605 全盤比對時量到",
@@ -81341,6 +81341,14 @@
           "goal": {
             "notTaken": "單一題目:這一件要不要這一版修,不是長期目標"
           }
+        },
+        {
+          "date": "2027-01-02",
+          "quote": "滑鼠移到可編輯格子時淺框晚 0.012 秒出現這件事，這版照 A 先不改，可以嗎？照你建議",
+          "ref": "session c761f80b 2027-01-02T04:40:36Z(對話,他本人;他把題目整句引回來再答「照你建議」)。題目有兩個選項:A 先不改(淺框晚約 0.012 秒,頁面忙時捲軸約 0.05 秒就跟著動),B 改回 0.1.0-beta.167 的做法(淺框回到 0.014 秒,頁面忙時捲軸卡約 0.8 秒)",
+          "goal": {
+            "notTaken": "單一題目:這一件這一版先不改"
+          }
         }
       ],
       "quoteCoverage": [
@@ -81348,7 +81356,19 @@
           "source": 0,
           "sentence": "不這版修？",
           "state": "open",
-          "reason": "「不這版修？」:問滑過格的淺框要不要這一版修;這一版六種寫法都試完,每一種都讓別的變差,AI 判定不改,等他看過結果。接手 BL-1615(本項)"
+          "reason": "「不這版修？」:六種寫法試完,每一種都讓別的變差;2027-01-02 把兩個選項的優缺給他看,他答「照你建議」= 這一版先不改。有新寫法才重開。接手 BL-1615(本項)"
+        },
+        {
+          "source": 1,
+          "sentence": "滑鼠移到可編輯格子時淺框晚 0.012 秒出現這件事，這版照 A 先不改，可以嗎？",
+          "state": "open",
+          "reason": "「這版照 A 先不改，可以嗎？」:這是他引回來的題目;這一版維持現在的做法,元件沒有改。接手 BL-1615(本項)"
+        },
+        {
+          "source": 1,
+          "sentence": "照你建議",
+          "state": "open",
+          "reason": "「照你建議」:建議是 A(先不改);以後有寫法同時守住兩邊再改。接手 BL-1615(本項)"
         }
       ],
       "verifiedAt": "311b7756f"
@@ -81802,7 +81822,7 @@
           "landed": [
             {
               "at": "packages/design-system/ds-canonical/skills/ui-flow/SKILL.md:15",
-              "anchor": "先問一次，網頁還是 iOS app？"
+              "anchor": "先問一次要做哪個平台，選項只列網頁和裝了的那幾個"
             }
           ],
           "reason": "「應該支援 app 也支援 web」:網頁由這支做;iOS app 由 iOS 元件庫附的技能做,入口寫清楚怎麼分",
@@ -81818,7 +81838,7 @@
           "landed": [
             {
               "at": "packages/design-system/ds-canonical/skills/ui-flow/SKILL.md:15",
-              "anchor": "先問一次，網頁還是 iOS app？"
+              "anchor": "先問一次要做哪個平台，選項只列網頁和裝了的那幾個"
             }
           ],
           "reason": "「要確認清楚到底要建立的是哪一種」:分不出來就先問一次;「確保用對元件」:iOS app 改用 iOS 元件庫那一套",
@@ -81834,7 +81854,7 @@
           "landed": [
             {
               "at": "packages/design-system/ds-canonical/skills/ui-flow/SKILL.md:15",
-              "anchor": "先問一次，網頁還是 iOS app？"
+              "anchor": "先問一次要做哪個平台，選項只列網頁和裝了的那幾個"
             }
           ],
           "reason": "「我說的是否合理？」:合理,照做了",
@@ -81850,7 +81870,7 @@
           "landed": [
             {
               "at": "packages/design-system/ds-canonical/skills/ui-flow/SKILL.md:15",
-              "anchor": "先問一次，網頁還是 iOS app？"
+              "anchor": "先問一次要做哪個平台，選項只列網頁和裝了的那幾個"
             }
           ],
           "reason": "「最佳實務是？」:先認平台、分不出來才問一次,再交給那個平台的技能",
@@ -82024,7 +82044,7 @@
       },
       "title": "表格剛停下、或藏起來剛打開的那一刻,程式再往上捲一段,內容會多走或往反方向移",
       "rootCause": "scroll-up-into-unmeasured-rows",
-      "orderReason": "排 0.1.0-beta.171。延後理由(分診不符):① 真的滑鼠滾輪、停好之後再捲、按「回到最上面」都剛好;只有程式在表格剛停下的那一刻再往上寫捲動位置才多走,規格建議的捲法是 focusCell;② 沒有檢查紅,0.1.0-beta.169 更差(會被拉回原處);③ 使用者沒有說過這一件",
+      "orderReason": "排 0.1.0-beta.171。延後理由(分診不符):① 真的滑鼠滾輪、停好之後再捲、按「回到最上面」都剛好;只有程式在表格剛停下的那一刻再往上寫捲動位置才多走,規格建議的捲法是 focusCell;② 沒有檢查紅;剛停下那一種 0.1.0-beta.169 更差(會被拉回原處),藏著那一種 0.1.0-beta.169 比較好,但要三件事同時發生才遇得到;③ 使用者沒有說過這一件",
       "suggestion": "先查清楚再改:往上捲進沒量過的列時,新列長高的差補在看得到的列之上。AG Grid 37.0.0 同樣會多走(它不補),不能直接照抄",
       "evidence": [
         "found-by/author:2027-01-02 複驗表格修法時量到",
@@ -82161,6 +82181,26 @@
       "suggestion": "合回點記帳時把技能清單字數分成本庫的與外部的兩個數",
       "evidence": [
         "2027-01-02 治理健康掃描提的;每次開對話都要載入整張清單,現在只記總數"
+      ],
+      "verifiedAt": "311b7756f"
+    },
+    {
+      "id": "BL-1645",
+      "oldIds": [],
+      "kind": "engineering",
+      "status": "open",
+      "goalLink": {
+        "block": "takeover",
+        "component": "take-rules"
+      },
+      "title": "跟使用者講話、派工、出題、出頁、合回的那一段對話,整版沒有載入寫入前與結束前檢查,release:status 只提醒、不擋",
+      "rootCause": "coordinator-session-without-hooks",
+      "valueGate": "recordOnly",
+      "orderReason": "排 0.1.0-beta.171。延後理由(分診不符):① 產品與畫面看不到,是我們自己出題與派工少一道把關;② 沒有檢查紅,雲端檢查與合併前那一道照跑;③ 使用者沒有說過要這一項。這一版收尾前,給他看的最後一頁與最後一題先手動跑那三支檢查",
+      "suggestion": "下一版協調者從開工就在只接設計系統這一個庫、中途不加別的庫、不在 project 裡的工作階段開(packages/design-system/ds-canonical/adapters/claude-root-instructions.md「Hooks」);做不到時,合回點記帳看到「沒有載入」就要求附手動跑過的紀錄,沒有就不讓記。先拿這一版協調者的紀錄重放,把擋錯的寫法(21 次派工裡 9 次)收窄再開",
+      "evidence": [
+        "found-by/not-user-followup:0.1.0-beta.170 目標覆蓋核對找到:16 個合回點 16 個沒有載入,0.1.0-beta.168 讀得到的 42 個也都沒有;只有寫入前或結束前那一份、雲端沒有的檢查有 26 支",
+        "2027-01-02 重放協調者最後一段紀錄:派工 21 次都會被擋,其中 10 次真的沒寫預算、2 次沒帶規格全文(BL-1076、BL-1572),9 次是寫法不合;出題 1 次會被擋(沒寫題目種類與出處);出頁 1 次、推播 2 次放行;結束前那一支沒量到"
       ],
       "verifiedAt": "311b7756f"
     }

@@ -39,6 +39,7 @@ description: Performance audit by measurement for design-system components and p
 
 ## Preconditions
 
+- 只查網頁;別的平台的畫面與程式交給那個平台元件庫附的技能,怎麼認照 `/ui-flow`「先認要做哪個平台」。
 - 目標跑得起來:元件用 Storybook,產品頁用網址。
 - 一次查很多時,先列出重畫最多、檔案最大、context 包最廣的,照影響大小排順序。
 

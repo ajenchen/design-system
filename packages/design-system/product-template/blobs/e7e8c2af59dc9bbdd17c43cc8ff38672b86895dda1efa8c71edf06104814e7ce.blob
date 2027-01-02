@@ -3,7 +3,7 @@ name: performance-audit
 description: Performance audit by measurement for design-system components and product UI — needless re-renders, memo and effect dependencies, bundle size. Invoke when user says「這元件效能如何」「為什麼很卡」「bundle 變大」「re-render 太多」, auto-invoked by `/component-quality-gate` Phase 4.5 (advanced mode) and `/design-system-audit` Dimension D3. Not for network or backend speed.
 ---
 
-<!-- _generated: canonical provider skill projection; source: skills/performance-audit/SKILL.md; provider: codex; do not edit this adapter view. -->
+<!-- _generated: canonical provider skill projection; source: skills/performance-audit/SKILL.md; provider: claude; do not edit this adapter view. -->
 
 > **Product-role projection(build 自動)**:本 skill 的執行步驟已只保留本 product repo 實際存在的指令。DS-author-only executor 會被改寫為 browser/manual/product-CI 等價驗證,不得在 product 中嘗試不存在的腳本。
 <!-- @implements AGENTS.md#稽核 canonical 「D1 設計語言 / D2 程式語言 / D3 效能 / D4 UX / D5 視覺 / D6 原則自檢」 -->
@@ -41,6 +41,7 @@ description: Performance audit by measurement for design-system components and p
 
 ## Preconditions
 
+- 只查網頁;別的平台的畫面與程式交給那個平台元件庫附的技能,怎麼認照 `/ui-flow`「先認要做哪個平台」。
 - 目標跑得起來:元件用 Storybook,產品頁用網址。
 - 一次查很多時,先列出重畫最多、檔案最大、context 包最廣的,照影響大小排順序。
 

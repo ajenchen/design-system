@@ -3,9 +3,9 @@ name: visual-audit
 description: Pixel-level audit of a rendered screen — uneven padding, overlay position, gaps eaten by hover backgrounds, icon/text misalignment, covered content, zoom jumps, dark-mode contrast. Needs an image: the user's screenshot, or one it captures first. Invoke via /visual-audit when user says「視覺對齊不對」「排版有問題」「gap 好像錯了」「看起來歪了」or uploads a screenshot asking「這樣對嗎」,auto-invoked by `/component-quality-gate` Ship phase (D5) and `/design-system-audit` Phase 3.5. Not for keyboard/focus (/ux-audit) or code (/product-ui-audit).
 ---
 
-<!-- _generated: canonical provider skill projection; source: skills/visual-audit/SKILL.md; provider: claude; do not edit this adapter view. -->
+<!-- _generated: canonical provider skill projection; source: skills/visual-audit/SKILL.md; provider: codex; do not edit this adapter view. -->
 
-<!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=claude; strategy=generated-binding-header; assumptionCount=2; assumptionFingerprint=sha256:c5b5780cf03810b7c2802a0afb5060f924c54a02fa1601c246b885ed35f226ce; evidence=packages/governance/canonical/providers.json#claude -->
+<!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=codex; strategy=generated-binding-header; assumptionCount=2; assumptionFingerprint=sha256:c5b5780cf03810b7c2802a0afb5060f924c54a02fa1601c246b885ed35f226ce; evidence=packages/governance/canonical/providers.json#codex -->
 
 ## Provider binding contract
 
@@ -17,7 +17,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 
 # Visual Audit — 看畫面的視覺稽核
 
-程式、規格、token 都對,組合起來的畫面仍可能錯:四邊內距不等、浮層離觸發點太遠、間距被滑過底色吃掉、箭頭壓到內容、深色主題看不清。這支技能只量畫面:不讀程式猜原因,不改程式、規格或 story,把量到的事實交回呼叫的人。缺的場景與斷言也只列出來,由接手修的人補。像素差比對由 `visual-regression` CI 做(DS repo 專用;使用端用自己的截圖基準),本技能不取代它。
+程式、規格、token 都對,組合起來的畫面仍可能錯:四邊內距不等、浮層離觸發點太遠、間距被滑過底色吃掉、箭頭壓到內容、深色主題看不清。這支技能只量畫面:不讀程式猜原因,不改程式、規格或 story,把量到的事實交回呼叫的人。缺的場景與斷言也只列出來,由接手修的人補。像素差比對由 `visual-regression` CI 做(DS repo 專用;使用端用自己的截圖基準),本技能不取代它。只查網頁;別的平台的畫面交給那個平台元件庫附的技能,怎麼認照 `/ui-flow`「先認要做哪個平台」。
 
 ## 要不要跑
 

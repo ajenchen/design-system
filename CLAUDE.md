@@ -12,7 +12,7 @@
 
 `.claude/settings.json` 只登記單一入口 `scripts/run-provider-hook.mjs`,由它依 `packages/design-system/ds-canonical/hooks/registrations.json` 執行 canonical hooks(`packages/design-system/ds-canonical/hooks/`),於 Claude Code lifecycle(PreToolUse / PostToolUse / Stop / SessionStart / UserPromptSubmit)提供**最早的回饋**(寫入當下攔截)。最終判定照 AGENTS.md 開頭「最終 authority 不是本檔」。雲端工作階段只有**只接這一個 repo、中途不 `add_repo`、不開在 project 裡** 時才載入這些 hook:要靠 hook 的工作(協調、合回、發版)照這樣開(實測 → `governance/memory/reference_cloud_governance_loading.md`)。Hook 計數/預算 SSOT = `session_start_governance_check.sh` Check 7。
 
-**推播(`PushNotification`)**:派出去的不推(`rules/work-process.md`「派工單」)。使用者直接對話的那一個:使用者自己那則訊息開始的回合有實質產出,有能力時結尾必推(`stop_self_audit.sh` Mechanism 6 擋);其他回合只有要使用者決定、動手或在等的結果好了才推【AI 推導】。先寫正文再推,其餘寫法照 `propose-options`「一題只答一次」第 4 點;user 原話與閘的判準 → `governance/memory/feedback_push_always_call.md`。
+**推播(`PushNotification`)**:派出去的不推(`rules/work-process.md`「派工單」)。使用者直接對話的那一個:使用者自己那則訊息開始的回合有實質產出,有能力時結尾必推(`stop_self_audit.sh` Mechanism 6 擋);其他回合只有要使用者決定、動手或在等的結果好了才推。先寫正文再推,其餘寫法照 `propose-options`「一題只答一次」第 4 點;user 原話與閘的判準 → `governance/memory/feedback_push_always_call.md`。
 
 ## Skills / Commands / Memory(Claude 專屬 discovery)
 

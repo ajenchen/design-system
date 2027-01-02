@@ -3,9 +3,9 @@ name: propose-options
 description: Auto-invoke when listing options / 建議 / 候選方案,或做給 user 看的決策頁、檢視頁、待辦視圖之前。每個選項先過自檢(問題真的存在 / DS 既有寫法 / ≥ 3 家世界級 / SSOT 住處 / 下游 / 議題全對應),沒過的不當選項給。不適用:user 已明說要做什麼、純說明現況、直接修 bug。
 ---
 
-<!-- _generated: canonical provider skill projection; source: skills/propose-options/SKILL.md; provider: codex; do not edit this adapter view. -->
+<!-- _generated: canonical provider skill projection; source: skills/propose-options/SKILL.md; provider: claude; do not edit this adapter view. -->
 
-<!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=codex; strategy=generated-binding-header; assumptionCount=2; assumptionFingerprint=sha256:13927565dd57d3bc827a95fa37ab32fbc265c7e50194ff8cb8b634f3d4c87118; evidence=packages/governance/canonical/providers.json#codex -->
+<!-- provider-binding: profile=repository-legacy-surfaces-v1; provider=claude; strategy=generated-binding-header; assumptionCount=2; assumptionFingerprint=sha256:13927565dd57d3bc827a95fa37ab32fbc265c7e50194ff8cb8b634f3d4c87118; evidence=packages/governance/canonical/providers.json#claude -->
 
 ## Provider binding contract
 
@@ -82,7 +82,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 
 ## Workflow Output Format
 
-給 user 的題目照下面「中文人話」的 **Format** 寫,並附自檢表。欄名與內容都寫人話,不寫 M 編號與內部術語:
+給 user 的題目照下面「中文人話」的 **Format** 寫。下面的自檢表 AI 自己填、自己留著,不貼給 user;欄名與內容都寫人話,不寫 M 編號與內部術語:
 
 ```markdown
 | 選項 | DS 現有寫法 | 世界級(≥ 3 家) | 規則住哪、誰會擋 | 重複幾處 | 可以拿掉什麼 | 對到你提的第幾點 | 結論 |
@@ -112,7 +112,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 - tsc/build/typecheck →「程式碼(型別)檢查」;preflight →「發版前總檢查」;smoke →「頁面實跑測試」
 - commit/tree clean/merge/branch →「存進版本紀錄/沒有未存改動/合併回主線/分支」
 - grep/rg/playwright/screenshot/gate/verified/done →「全庫搜尋/自動化瀏覽器測試/截圖/把關/驗過了/做完了」
-**Format**:`### <要決定的那一件事,一句話>` → **現況**(一句)→ **選項表**(一個選項一列,優點與缺點並排;缺點含代價與風險;「不做」也是一列)→ 標出**我推**哪一個、為什麼 → 最後一段只放要他回答的那一句。內部做法與規則名稱不寫,除非會影響他選哪一個。
+**Format**:`### <要決定的那一件事,一句話>` → **現況**(一句)→ **選項表**(一個選項一列,優點與缺點並排;缺點含代價與風險;「不做」也是一列【AI 推導】)→ 標出**我推**哪一個、為什麼 → 最後一段只放要他回答的那一句;產品取捨題在同一段後面接一行出處(決策類別、DS 查過、它改的規格),檢查只認同一段。其他內部做法與規則名稱不寫,除非會影響他選哪一個。
 **禁止**:`L1-L7` / `canonical` / `primitive` / `SSOT` / `consume` / `traits` / `M-rule` / `cva` / `tier` / `tokens` / `wrapper` 等內部術語 propose 內裸用。翻譯:canonical/primitive/SSOT/spec →「主檔或標準寫法/共用零件/單一資料源/規格檔」;consume/traits/tier →「沿用/行為類型/層級」;tokens/wrapper →「設計變數/外殼」。
 
 ### 說「有規定」必附 檔:行(原 Sub-rule 2)
@@ -127,7 +127,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 **規則**:任何 URL 一律單獨一行、行內只有 URL 本身;說明文字放上一行或下一行。Markdown link 形式 `[文字](url)` 也行,但裸 URL 絕不與其他字元同行。
 
 ### 要 user 在選項間拍板,用結構化選擇題工具
-**規則**:凡要 user 在產品選項間拍板,一律結構化選擇題(題目裡寫 target 名;要改元件檔的題目點名要改的檔、直接問「用哪一個」,題目那一句不寫「要不要 / 是否 / 建議」—— 寫了,核准就對不到要改的檔;建議與理由寫在選項裡),不用散文列選項再等 user 打字。做了決策頁也一樣:頁面給 user 看,選擇仍用這個工具收。為什麼:選項與 user 選的那一個會一起進對話紀錄,核准對得到是哪一題。這個環境沒有選擇題工具時,才用文字列選項,寫法照下面各節。
+**規則**:凡要 user 在產品選項間拍板,一律結構化選擇題(題目裡寫 target 名;要改元件檔的題目點名要改的檔、直接問「用哪一個」,題目那一句不寫「要不要 / 是否 / 建議」—— 寫了,核准就對不到要改的檔;建議與理由寫在選項裡),不用散文列選項再等 user 打字。每個選項的說明寫「優點…;缺點…」,現況寫進題目;正文不另放選項表(手機會摺疊呼叫工具之前的文字)。做了決策頁也一樣:頁面給 user 看,選擇仍用這個工具收。為什麼:選項與 user 選的那一個會一起進對話紀錄,核准對得到是哪一題。這個環境沒有選擇題工具時,才用文字列選項,寫法照上面「中文人話」的 Format 與下面各節。
 
 ### 題目交給 user 之前必過四道篩(原 Sub-rule 6)
 **規則**:任何一題要列給 user 決定前,逐題回答四問,任一題答「是」就**不准問**,改成直接照答案做或直接收掉:(1) user 已經說過的原則推得出答案嗎?(例:「點擊範圍跟看得到的範圍對齊」→ 按鈕之間的空隙不可能算點到;手機寬的樣子不出題,照 `node_modules/@qijenchen/design-system/ds-canonical/rules/ui-development.md`「以桌機為準,不為手機另做」;顏色與對比的題,用到的 token 正確就維持現狀、不問,token 用錯才修 —— user 2026-12-30「有正確使用 token的情況下以後就不要再問此類問題」);(2) 世界級其實一致嗎?(一致就照做,不叫選擇題;例:選單按下就開 —— Radix 與 React Aria 同為按下開,React Aria 原始碼註解 "For consistency with native, open the menu on mouse/key down");(3) 現行規格已經寫明而且沒壞嗎?(例:側欄列按下不變化,規格明文);(4) 是已經發版、跟這次任務無關的舊事嗎?規格跟 user 說過的話相反 → 照「引原話或規格行當依據前…」最後一段判,查不出先後才問。**研究清單上的題目 ≠ 要問的題目**,轉交前必過篩;題目也要寫成「畫面上看得到什麼 → 要你選什麼」,禁止只給代號。理由:一題假議題的代價是 user 對所有決策的信任。 第 (1) 問含「這一題 user 已經回答過」:多台同時工作時,答覆可能在別台、或送出了還沒進到對話,出題前先讀各台的訊息清點 —— DS repo 專用:先請各台重跑 `scripts/lib/session-asks.mjs --out=`(那份檔只收到產生的那一刻,user 之後又說的話不在裡面,所以每次出題前都重跑),再跑 `node scripts/lib/session-asks.mjs --before-asking=<BL 編號> <各台的 user-asks.json>`,決策頁產生器用 `--asks=` 走同一支判定;使用端自己翻各台對話。(2026-12-22,BL-839)

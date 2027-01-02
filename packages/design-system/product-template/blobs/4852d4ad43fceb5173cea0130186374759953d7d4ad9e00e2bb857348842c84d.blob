@@ -3,7 +3,7 @@ name: code-quality-audit
 description: Clean code 量化稽核 — `any`、沒人用的 export、檔案太長、函式太長、循環相依。全部檔案的判定由 PR 的 CI 跑,本技能讀同一個 commit 的結果來整理與修,不重跑;還沒有 CI 結果時才在本機跑 scope=changed 或 scope=component:X。Auto-chain by `/design-system-audit --deep` Dim 27 + `/component-quality-gate` Ship phase(新元件由它串到)。不管設計規則(/design-system-audit、/product-ui-audit)。
 ---
 
-<!-- _generated: canonical provider skill projection; source: skills/code-quality-audit/SKILL.md; provider: codex; do not edit this adapter view. -->
+<!-- _generated: canonical provider skill projection; source: skills/code-quality-audit/SKILL.md; provider: claude; do not edit this adapter view. -->
 
 > **Product-role projection(build 自動)**:本 skill 的執行步驟已只保留本 product repo 實際存在的指令。DS-author-only executor 會被改寫為 browser/manual/product-CI 等價驗證,不得在 product 中嘗試不存在的腳本。
 <!-- @implements AGENTS.md#元件完成 + Exploration 「merge 前 invoke `/component-quality-gate`(35 項 + visual + clean-code 三層)」 -->
@@ -13,7 +13,7 @@ description: Clean code 量化稽核 — `any`、沒人用的 export、檔案太
 
 ## 為什麼要這 skill
 
-`/design-system-audit` 管設計、規格與共同規則。程式本身整不整潔(型別、檔案與函式長度、沒人用的 export、循環相依)由這支管,它的 Dim 27 指到這裡。
+`/design-system-audit` 管設計、規格與共同規則。程式本身整不整潔(型別、檔案與函式長度、沒人用的 export、循環相依)由這支管,它的 Dim 27 指到這裡。只查網頁的程式(TypeScript);別的平台的程式交給那個平台元件庫附的技能,怎麼認照 `/ui-flow`「先認要做哪個平台」。
 
 ## 6 個 check
 

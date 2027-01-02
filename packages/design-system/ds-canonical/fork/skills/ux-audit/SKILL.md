@@ -22,6 +22,7 @@ description: Behavior audit by operating the screen — keyboard, focus, ARIA st
 
 ## Preconditions
 
+- 只查網頁;別的平台的畫面與程式交給那個平台元件庫附的技能,怎麼認照 `/ui-flow`「先認要做哪個平台」。
 - 看得到、按得到目標:元件用 Storybook,產品頁用跑起來的網址。
 - 一次查很多元件時,先列出全部可操作的元件,照浮層 → 表單 → 清單列 → 單顆控制項的順序走。
 
