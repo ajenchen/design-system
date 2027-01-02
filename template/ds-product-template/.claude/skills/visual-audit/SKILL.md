@@ -17,7 +17,7 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 
 # Visual Audit — 看畫面的視覺稽核
 
-程式、規格、token 都對,組合起來的畫面仍可能錯:四邊內距不等、浮層離觸發點太遠、間距被滑過底色吃掉、箭頭壓到內容、深色主題看不清。這支技能只量畫面:不讀程式猜原因,不改程式、規格或 story,把量到的事實交回呼叫的人。缺的場景與斷言也只列出來,由接手修的人補。
+程式、規格、token 都對,組合起來的畫面仍可能錯:四邊內距不等、浮層離觸發點太遠、間距被滑過底色吃掉、箭頭壓到內容、深色主題看不清。這支技能只量畫面:不讀程式猜原因,不改程式、規格或 story,把量到的事實交回呼叫的人。缺的場景與斷言也只列出來,由接手修的人補。像素差比對由 `visual-regression` CI 做(DS repo 專用;使用端用自己的截圖基準),本技能不取代它。
 
 ## 要不要跑
 
@@ -131,7 +131,3 @@ This canonical workflow contains a committed inventory of legacy assumptions. Re
 1. FAIL 有現成規則可循,或只是工程／治理原因還沒查清 → P2E,自己修完再驗。查不清就回報卡在哪裡,不把它標成通過。
 2. 要改產品／UI／UX SSOT、而且收斂後仍有真取捨 → P2H:題目備妥就先送(稽核還沒跑完也一樣;由整庫稽核叫的除外,全掃完一次給),其餘照做不等(`propose-options`「給 user 的決策頁」);決定之前,那一項不改(哪些算,照 `AGENTS.md` 的 `canonical-decision-authority` 區塊)。
 3. 「第一層缺的」場景與斷言 → P2E,接手的人補。額外觀察留在報告裡;要加成新的查核項時,照第 2 點判。
-
-## 相關
-
-- 像素差比對由 `visual-regression` CI 做(DS repo 專用;使用端用自己的截圖基準),本技能不取代它。

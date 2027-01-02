@@ -38,7 +38,7 @@
     "packages/design-system/ds-canonical/skills/consumer-feedback-triage/SKILL.md": 4,
     "packages/design-system/ds-canonical/skills/deep-audit-cross-codex/SKILL.md": 2,
     "packages/design-system/ds-canonical/skills/independent-review/SKILL.md": 4,
-    "packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md": 4,
+    "packages/design-system/ds-canonical/skills/knowledge-prune/SKILL.md": 2,
     "packages/design-system/src/components/Accordion/accordion.spec.md": 3,
     "packages/design-system/src/components/AgentPanel/agent-panel.spec.md": 5,
     "packages/design-system/src/components/Alert/alert.spec.md": 1,

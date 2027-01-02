@@ -36,7 +36,7 @@ description: Prune governance sprawl across provider-neutral instructions / spec
 
 ## Non-goals
 
-- 不動產品 code(`.tsx` / `.css` / `.ts`)— 只動 governance 文件、hook 與檢查腳本
+- 不動產品 code(`.tsx` / `.css` / `.ts`)— 只動 governance 文件、hook 與檢查腳本;DS 元件的 bug 與漂移歸 `/design-system-audit`,它也不管治理文件多長、有沒有重複
 - 不 retire 被 hook / skill 仍引用的 rule(先改 consumer,再 retire)
 - 不刪歷史 commit / git log
 - 不 rewrite spec.md 內容(只刪 duplicate / 提議合併,實質改寫走 `/design-system-audit`)
@@ -161,7 +161,7 @@ Execution receipt:P0/P1/P2E 的分組、evidence、review binding、rollback；P
 
 ### Phase 4 — P2 resolution + apply
 
-- 每 P2 item 一個獨立 commit(animation trail 可回溯);P2H 只在取得產品／UI／UX 決策後執行
+- 每 P2 item 一個獨立 commit(audit trail 可回溯);P2H 只在取得產品／UI／UX 決策後執行
 - 新 meta-pattern 加進 `packages/design-system/ds-canonical/rules/meta-patterns.md`「# Meta-Pattern 預警」(AGENTS.md 沒有這一章,只有指標)→ 同時**必檢討哪些下游條目冗餘**(上游加 = 下游減)
 
 ### Phase Z reference — Cross-repo SSOT propagation
@@ -221,15 +221,4 @@ Update `${GOVERNANCE_STATE_DIR}/metric-snapshots.jsonl`(provider-neutral Git tel
 
 **Hard rule**:retire 前必照 references/scope-and-proof.md 列完整讀者清單,執行與指引的讀者都改完才動;`git grep` 查整個 repo、不截斷。
 
----
-
-## 世界級對照
-
-跟 Python PEP 387(哪些能立刻刪、哪些要過渡期)、Linux kernel 文件的棄用時程、Elasticsearch ILM(冷資料自動降級)同一種分法:先分級、有期限、最後才刪。
-
-## 與其他 skill 的分工
-
-| Skill | Scope | 不重疊點 |
-|-------|-------|---------|
-| `/design-system-audit` | **full-dim DS code + spec audit**(Phase 0 自建 baseline) | 不管治理文件冗贅 — 找 bug / drift,不 prune governance 大小 |
-| `/knowledge-prune` | **治理文件冗贅 + 行數 + 矛盾** | 不 audit DS code 本體 — 管 governance 不管 DS |
+分級的對照:跟 Python PEP 387(哪些能立刻刪、哪些要過渡期)、Linux kernel 文件的棄用時程、Elasticsearch ILM(冷資料自動降級)同一種分法:先分級、有期限、最後才刪。
