@@ -37,7 +37,8 @@
  *     rule-placement.md「PR 預算裝不下(太慢 / 太貴)才改排程跑同一份」留夜間(nightlyOnlyRemainder 算出理由)。
  *   減掉 ci.yml 任何一行指令(npm 別名展開後)已經點名的 —— 那些 PR 本來就每次跑;再減掉 NIGHTLY_ONLY(逐支附理由留夜間)。
  *   core lane 的成員可以是閘自己(沒有另寫測試檔,經共用跑法 scripts/lib/gate-selftest-meta.mjs 跑現況與對照組):它的檔名在 ci.yml 出現
- *   多半只是跑現況,所以「已經點名」只認共用跑法的指令點名它。
+ *   多半只是跑現況,所以「已經點名」只認共用跑法的指令點名它,或現況與 --selftest 兩行 ci.yml 都有(ranInCi;2027-01-02:以前這種在 PR 再跑一次,
+ *   同一支閘的同一個紅印在兩個 job)。測試檔整支只是替幾支閘呼叫共用跑法的,照它跑的那幾支閘判。
  * 挑選(selectNightlyHarness,純函式):改到的檔在候選的 import 閉包裡(scripts/gates/static/ci-steps-for-changes.mjs 的 importClosure,
  *   同一份掃描器;含測試檔本身;候選是閘自己時 = 那支閘的檔 + 共用跑法的閉包,memberClosure),或是候選自己原始碼寫名字跑的腳本
  *  (spawnedScripts:字串字面寫的 .sh / .mjs / .py … 對到的已追蹤檔;
@@ -102,8 +103,33 @@ export function expandedCiCommandText(doc, scripts) {
 }
 
 const mentionedIn = (text, path) => new RegExp(`(^|[\\s'"=])(?:\\./)?${path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[\\s'";]|$)`, 'm').test(text)
-/** ci.yml 的指令已經把這個成員整支跑過:測試檔 = 點名它;閘自己 = 共用跑法的指令點名它(只跑現況不算) */
-const ranInCi = (text, path) => (isGateMember(path) ? gateMetaCommandTargets(text).includes(path) : mentionedIn(text, path))
+/**
+ * 這支閘的兩面(現況綠、弄壞會紅)PR 都已經直接跑了:ci.yml 有一行不帶參數跑它、也有一行只帶 --selftest 跑它;
+ * 或只跑 --selftest,而閘自己的自測第一格就是現行原始碼(印「現行原始碼(selftest 基準」)。帶別的參數、後面接「|」或「||」(結束碼不是它的)的不算。
+ */
+function bothFacesInCi(text, gate, readText) {
+  const escaped = gate.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const args = [...text.matchAll(new RegExp(`(?:^|\\s)node (?:\\./)?${escaped}([^\\n;&|]*)(\\|)?`, 'gm'))].filter((m) => !m[2]).map((m) => m[1].trim())
+  return args.includes('--selftest') && (args.includes('') || readText(gate).includes('現行原始碼(selftest 基準'))
+}
+/** 測試檔整支只有共用跑法(除了 import 與不帶選項的 runGateSelftestMeta('<閘>') 沒有別的程式)→ 它跑的閘;還驗別的 → 空 */
+function onlySharedRunner(source) {
+  const lines = source.split('\n').map((line) => line.trim()).filter((line) => line && !/^(?:\/\/|#!|import )/.test(line))
+  const gates = lines.map((line) => /^runGateSelftestMeta\('([^']+)'\);?$/.exec(line)?.[1])
+  return gates.every(Boolean) ? gates : []
+}
+/** 讀不到那個檔 → 當成還驗別的,照挑 */
+const repoText = (path) => { try { return readFileSync(join(ROOT, path), 'utf8') } catch { return '' } }
+/**
+ * ci.yml 的指令已經把這個成員跑過,再跑一次是同一件事:測試檔 = 點名它;閘自己 = 共用跑法的指令點名它(只跑現況不算);
+ * 或它要跑的每一支閘,兩面 PR 都已經直接跑了(bothFacesInCi)。夜間不看這個判定,整份照跑。
+ */
+export function ranInCi(text, path, readText = repoText) {
+  const own = isGateMember(path)
+  if (own ? gateMetaCommandTargets(text).includes(path) : mentionedIn(text, path)) return true
+  const gates = own ? [path] : onlySharedRunner(readText(path))
+  return gates.length > 0 && gates.every((gate) => bothFacesInCi(text, gate, readText))
+}
 
 /**
  * 留在夜間、不進 PR 的成員(BL-291 協調者判定 (b),2026-12-08):PR 閘守 ci-workflow-scope.test.mjs「CI is the only PR/push gate and stays
@@ -127,7 +153,7 @@ export const NIGHTLY_ONLY = Object.freeze([
 export const coreLaneFitsPr = (lane, budgetMs) => budgetMs <= lane.memberTimeoutMs
 
 /** 候選:夜間 harness 逐支跑、ci.yml 沒點名、不在 NIGHTLY_ONLY 的測試。回 [{ path, part, timeoutMs, suiteMember }](依 path 排序) */
-export function nightlyHarnessCandidates({ inventory, nightlyOnlyPairs, ciCommandText, exclusions = NIGHTLY_ONLY }) {
+export function nightlyHarnessCandidates({ inventory, nightlyOnlyPairs, ciCommandText, exclusions = NIGHTLY_ONLY, readText }) {
   const excluded = new Set(exclusions.map((entry) => entry.path))
   const out = new Map()
   for (const suite of inventory.suites ?? []) {
@@ -136,7 +162,7 @@ export function nightlyHarnessCandidates({ inventory, nightlyOnlyPairs, ciComman
   }
   for (const path of inventory.direct ?? []) if (!out.has(path)) out.set(path, { path, part: 'direct', timeoutMs: null, suiteMember: false })
   for (const c of coreLaneMembers(inventory, nightlyOnlyPairs)) if (c.fits && !out.has(c.path)) out.set(c.path, { path: c.path, part: `gate-meta ${c.lane.id}`, timeoutMs: c.budgetMs, suiteMember: false })
-  return [...out.values()].filter((c) => !ranInCi(ciCommandText, c.path) && !excluded.has(c.path)).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+  return [...out.values()].filter((c) => !ranInCi(ciCommandText, c.path, readText) && !excluded.has(c.path)).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
 }
 
 /** core lane = 不建 Storybook 的每一條:認宣告的 storybook,不認名字 —— 名字會因為拆段變多(core、core-2 起那幾段),認名字會把拆出去的那幾支當成瀏覽器 lane */
@@ -160,9 +186,9 @@ function coreLaneMembers(inventory, nightlyOnlyPairs) {
  *(瀏覽器 lane,storybook: lane-build;理由都由 inventory 算)。ci.yml 已點名的、與候選重複的不算(PR 本來就跑)。
  * 回 [{ path, reason }](依 path 排序);CLI 用 selectNightlyHarness 判有沒有被這次改動碰到,碰到印 ::warning。
  */
-export function nightlyOnlyRemainder({ inventory, nightlyOnlyPairs, ciCommandText, exclusions = NIGHTLY_ONLY }) {
+export function nightlyOnlyRemainder({ inventory, nightlyOnlyPairs, ciCommandText, exclusions = NIGHTLY_ONLY, readText }) {
   const coreMembers = coreLaneMembers(inventory, nightlyOnlyPairs)
-  const members = new Set([...nightlyHarnessCandidates({ inventory, nightlyOnlyPairs, ciCommandText, exclusions: [] }).map((c) => c.path), ...coreMembers.map((c) => c.path)])
+  const members = new Set([...nightlyHarnessCandidates({ inventory, nightlyOnlyPairs, ciCommandText, exclusions: [], readText }).map((c) => c.path), ...coreMembers.map((c) => c.path)])
   const out = new Map()
   for (const { path, reason } of exclusions) if (members.has(path)) out.set(path, { path, reason })
   for (const c of coreMembers) {
@@ -170,7 +196,7 @@ export function nightlyOnlyRemainder({ inventory, nightlyOnlyPairs, ciCommandTex
     out.set(c.path, { path: c.path, reason: `${c.lane.id} lane 單支預算 ${c.budgetMs / 1000} 秒超過預設 ${c.lane.memberTimeoutMs / 1000} 秒(harness-source-inventory.json memberTimeoutOverrides),PR 分格裝不下,照 rule-placement.md「PR 預算裝不下(太慢 / 太貴)才改排程跑同一份」` })
   }
   // core 以外的 lane(瀏覽器 lane):夜間先建 Storybook 才跑,PR 這一格不建 —— 全部留夜間,被碰到時點名(2026-12-20 規格核對:116 支以前 PR 不跑、也不提醒)
-  const candidatePaths = new Set(nightlyHarnessCandidates({ inventory, nightlyOnlyPairs, ciCommandText, exclusions }).map((c) => c.path))
+  const candidatePaths = new Set(nightlyHarnessCandidates({ inventory, nightlyOnlyPairs, ciCommandText, exclusions, readText }).map((c) => c.path))
   for (const lane of inventory.pairedMeta?.lanes ?? []) {
     if (isCoreLane(lane)) continue
     for (const path of lane.members ?? []) {
@@ -178,7 +204,7 @@ export function nightlyOnlyRemainder({ inventory, nightlyOnlyPairs, ciCommandTex
       out.set(path, { path, reason: `${lane.id} lane 成員(storybook: ${lane.storybook ?? '未宣告'}),夜間先建 Storybook 才跑;PR 這一格只收不需建置的 core lane,照 rule-placement.md「PR 預算裝不下(太慢 / 太貴)才改排程跑同一份」` })
     }
   }
-  return [...out.values()].filter((c) => !ranInCi(ciCommandText, c.path)).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+  return [...out.values()].filter((c) => !ranInCi(ciCommandText, c.path, readText)).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
 }
 
 /** 字串字面寫的可執行檔名 / 路徑('run-all.sh'、'scripts/x.mjs'、`./y.sh`) */

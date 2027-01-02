@@ -99,10 +99,9 @@ import { browserFootprintHit, SPEC_FILE, specReadsOfSource, browserJobsToScope, 
 import { shardCountFromWorkflow } from '../../../lib/ci-shard-count.mjs'
 import { maskComments } from '../../../lib/source-comments.mjs'
 import { isGateMember } from '../../../lib/gate-meta-test-inventory.mjs'
-import { gateMetaCommandTargets } from '../../../lib/script-placement.mjs'
 import { runNodeWherePermissionBitsBind } from '../../../lib/permission-bits.mjs'
 import { baseCandidates } from '../../../gates/static/story-layer-drift-invariant.mjs'
-import { COVERAGE_BASELINE, coreLaneFitsPr, expandedCiCommandText, hitText, INVENTORY, memberClosure, NIGHTLY_ONLY, nightlyHarnessCandidates, nightlyHarnessShards, nightlyOnlyRemainder, nightlyParts, nightlyPartsToRerun, prepareNightlyHarnessEnvironment, recordSeconds, runNightlyHarnessMember, SECONDS, selectNightlyHarness, spawnedScripts, UNRECORDED_SECONDS, withinSeconds } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
+import { COVERAGE_BASELINE, coreLaneFitsPr, expandedCiCommandText, hitText, INVENTORY, memberClosure, NIGHTLY_ONLY, nightlyHarnessCandidates, nightlyHarnessShards, nightlyOnlyRemainder, nightlyParts, nightlyPartsToRerun, prepareNightlyHarnessEnvironment, ranInCi, recordSeconds, runNightlyHarnessMember, SECONDS, selectNightlyHarness, spawnedScripts, UNRECORDED_SECONDS, withinSeconds } from '../../../gates/static/run-nightly-harness-for-changes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
 
@@ -1226,6 +1225,23 @@ for (const [list, bad] of [
   check('候選:逐支 suite 成員 + direct + core lane 單支預算放得進 PR 的(含 nightlyOnly);整包 suite / 建置 lane / 單支預算超過 lane 預設 / PR 已點名(含 npm 別名)不算', () => assert.deepEqual(got, [
     'infra/governance/test/b.test.mjs@members-suite', 'scripts/test-a.mjs@members-suite', 'scripts/test-direct.mjs@direct', 'scripts/test-night-gate.mjs@gate-meta core', 'scripts/test-pr-gate.mjs@gate-meta core',
   ]))
+  // 2027-01-02:同一支閘的現況與自測 PR 已經直接跑了,夜間那一格不再跑第二次(以前同一個紅印在兩個 job)
+  check('兩面 PR 都直接跑了就不挑:現況行 + --selftest 行、或自測第一格就是現行原始碼;對照組:少任何一行、帶別的參數、後面接 | 或 ||、測試檔還驗別的 → 照挑', () => {
+    const G = 'scripts/gates/static/x-invariant.mjs'
+    const H = 'scripts/gates/static/y-invariant.mjs'
+    const T = 'scripts/tests/gates/static/test-x-invariant.mjs'
+    const shared = (...gates) => ['#!/usr/bin/env node', '// 說明', "import { runGateSelftestMeta } from '../../../lib/gate-selftest-meta.mjs'", '', ...gates.map((g) => `runGateSelftestMeta('${g}')`)].join('\n')
+    const both = `npm run a node ${G} && node ${G} --selftest`
+    const first = '現行原始碼(selftest 基準)'
+    const picked = (ci, path, files = {}) => !ranInCi(ci, path, (p) => files[p] ?? '')
+    assert.deepEqual([
+      picked(both, G), picked(`node ${G} --selftest`, G, { [G]: first }), picked(both, T, { [T]: shared(G) }), picked(`${both}\nnode ${H} --selftest`, T, { [T]: shared(G, H), [H]: first }),
+    ], [false, false, false, false], '兩面都有卻還挑')
+    assert.deepEqual([
+      picked(`node ${G}`, G), picked(`node ${G} --selftest`, G), picked(`node ${G} --quick && node ${G} --selftest`, G), picked(`node ${G} && node ${G} --selftest --only=a`, G),
+      picked(`node ${G} || true\nnode ${G} --selftest`, G), picked(`node ${G}\nnode ${G} --selftest | tail -1`, G), picked(both, T, { [T]: shared(G, H) }), picked(both, T, { [T]: `${shared(G)}\nassert.ok(1)` }),
+    ], Array(8).fill(true), '少一面卻不挑')
+  })
   // BL-743(0.1.0-beta.168):core lane 不再只收 nightlyOnlyPairs —— 閘的紅面在 PR 跑(--selftest),它的配對 meta-test 仍只在夜間跑(38c6e99db)
   check('BL-743:單支預算超過 lane 預設的 core 成員留夜間(對照組:跟 test-pr-gate 同 lane、同樣不在 nightlyOnlyPairs,只差預算)—— 不是候選,在留夜間清單(nightlyOnlyRemainder)附由 inventory 算出的理由;NIGHTLY_ONLY 的照它自己的理由列', () => {
     assert.ok(!got.some((c) => c.startsWith('scripts/test-slow-gate.mjs')))
@@ -1425,9 +1441,7 @@ for (const [list, bad] of [
     assert.ok(slow.length > 0, '量具前提:core lane 有單支預算超過預設的成員')
     const browser = realInventory.pairedMeta.lanes.filter((l) => l.storybook !== 'absent').flatMap((l) => l.members)
     assert.ok(browser.length > 100, `量具前提:瀏覽器 lane 成員拿得到資料(只有 ${browser.length} 支)`)
-    // 成員是閘自己時,檔名在 ci.yml 出現多半只是跑現況;共用跑法點名它才算「已點名」
-    const inPr = gateMetaCommandTargets(realText)
-    const want = [...new Set([...NIGHTLY_ONLY.map((e) => e.path), ...slow, ...browser])].filter((p) => !(isGateMember(p) ? inPr.includes(p) : realText.includes(p))).sort()
+    const want = [...new Set([...NIGHTLY_ONLY.map((e) => e.path), ...slow, ...browser])].filter((p) => !ranInCi(realText, p)).sort()
     assert.deepEqual(realRemainder.map((r) => r.path), want)
     for (const r of realRemainder) assert.ok(!realCands.some((c) => c.path === r.path), `${r.path} 同時是候選`)
   })
