@@ -3,8 +3,9 @@ import { flushSync } from 'react-dom'
 
 import { cn } from '@/lib/utils'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/design-system/components/Tooltip/tooltip'
-import { markFocusWithin } from '@/design-system/lib/radix-open-guard'
+import { lateFocusEvents, markFocusWithin } from '@/design-system/lib/radix-open-guard'
 import { useTruncated } from '@/design-system/hooks/use-truncated'
+import { getKeyCount } from '@/design-system/hooks/use-input-modality'
 
 // ── 消費的 SSOT ──
 // - hooks/use-truncated（useTruncated）：截斷偵測引擎 + isTruncated 狀態（本 primitive 的量測核心）
@@ -48,18 +49,6 @@ export interface TruncatedTextProps {
   host?: (text: React.ReactElement) => React.ReactElement
 }
 
-/**
- * 還沒量過時,由外面那一個在滑過、拿到焦點的當下叫量;產品自己寫在它上面的同名處理先跑,不能被蓋掉。
- * 按鍵本身不量:先量好的話要猜焦點會去哪,猜不準就整頁一起量(BL-1617、BL-1627)
- */
-function measuredByHost(el: React.ReactElement<React.DOMAttributes<Element>>, measure: () => void) {
-  const { onPointerMoveCapture, onFocusCapture } = el.props
-  return React.cloneElement(el, {
-    onPointerMoveCapture: (event) => { onPointerMoveCapture?.(event); flushSync(measure) },
-    onFocusCapture: (event) => { onFocusCapture?.(event); measure() },
-  })
-}
-
 /** `display="inline"` 的盒子:行內方塊,寬 = 字寬、最寬到父層,跟同一行的字同一條基線 */
 const INLINE_BOX = 'inline-block max-w-full overflow-x-clip overflow-y-visible'
 
@@ -77,28 +66,31 @@ export function TruncatedText({ children, className, tooltip, display = 'inline'
   const { ref, isTruncated } = useTruncated<HTMLSpanElement>({ enabled: engaged, timing: 'layoutEffect' })
   // 放在有框欄位的值裡 → 全文由整個欄位出(Field/field-value-tip.tsx `useRenderedValueTip`),這段字不量也不出
   const engage = React.useCallback(() => { if (!ref.current?.closest('[data-value-by-field]')) setEngaged(true) }, [ref])
-  // 裡面有元素(例:連結)時可能由鍵盤聚焦進來,沒有指標可等 → 第一次畫完就量。這時還沒有元素、之後才換出連結的(交進來的內容換了,或裡面的
-  // 元件自己換的,後者這裡根本不會重畫)→ 焦點第一次進到裡面的那一下才量(下方 onFocusCapture);沒人碰的字照樣不量
-  React.useEffect(() => {
-    if (engaged || !ref.current?.firstElementChild) return
-    const raf = requestAnimationFrame(engage)
-    return () => cancelAnimationFrame(raf)
-  }, [ref, engaged, engage])
+  // 這段字(或它裡面的連結)出現在畫面上時,使用者按過幾次功能鍵;掛上時還沒有連結的停在 Infinity
+  const bornAt = React.useRef(Infinity), hosted = !!host
+  React.useEffect(() => { if (hosted || ref.current?.firstElementChild) bornAt.current = getKeyCount() }, [hosted, ref])
   const text = (
-    <span ref={ref} data-full-text={typeof tooltip === 'string' ? tooltip : undefined} onPointerMoveCapture={engaged ? undefined : () => flushSync(engage)} onFocusCapture={engaged ? undefined : engage} className={cn('truncate min-w-0', display === 'block' ? 'block' : INLINE_BOX, className)}>
+    <span ref={ref} data-full-text={typeof tooltip === 'string' ? tooltip : undefined} className={cn('truncate min-w-0', display === 'block' ? 'block' : INLINE_BOX, className)}>
       {children}
     </span>
   )
+  // 還沒量過時,觸發點(這段字,或 `host` 給的那一個)被滑過、它或它裡面的連結拿到焦點的當下叫量;裡面之後才換出連結的也一樣(裡面的元件自己換的,這裡根本不會重畫)。
+  // 交給 TooltipTrigger 的 Slot 併上去:產品自己寫在它上面的同名處理先跑,不會被蓋掉。按鍵本身不量:先量好的話要猜焦點會去哪,猜不準就整頁一起量(BL-1617、BL-1627)。
+  // 程式放的焦點:字出現之後使用者按過功能鍵 → 量出放不下就補開;剛換頁、剛搜尋完、剛打開頁面才出現的 → 這一次不跳(truncated-text.spec.md「A11y 預設」)
+  const measureOnReach = engaged ? null : {
+    onPointerMoveCapture: () => flushSync(engage),
+    onFocusCapture: ({ nativeEvent }: React.FocusEvent) => { engage(); if (getKeyCount() > bornAt.current) lateFocusEvents.add(nativeEvent) },
+  }
   return (
     <Tooltip open={isTruncated ? undefined : false}>
       {/* 裡面的連結拿到鍵盤焦點 → 一樣看得到全文(這個 span 自己聚焦不了) */}
-      <TooltipTrigger asChild onFocus={markFocusWithin}>
+      <TooltipTrigger asChild onFocus={markFocusWithin} {...measureOnReach}>
         {/* 焦點這一條不用 flushSync:使用者按 Tab 時,瀏覽器在捕獲與冒泡兩個監聽之間先跑完 microtask,React 就在那裡同步畫完、量完,冒泡到 Radix 的 onFocus 時
             提示已經掛好;程式放的焦點(表格在按鍵處理裡自己搬、浮層打開、就地編輯)可能正在 React 的 effect 裡,flushSync 在那裡用不了、開發模式會報錯 ——
             這時照常排進緊接著的那次重畫,量出放不下再由 Tooltip 補開(tooltip.tsx `opensOnFocus`) */}
         {/* 行內那一種只裁左右、不裁上下(overflow-x: clip + overflow-y: visible):行內方塊上下也裁的話基線會改到盒底,跟同一行的字錯開、
             把那一行撐高(CSS 2 visudet「inline-block 的基線」)。父層是 flex 時它本來就是區塊子項,長相不變 */}
-        {host ? (engaged ? host(text) : measuredByHost(host(text) as React.ReactElement<React.DOMAttributes<Element>>, engage)) : text}
+        {host ? host(text) : text}
       </TooltipTrigger>
       <TooltipContent>{tooltip ?? children}</TooltipContent>
     </Tooltip>

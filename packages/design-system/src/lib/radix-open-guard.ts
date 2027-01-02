@@ -58,6 +58,9 @@ export function appearedUnderPointer({ pointerType, currentTarget }: React.Point
   return acted && pointerType === 'mouse' && !!pointer && currentTarget.contains(document.elementFromPoint?.(pointer.x, pointer.y))
 }
 
+/** @internal — 焦點到了才量的字(`TruncatedText`),量出放不下、提示掛上之後要補開的那一次聚焦(tooltip.tsx TooltipTrigger 壓住時的 onFocus 讀)。由那段字自己記;沒記的(其他壓著的提示)不補開 */
+export const lateFocusEvents = new WeakSet<Event>()
+
 const focusWithinEvents = new WeakMap<Event, Element>()
 /**
  * @internal — 這一次聚焦落在觸發點**裡面**的連結 / 按鈕,提示照鍵盤聚焦開(在觸發點的 onFocus 裡呼叫;`TruncatedText`)。

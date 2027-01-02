@@ -118,9 +118,9 @@ export function textOverflows(el: HTMLElement): boolean {
   return text + (inset * box) / outer > box + 0.04
 }
 
-/** @internal 這一格的字有沒有被截(預設判法)。兩個整數一樣時才細看小數,而且只看單純的字:裡面還有別的元素(例:給讀屏的字),排到哪不等於有沒有被截 */
+/** @internal 這一格的字有沒有被截(預設判法)。兩個整數一樣時才細看小數,而且只看單純的字:裡面還有別的元素(例:給讀屏的字),排到哪不等於有沒有被截。沒有版面的(收起來、純行內)`textOverflows` 自己回 false */
 export const isCut = (el: HTMLElement): boolean =>
-  el.scrollWidth > el.clientWidth || (el.childElementCount === 0 && el.scrollWidth === el.clientWidth && el.clientWidth > 0 && textOverflows(el))
+  el.scrollWidth > el.clientWidth || (!el.childElementCount && textOverflows(el))
 
 /**
  * 偵測 ref 所指元素的文字是否被截斷,回傳 `{ ref, isTruncated }`。

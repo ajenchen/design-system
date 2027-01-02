@@ -124,8 +124,15 @@ function isShortcutKey(e: KeyboardEvent): boolean {
   return e.altKey && /^[a-z0-9]$/i.test(e.key)
 }
 
+let keyCount = 0
+/**
+ * @internal — 到現在按過幾次功能鍵(Tab、方向鍵、Enter、Esc …;打字不算)。拿兩個時間點的數字比 = 中間使用者有沒有再用鍵盤走動:
+ * 程式把焦點放到一段字上時,`TruncatedText` 靠它分辨那段字是最後一次按鍵之前就在、還是之後才出現的。記次數不記 `LastUserInput` 那一份:那一份帶著元素,久存會讓換掉的畫面收不回記憶體。
+ */
+export const getKeyCount = () => keyCount
 function onKeyDown(e: KeyboardEvent) {
   if (relayedKeyEvents.has(e)) return
+  if (e.key?.length > 1) keyCount++
   observedAnyInput = true
   lastUserInput = { kind: "keyboard", target: e.target, shortcut: isShortcutKey(e), path: pathOf(e) }
   // 反白來歷:修飾鍵不算;在文字輸入框裡打字(非游標鍵)不算(見檔頭)

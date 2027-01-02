@@ -7,6 +7,7 @@
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#A11y 預設 「焦點停在外面那一個上時,由它當觸發點」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#A11y 預設 「焦點到的那一下只量那一段,放不下就趕在同一格畫面補開」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#A11y 預設 「按鍵本身一段字都不量」
+ * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#A11y 預設 「剛換頁、剛搜尋完或剛打開頁面才出現的字,程式把焦點放上去,第一次不出」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#消費者變異點(hook options) 「值的全文一律由整個欄位出、離外框 8px」
  * @implements packages/design-system/src/components/Field/field-controls.spec.md#null / undefined 值(2026-07-08 user 拍板 — 半形 hyphen + editable × surface 分流) 「單行欄位放不下就截斷、不折行、不超出框,滑過由整個欄位出全文」
  * @implements packages/design-system/src/patterns/element-anatomy/truncated-text.spec.md#消費者變異點(hook options) 「清單、日曆、時間面板打開的那一刻,已經出來的提示收掉」
@@ -226,11 +227,12 @@
  *   E-menu-footer-arrow 同上,點過「全選」再按 ↓ → 焦點回清單那一邊,接著按 Enter 勾的是反白的那一列,不是再按一次「全選」
  *   E-menu-footer-space 單選 SelectMenu 開著、焦點在底部產品放的按鈕上按空白鍵 → 按到那顆按鈕,不選反白的那一項、清單不收(BL-1048)
  *   F-return-ring-key  用滑鼠關掉對話框、焦點還給開啟者(不畫框)→ 之後按方向鍵畫鍵盤框(單按 Shift 不算);產品的 onFocus / onBlur 沒有多收到一次(BL-1048)
- *   T-truncated-late-link   同一段先是短字、之後才換成連結:Tab 到連結、程式把焦點放到連結 → 一樣顯示全文(BL-1048、BL-1617)
+ *   T-truncated-late-link   同一段先是短字、之後才換成連結:Tab 到連結 → 一樣顯示全文;程式把焦點放到連結 → 第一次不出,同 0.1.0-beta.169(BL-1048)
  *   T-truncated-inner-link  交進來的內容沒變、裡面的元件自己換出連結:Tab 到連結 → 一樣顯示全文(BL-1241)
  *   T-truncated-host   反過來,焦點停在包著字的那一個上(連結欄位、麵包屑、表格的網址格與標題格):Tab 停上去 → 提示顯示全文(BL-1336)
  *   T-truncated-host-own  同上,產品寫在連結上的 onPointerMoveCapture / onFocusCapture 第一次滑過、第一次拿到焦點就收得到,不被量測的處理蓋掉(BL-1336)
  *   T-truncated-key    按功能鍵(Esc、方向鍵、PageDown、Home、Shift …)焦點沒動 → 整頁截斷的字一段都不量;產品自己 focus() 到連結 → 只量那一段,提示這一下跑完就有,不等之後的工作(BL-1617、BL-1627)
+ *   T-truncated-fresh  剛換頁、剛打開頁面才出現的字,程式把焦點放上去 → 第一次不出全文;之後 Tab 走開再走回來、滑過它、從外層頁面 Tab 走進來,或字出現之後按過鍵才由程式放 → 照常出(BL-1627,user 2027-01-02)
  *   T-truncated-stops  同上,觸發點是欄位或按鈕自己(選單、前面有頭像的選單、前面有頭像的標籤、日期、日期區間、數字的唯讀,時間、日期、日期區間的編輯,表格可排序的表頭(含停上去才被 ⌄ 擠窄的),智慧代理的標題鈕);而且讀屏不把同一句再當說明念一次(BL-1353)
  *   T-truncated-gap    有框的欄位(單選自己畫的值、人員編輯、有框的連結、日期區間兩端)放不下時,全文離外框 8px:滑過、鍵盤(含 Tab 到畫面外、頁面跟著捲的)、翻到下面都一樣;滑到頭像只出名片;沒碰過的欄位由程式放上焦點,這一下跑完就有(BL-1450、BL-1627)
  *   T-truncated-tag    單選用標籤顯示,標籤的字放不下(編輯、唯讀、停用 × 三種尺寸):滑過框裡任何一處、鍵盤停上去 → 由整個欄位出全文、離外框 8px,標籤自己不出、不多一個 Tab 停點;清除 × 出它自己的;點標籤照樣開清單,清單開著時不出;放得下不出(BL-1450)
@@ -5700,7 +5702,7 @@ async function runChecks(page, only, claim = () => true) {
   await scene('truncatedLink'); await swapIn()
   await d.press('Tab'); const onLate = await tip()
   needs(onLate.on === LONG_LINK_TEXT, 'Tab 沒有走到後來才換上的連結', onLate)
-  check('T-truncated-late-link', 'contract', '截斷的字先是短字、之後才換成連結:Tab 到連結 → 提示顯示全文;程式把焦點放上去 → 下一格畫面就有全文(修前:不出提示)', onLate.tip === LONG_LINK_TEXT && placed.join() === [LONG_LINK_TEXT, LONG_LINK_TEXT].join(), { onLate, placed })
+  check('T-truncated-late-link', 'contract', '截斷的字先是短字、之後才換成連結:Tab 到連結 → 提示顯示全文;程式把焦點放上去 → 第一次不出,同 0.1.0-beta.169(修前:Tab 到也不出提示)', onLate.tip === LONG_LINK_TEXT && placed.join() === [null, null].join(), { onLate, placed })
 
   // ── T-truncated-inner-link ──(焦點還在上一條連結上;換出來的連結排在它後面,再 Tab 一次就到)
   await page.evaluate(() => window.__innerLink('#inner'))
@@ -5723,6 +5725,30 @@ async function runChecks(page, only, claim = () => true) {
   const crumbFocus = await crumbGets((link) => link.evaluate((el) => el.focus()))
   await away()
   check('T-truncated-host-own', 'contract', '產品在麵包屑連結上寫的 onPointerMoveCapture / onFocusCapture,第一次滑過、第一次拿到焦點就收得到(BL-1336)', crumbMove.got.includes('move') && crumbFocus.got.join() === 'focus', { crumbMove, crumbFocus })
+  // T-truncated-fresh:先按一下鍵、畫面才換上來 = 鍵盤換頁之後才出現的列;包在連結裡的字、裡面是連結的字各量一次
+  const CRUMB = '[data-host="crumb"] a', fresh = {}
+  const remount = async (name) => { await scene(name === 'truncatedHost' ? 'truncatedLink' : 'truncatedHost'); await d.press('ArrowDown'); await scene(name) }
+  const freshTip = () => page.evaluate(() => document.querySelector('[role="tooltip"]')?.textContent ?? null)
+  const placedOn = async (sel) => ({ tip: await placeFocus(sel), ...await page.evaluate((sel) => { const el = document.querySelector(sel), text = el.closest('.truncate') ?? el.querySelector('.truncate'); return { ring: el.matches(':focus-visible'), cut: text.scrollWidth > text.clientWidth } }, sel) })
+  await remount('truncatedLink'); fresh.inner = await placedOn('[data-trunc-link]')
+  await remount('truncatedLink'); await d.press('ArrowDown'); fresh.innerKeyed = await placeFocus('[data-trunc-link]')
+  await remount('truncatedHost'); fresh.host = await placedOn(CRUMB)
+  await d.press('Tab'); await d.press('Shift+Tab'); fresh.back = await freshTip()
+  await remount('truncatedHost'); await placeFocus(CRUMB)
+  const crumbBox = await (await page.$(CRUMB)).boundingBox()
+  await page.mouse.move(crumbBox.x + crumbBox.width / 2, crumbBox.y + crumbBox.height / 2)
+  fresh.hover = await page.waitForSelector('[role="tooltip"]', { timeout: 3000 }).then(freshTip, () => null)
+  // 外層頁面:焦點在 iframe 裡時,按鍵只有 iframe 收得到,Tab 出來的焦點由瀏覽器派給這一頁
+  await away(); await remount('truncatedHost')
+  await page.evaluate(() => { const frame = document.createElement('iframe'); frame.srcdoc = '<button>外層</button>'; frame.dataset.outside = ''; document.querySelector('[data-host="crumb"]').before(frame); return new Promise((done) => { frame.onload = done }) })
+  await (await (await page.$('[data-outside]')).contentFrame()).focus('button')
+  await page.evaluate(() => { window.__heard = 0; window.addEventListener('keydown', () => { window.__heard++ }, true) })
+  await page.keyboard.press('Tab'); await d.settle()
+  fresh.outside = await page.evaluate((sel) => ({ on: document.querySelector(sel) === document.activeElement, heard: window.__heard, tip: document.querySelector('[role="tooltip"]')?.textContent ?? null }), CRUMB)
+  needs([fresh.inner, fresh.host].every((s) => s.ring && s.cut) && fresh.outside.on && !fresh.outside.heard, '程式放的焦點不是鍵盤焦點、字沒有被截,或從外層 Tab 沒有走到麵包屑', fresh)
+  check('T-truncated-fresh', 'contract', '剛換頁、剛打開頁面才出現的字(包在連結裡的、裡面包著連結的),程式把焦點放上去 → 第一次不出全文(user 2027-01-02「使用者換頁又不一定真的是要看那一筆？」);Tab 走開再走回來、滑過它、從外層頁面 Tab 走進來,或字出現之後按過鍵才由程式放 → 照常出(修前:程式一放就跳)',
+    [fresh.inner, fresh.host].every((s) => s.tip.join() === [null, null].join()) && [fresh.back, fresh.hover, fresh.outside.tip, ...fresh.innerKeyed].every((tip) => tip === LONG_LINK_TEXT), fresh)
+  await away()
   // T-truncated-key:數誰讀了截斷字的寬(DS 量截斷就是讀它)。先按鍵,再由程式把焦點放到麵包屑的連結
   await scene('truncatedLink'); await scene('truncatedHost'); await page.evaluate(() => { window.__crumbGot = [] })
   await d.focus('[data-host-before]')

@@ -10,7 +10,7 @@ import { overlayMotion } from "@/design-system/tokens/motion/overlay-motion"
 import { anchoredFadeZoom, anchoredSlide } from "@/design-system/lib/anchored-geometry"
 import { composeRefs, useComposedRefs } from "@/design-system/lib/compose-refs"
 import { OverlayAnchorScope, regionSourceNode, useOverlayAnchorRegistry, useRegisterOverlayNode, useTriggerRegionDensity } from "@/design-system/lib/overlay-density"
-import { hideFromRadixOpen, matchesFocusVisible, isMarkedFocusWithin } from "@/design-system/lib/radix-open-guard"
+import { hideFromRadixOpen, matchesFocusVisible, isMarkedFocusWithin, lateFocusEvents } from "@/design-system/lib/radix-open-guard"
 import { treatTouchAsHover } from "@/design-system/lib/touch-hover"
 import { ANCHOR_VISIBILITY_CLASS, placementReferenceOf, useAnchorVisibility } from "@/design-system/lib/overlay-anchor-visibility"
 import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
@@ -535,8 +535,8 @@ const TooltipTrigger = /* @__PURE__ */ React.forwardRef<
         onFocus?.(event)
         // 字等焦點到了才量的(`TruncatedText`),由程式放上焦點時(表格在按鍵處理裡自己搬、產品自己 focus()):這一下跑完 React 才量出放不下、掛上 Radix
         // → 掛上再補開、當場畫完(`flushSoon`),趕得上同一格畫面(BL-1617、BL-1627;有框欄位同一個做法,Field/field-value-tip.tsx `relayTip`)。
-        // 按 Tab 的不走這裡:瀏覽器在捕獲與冒泡之間就讓它掛好了。只認這一次:之後字才放不下,提示不會自己跳出來
-        if (opensOnFocus(event)) flushSoon(() => { if (guardRef?.current) (radixProps.current.onFocus as ((event: unknown) => void) | undefined)?.(RADIX_ONLY) })
+        // 按 Tab 的不走這裡:瀏覽器在捕獲與冒泡之間就讓它掛好了。只認那段字自己記下的這一次(`lateFocusEvents`):剛換頁、剛打開頁面才出現的字不記,程式放上焦點不跳
+        if (lateFocusEvents.has(event.nativeEvent) && opensOnFocus(event)) flushSoon(() => { if (guardRef?.current) (radixProps.current.onFocus as ((event: unknown) => void) | undefined)?.(RADIX_ONLY) })
         noteFocus(event.target)
       },
       onBlur: handleBlur,
