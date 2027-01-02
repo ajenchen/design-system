@@ -61,7 +61,8 @@ const SOURCE_BREAKS = [
   ['㉒', DATA_TABLE, 'for (const node of v.elementsCache.values()) {', 'for (const node of [] as Element[]) {'],
   ['㉓', DATA_TABLE, 'virtualizer.elementsCache.get(row.id) !== el) virtualizer.measureElement(el)', 'virtualizer.elementsCache.get(row.id) !== el && !(window as any).__dtFreeze) virtualizer.measureElement(el)'],
   ['⑫ 擴範圍', DATA_TABLE, 'scrollCellIntoView(toCellId, fromRowIdx + arrow[0], arrow)', `location.search.includes('focus-cell') || scrollCellIntoView(toCellId, fromRowIdx + arrow[0], arrow)`], // 只弄壞量擴範圍的那一則;量 F2 的那一則要先擴得出去
-  ['⑫ 進編輯', DATA_TABLE, 'scrollCellIntoView(selectedCellId, cursorRowIndex!)\n          enterCellEdit(', 'enterCellEdit('],
+  ['⑫ 進編輯', DATA_TABLE, 'scrollCellIntoView(selectedCellId, cursorRowIndex!)\n          if (widget)', 'if (holdsWidget) scrollCellIntoView(selectedCellId, cursorRowIndex!)\n          if (widget)'],
+  ['⑫ 進控件', DATA_TABLE, 'else if (!cellEl && framesLeft) requestAnimationFrame(', 'else if (false) requestAnimationFrame('],
   ['㉘ (a)', ROW_MOVE, 'current = tree.parentOf.get(current)', 'current = undefined'],
   ['㉘ (h)', DATA_TABLE, `const BLOCKED_TREE_SELECTOR = '[inert],[aria-hidden="true"]'`, `const BLOCKED_TREE_SELECTOR = '[inert]'`],
   ['㉘ (l)', DATA_TABLE, 'return !!row && getRowCanDrag(row.original)', `return ${on('T11')} || (!!row && getRowCanDrag(row.original))`],
@@ -190,6 +191,7 @@ try {
     //      →「找不到時『前往』仍與輸入框同一行」必紅。
     //      同一則的表格橫捲寫入(scrollLeft)吞掉(= 修前的樣子:那一列還沒掛上就只往下捲,BL-1640)→「390 寬」前兩條必紅。
     //      Shift+方向鍵擴完範圍不捲、按 F2 不先捲回起點(SOURCE_BREAKS「⑫ 擴範圍」「⑫ 進編輯」)→「按住 Shift 按」四條、「按 F2」那條必紅。
+    //      起點是網址格 / 勾選格、列已卸載時不等它掛上(「⑫ 進控件」= 焦點停在表格上,要再按一次)→「那一列已經卸載」兩條必紅。
     //   ⑬ 一般模式量測頁(…--focus-cell-probe):表格裡的程式捲動(scrollTo / scrollTop)一律吞掉 = focusCell 沒把看不到的列捲過去
     //      (虛擬捲動下那一格永遠掛不上)→「一般模式:捲進畫面、焦點落在那一格」必紅。
     + 'var fcq=decodeURIComponent(location.search);'

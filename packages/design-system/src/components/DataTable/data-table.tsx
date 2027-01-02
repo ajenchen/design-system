@@ -6241,24 +6241,23 @@ function DataTableInner<TData extends RowData>(
         // 「F2 恆為進到格裡的控件」)。之後 Tab 到鉛筆、F2 / Esc 回格導覽(上方「格內模式 → 格導覽」);Space 由控件自己處理
         // (勾選框原生切換)—— 焦點在格上時 Space 沒有規定,不加。修前這裡把這兩種格整個排除,按了沒反應。
         // 「值裡有開啟目標」的格(網址 / 可開啟的文字欄,lib/navigate-valued.ts)格裡沒有控件時(title 沒有 onRowOpen 或沒有字 = 一般文字格)
-        // 照下方其他可編輯格進編輯;url 沒有控件時本來就不能編輯(可編輯的網址格一定有鉛筆),落到下方也不會進。
-        if (meta?.type === 'boolean' || isNavigateValuedType(meta?.type)) {
-          // 範圍擴到別處之後起點可能已經在畫面外:要進的是起點那一格,先捲回來(下方進編輯同理:疊在格子上面的編輯器不會自己捲)
-          const cellEl = scrollCellIntoView(selectedCellId, cursorRowIndex!)
-          const widget = cellEl?.querySelector<HTMLElement>(CELL_WIDGET_SELECTOR)
-          if (widget) {
-            e.preventDefault()
-            widget.focus()
-            return
-          }
-          if (meta?.type === 'boolean') return
-        }
-        // 其餘可編輯格:Enter / F2 → 進 edit。edit 入口統一走 isCellEditable。
-        if (meta?.type && row && isCellEditable(meta, row.original)) {
+        // 照其他可編輯格進編輯;url 沒有控件時本來就不能編輯(可編輯的網址格一定有鉛筆),也不會進。
+        const holdsWidget = meta?.type === 'boolean' || isNavigateValuedType(meta?.type)
+        const editable = meta?.type && isCellEditable(meta, row.original)
+        const enter = (framesLeft: number) => {
+          const cellEl = ownCell(tableRef.current, selectedCellId)
+          const widget = holdsWidget && cellEl?.querySelector<HTMLElement>(CELL_WIDGET_SELECTOR)
+          // 沒有東西可進(唯讀格)→ 不捲。那一列沒掛上就看不到有沒有控件,問值
+          if (!widget && !editable && (cellEl || !cellHasOpenTarget(meta?.type, row.getValue(curColId), meta, row.original))) return
           e.preventDefault()
+          // 範圍擴到別處之後起點可能已經在畫面外:先捲回來再進(疊在格子上面的編輯器不會自己捲)
           scrollCellIntoView(selectedCellId, cursorRowIndex!)
-          enterCellEdit(curRowId, curColId)
+          if (widget) widget.focus()
+          else if (!holdsWidget || (cellEl && meta?.type !== 'boolean')) enterCellEdit(curRowId, curColId)
+          // 那一列還沒掛上,找不到格裡的控件:逐幀等(上限 30 幀、等不到就放棄,同 focusCell),不能當成沒有控件往下進編輯;途中走到別格就不進
+          else if (!cellEl && framesLeft) requestAnimationFrame(() => { if (rangeAnchorRef.current === selectedCellId) enter(framesLeft - 1) })
         }
+        enter(30)
         return
       }
       // 只剩 Escape
