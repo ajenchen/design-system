@@ -3807,7 +3807,7 @@ function DataTableInner<TData extends RowData>(
   const laneRangeExtractor = React.useCallback((range: { startIndex: number; endIndex: number; overscan: number; count: number }) => {
     const S = shellRef.current
     // 握著焦點的那一列也留著(焦點在它開出來的選單裡也算):拆掉它,焦點就掉到頁面最外層(BL-1234)
-    const held = tableRef.current && restingFocusOf(document.activeElement, tableRef.current)?.element.closest<HTMLElement>('[data-row-index]')
+    const held = tableRef.current && ownClosest(tableRef.current, restingFocusOf(document.activeElement, tableRef.current)?.element, '[data-row-index]')
     // 列號讀的是畫面上那一份的順序,用列 id 換成這一次的(資料重抓、前面插了一列也找得到)
     const heldId = held && rowsRef.current[Number(held.dataset.rowIndex)]?.id
     const always = [...editingRowIndexes, heldId == null ? -1 : rows.findIndex((r) => r.id === heldId)]
@@ -4153,7 +4153,15 @@ function DataTableInner<TData extends RowData>(
         // 產品剛捲過、捲動事件還沒到:虛擬化器還記著舊位置,照它補列高會捲回原處(剛停下補列那一次最常撞上)→ 變高變矮的列交出去之前先補發一次讓它知道,每一列都照新位置決定補不補。
         // 高沒變的列不補發:用不到位置,這一刻多重畫一次,瀏覽器會多報「ResizeObserver loop」。
         // 換資料、換虛擬捲動、藏起來再打開的那一次不算:捲動盒還沒搬,位置本來就不一樣
-        if (size > 0 && box?.clientHeight && !changed && grown && !crossing && !awayRef.current.show && Math.abs(box.scrollTop - (instance['_lastSeenOffset'] ?? box.scrollTop)) > 1) box.dispatchEvent(new Event('scroll'))
+        if (size > 0 && box?.clientHeight && !changed && grown && !crossing && !awayRef.current.show && Math.abs(box.scrollTop - (instance['_lastSeenOffset'] ?? box.scrollTop)) > 1) {
+          const key = instance.options.getItemKey(index)
+          box.dispatchEvent(new Event('scroll'))
+          // 補發那一下會當場重畫,產品同一格排著的換資料也一起畫完:第幾列已經是別列了 → 記到這個元素現在那一列,原本那一格維持原來的高
+          if (instance.options.getItemKey(index) !== key) {
+            if (el.isConnected) instance.resizeItem(instance.indexFromElement(el), size)
+            return instance.itemSizeCache.get(instance.options.getItemKey(index)) ?? instance.measurementsCache[index]?.size ?? size
+          }
+        }
         return size
       }
       return instance.itemSizeCache.get(instance.options.getItemKey(index)) ?? instance.options.estimateSize(index)
@@ -5119,7 +5127,7 @@ function DataTableInner<TData extends RowData>(
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
         // 先只問打字的那一區(三區都拿掉再排,每打一個字多忙一倍):比寫回的高矮了,才重量整列
-        const row = (e.target as Element).closest<HTMLElement>('[data-row-index]')
+        const row = ownClosest(tableRef.current, e.target as Element, '[data-row-index]')
         const held = row?.style.minHeight ?? ''
         if (!row || !(parseFloat(held) > rowHeightWatchInputRef.current.standard + 0.5)) return
         row.style.minHeight = ''
@@ -5275,7 +5283,7 @@ function DataTableInner<TData extends RowData>(
         // source 維持 pressed 狀態)。其他 row 抑制。
         if (activeDragIdRef.current != null) {
           const target = e.target instanceof Element ? e.target : null
-          const rowEl = target?.closest<HTMLElement>('[data-sortable-row-id]')
+          const rowEl = ownClosest(tableRef.current, target, '[data-sortable-row-id]')
           const isSource = rowEl?.dataset.sortableRowId === activeDragIdRef.current
           if (!isSource) { missedHoverRef.current = true; return }
         }

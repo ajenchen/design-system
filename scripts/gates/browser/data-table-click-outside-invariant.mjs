@@ -225,7 +225,7 @@ const DATA_TABLE = 'components/DataTable/data-table.tsx'
 /** 量到真高時不當場把下面的列推開。弄的是「位置晚一格」的突變都要連這個一起關,不然少寫的位置當場就補回來、紅不了 */
 const PUSH_LATE = (src) => replaceOnce(src, /(\n    onChange: \(_, sync\) => \{\n(?:(?!\n    \}).)*?\n      const S = shellRef\.current)\n      placeGrownRows\(\)\n/s, '$1\n')
 /** 量到列高時不先看捲動盒是不是已經被別人搬走(0.1.0-beta.170 起會看,而且當場補發捲動通知)。弄的是「位置被夾走、虛擬化器還不知道」的突變要連這個一起關,不然那一下當場就被救回來、紅不了 */
-const ADJUST_BLIND = (src) => replaceOnce(src, /\n {8}if \(size > 0 && box\?\.clientHeight && !changed && [^\n]*/, '')
+const ADJUST_BLIND = (src) => replaceOnce(src, /\n {8}if \(size > 0 && box\?\.clientHeight && !changed && [^\n]*\{\n[\s\S]*?\n {8}\}(?=\n {8}return size\n)/, '')
 const DRAG_SCROLL = 'lib/drag-auto-scroll.ts'
 const FILTERED_IDS_ANCHOR = /\(\) => filteredFlatRows\.map\(r => r\.id\), \[filteredFlatRows\]/
 const FILTER_CLEAR_ANCHOR = /if \(!enabled \|\| preserveSelectionOnFilter\) return/
@@ -4136,6 +4136,7 @@ function Late({ n, flat }: any) {
   late.beat = () => again((x) => x + 1)
   React.useLayoutEffect(() => { late.shown = seen; late.drawn = 0; late.tell?.() })
   late.now = (how: string) => { late.wait = null; flushSync(() => change(NEXT[how])) }
+  late.soon = (how: string) => change(NEXT[how])
   late.start = (how: string, { ms = 0, wait = false }: any) => { late.ms = ms; late.wait = wait && new Promise<void>((go) => { late.go = () => { late.wait = null; go() } }); React.startTransition(() => (how === '拿掉限高' ? cap('none') : change(NEXT[how]))) }
   const beat1 = () => { const lost = late.drawn; flushSync(() => again((x) => x + 1)); return lost }
   // 打斷幾遍:每次都等「這一遍畫到表格後面了」才打斷,不看過了幾毫秒(原本固定等 12 毫秒,慢的機器上那時還沒開始畫)。
@@ -4160,10 +4161,13 @@ function Pins() {
   late.pin = () => { late.wait = new Promise<void>((go) => { late.go = () => { late.wait = null; go() } }); React.startTransition(() => pin(['a', 'b'])) }
   return <><div style={{ width: 800 }}><DataTable columns={WIDE} data={ONE} getRowId={(r: any) => r.id} pinnedLeftColumns={pins} aria-label="工單" /></div><React.Suspense fallback={null}><After rows={pins} /></React.Suspense></>
 }
+/** 出貨單的格子裡再放一張品項表(列號會跟外層撞) */
+const ITEMS: any = [{ accessorKey: 'sku', header: '料號', size: 120, cell: (c: any) => <button data-sku={c.row.original.sku}>{c.row.original.sku}</button> }], PACKED: any = [COLS[0], { id: 'items', header: '品項', size: 300, meta: { wrap: true }, cell: (c: any) => <DataTable columns={ITEMS} data={[0, 1, 2].map((k) => ({ id: c.row.id + k, sku: 'SKU-' + c.row.index + '-' + k }))} getRowId={(r: any) => r.id} aria-label={'品項 ' + c.row.index} /> }]
+function Nested() { const [rows] = React.useState(() => orders(120)); return <div style={{ width: 600 }}><DataTable columns={PACKED} data={rows} getRowId={(r: any) => r.id} maxHeight={420} aria-label="出貨單" /></div> }
 // 扮成 Safari:虛擬化器只有在 Safari 上才會「滾輪正在滾就先記著,停了才補捲動位置」(H-again-wheel);其他列不用滾輪,不受影響
 Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15' })
 const root = createRoot(document.getElementById('root')!)
-;(window as any).__show = (id: string) => { const [kind, n, ...how] = id.split('-'); late.ms = 0; late.wait = null; root.render(<TooltipProvider><div data-case={id}>{kind === 'pins' ? <Pins key={id} /> : kind === 'late' ? <Late key={id} n={+n} flat={how.includes('flat')} /> : n ? <Place key={id} n={+n} tab={how.includes('tab')} wrap={how.includes('wrap')} tall={how.includes('tall')} wait={how.includes('wait')} /> : <Again />}</div></TooltipProvider>) }
+;(window as any).__show = (id: string) => { const [kind, n, ...how] = id.split('-'); late.ms = 0; late.wait = null; root.render(<TooltipProvider><div data-case={id}>{kind === 'pins' ? <Pins key={id} /> : kind === 'nested' ? <Nested key={id} /> : kind === 'late' ? <Late key={id} n={+n} flat={how.includes('flat')} /> : n ? <Place key={id} n={+n} tab={how.includes('tab')} wrap={how.includes('wrap')} tall={how.includes('tall')} wait={how.includes('wait')} /> : <Again />}</div></TooltipProvider>) }
 root.render(<div data-harness-ready>ready</div>)
 `
 /** 看得到的列:單號 → 上緣;捲動盒的位置 */
@@ -4414,6 +4418,27 @@ const AGAIN_ROWS = [
       out.push([`剛停下往上捲 120 多走 ${extra.join(' / ')},最準`, extra.includes(0) ? 0 : extra[0]])
       return [out.every(([, moved]) => moved === 0), out.map(([name, moved]) => `${name} ${moved}`).join('、')]
     } },
+  { id: 'H-again-jump-rows', group: 'again-jump', show: 'late-200', what: '捲過去的同一張畫面裡,產品在動畫影格又換資料(上面加五列、刪五列)又捲 → 剛捲進來的列量到真高,高記在它自己身上:每一列都接著上一列,不疊也不空',
+    run: async ({ page, d }) => {
+      const out = []
+      for (const [how, by, part] of [['加五列', 60, 0.25], ['加五列', 60, 0.4], ['加五列', 200, 0.55], ['加五列', -200, 0.4], ['刪五列', 120, 0.55], ['刪五列', 400, 0.1], ['刪五列', 400, 0.25], ['刪五列', -200, 0.7]]) {
+        await placeAt(page, d, 'late-200')
+        await page.evaluate(({ how, by, part }) => new Promise((done) => { const box = document.querySelector('[data-datatable-hscroll]'); box.scrollTop = Math.round((box.scrollHeight - box.clientHeight) * part); requestAnimationFrame(() => { window.__late.soon(how); box.scrollTop += by; done() }) }), { how, by, part })
+        await page.waitForFunction(() => window.__late.shown.length !== 200); await d.settle(); await spareRows(page)
+        const [rows, gap] = await page.evaluate(() => { const at = [...document.querySelectorAll('[data-datatable-hscroll] [data-row-index]')].map((el) => [+el.dataset.rowIndex, el.getBoundingClientRect()]).sort((a, b) => a[0] - b[0]); return [at.length, Math.round(Math.max(...at.slice(1).map(([, r], i) => Math.abs(r.top - at[i][1].bottom))))] })
+        if (rows < 10) throw new InstrumentError(`${how}${by}:只掛 ${rows} 列`)
+        out.push([`${how}又捲 ${by}(${Math.round(part * 100)}%)`, gap])
+      }
+      return [out.every(([, gap]) => gap <= 1), out.map(([name, gap]) => `${name} 差 ${gap}`).join('、')]
+    } },
+  { id: 'H-again-nested', group: 'again', show: 'nested', what: '格子裡再放一張表,焦點停在裡面那張的按鈕,把外層捲很遠再捲回來 → 裝著它的那一列留著,焦點一直在同一顆(BL-1529)',
+    run: async ({ page, d }) => {
+      await placeScroll(page, d, 0.3); await placeScroll(page, d, 0.3); const held = await page.evaluate(() => { const box = document.querySelector('[data-datatable-hscroll]').getBoundingClientRect(), at = [...document.querySelectorAll('[data-sku$="-2"]')].find((el) => { const r = el.getBoundingClientRect(); return r.top > box.top + 60 && r.bottom < box.bottom }); at?.focus(); return at?.dataset.sku })
+      if (!held) throw new InstrumentError('看不到裡面那張表的按鈕')
+      const out = []
+      for (const part of [0.6, 0.95, 0]) { await placeScroll(page, d, part); out.push(await page.evaluate(() => document.activeElement.dataset.sku ?? '整頁')) }
+      return [out.every((at) => at === held), `按著 ${held},捲到 60%、95%、最上面:${out.join('、')}`]
+    } },
   { id: 'H-again-jump-full', group: 'again-jump', show: 'late-200-flat', what: '表格重畫的同一刻產品自己捲(同一次點擊裡改狀態、新增、刪除又捲;剛停下那一刻捲)→ 停下後上下的緩衝列照樣補滿,跟只捲動一樣',
     run: async ({ page, d }) => {
       const out = []
@@ -4522,6 +4547,10 @@ const AGAIN_MUTANTS = [
     apply: ADJUST_BLIND },
   { id: 'jump-at-stop-short', group: 'again-jump', what: '剛停下那一刻產品自己捲:補發了通知,卻把正在補的那一筆列高丟掉(試過的做法)→ 往上捲一小段時,還在上方的列長高的部分沒人補,看得到的列多走一截', file: DATA_TABLE, red: ['H-again-jump'],
     apply: (src) => replaceOnce(ADJUST_BLIND(src), /\n {6}const keep = withContent && options\.adjustments === undefined\n/, "\n      if (options.adjustments !== undefined && !changed && !crossing && !awayRef.current.show && Math.abs(from - instance['_lastSeenOffset']!) > 1 && Math.abs(from - offset) > 1) { box.dispatchEvent(new Event('scroll')); return }$&") },
+  { id: 'jump-rows-mixed', group: 'again-jump', what: '補發捲動那一下把資料也換了,量到的高還照補發前的第幾列記:記到別列身上,列疊在一起(試過的做法)', file: DATA_TABLE, red: ['H-again-jump-rows'],
+    apply: (src) => replaceOnce(src, /if \(instance\.options\.getItemKey\(index\) !== key\) \{/, 'if (key === undefined) {') },
+  { id: 'nested-row-mistaken', group: 'again', what: '找焦點在哪一列時拿到裡面那張表的列號(修前):留錯列,裝著焦點的那一列被拆掉', file: DATA_TABLE, red: ['H-again-nested'],
+    apply: (src) => replaceOnce(src, /ownClosest\(tableRef\.current, (restingFocusOf\(document\.activeElement, tableRef\.current\)\?\.element), '\[data-row-index\]'\)/, "$1.closest<HTMLElement>('[data-row-index]')") },
   { id: 'jump-rows-short', group: 'again-jump', what: '每次重畫都先把產品捲到的位置告訴虛擬化器(試過的做法):捲動事件到時它看位置沒變就不理,停下也不叫重畫,緩衝一直停在捲動中的那幾列;慢慢往上捲時,列高也照還沒通知到的位置補,看得到的列會跳', file: DATA_TABLE, red: ['H-again-jump-full', 'H-again-up-steady'],
     apply: (src) => replaceOnce(src, /live = changed && !\(hidden/, 'live = !(hidden') },
   { id: 'jump-told-early', group: 'again-jump', what: '還沒換上就把產品捲到的位置寫進畫面上那一份:捲動的通知到時看起來沒變,那裡的列不掛,整張表是空的', file: DATA_TABLE, red: ['H-again-jump'],
@@ -4552,7 +4581,7 @@ const SOURCE_SHARD = SHARD && SHARD.n > 1 ? { k: SHARD.k - 1, n: SHARD.n - 1 } :
 // 原本只開一個:H-again-late 要在重畫途中打斷,還是固定隔 12 毫秒打斷的寫法時,處理器被占滿就沒有裁決(2026-12-30:一個瀏覽器兩輪紅一輪,四個四輪紅三輪);改成等重畫開始才打斷之後沒有這回事。
 // 三個:2026-12-31 占住四核量六輪,每輪現行原始碼加 18 個突變,六輪都是現行全綠、每個突變剛好紅該紅的列(一輪 555 到 621 秒;一個瀏覽器、沒人搶要 1,463 秒)。判定那一趟不是最久的,照舊一個
 const AGAIN_LANES = 3
-const AGAIN_SECS = { 'H-again-place': 22, 'H-again-words': 19, 'H-again-tab': 26, 'H-again-late': 15, 'H-again-wheel': 7, 'H-again-jump': 10, 'H-again-jump-full': 8, 'H-again-smooth': 12, 'H-again-smooth-up': 7, 'H-again-up-steady': 14, 'H-again-grown': 6, 'H-again-hold-gone': 4 }
+const AGAIN_SECS = { 'H-again-place': 22, 'H-again-words': 19, 'H-again-tab': 26, 'H-again-late': 15, 'H-again-wheel': 7, 'H-again-jump': 10, 'H-again-jump-rows': 8, 'H-again-nested': 3, 'H-again-jump-full': 8, 'H-again-smooth': 12, 'H-again-smooth-up': 7, 'H-again-up-steady': 14, 'H-again-grown': 6, 'H-again-hold-gone': 4 }
 // 對照組每一片在各段之前已經花掉的牆鐘秒數:前幾片跑本體;接著是「再打開」分到這一片的那幾個(基準在第 0 片)
 const bodyAhead = SELFTEST && SOURCE_SHARD ? Array.from({ length: SOURCE_SHARD.n }, (_, k) => (k < bodyShardCount(SHARD.n) ? BODY_SECS : 0)) : undefined
 const againSecs = (rows) => rows.reduce((sum, row) => sum + (AGAIN_SECS[row.id] ?? 1), 0)
