@@ -301,16 +301,7 @@ const createSelectMenu = (Item: typeof CommandItem, OptionRows: typeof SelectMen
   })
   // search:選配受控(決策11)。傳 `search` prop = 受控(parent 驅動,如 Select trigger input);
   // 不傳 = 內部 uncontrolled(既有行為)。setSearch 同步內部 + 通知 onSearchChange。
-  const isSearchControlled = controlledSearch !== undefined
-  const [internalSearch, setInternalSearch] = React.useState('')
-  const search = isSearchControlled ? controlledSearch : internalSearch
-  const setSearch = React.useCallback(
-    (next: string) => {
-      if (!isSearchControlled) setInternalSearch(next)
-      onSearchChange?.(next)
-    },
-    [isSearchControlled, onSearchChange],
-  )
+  const [search, setSearch] = useControllable<string>({ value: controlledSearch, defaultValue: '', onChange: onSearchChange })
 
   // ── 清單來源(2026-09-09 user 拍板;owner:select-menu.spec.md「遠端搜尋」「Suggestions」)──
   // 本機過濾:從 options 篩(select-menu-search.ts;搜尋框在浮層裡或在觸發欄位同一條,舊清單不清)。
@@ -320,7 +311,7 @@ const createSelectMenu = (Item: typeof CommandItem, OptionRows: typeof SelectMen
   //   其餘 → options(伺服器結果;關鍵字空時也視為部分清單,加「建議」標題)。
   const isRemote = !filterOption
   const isIdle = search.trim() === ''
-  const isTriggerSearch = isSearchControlled && !searchable // 搜尋字在觸發欄位
+  const isTriggerSearch = controlledSearch !== undefined && !searchable // 搜尋字在觸發欄位
   const loadFailed = !!optionsError && !optionsLoading
   const visibleOptions = React.useMemo<SelectMenuOption[]>(() => {
     if (!isRemote) return searchOptions(options, search, filterOption)

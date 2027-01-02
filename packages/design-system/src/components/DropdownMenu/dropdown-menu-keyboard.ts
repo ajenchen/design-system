@@ -17,7 +17,7 @@
  */
 import * as React from 'react'
 import { flushSync } from 'react-dom'
-import { useLatest } from '@/design-system/hooks/effects'
+import { useControllable } from '@/design-system/hooks/use-controllable'
 import { useComposedRefs } from '@/design-system/lib/compose-refs'
 import { DRAG_ACTIVATION_DISTANCE_PX } from '@/design-system/lib/drag-visual'
 import { focusFromTrigger } from '@/design-system/lib/focus-after-trigger'
@@ -115,18 +115,8 @@ function handleMenuTab(event: React.KeyboardEvent<HTMLElement>, keyboard: Dropdo
 
 /** 開關狀態由 DS 這一層擁有、受控地交給 Radix:Tab 離開(B11)與子選單 Esc 傳到根(B10)都要從 DS 這一側關掉選單 */
 function useOwnedOpenState(open: boolean | undefined, defaultOpen: boolean | undefined, onOpenChange?: (open: boolean) => void) {
-  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen ?? false)
-  const resolvedOpen = open ?? uncontrolledOpen
-  // 從頭到尾同一支:產品的 `onOpenChange` 常是當場寫的,跟著換的話,每次重畫整份內容的 ref 都拆下再掛上(擺放、浮層疊、記住的那一項全部重來)
-  const latest = useLatest({ open, onOpenChange })
-  const setOpen = React.useCallback(
-    (nextOpen: boolean) => {
-      if (latest.current.open === undefined) setUncontrolledOpen(nextOpen)
-      latest.current.onOpenChange?.(nextOpen)
-    },
-    [latest],
-  )
-  return [resolvedOpen, setOpen] as const
+  // `setOpen` 只在「有沒有傳 `open`」變了時才換一支:產品的 `onOpenChange` 常是當場寫的,跟著它換的話,每次重畫整份內容的 ref 都拆下再掛上(擺放、浮層疊、記住的那一項全部重來)
+  return useControllable({ value: open ?? undefined, defaultValue: defaultOpen ?? false, onChange: onOpenChange })
 }
 
 export interface OpenStateProps {
