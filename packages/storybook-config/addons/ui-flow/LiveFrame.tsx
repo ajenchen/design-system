@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
-import { actions, connectFrame, exitPreview, type Visit } from './inspect'
+import { actions, connectFrame, exitPreview, keepFocus, type Visit } from './inspect'
 import type { InspectPayload } from '../ds-devmode/constants'
 import { projectMeasures } from '../ds-devmode/utils/overlay'
 import type { MapData } from './scene'
@@ -110,8 +110,8 @@ export function LiveFrame({ visit, storyId, data, title, close }: Props) {
 
   useLayoutEffect(() => {
     const child = bridge.current!.frame
-    const exit = () => {
-      visit.origin.focus({ preventScroll: true })
+    const exit = (e: Event) => {
+      if ((e as CustomEvent).detail !== keepFocus) visit.origin.focus({ preventScroll: true })
       close()
     }
     child.addEventListener(exitPreview, exit)

@@ -34,6 +34,8 @@ export type Visit = {
 }
 
 export const exitPreview = 'ui-flow:exit'
+/** The reader went on outside the canvas. Their keys belong there, not to the screen they left. */
+export const keepFocus = 'keep-focus'
 function exitShortcut(e: KeyboardEvent) {
   // Programmatic Escape may be a step of the product's replay.
   if (
@@ -403,7 +405,7 @@ export function connectFrame(
   listen(outer, event('inspect'), (info: InspectPayload) => {
     if (info === sent || mode() !== 'pin') return
     handedOver = true
-    frame.dispatchEvent(new CustomEvent(exitPreview))
+    frame.dispatchEvent(new CustomEvent(exitPreview, { detail: keepFocus }))
   })
   listen(outer, event('layer'), layer)
   listen(outer, event('note'), (number: number) => {

@@ -753,7 +753,7 @@ async function checkOneSelection(page, canvas) {
   const title = page.locator('.ds-devmode-root .path strong'), outside = canvas.locator('#outside-canvas'), screen = canvas.locator('[data-step="list"] img').first()
   await instrumentStep('畫面沒有出現', screen.waitFor({ timeout: STEP_TIMEOUT_MS }))
   const { edges } = await page.evaluate(async (story) => (await fetch(`./ui-flow/${story}/anchors.json`)).json(), FLOW_STORY)
-  await canvas.locator('#storybook-root').evaluate((root) => root.insertAdjacentHTML('beforebegin', '<header id="outside-canvas" style="padding:12px 24px">訂單流程說明</header>'))
+  await canvas.locator('#storybook-root').evaluate((root) => root.insertAdjacentHTML('beforebegin', '<header id="outside-canvas" style="padding:12px 24px"><b>訂單流程說明</b></header>'))
   await page.locator(DEVMODE_TOGGLE).click()
   const shows = (when, text) => addonStep(`${when}，面板沒有寫「${text}」`, title.filter({ hasText: text }).waitFor({ timeout: STEP_TIMEOUT_MS }))
   // 面板打開後畫布變窄，畫面跟著縮，所以每次都重讀位置。
@@ -777,7 +777,7 @@ async function checkOneSelection(page, canvas) {
       throw new AddonStepError(`${when}，頁面變動一次後應只剩 <${want}>，實得面板 <${last}>、畫布外的框${drawn ? '還在' : '沒有'}、畫布裡的框${inside ? '還在' : '沒有'}`)
   }
   await outside.hover()
-  await shows('游標移到畫布外的內容', '訂單流程說明')
+  await shows('游標移到畫布外的內容', 'header')
   const alive = await change()
   if (!alive.sent) throw new InstrumentStepError('頁面變動時檢視器沒有重讀，後面量不到')
   await over('form')
@@ -785,10 +785,20 @@ async function checkOneSelection(page, canvas) {
   await page.mouse.up()
   await shows('從畫布外移進來點按鈕', '按鈕')
   await keeps('從畫布外移進來點按鈕', 'button')
+  // 焦點在流程工具列時點畫布外，焦點不能被送進畫布，不然方向鍵會移動畫布，而不是在剛點的內容裡換一層。
+  const tool = canvas.getByRole('button', { name: '放大', exact: true }), world = canvas.locator('.uf-world')
+  const place = () => world.evaluate((el) => { const { x, y } = el.getBoundingClientRect(); return `${x.toFixed(1)}, ${y.toFixed(1)}` })
+  await tool.focus()
   await outside.click()
-  await shows('再點畫布外的內容', '訂單流程說明')
+  await shows('再點畫布外的內容', 'header')
   await over('second')
   await keeps('再點畫布外的內容、游標經過那張畫面', 'header')
+  const focused = await tool.evaluate((el) => el === document.activeElement ? '' : document.activeElement.outerHTML.slice(0, 80))
+  if (focused) throw new AddonStepError(`點畫布外之後，焦點從流程工具列跑到 ${focused}`)
+  const before = await place()
+  await page.keyboard.press('ArrowDown')
+  const { last } = await change(), after = await place()
+  if (last !== 'b' || after !== before) throw new AddonStepError(`點畫布外之後按方向鍵，應選到裡面的 <b>、畫布不動，實得 <${last}>、畫布從 ${before} 到 ${after}`)
 }
 
 /**
