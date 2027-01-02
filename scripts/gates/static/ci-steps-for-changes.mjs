@@ -748,14 +748,14 @@ export function lineFacts(line, { functions = new Set(), scripts = pkgScripts, d
  * 回 { text, as(剖法名, 剖法) };不在、不是檔 → null。
  */
 const sourceCache = new Map()
-const SETTLED_MS = 100
+const SOURCE_UNTOUCHED_MS = 100
 export function sourceAt(abs) {
   const st = statSync(abs, { bigint: true, throwIfNoEntry: false })
   if (!st?.isFile()) { sourceCache.delete(abs); return null }
   const id = `${st.dev}:${st.ino}:${st.size}:${st.mtimeNs}:${st.ctimeNs}`
   const known = sourceCache.get(abs)
   if (known?.id === id) return known.source
-  const settled = Date.now() - Number(st.ctimeMs) > SETTLED_MS
+  const settled = Date.now() - Number(st.ctimeMs) > SOURCE_UNTOUCHED_MS
   const text = readFileSync(abs, 'utf8')
   const parsed = new Map()
   const source = { text, as: (name, parse) => { if (!parsed.has(name)) parsed.set(name, parse(text)); return parsed.get(name) } }
