@@ -37008,6 +37008,141 @@
           "steps": []
         }
       }
+    },
+    {
+      "id": "170-mp15",
+      "at": "2027-01-02T01:21:02.979Z",
+      "version": "0.1.0-beta.170",
+      "head": "5df46cc895ae3d9156cd36ca482addd99a32c7f0",
+      "covers": [
+        "5df46cc895ae3d9156cd36ca482addd99a32c7f0"
+      ],
+      "coversByTrailer": [
+        {
+          "sha": "5df46cc895ae3d9156cd36ca482addd99a32c7f0",
+          "packages": ["image-check","coord-11"]
+        }
+      ],
+      "packages": [
+        {
+          "name": "image-check",
+          "agents": ["fd73ba4c-7246-57e4-a997-dcae9ea02c3e#2027-01-01T07:48:00Z..2027-01-01T09:55:28Z","a06b35ba00a8e1e36#2027-01-01T07:48:00Z..2027-01-01T09:55:28Z"],
+          "tokens": {"input":201,"output":205479,"cacheRead":31698975,"cacheWrite":1092438,"total":32997093,"fresh":1298118},
+          "wallMinutes": 127.17,
+          "roles": {"implement":2,"review":null},
+          "perRole": {"implement":{"fresh":1298118,"total":32997093},"review":null},
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {"M6":{"blocks":3,"amended":0,"acted":2,"rewordOnly":1,"noReply":0,"fresh":157079}},
+          "preToolStops": {"check_substantive_edit_approval_preflight":{"blocks":1,"retried":0,"switched":0,"acted":1,"rewordOnly":0,"noReply":0,"fresh":40276,"warranted":0,"unwarranted":0}},
+          "preToolNotRun": 0,
+          "budget": {"agents":2,"tokens":3000000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"from":"draft"},
+          "over": ["wall"],
+          "unmeasured": [],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "只有登記,沒有實作包的必修件數",
+          "returns": 1,
+          "reviewUnmeasured": "bl1038-review.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for)"
+        },
+        {
+          "name": "coord-11",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {"agents":0,"tokens":1500000,"metric":"fresh","wallMinutes":120,"governanceSharePercent":60,"from":"draft"},
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "只有登記,沒有實作包的必修件數",
+          "returns": 0,
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)"
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 41,
+          "output": 36640,
+          "cacheRead": 7159707,
+          "cacheWrite": 74625,
+          "total": 7271013,
+          "fresh": 111306
+        },
+        "since": "2027-01-02T00:27:44Z",
+        "until": "2027-01-02T01:20:44Z",
+        "session": "7d4473c7-fa78-5429-9b2c-a1a6e4c94603",
+        "models": [
+          "claude-opus-5-6"
+        ],
+        "stops": {},
+        "preToolStops": {},
+        "preToolNotRun": 16
+      },
+      "coordinatorAgents": [],
+      "skills": [],
+      "contextCost": {
+        "calls": 20,
+        "toolCalls": 23,
+        "contextTokens": 7234373,
+        "over300kTokens": 1234373,
+        "subagentContextTokens": 0,
+        "fixedLoad": null,
+        "hookContext": {
+          "count": 0,
+          "chars": 0
+        },
+        "hookLatency": null,
+        "hookLoad": {
+          "start": false,
+          "stopRuns": 0
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": ["53225852702"],
+          "wallMinutes": 23.7,
+          "machineMinutes": 304.53,
+          "jobs": {"build-browser-artifact":1.88,"build-reference-artifact":0.05,"container-closed-git":1.72,"governance-control-plane":8.1,"hooks-ci-replay":17.97,"hooks-linux":21.78,"pack-release-candidate":3.28,"verify-authority-candidate":1.25,"verify-browser-control-groups":31.9,"verify-browser-datatable-perception":24.98,"verify-browser-field-dialog-steps":32.15,"verify-browser-range-latest":58.55,"verify-fresh-consumer":16.92,"verify-nightly-harness-for-changes":53.3,"verify-static":28.7},
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "170-mp14"
+        },
+        "local": {
+          "receipts": 1,
+          "heads": ["5df46cc895ae3d9156cd36ca482addd99a32c7f0"],
+          "seconds": {"verify-static › Verify the shipped Storybook manifest(全庫行 npm run test:a11y-corpus(窄版))":[5.4],"verify-static › Verify the shipped Storybook manifest(全庫行 npm run check:react-hooks(窄版))":[19.5],"verify-static › Focus and drag invariants (static)(全庫行 node scripts/gates/static/gen-design-system-barrel.mjs(窄版))":[1.7],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/tests/gates/static/test-audit-spec-deadlinks.mjs(窄版))":[3.8],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/tests/gates/static/test-repository-hygiene-invariant.mjs(窄版))":[4.8],"verify-browser-control-groups › Labels override channel + overlay story contract — judgment + control groups (browser)(全庫行 npm run test:overlay-story-contract(窄版))":[4.5],"hooks-ci-replay › Replay blocking hooks over the DS tree(BL-279)(全庫行 node scripts/gates/static/hook-ci-replay-invariant.mjs --shard=\"$REPLAY_SHARD\" --added-since=\"$REPLAY_ADDED_SINCE\"(窄版))":[219.2],"verify-nightly-harness-for-changes › Nightly-only harness tests whose import closure this change touches(全庫行 node scripts/gates/static/run-nightly-harness-for-changes.mjs --shard=\"$SHARD\"(窄版))":[289],"verify-static › Root production app build(全庫行 npm run --silent build)":[5.7],"verify-static › Focus and drag invariants (static)(全庫行 node scripts/gates/static/named-constant-drift-invariant.mjs)":[0.3],"verify-static › Focus and drag invariants (static)(全庫行 npm run test:reciprocal-pointers)":[0.5],"verify-static › Focus and drag invariants (static)(全庫行 node scripts/tests/test-hover-revealed-affordances.mjs)":[0.9],"verify-static › Focus and drag invariants (static)(全庫行 npm run test:date-range-format)":[78.9],"verify-static › Focus and drag invariants (static)(全庫行 node scripts/gates/static/data-table-row-cache-deps-invariant.mjs)":[1.2],"verify-static › Focus and drag invariants (static)(全庫行 node scripts/tests/test-data-table-scroll-outrun.mjs --selftest)":[0.1],"verify-static › Governance records, public surface and release notes invariants (static)(全庫行 node scripts/gates/static/validate-knowledge-prune-run.mjs --commits-only auto)":[7.3],"verify-static › Governance records, public surface and release notes invariants (static)(全庫行 node scripts/gates/static/backlog-reconcile.mjs auto)":[2.3],"verify-static › Governance records, public surface and release notes invariants (static)(全庫行 node scripts/gates/static/schedule-deferral-gate.mjs --base=origin/main)":[0.3],"verify-static › Governance records, public surface and release notes invariants (static)(全庫行 npm run test:owner-claims)":[7.3],"verify-static › Governance records, public surface and release notes invariants (static)(全庫行 npm run test:public-surface)":[111],"verify-static › Governance records, public surface and release notes invariants (static)(全庫行 npm run test:release-notes-coverage)":[22.6],"verify-static › Registered test scripts nothing was running(全庫行 npm run test:gate-reachability)":[88.8],"verify-static › Registered test scripts nothing was running(全庫行 npm run test:gate-control-group)":[94],"verify-static › Registered test scripts nothing was running(全庫行 npm run --silent build:size)":[2.3],"verify-static › Registered test scripts nothing was running(全庫行 npx --no-install size-limit)":[7.2],"verify-static › Registered test scripts nothing was running(全庫行 npm run test:benchmark-citation)":[8.7],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/tests/gates/static/test-audit-data-table-row-mode-ssot.mjs)":[4.4],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/gates/static/consumer-uiux-coverage-invariant.mjs --selftest)":[6.6],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/gates/static/defense-inventory-invariant.mjs --selftest)":[0.7],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/gates/static/audit-linkto-integrity.mjs --check)":[8.3],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/gates/static/script-placement-invariant.mjs)":[0.4],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/gates/static/calendar-geometry-invariant.mjs)":[0.9],"verify-static › Static gates that used to run only nightly(全庫行 node scripts/tests/gates/static/test-exemption-expiry-invariant.mjs)":[4],"verify-static › Focused governance and release SSOT checks(全庫行 node --test infra/governance/test/harness-registry.test.mjs)":[58.2],"verify-static › Focused governance and release SSOT checks(全庫行 node scripts/tests/gates/static/test-check-dangling-infra-ref.mjs)":[10.4],"verify-static › Focused governance and release SSOT checks(全庫行 node scripts/gates/static/ds-range-latest-root.mjs --check)":[1],"governance-control-plane › Governance control-plane suites(全庫行 node --test infra/governance/test/ci-workflow-scope.test.mjs)":[25.8],"governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 bash packages/design-system/ds-canonical/hooks/check_file_size_budget.sh --check-tree < /dev/null)":[14.6],"governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 node scripts/gates/static/code-quality-audit.mjs --scope=all --check)":[8.9],"governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 npm run --silent test:setup-governance)":[36],"governance-control-plane › Deterministic checks that used to run only in skills / weekly / hooks(BL-279)(全庫行 node --test scripts/tests/lib/test-deep-audit-ci-attestation.mjs)":[11.3],"前置 › npm run build:lib":[30.6]},
+          "vsCi": {"runHead":"5df46cc895ae3d9156cd36ca482addd99a32c7f0","matched":8,"localSeconds":630.9,"ciSeconds":1671,"ratio":0.38,"onlyLocal":0,"onlyCi":189,"localTotalSeconds":630.9,"steps":[{"job":"verify-static","step":"Focused governance and release SSOT checks","local":69.6,"ci":431,"cells":1},{"job":"verify-static","step":"Registered test scripts nothing was running","local":201,"ci":309,"cells":1},{"job":"governance-control-plane","step":"Governance control-plane suites","local":25.8,"ci":227,"cells":1},{"job":"verify-static","step":"Focus and drag invariants (static)","local":81.9,"ci":203,"cells":1},{"job":"governance-control-plane","step":"Deterministic checks that used to run only in skills / weekly / hooks(BL-279)","local":70.8,"ci":184,"cells":1},{"job":"verify-static","step":"Static gates that used to run only nightly","local":25.3,"ci":175,"cells":1},{"job":"verify-static","step":"Governance records, public surface and release notes invariants (static)","local":150.8,"ci":138,"cells":1},{"job":"verify-static","step":"Root production app build","local":5.7,"ci":4,"cells":1}]}
+        },
+        "unmeasured": []
+      },
+      "ci": {
+        "runId": "53225852702",
+        "firstReadback": "success",
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": true,
+          "runs": [{"id":"53225852702","sha":"5df46cc895ae3d9156cd36ca482addd99a32c7f0","attempts":1,"conclusion":"success"}],
+          "shas": ["5df46cc895ae3d9156cd36ca482addd99a32c7f0"],
+          "closed": false,
+          "earlier": []
+        },
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": []
+        }
+      }
     }
   ],
   "alignments": [
