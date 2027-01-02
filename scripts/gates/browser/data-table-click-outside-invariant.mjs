@@ -224,8 +224,8 @@ const CLICK_OUTSIDE_ANCHOR = /if \(!tableRef\.current\?\.contains\(target\)\) \{
 const DATA_TABLE = 'components/DataTable/data-table.tsx'
 /** 量到真高時不當場把下面的列推開。弄的是「位置晚一格」的突變都要連這個一起關,不然少寫的位置當場就補回來、紅不了 */
 const PUSH_LATE = (src) => replaceOnce(src, /(\n    onChange: \(_, sync\) => \{\n(?:(?!\n    \}).)*?\n      const S = shellRef\.current)\n      placeGrownRows\(\)\n/s, '$1\n')
-/** 補列高前不先看捲動盒是不是已經被別人搬走(0.1.0-beta.170 起會看,而且當場補發捲動通知)。弄的是「位置被夾走、虛擬化器還不知道」的突變要連這個一起關,不然那一下當場就被救回來、紅不了 */
-const ADJUST_BLIND = (src) => replaceOnce(src, /\n {6}if \(options\.adjustments !== undefined && !changed && [^\n]*/, '')
+/** 量到列高時不先看捲動盒是不是已經被別人搬走(0.1.0-beta.170 起會看,而且當場補發捲動通知)。弄的是「位置被夾走、虛擬化器還不知道」的突變要連這個一起關,不然那一下當場就被救回來、紅不了 */
+const ADJUST_BLIND = (src) => replaceOnce(src, /\n {8}if \(size > 0 && box\?\.clientHeight && !changed && [^\n]*/, '')
 const DRAG_SCROLL = 'lib/drag-auto-scroll.ts'
 const FILTERED_IDS_ANCHOR = /\(\) => filteredFlatRows\.map\(r => r\.id\), \[filteredFlatRows\]/
 const FILTER_CLEAR_ANCHOR = /if \(!enabled \|\| preserveSelectionOnFilter\) return/
@@ -3049,7 +3049,7 @@ const SOURCE_ROWS = [
         await fresh(); await keepTimers(); await drag(down, false, true); await rowsDrawn('夾低後長高'); await d.settle()
         const got = await page.evaluate(async (wait) => {
           const box = document.querySelector('[data-datatable-hscroll]'), inner = box.querySelector(':scope > div:not([role="presentation"])'), task = () => new Promise((done) => { const pipe = new MessageChannel(); pipe.port1.onmessage = done; pipe.port2.postMessage(0) }), frame = () => new Promise(requestAnimationFrame)
-          inner.style.overflow = 'clip'; let events = 0; box.addEventListener('scroll', () => events++)
+          inner.style.overflow = 'clip'; let events = 0; box.addEventListener('scroll', (e) => { if (e.isTrusted) events++ }) // 只數瀏覽器送的:表格量到列高時發現位置變了,會自己先補發一次
           await frame(); events = 0; const full = inner.offsetHeight, was = box.scrollTop // 這一格的捲動事件已經送過了,從這裡開始數
           inner.style.height = `${full - 100}px`; const sank = was - (box.scrollHeight - box.clientHeight), low = was - box.scrollTop, early = events
           await task(); if (wait) { await frame(); await task() }
@@ -4197,16 +4197,17 @@ const placeAt = async (page, d, id) => {
   const was = await page.evaluate(PLACE_LOOK); if (was.rows.length < 4) throw new InstrumentError(`${id} 沒認到列`); return was
 }
 const placeOn = async (page, d, on) => { await page.evaluate((v) => window.__on(v), on); await d.settle(); if (await page.evaluate(() => !!document.querySelector('[data-datatable-hscroll]')?.clientHeight) !== on) throw new InstrumentError(on ? '表格沒有再出現' : '表格沒有藏起來') }
-/** 捲到 0.8,停下的計時器登記的那個動畫影格跑完、補列還沒畫的那一刻,產品自己捲到 `to`。照登記的先後抓,不看過了幾毫秒 */
-const jumpAtStop = async (page, to) => {
-  const hit = await page.evaluate((to) => new Promise((done) => {
+/** 捲到 `part`,停下的計時器登記的那個動畫影格跑完、補列還沒畫的那一刻,產品自己捲到 `to`(負的 = 從那裡往上這麼多)。照登記的先後抓,不看過了幾毫秒。回那一刻看得到的列 */
+const jumpAtStop = async (page, to, part = 0.8) => {
+  const hit = await page.evaluate(({ to, look, part }) => new Promise((done) => {
     const box = document.querySelector('[data-datatable-hscroll]'), { setTimeout: timer, requestAnimationFrame: frame } = window; let fromTimer = false
     const finish = (hit) => { clearTimeout(giveUp); Object.assign(window, { setTimeout: timer, requestAnimationFrame: frame }); done(hit) } // 不清掉放棄的計時器,它會在下一次還在等的時候把換掉的兩支換回去
     window.setTimeout = (f, ms, ...rest) => timer(() => { fromTimer = true; try { f(...rest) } finally { fromTimer = false } }, ms)
-    window.requestAnimationFrame = (f) => { const stop = fromTimer; return frame((t) => { f(t); if (stop) { box.scrollTop = to; finish(true) } }) }
-    const giveUp = timer(() => finish(false), 10_000); box.scrollTop = (box.scrollHeight - box.clientHeight) * 0.8
-  }), to)
+    window.requestAnimationFrame = (f) => { const stop = fromTimer; return frame((t) => { f(t); if (stop) { const was = new Function('return ' + look)(); box.scrollTop = to < 0 ? box.scrollTop + to : to; finish(was) } }) }
+    const giveUp = timer(() => finish(false), 10_000); box.scrollTop = (box.scrollHeight - box.clientHeight) * part
+  }), { to, look: PLACE_LOOK, part })
   if (!hit) throw new InstrumentError('沒等到表格停下那一格')
+  return hit
 }
 /**
  * 等停下、上下的緩衝列補滿,回 [補滿了沒, 上面幾列, 下面幾列]。停捲要等 150 毫秒沒動,`settle` 不等它;補得滿的一補好就往下走,一直補不滿的等 5 秒才算。
@@ -4385,7 +4386,7 @@ const AGAIN_ROWS = [
       }
       await page.mouse.move(0, 0); return [out.every(([, moved]) => moved === 0), out.map(([name, moved]) => `${name} ${moved}`).join('、')]
     } },
-  { id: 'H-again-jump', group: 'again-jump', show: 'late-200', what: '換資料(新增、刪除)的同一刻產品自己捲:捲回最上面、捲到最底、把某一列捲進來(scrollIntoView)→ 停在產品捲到的地方,不捲回原處;轉場也一樣,而且還沒換上時,捲到的地方照樣掛滿列;剛停下、表格正要補列的那一刻捲走也一樣',
+  { id: 'H-again-jump', group: 'again-jump', show: 'late-200', what: '換資料(新增、刪除)的同一刻產品自己捲:捲回最上面、捲到最底、把某一列捲進來(scrollIntoView)→ 停在產品捲到的地方,不捲回原處;轉場也一樣,而且還沒換上時,捲到的地方照樣掛滿列;剛停下、表格正要補列的那一刻捲走也一樣,往上捲一小段時看得到的列就走那麼多',
     run: async ({ page, d }) => {
       const out = []
       for (const wait of [false, true]) for (const how of ['加五列', '刪五列']) for (const to of ['最上面', '最底', '某一列']) {
@@ -4407,6 +4408,10 @@ const AGAIN_ROWS = [
         await jumpAtStop(page, to); await d.settle()
         out.push([`剛停下捲到 ${to}`, await page.evaluate((to) => Math.round(document.querySelector('[data-datatable-hscroll]').scrollTop) - to, to)])
       }
+      // 往上捲一小段:剛捲進來的那一列第一次量到真高時,跟平常一樣會把下面推開一行 → 試三個起點,取走得最準的那一個(補列高漏掉一筆的話,三個都多走)
+      const extra = []
+      for (const part of [0.15, 0.3, 0.7]) { await placeAt(page, d, 'late-200'); const was = await jumpAtStop(page, -120, part); await d.settle(); await spareRows(page); extra.push(shiftOf(was, await page.evaluate(PLACE_LOOK), -120)) }
+      out.push([`剛停下往上捲 120 多走 ${extra.join(' / ')},最準`, extra.includes(0) ? 0 : extra[0]])
       return [out.every(([, moved]) => moved === 0), out.map(([name, moved]) => `${name} ${moved}`).join('、')]
     } },
   { id: 'H-again-jump-full', group: 'again-jump', show: 'late-200-flat', what: '表格重畫的同一刻產品自己捲(同一次點擊裡改狀態、新增、刪除又捲;剛停下那一刻捲)→ 停下後上下的緩衝列照樣補滿,跟只捲動一樣',
@@ -4515,6 +4520,8 @@ const AGAIN_MUTANTS = [
     apply: (src) => replaceOnce(src, /box!\.scrollTop \+ shown!\._holdOffset/, 'shown!.scrollOffset!') },
   { id: 'jump-at-stop-lost', group: 'again-jump', what: '剛停下補列時照虛擬化器記的舊位置補列高:產品在那一刻自己捲的還沒通知到,被捲回原處(修前)', file: DATA_TABLE, red: ['H-again-jump'],
     apply: ADJUST_BLIND },
+  { id: 'jump-at-stop-short', group: 'again-jump', what: '剛停下那一刻產品自己捲:補發了通知,卻把正在補的那一筆列高丟掉(試過的做法)→ 往上捲一小段時,還在上方的列長高的部分沒人補,看得到的列多走一截', file: DATA_TABLE, red: ['H-again-jump'],
+    apply: (src) => replaceOnce(ADJUST_BLIND(src), /\n {6}const keep = withContent && options\.adjustments === undefined\n/, "\n      if (options.adjustments !== undefined && !changed && !crossing && !awayRef.current.show && Math.abs(from - instance['_lastSeenOffset']!) > 1 && Math.abs(from - offset) > 1) { box.dispatchEvent(new Event('scroll')); return }$&") },
   { id: 'jump-rows-short', group: 'again-jump', what: '每次重畫都先把產品捲到的位置告訴虛擬化器(試過的做法):捲動事件到時它看位置沒變就不理,停下也不叫重畫,緩衝一直停在捲動中的那幾列;慢慢往上捲時,列高也照還沒通知到的位置補,看得到的列會跳', file: DATA_TABLE, red: ['H-again-jump-full', 'H-again-up-steady'],
     apply: (src) => replaceOnce(src, /live = changed && !\(hidden/, 'live = !(hidden') },
   { id: 'jump-told-early', group: 'again-jump', what: '還沒換上就把產品捲到的位置寫進畫面上那一份:捲動的通知到時看起來沒變,那裡的列不掛,整張表是空的', file: DATA_TABLE, red: ['H-again-jump'],

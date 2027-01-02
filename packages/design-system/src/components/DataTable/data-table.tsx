@@ -4146,11 +4146,14 @@ function DataTableInner<TData extends RowData>(
     },
     // 整張表藏起來時每一列都量到 0:當成真的 0,再打開時上方的列一列列「長回來」,直向位置就被補償推走 —— 沿用藏之前的高(2026-12-24)
     measureElement: (el, entry, instance) => {
-      const size = measureElement(el, entry, instance)
-      const index = instance.indexFromElement(el)
-      if (size > 0 || instance.scrollElement?.clientWidth) {
+      const size = measureElement(el, entry, instance), box = instance.scrollElement, index = instance.indexFromElement(el), grown = instance.measurementsCache[index]?.size !== size
+      if (size > 0 || box?.clientWidth) {
         // 這一次通知會把整張內容改高:比列淺的兩層先不看
-        if (entry && instance.measurementsCache[index]?.size !== size) { pauseContentRef.current?.(); rowHeightWatchRef.current?.pause(); shellRef.current.resized = true }
+        if (entry && grown) { pauseContentRef.current?.(); rowHeightWatchRef.current?.pause(); shellRef.current.resized = true }
+        // 產品剛捲過、捲動事件還沒到:虛擬化器還記著舊位置,照它補列高會捲回原處(剛停下補列那一次最常撞上)→ 變高變矮的列交出去之前先補發一次讓它知道,每一列都照新位置決定補不補。
+        // 高沒變的列不補發:用不到位置,這一刻多重畫一次,瀏覽器會多報「ResizeObserver loop」。
+        // 換資料、換虛擬捲動、藏起來再打開的那一次不算:捲動盒還沒搬,位置本來就不一樣
+        if (size > 0 && box?.clientHeight && !changed && grown && !crossing && !awayRef.current.show && Math.abs(box.scrollTop - (instance['_lastSeenOffset'] ?? box.scrollTop)) > 1) box.dispatchEvent(new Event('scroll'))
         return size
       }
       return instance.itemSizeCache.get(instance.options.getItemKey(index)) ?? instance.options.estimateSize(index)
@@ -4174,9 +4177,6 @@ function DataTableInner<TData extends RowData>(
       // 分不出是不是平滑捲沒關係:停的位置相同,挪的多排一次版 —— 所以剛轉過滾輪(`wheelAt`)、表格自己捲的(`drivenAt`)照舊用寫的;往下不挪(終點在下面,補了也追不上)
       const box = instance.scrollElement
       if (!box) return // 上一次重畫可能把表格拿掉了(BL-1599)
-      // 產品剛捲過、捲動事件還沒到:虛擬化器還記著舊位置,照它補列高會捲回原處(剛停下補列那一次最常撞上)→ 先補發一次讓它知道,這一筆不補。
-      // 換資料、換虛擬捲動、藏起來再打開的那一次不算:捲動盒還沒搬,位置本來就不一樣
-      if (options.adjustments !== undefined && !changed && !crossing && !awayRef.current.show && Math.abs(from - instance['_lastSeenOffset']!) > 1 && Math.abs(from - offset) > 1) { box.dispatchEvent(new Event('scroll')); return }
       const keep = withContent && options.adjustments === undefined
       const up = !called && instance.scrollDirection === 'backward' && performance.now() - Math.max(shellRef.current.wheelAt, shellRef.current.drivenAt) > SCROLL_END_MS
       if (!(keep || up) || !scrollWithContent(box, Math.min(offset + (options.adjustments ?? 0), box.scrollHeight - box.clientHeight))) elementScroll(offset, options, instance)
