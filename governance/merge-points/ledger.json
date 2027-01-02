@@ -36494,12 +36494,13 @@
           "backlog": [],
           "models": [],
           "stops": {},
-          "budget": null,
+          "budget": {"agents":16,"tokens":9000000,"metric":"fresh","wallMinutes":600,"governanceSharePercent":20,"from":"draft"},
           "over": [],
           "unmeasured": ["transcript"],
           "requiredFixes": 5,
           "returns": null,
-          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns",
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)"
         },
         {
           "name": "checks-4",
@@ -37247,9 +37248,9 @@
           "stops": {},
           "preToolStops": {},
           "preToolNotRun": 179,
-          "budget": null,
+          "budget": {"agents":16,"tokens":9000000,"metric":"fresh","wallMinutes":600,"governanceSharePercent":20,"from":"draft"},
           "over": [],
-          "unmeasured": ["budget"],
+          "unmeasured": [],
           "requiredFixes": 3,
           "returns": null,
           "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
@@ -37267,9 +37268,9 @@
           "stops": {},
           "preToolStops": {},
           "preToolNotRun": 16,
-          "budget": null,
+          "budget": {"agents":3,"tokens":1300000,"metric":"fresh","wallMinutes":120,"governanceSharePercent":100,"from":"draft"},
           "over": [],
-          "unmeasured": ["budget"],
+          "unmeasured": [],
           "requiredFixes": 1,
           "returns": null,
           "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
@@ -37285,13 +37286,14 @@
           "backlog": [],
           "models": [],
           "stops": {},
-          "budget": null,
+          "budget": {"agents":1,"tokens":3000000,"metric":"fresh","wallMinutes":120,"governanceSharePercent":100,"from":"draft"},
           "over": [],
           "unmeasured": ["transcript"],
           "requiredFixes": null,
           "requiredFixesUnmeasured": "核對那一份沒有寫件數",
           "returns": null,
-          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns",
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)"
         },
         {
           "name": "records",
@@ -37306,9 +37308,9 @@
           "stops": {},
           "preToolStops": {},
           "preToolNotRun": 138,
-          "budget": null,
+          "budget": {"agents":1,"tokens":1200000,"metric":"fresh","wallMinutes":85,"governanceSharePercent":100,"from":"draft"},
           "over": [],
-          "unmeasured": ["budget"],
+          "unmeasured": [],
           "requiredFixes": null,
           "requiredFixesUnmeasured": "核對那一份沒有寫件數",
           "returns": null,
@@ -37325,32 +37327,35 @@
           "backlog": [],
           "models": [],
           "stops": {},
-          "budget": null,
+          "budget": {"agents":0,"tokens":1500000,"metric":"fresh","wallMinutes":120,"governanceSharePercent":60,"from":"draft"},
           "over": [],
           "unmeasured": ["transcript"],
           "requiredFixes": null,
           "requiredFixesUnmeasured": "核對那一份沒有寫件數",
           "returns": null,
-          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns",
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)"
         },
         {
           "name": "knowledge-prune",
-          "agents": [],
-          "tokens": null,
-          "wallMinutes": null,
-          "roles": null,
-          "perRole": null,
-          "split": null,
+          "agents": ["a89edf4b-ce3b-5389-812b-23840e722984#2027-01-02T01:04:00Z..2027-01-02T01:42:32.593Z","a78e22fcc5b86cfb2#2027-01-02T01:04:00Z..2027-01-02T01:42:32.593Z"],
+          "tokens": {"input":129,"output":68115,"cacheRead":13000493,"cacheWrite":653359,"total":13722096,"fresh":721603},
+          "wallMinutes": 38.45,
+          "roles": {"implement":2,"review":0},
+          "perRole": {"implement":{"fresh":721603,"total":13722096},"review":{"fresh":0,"total":0}},
+          "split": {"product":603021,"tool":0,"readOnly":118582},
           "backlog": [],
           "models": [],
-          "stops": {},
-          "budget": null,
+          "stops": {"untagged":{"blocks":2,"amended":0,"acted":1,"rewordOnly":0,"noReply":1,"fresh":80383},"r1-mid":{"blocks":1,"amended":0,"acted":1,"rewordOnly":0,"noReply":0,"fresh":15530}},
+          "budget": {"agents":1,"tokens":1200000,"metric":"fresh","wallMinutes":90,"governanceSharePercent":100,"from":"draft"},
           "over": [],
-          "unmeasured": ["transcript"],
+          "unmeasured": [],
           "requiredFixes": null,
           "requiredFixesUnmeasured": "核對那一份沒有寫件數",
           "returns": null,
-          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns",
+          "preToolStops": {"check_substantive_edit_approval_preflight":{"blocks":2,"retried":0,"switched":1,"acted":1,"rewordOnly":0,"noReply":0,"fresh":4833,"warranted":0,"unwarranted":0},"check_audit_sample_escape":{"blocks":1,"retried":0,"switched":0,"acted":1,"rewordOnly":0,"noReply":0,"fresh":20613,"warranted":0,"unwarranted":0}},
+          "preToolNotRun": 0
         },
         {
           "name": "canon-review",
@@ -37477,6 +37482,485 @@
           "state": "measured",
           "attempt": 1,
           "steps": [{"job":"full-suite","jobName":"Full suite(合併前 exact head 全套)","step":"Every job of the full suite must have succeeded"},{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(3/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (c)","step":"Governance records, public surface and release notes invariants (static)"},{"job":"verify","jobName":"Verify(tsc + tests + compile + build)","step":"Every verify job must have succeeded"}]
+        }
+      }
+    },
+    {
+      "id": "170-mp17",
+      "at": "2027-01-02T08:18:41.588Z",
+      "version": "0.1.0-beta.170",
+      "head": "1854afb6918559edc4074397f34d6d75716a20f3",
+      "covers": [
+        "02181eab270fcfaa0ddf3cc8d1d21d7d584f3d3d",
+        "20d19e55f995dde1d046261f3206772b8d6160d8",
+        "d285cfae39df436548df058758033daab69cd1eb",
+        "37f868897cf9bd49a8cf818084fbf55e69de8312",
+        "03fadd0a53d56e3cf645b34a5957861574571ff3",
+        "8f930e0ba0617dcdb5cbb7f099bfafde443ec92f",
+        "eb9b83ebce0cb73042810a28f694977f657a1b99",
+        "0b57519c64229fa2067133e931fd1d556c728e6a",
+        "54821c9ba1b1173662b3b630987bc44e3932ae66",
+        "983530913a62a15cf67a5cba8ff200f783ef4492",
+        "3213dbbe573d67efdc5e672742d1a52b3d25a180",
+        "6659f47028fda11ea19485e387090838765a5539",
+        "2e98d9a8216eaff91d56333594d1198e534ba646",
+        "61b40c42c8051c2f181876ef983bc466edb9704e",
+        "a34d8a0c798d5a2ff84e3fca12fcf898d1c6f211",
+        "ddae8e6fe45e38ac2f0fe5f2817fdcaccc01ff5c",
+        "7171a3327c3cbd1dc6a73ce5fe74619f665c35b5",
+        "06adbe69ef0443a4000e5789c950df92e91eb15d",
+        "8be14bdf4a63265ac34204329d4f0f39ab8770d3",
+        "61ec7522b95dba36ca8922c049ee1202d1ad45a0",
+        "082f2256847ea84d348734f9d5dc43cbc38c7193",
+        "004ff21e492f108774e47164b192546e2a15687e",
+        "dbbdd123e32fba639b1f6a2f078189096e01bc5b",
+        "e6729f087903a7dd28f91dc60798fbb33c3e06e6",
+        "721b9ef5b0d20bcb975e662e13228e7a1cb993c3",
+        "04e49a7548ab468568f4b2ef2a4717cf06f1164c",
+        "ab31c28118ef3e5a9adbf02e448404db157ee6a9",
+        "b43e32e6e08803cb3f2713213190a0f0c5747643",
+        "b91f1f83e0fc020ef4a2d777ec19d1b8526d3b85",
+        "4207a793d19698a1f0124c327964d540c7a1684a",
+        "8aca5f44b11dc15f99a9a0b699b3fc4bd702cfa2",
+        "9778b50410d5cee233fdaee8f7b25bfde70ecac9",
+        "f58d9c154fd1d50bed94534e3014c253f7002b7e",
+        "1854afb6918559edc4074397f34d6d75716a20f3"
+      ],
+      "coversByTrailer": [
+        {
+          "sha": "20d19e55f995dde1d046261f3206772b8d6160d8",
+          "packages": ["coord-12"]
+        },
+        {
+          "sha": "d285cfae39df436548df058758033daab69cd1eb",
+          "packages": ["coord-12"]
+        },
+        {
+          "sha": "37f868897cf9bd49a8cf818084fbf55e69de8312",
+          "packages": ["schedule","coord-12"]
+        },
+        {
+          "sha": "03fadd0a53d56e3cf645b34a5957861574571ff3",
+          "packages": ["coord-12"]
+        },
+        {
+          "sha": "eb9b83ebce0cb73042810a28f694977f657a1b99",
+          "packages": ["coord-12"]
+        },
+        {
+          "sha": "0b57519c64229fa2067133e931fd1d556c728e6a",
+          "packages": ["coord-12"]
+        },
+        {
+          "sha": "54821c9ba1b1173662b3b630987bc44e3932ae66",
+          "packages": ["coord-12"]
+        },
+        {
+          "sha": "983530913a62a15cf67a5cba8ff200f783ef4492",
+          "packages": ["coord-12"]
+        },
+        {
+          "sha": "3213dbbe573d67efdc5e672742d1a52b3d25a180",
+          "packages": ["coord-12"]
+        },
+        {
+          "sha": "6659f47028fda11ea19485e387090838765a5539",
+          "packages": ["knowledge-prune-2"]
+        },
+        {
+          "sha": "2e98d9a8216eaff91d56333594d1198e534ba646",
+          "packages": ["knowledge-prune-2"]
+        },
+        {
+          "sha": "61b40c42c8051c2f181876ef983bc466edb9704e",
+          "packages": ["skill-split"]
+        },
+        {
+          "sha": "a34d8a0c798d5a2ff84e3fca12fcf898d1c6f211",
+          "packages": ["night-core"]
+        },
+        {
+          "sha": "ddae8e6fe45e38ac2f0fe5f2817fdcaccc01ff5c",
+          "packages": ["night-core"]
+        },
+        {
+          "sha": "7171a3327c3cbd1dc6a73ce5fe74619f665c35b5",
+          "packages": ["night-core"]
+        },
+        {
+          "sha": "8be14bdf4a63265ac34204329d4f0f39ab8770d3",
+          "packages": ["check-merge"]
+        },
+        {
+          "sha": "61ec7522b95dba36ca8922c049ee1202d1ad45a0",
+          "packages": ["check-merge"]
+        },
+        {
+          "sha": "721b9ef5b0d20bcb975e662e13228e7a1cb993c3",
+          "packages": ["timing-merge"]
+        },
+        {
+          "sha": "b43e32e6e08803cb3f2713213190a0f0c5747643",
+          "packages": ["verify-image","check-merge"]
+        },
+        {
+          "sha": "4207a793d19698a1f0124c327964d540c7a1684a",
+          "packages": ["check-merge"]
+        },
+        {
+          "sha": "f58d9c154fd1d50bed94534e3014c253f7002b7e",
+          "packages": ["check-merge"]
+        }
+      ],
+      "packages": [
+        {
+          "name": "BL-1461",
+          "agents": ["0cb0eab1-b6dc-5179-b976-fece1ba53359#2026-12-31T19:52:00Z..2027-01-01T01:04:08Z","a0fecc10745bd7dcc#2026-12-31T19:52:00Z..2027-01-01T01:04:08Z","a3382b3e8005f6179#2026-12-31T19:52:00Z..2027-01-01T01:04:08Z","a71c518e765812c02#2026-12-31T19:52:00Z..2027-01-01T01:04:08Z"],
+          "tokens": {"input":532,"output":344526,"cacheRead":105346631,"cacheWrite":2252986,"total":107944675,"fresh":2598044},
+          "wallMinutes": 312.11,
+          "roles": {"implement":3,"review":1},
+          "perRole": {"implement":{"fresh":2467153,"total":99944692},"review":{"fresh":130891,"total":7999983}},
+          "split": null,
+          "backlog": ["BL-1461"],
+          "models": [],
+          "stops": {"M6":{"blocks":2,"amended":0,"acted":2,"rewordOnly":0,"noReply":0,"fresh":55385},"M17":{"blocks":1,"amended":1,"acted":0,"rewordOnly":0,"noReply":0,"fresh":1212939}},
+          "preToolStops": {"check_substantive_edit_approval_preflight":{"blocks":6,"retried":1,"switched":0,"acted":5,"rewordOnly":0,"noReply":0,"fresh":28870,"warranted":0,"unwarranted":0,"fixed":1,"reworded":0}},
+          "preToolNotRun": null,
+          "budget": {"agents":1,"tokens":900000,"metric":"fresh","wallMinutes":240,"governanceSharePercent":25,"from":"draft"},
+          "over": ["tokens","wall"],
+          "unmeasured": [],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "這幾包的核對結果只在各自的回報裡,沒有單獨數過必修數",
+          "returns": 2
+        },
+        {
+          "name": "block-verdicts",
+          "agents": ["f546f13e-e9b1-5963-a835-4f0bc6335773#2027-01-01T11:19:30Z..2027-01-01T11:55:19Z"],
+          "tokens": {"input":127,"output":58409,"cacheRead":38147774,"cacheWrite":617945,"total":38824255,"fresh":676481},
+          "wallMinutes": 35.47,
+          "roles": {"implement":1,"review":0},
+          "perRole": {"implement":{"fresh":676481,"total":38824255},"review":{"fresh":0,"total":0}},
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {"M6":{"blocks":1,"amended":0,"acted":1,"rewordOnly":0,"noReply":0,"fresh":201296}},
+          "preToolStops": {},
+          "preToolNotRun": 0,
+          "budget": {"agents":1,"tokens":3000000,"metric":"fresh","wallMinutes":50,"governanceSharePercent":100,"from":"draft"},
+          "over": [],
+          "unmeasured": [],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "這幾包的核對結果只在各自的回報裡,沒有單獨數過必修數",
+          "returns": 0
+        },
+        {
+          "name": "menu-after-fling",
+          "agents": ["8d96f07b-9734-5676-adbf-bda59c88c395#2027-01-01T12:28:00Z..2027-01-01T12:46:51Z"],
+          "tokens": {"input":24,"output":21829,"cacheRead":5631668,"cacheWrite":71622,"total":5725143,"fresh":93475},
+          "wallMinutes": 18.6,
+          "roles": {"implement":1,"review":0},
+          "perRole": {"implement":{"fresh":93475,"total":5725143},"review":{"fresh":0,"total":0}},
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "preToolStops": {},
+          "preToolNotRun": null,
+          "budget": {"agents":1,"tokens":400000,"metric":"fresh","wallMinutes":42,"governanceSharePercent":50,"from":"draft"},
+          "over": [],
+          "unmeasured": [],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "這幾包的核對結果只在各自的回報裡,沒有單獨數過必修數",
+          "returns": 0
+        },
+        {
+          "name": "package-skills",
+          "agents": ["a2141c5b43b833a29","a288822b0d130ed85","a404816ffac66e946","a5100a33df7ee7df1","a5622d3cee89b53c0","a5b33c7954c778ba7","a677a4369d0e1c46f","a7610ad13b512f803","a7bed8b0430dd5012","a8b3d5a03db37d435","aa7c76dc669584ab4","ac6405297bb3f76f9","ac8f1b1b301a8e05b","adaf6f104ad80817d"],
+          "tokens": {"input":200,"output":152831,"cacheRead":10502999,"cacheWrite":2318776,"total":12974806,"fresh":2471807},
+          "wallMinutes": 68.71,
+          "roles": {"implement":12,"review":2},
+          "perRole": {"implement":{"fresh":1788451,"total":8621494,"models":["claude-opus-5-6","claude-sonnet-5-6"]},"review":{"fresh":683356,"total":4353312,"models":["claude-opus-5-6"]}},
+          "split": {"product":0,"tool":0,"readOnly":2471807},
+          "backlog": ["BL-1642"],
+          "models": ["claude-opus-5-6","claude-sonnet-5-6"],
+          "stops": {},
+          "preToolStops": {},
+          "preToolNotRun": 106,
+          "budget": {"agents":2,"tokens":6000000,"metric":"fresh","wallMinutes":180,"governanceSharePercent":100,"from":"draft"},
+          "over": [],
+          "unmeasured": [],
+          "requiredFixes": 7,
+          "returns": 2
+        },
+        {
+          "name": "schedule",
+          "agents": ["a3f4db6ceb3eecd0d#2027-01-02T01:02:00Z..2027-01-02T01:38:02Z"],
+          "tokens": {"input":118,"output":108874,"cacheRead":13140238,"cacheWrite":876994,"total":14126224,"fresh":985986},
+          "wallMinutes": 35.34,
+          "roles": {"implement":1,"review":0},
+          "perRole": {"implement":{"fresh":985986,"total":14126224},"review":{"fresh":0,"total":0}},
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "preToolStops": {},
+          "preToolNotRun": 108,
+          "budget": {"agents":1,"tokens":800000,"metric":"fresh","wallMinutes":60,"governanceSharePercent":100,"from":"draft"},
+          "over": ["tokens"],
+          "unmeasured": [],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "這幾包的核對結果只在各自的回報裡,沒有單獨數過必修數",
+          "returns": 0
+        },
+        {
+          "name": "check-merge",
+          "agents": ["a71055e177f28b41e","a8f833c41be419bf6"],
+          "tokens": {"input":138,"output":100430,"cacheRead":16724112,"cacheWrite":736681,"total":17561361,"fresh":837249},
+          "wallMinutes": 195.1,
+          "roles": {"implement":0,"review":2},
+          "perRole": {"implement":{"fresh":0,"total":0,"models":[]},"review":{"fresh":837249,"total":17561361,"models":["claude-opus-5-6"]}},
+          "split": null,
+          "backlog": ["BL-1038"],
+          "models": ["claude-opus-5-6"],
+          "stops": {},
+          "preToolStops": {},
+          "preToolNotRun": 96,
+          "budget": null,
+          "over": [],
+          "unmeasured": ["budget"],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "這幾包的核對結果只在各自的回報裡,沒有單獨數過必修數",
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        },
+        {
+          "name": "verify-image",
+          "agents": ["a025147b5fdbeb61c","a635d7985ab574c34"],
+          "tokens": {"input":428,"output":239520,"cacheRead":56497018,"cacheWrite":1583614,"total":58320580,"fresh":1823562},
+          "wallMinutes": 200.39,
+          "roles": {"implement":2,"review":0},
+          "perRole": {"implement":{"fresh":1823562,"total":58320580,"models":["claude-opus-5-6"]},"review":{"fresh":0,"total":0,"models":[]}},
+          "split": null,
+          "backlog": ["BL-1038"],
+          "models": ["claude-opus-5-6"],
+          "stops": {},
+          "preToolStops": {},
+          "preToolNotRun": 250,
+          "budget": null,
+          "over": [],
+          "unmeasured": ["budget"],
+          "requiredFixes": 3,
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        },
+        {
+          "name": "timing-merge",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "這幾包的核對結果只在各自的回報裡,沒有單獨數過必修數",
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        },
+        {
+          "name": "table-round-2",
+          "agents": ["a46bf8db85172050a","a8b5cb86e7ccd113d","a8d5390b8ae118df1","ac3ebd64d3e84f9f7","ae0b400bac9bc6b0d"],
+          "tokens": {"input":2286,"output":1547369,"cacheRead":270062091,"cacheWrite":13659436,"total":285271182,"fresh":15209091},
+          "wallMinutes": 210.14,
+          "roles": {"implement":4,"review":1},
+          "perRole": {"implement":{"fresh":12255153,"total":251916732,"models":["claude-opus-5-6"]},"review":{"fresh":2953938,"total":33354450,"models":["claude-opus-5-6"]}},
+          "split": null,
+          "backlog": ["BL-1613","BL-1614","BL-1617","BL-1618","BL-1619","BL-1627","BL-1629","BL-1631","BL-1633"],
+          "models": ["claude-opus-5-6"],
+          "stops": {},
+          "preToolStops": {},
+          "preToolNotRun": 1450,
+          "budget": null,
+          "over": [],
+          "unmeasured": ["budget"],
+          "requiredFixes": 2,
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        },
+        {
+          "name": "coord-12",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": {"agents":0,"tokens":1500000,"metric":"fresh","wallMinutes":120,"governanceSharePercent":60,"from":"draft"},
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "這幾包的核對結果只在各自的回報裡,沒有單獨數過必修數",
+          "returns": 0,
+          "usageUnmeasured": "交件草稿沒帶花費(做這一包的那台沒跑 --usage-for)"
+        },
+        {
+          "name": "knowledge-prune-2",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "這幾包的核對結果只在各自的回報裡,沒有單獨數過必修數",
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        },
+        {
+          "name": "skill-split",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "這幾包的核對結果只在各自的回報裡,沒有單獨數過必修數",
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        },
+        {
+          "name": "night-core",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "這幾包的核對結果只在各自的回報裡,沒有單獨數過必修數",
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 1437,
+          "output": 716805,
+          "cacheRead": 212158623,
+          "cacheWrite": 6442366,
+          "total": 219319231,
+          "fresh": 7160608
+        },
+        "since": "2027-01-02T03:50:14Z",
+        "until": null,
+        "session": "c761f80b-87f7-500f-bd28-d6762c7cb98f",
+        "models": [
+          "claude-opus-5-6"
+        ],
+        "stops": {},
+        "preToolStops": {},
+        "preToolNotRun": 818
+      },
+      "coordinatorAgents": [
+        "a1254608e8685460d",
+        "a2a17e252a89a77fd",
+        "a2d9c554c4923f881",
+        "a7ccfbbf6c45c8d7b",
+        "ace4bb260b160523e"
+      ],
+      "skills": [],
+      "contextCost": {
+        "calls": 2787,
+        "toolCalls": 4461,
+        "contextTokens": 746253393,
+        "over300kTokens": 37693803,
+        "subagentContextTokens": 527650967,
+        "fixedLoad": {
+          "at": "2027-01-02T08:13:20.613Z",
+          "files": ["~/design-system/CLAUDE.md","~/design-system/AGENTS.md","~/design-system/.claude/rules/meta-patterns.md","~/design-system/.claude/rules/work-process.md","~/workspace/CLAUDE.md","~/workspace/AGENTS.md"],
+          "instructionsChars": 57619,
+          "instructionsCjk": 13041,
+          "skillListingChars": 26909,
+          "skillListingCjk": 2501,
+          "estTokens": 54509
+        },
+        "hookContext": {
+          "count": 0,
+          "chars": 0
+        },
+        "hookLatency": {
+          "calls": 64,
+          "p50Ms": 19,
+          "p90Ms": 41,
+          "byEvent": {"SessionStart":{"calls":64,"p50Ms":19,"p90Ms":41}}
+        },
+        "hookLoad": {
+          "start": false,
+          "stopRuns": 0
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": ["53267881914"],
+          "wallMinutes": 29.02,
+          "machineMinutes": 867.9,
+          "jobs": {"build-browser-artifact":2.05,"build-reference-artifact":2.72,"container-closed-git":1.73,"governance-control-plane":3.52,"hooks-ci-replay":17.78,"hooks-linux":9.8,"pack-release-candidate":2.98,"verify-browser-a11y":20.8,"verify-browser-agent":13.1,"verify-browser-calendar-month":36.57,"verify-browser-control-groups":30.05,"verify-browser-cursor":13.43,"verify-browser-datatable":17.43,"verify-browser-datatable-baseline":33.67,"verify-browser-datatable-dpr2":6.87,"verify-browser-datatable-handles":24.55,"verify-browser-datatable-perception":22.43,"verify-browser-datatable-pinned":15.47,"verify-browser-datepicker-range-underline":4.35,"verify-browser-doc-headings":7.02,"verify-browser-escape-focus-control":48.92,"verify-browser-field-dialog-steps":30.62,"verify-browser-field-edges":5.95,"verify-browser-film":15.4,"verify-browser-focus-inputs":15.45,"verify-browser-footer-gutter":6.37,"verify-browser-horizontal-overflow":12.33,"verify-browser-interaction":18.43,"verify-browser-layout":18.3,"verify-browser-layout-edges":39.27,"verify-browser-nested-dismiss":25.58,"verify-browser-nested-dismiss-parts":67.25,"verify-browser-overlay":12.48,"verify-browser-overlay-placement":18.07,"verify-browser-overlay-rows":6,"verify-browser-range-latest":57.23,"verify-browser-searchable-fields":25.73,"verify-browser-searchable-menu-focus":6.5,"verify-browser-select-all":8.57,"verify-browser-sidebar-keyboard":10.42,"verify-browser-sweeps":34.05,"verify-browser-tree-navigation":6,"verify-fresh-consumer":15.75,"verify-nightly-harness-for-changes":54.28,"verify-static":20.97},
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "170-mp15"
+        },
+        "local": null,
+        "unmeasured": [
+          "本機:沒有取到本次的檢查收據，無法計算本機花費"
+        ]
+      },
+      "ci": {
+        "runId": "53267881914",
+        "firstReadback": "failure",
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [{"id":"53267881914","sha":"1854afb6918559edc4074397f34d6d75716a20f3","attempts":1,"conclusion":"failure"}],
+          "shas": ["1854afb6918559edc4074397f34d6d75716a20f3"],
+          "closed": true,
+          "earlier": []
+        },
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [{"job":"full-suite","jobName":"Full suite(合併前 exact head 全套)","step":"Every job of the full suite must have succeeded"},{"job":"governance-control-plane","jobName":"Governance control plane(套件測試 + provider-neutral 殘留)","step":"Deterministic checks that used to run only in skills / weekly / hooks(BL-279)"},{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(3/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(4/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-browser-field-dialog-steps","jobName":"Verify browser(field, dialog and steps gates + changed-component visual audit) (a)","step":"Field and story-render invariants (browser)"},{"job":"verify-browser-overlay","jobName":"Verify browser(overlay + theme gates) (b)","step":"Overlay and theme invariants (browser, part b)"},{"job":"verify-browser-nested-dismiss-parts","jobName":"Verify browser(overlay inner parts and spreadsheet) (1/7)","step":"Calendar, inner parts, spreadsheet and panel click-outside (browser)"},{"job":"verify-browser-nested-dismiss","jobName":"Verify browser(overlay nested dismiss) (0/5)","step":"Nested overlay dismiss (browser)"},{"job":"verify-browser-range-latest","jobName":"Verify browser(range-latest dependencies) (normal)","step":"Source-harness gates on range-latest dependencies (browser)"},{"job":"verify-browser-range-latest","jobName":"Verify browser(range-latest dependencies) (strict-2)","step":"Source-harness gates on range-latest dependencies (browser)"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (a)","step":"Registered test scripts nothing was running"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (c)","step":"Governance records, public surface and release notes invariants (static)"},{"job":"verify","jobName":"Verify(tsc + tests + compile + build)","step":"Every verify job must have succeeded"}]
         }
       }
     }
