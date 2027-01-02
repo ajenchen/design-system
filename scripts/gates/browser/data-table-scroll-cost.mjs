@@ -36,6 +36,7 @@
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**外框四條細邊各自一個合成層**」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「**放不下的分頁列:捲動區與箭頭各自一層**」
 // @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#捲動開始不回主執行緒 「同一則從 Storybook 外殼裡看,一樣必須 0 筆」
+// @implements packages/design-system/src/components/DataTable/data-table-scroll-performance.spec.md#六之三、Runtime perf budget canonical 「**釘選欄的骨架自己墊一層不透明的底**」
 // @implements packages/design-system/src/patterns/overlay-surface/overlay-surface.spec.md#Body overflow canonical(Dialog / Sheet 必用 ScrollArea) 「浮層(對話框、側板、小面板、選單、導覽卡)裡的 `ScrollArea` 一律自己一層(`will-change: scroll-position`);檢視器滿版、字是次像素,改給它自己的捲動區(資訊欄、看不到內容時的說明)跟面板同色的不透明底(`--surface-raised`),產品自己放進檢視器的捲動區不碰」
 // @implements packages/design-system/ds-canonical/references/focus-canonical.md#看不見的框圖層 「**蓋滿一塊、不接指標的框圖層,平常要看不見的就 `invisible`、要畫框時才 `visible`;一直看得見的要自己一個合成層,用 `will-change: opacity`,不用 `transform`(分數倍率時線會落到別的裝置像素)。**」
 /**
@@ -75,7 +76,7 @@
  *        S7:一次捲 4 列、捲 24 步,骨架底重畫超過 40 塊磚 → 紅;掛著的列底下沒有一塊不透明的底剛好蓋住骨架底 → 紅;沒捲到、追蹤裡一塊都沒有 = 儀器失效(紅);
  *        兩個對照組(每一步改骨架底的高度、另鋪一份跟著內容捲的骨架)任一量不到超標 = 紅,--selftest 車道也紅。
  *        一次滾 6,000px,任何一張截圖的表身有一整帶(40px)露出底色 → 紅;沒捲到、沒有截圖 = 儀器失效(紅);
- *        對照組(藏掉墊底的骨架)看不到露底色 = 紅;掛著列的那一層整層不透明(還沒畫好的磚會被填成底色)= 紅,對照組(蓋住列的底蓋到邊)量不到 = 紅;看得到的列底下那塊板子不是自己一層、整塊不透明 = 紅,對照組(板子的底改成透明)量不到 = 紅;--selftest 車道也紅。
+ *        對照組(藏掉墊底的骨架)看不到露底色 = 紅;掛著列的那一層整層不透明(還沒畫好的磚會被填成底色)= 紅,對照組(蓋住列的底蓋到邊)量不到 = 紅;看得到的列底下那塊板子不是自己一層、整塊不透明 = 紅,對照組(板子的底改成透明)量不到 = 紅;釘選欄墊底的骨架不是整塊不透明(中間欄的骨架會透上來)= 紅,對照組(它的底改成透明)量不到 = 紅;--selftest 車道也紅。
  *        一次跳 1–12 列(7 除外),只看骨架的截圖跟跳之前完全相同 → 紅;沒捲到位 = 儀器失效(紅);對照組(每一列改回一樣長)量不到相同 = 紅,--selftest 車道也紅。
  *        骨架那一層裡畫了底與線以外的東西(字、圖、圓角 = 真列混進來)、或根本沒有自己的層 → 紅;讀不到那一層的繪製 = 儀器失效(紅);對照組(骨架裡混進一格真列的字)有任一條量不到混在一起 = 紅,--selftest 車道也紅。
  *        S1:原本掛著的列裡有節點被增刪、或單次樣式重算超過 300 個元素、或新換進來的列掛上之後裡面又有節點被增刪(= 先畫輕量版、停下再換成完整版;
@@ -597,6 +598,9 @@ const leadingEdgeProbe = async (page, css = '') => {
 const COVER_TO_EDGE_CSS = '[data-row-shell-cover]{left:0 !important;right:0 !important}'
 // 看得到的列底下那塊板子(`[data-row-shell-plate]`,2026-12-29)相反:要自己一層、整塊不透明,瀏覽器才會跳過底下被擋住的骨架。對照組把底改成透明,必須量到不是整塊不透明
 const PLATE_CLEAR_CSS = '[data-row-shell-plate]{background-color:transparent !important}'
+// 釘選欄墊底的骨架也要整塊不透明(BL-1631):釘選欄自己那一層的磚還沒畫好時,那裡是透明的,底下中間欄的骨架會從骨架條的空隙透上來。對照組把它的底改成透明,必須量到不是整塊不透明
+const PINNED_BED = ':is([data-datatable-panel="left"],[data-datatable-panel="right"]) > [data-row-shell-band="under"] > div'
+const PINNED_BED_CLEAR_CSS = `${PINNED_BED}{background-color:transparent !important}`
 const solidLayers = async (page, browser, css = '') => {
   const style = css ? await page.addStyleTag({ content: css }) : null
   try {
@@ -607,10 +611,11 @@ const solidLayers = async (page, browser, css = '') => {
     const walk = (o) => { if (!o || typeof o !== 'object') return; if ('contents_opaque' in o && o.bounds) layers.push(o); Object.values(o).forEach(walk) }
     walk(events.filter((e) => e.ph === 'O' && /LayerTreeHostImpl/u.test(e.name)).at(-1)?.args)
     const tall = await page.evaluate(() => { const [cover] = document.querySelectorAll('[data-row-shell-cover]'); return cover.getBoundingClientRect().height * devicePixelRatio })
-    const plates = await page.evaluate(() => [...document.querySelectorAll('[data-row-shell-plate]')].map((p) => p.getBoundingClientRect()).map((r) => [r.width * devicePixelRatio, r.height * devicePixelRatio]))
-    const plated = plates.filter(([w, h]) => layers.some((l) => l.contents_opaque && Math.abs(l.bounds.width - w) <= 1 && Math.abs(l.bounds.height - h) <= 1)).length
+    const sizes = (selector) => page.evaluate((s) => [...document.querySelectorAll(s)].map((p) => p.getBoundingClientRect()).map((r) => [r.width * devicePixelRatio, r.height * devicePixelRatio]), selector)
+    const opaque = (boxes) => boxes.filter(([w, h]) => layers.some((l) => l.contents_opaque && Math.abs(l.bounds.width - w) <= 1 && Math.abs(l.bounds.height - h) <= 1)).length
+    const plates = await sizes('[data-row-shell-plate]'), plated = opaque(plates), beds = await sizes(PINNED_BED), bedded = opaque(beds)
     const rows = layers.filter((l) => Math.abs(l.bounds.height - tall) <= 1)
-    return { plates: plates.length, plated, layers: rows.length, solid: rows.filter((l) => l.contents_opaque).length }
+    return { plates: plates.length, plated, beds: beds.length, bedded, layers: rows.length, solid: rows.filter((l) => l.contents_opaque).length }
   } finally { if (style) await style.evaluate((n) => n.remove()).catch(() => {}) }
 }
 // 骨架自己一層,不跟真列同一層(2026-12-29;data-table-scroll-performance.spec.md「骨架只有一塊」)。
@@ -1522,6 +1527,15 @@ try {
         console.log(`${plateOk ? '✓' : '✗'} S7 看得到的列底下有一塊自己一層、整塊不透明的板,瀏覽器跳過被擋住的骨架:${solid.plates} 塊裡 ${solid.plated} 塊(要全部,而且至少 1 塊)`)
         console.log(`${plateCtrlOk ? '✓' : '✗'} S7 對照組(板子的底改成透明):${plateCtrl.plates} 塊裡 ${plateCtrl.plated} 塊整塊不透明(要比上一條少;量不到 = 上一條的綠燈不構成證據)`)
         if (!plateCtrlOk) { failed++; controlBad++ }
+      }
+      const pinnedBedCtrl = await solidLayers(page, browser, PINNED_BED_CLEAR_CSS)
+      if (!solid.beds || !pinnedBedCtrl.beds) instrument('S7', ':找不到釘選欄墊底的骨架')
+      else {
+        const pinnedBedOk = solid.bedded === solid.beds, pinnedBedCtrlOk = !pinnedBedCtrl.bedded
+        if (!pinnedBedOk) failed++
+        console.log(`${pinnedBedOk ? '✓' : '✗'} S7 釘選欄墊底的骨架整塊不透明,快捲時中間欄的骨架不會透上來:${solid.beds} 塊裡 ${solid.bedded} 塊(要全部)`)
+        console.log(`${pinnedBedCtrlOk ? '✓' : '✗'} S7 對照組(釘選欄骨架的底改成透明):${pinnedBedCtrl.beds} 塊裡 ${pinnedBedCtrl.bedded} 塊整塊不透明(要 0;量不到 = 上一條的綠燈不構成證據)`)
+        if (!pinnedBedCtrlOk) { failed++; controlBad++ }
       }
       const spans = await pinnedLayerSpans(page), spansCtrl = await pinnedLayerSpans(page, SPAN_OFF_CSS)
       if (!spans.length || [...spans, ...spansCtrl].some((s) => !s.layers)) instrument('S7', `:釘選欄 ${spans.length} 個、讀到的層 ${[...spans, ...spansCtrl].map((s) => s.layers).join(' / ')} —— 沒量到釘選欄的列那一層`)
