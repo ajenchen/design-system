@@ -3725,11 +3725,11 @@ function DataTableInner<TData extends RowData>(
     // 而首次渲染、排序、篩選換掉整批列時,多掛的每一列都是當場要畫、要排版的成本(500 列範例 31 列對 25 列,篩選慢 1.20 倍)。
     // 第一次捲動**停下的那一次重畫**才補(2026-12-28):跟起步擠在同一格,那一格要多畫 10 列,第一下就晚動。
     // 兩側同一次補。第一次捲動途中反向就先留到 10 列,停下可以少補一側,但途中每張畫面多 5 列,滑過列、格確定變慢 → 不做(BL-1477,規格「預掛緩衝」)。
-    // 之後停住也留著(不為了收回幾列再重畫一次);掛著的列換掉一半以上(排序、篩選、換頁)才從頭算。`wide`:0 沒捲過、1 正在第一次捲、2 停過、兩側補滿、3 停住時列數變了(下面那一條)。
+    // 之後停住也留著(不為了收回幾列再重畫一次);掛著的列換掉一半以上(排序、篩選、換頁)才從頭算。`wide`:0 沒捲過、1 正在第一次捲、2 停過、兩側補滿、3 停在最底時底下多了列(下面那一條)。
     // 只看「換掉大半」不看 rows 身分:送出一格編輯、刪一列也會換身分,那時縮回去只會讓下一次捲動重掛同一批列。
-    // 停住時列數變了而大半留著(捲到最底載入更多、刪幾列):新的列先只掛 overscan 那麼多,停捲判定的時間過了再補到 10(BL-1619)。
+    // 停住時,掛著的最後一列就是原本的最後一列,底下又多了比 overscan 多的列(捲到最底載入更多):先只掛 overscan 那麼多,停捲判定的時間過了再補到 10(BL-1619)。
     // 捲到最底時底下本來就沒有列,一次補滿要多畫 10 列,捲軸跟著晚變長。已經掛著的一列都不卸(範圍函式結尾);一開始捲就補滿,捲動中不少掛。
-    // 列數沒變(送出一格編輯)、整張都畫的表(沒有緩衝)不走這條:沒有新的列要掛,只會多重畫一次。
+    // 其餘的(停在中間時加列刪列、最底一次多一兩列、送出一格編輯、整張都畫的表)不走這條:幾乎沒有列要補,分兩次只會多重畫一次。
     // 停住時整批列換掉(`swapped`,BL-1618;排序、篩選):沒量過的列照估計高排,列會換行時估得比真的矮,一屏算出來就太多列 —— 多掛的要畫、要量,
     // 量完又卸。這一次最多掛到「換掉之前看得到幾列」,量到真高之後當場再補一次(提交時 bumpShellTick,同一張畫面),不夠的在那一次補滿。
     // 捲動還沒停就換掉的不走這條,照舊:6 欄、限高 600 的表量到它已經比 0.1.0-beta.167 快;1,000 列有換行欄的表放慢 4 倍時仍慢(566 對 701 毫秒),還沒做完(BL-1618)。
@@ -3746,7 +3746,7 @@ function DataTableInner<TData extends RowData>(
         if (gone * 2 > was.length) {
           S.wide = 0
           S.swapped = useVirtual
-        } else if (useVirtual && S.wide && S.lastRows?.length !== rows.length) S.wide = 3
+        } else if (S.wide && was[was.length - 1]?.index === S.lastRows!.length - 1 && rows.length > S.lastRows!.length + effectiveOverscan) S.wide = 3
       }
     }
     S.overscan = S.wide === 2 ? Math.max(effectiveOverscan, AG_GRID_ROW_BUFFER) : effectiveOverscan
@@ -3840,16 +3840,16 @@ function DataTableInner<TData extends RowData>(
       isMounted: (i) => mountedRowIndexesRef.current.has(i),
     })
     S.lead = lead; S.trail = trail
-    const from = Math.max(0, range.startIndex - (down ? trail : lead))
+    const from = range.startIndex - (down ? trail : lead)
     // 整批列剛換掉:不照估計高多掛(上面 `swapped`)。同一次重畫可能再用舊的那一支算一遍,所以每次都寫、以最後一遍為準
     const end = range.startIndex + S.seen
     S.swapped = swappedNow && end < range.endIndex
     if (S.swapped) range.endIndex = end
     else S.seen = range.endIndex - range.startIndex
-    const to = Math.min(range.count - 1, range.endIndex + Math.max(0, (down ? lead : trail) - rowsBelowFold))
+    const to = range.endIndex + Math.max(0, (down ? lead : trail) - rowsBelowFold)
     const out = new Set(always)
     for (let i = from; i <= to; i++) out.add(i)
-    // 列數剛變、還沒補滿:原本掛著的照列 id 認,還在緩衝裡的留著
+    // 底下剛多了列、還沒補滿:原本掛著的照列 id 認,還在緩衝裡的留著
     for (let i = range.startIndex - AG_GRID_ROW_BUFFER; S.wide > 2 && i <= range.endIndex + AG_GRID_ROW_BUFFER; i++) if (S.full.has(rows[i]?.id)) out.add(i)
     // TanStack 要求索引遞增
     return [...out].filter((i) => i >= 0 && i < range.count).sort((a, b) => a - b)
@@ -7121,7 +7121,6 @@ function DataTableInner<TData extends RowData>(
     // (與表頭 wrapper 同一個值),左右用 `leftWidth` / `rightWidth`;列的內容不讀區寬,所以它也不在列快取的依賴裡(2026-12-22 拿掉,
     // 原本拖欄寬每一步都因它整區重畫)。單一來源在資料不在實例,同 AG Grid 的 `visibleCols.bodyWidth`:
     //   https://raw.githubusercontent.com/ag-grid/ag-grid/v33.3.2/packages/ag-grid-community/src/columns/visibleColsService.ts#L53
-    // 這一輪沒被用到的該區快取項目丟掉(排序 / 換頁 / 捲離的列),記憶體上限 = 可見列數
     // ── 這裡只交出每一列這一區的列元素,由 renderLaneBody 放進各面板 ──
     if (useVirtual) {
       for (const vr of rowVirtualItems) {
@@ -7130,6 +7129,7 @@ function DataTableInner<TData extends RowData>(
     } else for (let i = 0; i < rows.length; i++) laneOut!.set(i, rowEl(rows[i], i))
     // ↑ `laneOut` 不准被這一支裡的任何函式抓住(例:寫成 forEach 的回呼):存起來重用的列元素帶著同一個作用域的函式,會連著這一次畫的每一列;
     // 下一次又重用其中幾列 → 一次串一次,捲走的列與關掉的整張表都收不回來(BL-1424)
+    // 這一輪沒被用到的該區快取項目丟掉(排序 / 換頁 / 捲離的列),記憶體上限 = 可見列數
     for (const [k, v] of rowElCacheRef.current) if (k.startsWith(regionKey + ':') && v.tick !== rowRenderTickRef.current) rowElCacheRef.current.delete(k)
     return null
   }
