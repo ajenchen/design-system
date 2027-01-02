@@ -174,8 +174,11 @@ export function failureAnnotation({ exitCode, lines, title, sawError, measure = 
   return `::error title=${escapeProperty(title)}::${escapeData(message)}`
 }
 
+/** Windows 上要指名 Git 附的那一個(GitHub 的 `shell: bash` 開的也是它);只寫 bash 會先找到系統的 WSL 入口,看不到這台的檔案。 */
+export const bashFor = (platform = process.platform, env = process.env) => (platform === 'win32' ? `${env.ProgramFiles ?? 'C:\\Program Files'}\\Git\\bin\\bash.exe` : 'bash')
+
 /** 跑一個步驟腳本;回傳結束碼(Promise)。輸出原樣轉出,失敗時在 stdout 補一行註解。 */
-export function runShell(scriptPath, { env = process.env, bash = 'bash' } = {}) {
+export function runShell(scriptPath, { env = process.env, bash = bashFor() } = {}) {
   let script = ''
   try { script = readFileSync(scriptPath, 'utf8') } catch { /* 讀不到就由 bash 自己報錯 */ }
   const title = stepTitle({ job: env.GITHUB_JOB, action: env.GITHUB_ACTION, script })
