@@ -1,3 +1,4 @@
+// @story-baseline: packages/design-system/src/components/DataTable/data-table.stories.tsx#SortPanelStates(排序、篩選面板的標題列)
 // @internal — DataTable 排序面板 / 篩選面板 / 欄位顯示面板的「整批動作」(標題列「恢復預設」、加條件那一排的「清除全部」)共用的兩件事:
 //   1. 按下後**焦點不掉到 body**:這兩顆按鈕按下去就讓自己消失(值 = 預設 / 值 = 空 → 不再出現),握著焦點時(鍵盤按、或 Chrome 滑鼠按下給了焦點)
 //      焦點會被瀏覽器重設到 `<body>`(WHATWG focus fixup)。改交給同一個面板裡還在的那顆:加條件那一顆(「加排序」/「加篩選」)可按就給它,
