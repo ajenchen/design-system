@@ -4074,7 +4074,7 @@ window.__extra = {
     dayIso: document.activeElement?.getAttribute('data-calendar-day') ?? null }),
   rowDrag: () => ({ live: q('[data-drag-live-region]')?.textContent ?? '', onHandle: document.activeElement?.hasAttribute('data-row-drag-handle') ?? false, ring: document.activeElement?.matches(':focus-visible') ?? false,
     order: Array.from(document.querySelectorAll('#scene-dialog [role="row"][data-row-index]')).map((r) => r.textContent).join('|') }),
-  drag: () => ({ live: q('[data-drag-live-region]')?.textContent ?? '', handles: document.querySelectorAll('button[aria-label="拖曳重排"]').length,
+  drag: () => ({ live: q('[data-drag-live-region]')?.textContent ?? '', handles: document.querySelectorAll('button[aria-label^="拖曳重排 "]').length,
     addFocused: document.activeElement?.tagName === 'BUTTON' && document.activeElement.textContent?.trim() === '加排序' }),
   combo: () => ({ tags: q('[data-tags]')?.textContent, listbox: !!q('[cmdk-root]') }),
   err: () => ({ errors: Array.from(document.querySelectorAll('[data-error-for]')).map((e) => e.getAttribute('data-error-for')), submits: Number(q('form')?.dataset.submits), activeName: document.activeElement?.getAttribute('name'), activeRole: document.activeElement?.getAttribute('role') }),
@@ -5252,7 +5252,7 @@ async function runChecks(page, only, claim = () => true) {
   // ── E-drag(排序面板 in Popover)──
   await scene('drag'); await d.click('[data-open]')
   await waitSel('#scene-popover[data-state="open"]', '排序面板沒開')
-  await d.focus('#scene-popover button[aria-label="拖曳重排"]')
+  await d.focus('#scene-popover button[aria-label^="拖曳重排 "]')
   await d.press(' ')
   before = await snap('drag')
   needs(/已提起|移到/.test(before.live), '把手按空白鍵沒提起', before)
@@ -5271,7 +5271,7 @@ async function runChecks(page, only, claim = () => true) {
   await d.focus('#scene-popover button:has-text("加排序")')
   await page.evaluate(() => { window.__keepFocusOnPress = (event) => event.preventDefault(); document.addEventListener('mousedown', window.__keepFocusOnPress, true) })
   try {
-    const box = await page.locator('#scene-popover button[aria-label="拖曳重排"]').first().boundingBox()
+    const box = await page.locator('#scene-popover button[aria-label^="拖曳重排 "]').first().boundingBox()
     needs(box && box.width > 0 && box.height > 0, '拖曳把手沒有尺寸', box)
     const x = box.x + box.width / 2
     const y = box.y + box.height / 2

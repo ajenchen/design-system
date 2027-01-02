@@ -409,7 +409,7 @@ if (SELFTEST) {
     ['面板把「加排序」寫回死字', real, swap('{labels.addSort}', '加排序')],
     ['面板不把 labels 交給 useI18nLabels', real, swap("useI18nLabels('data-table-sort-manager', DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS, labelsOverride)", "useI18nLabels('data-table-sort-manager', DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS)")],
     ['面板不讀 I18nProvider(只合併 prop 與預設 = 2026-12-01 前)', real, swap("useI18nLabels('data-table-sort-manager', DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS, labelsOverride)", '({ ...DATA_TABLE_SORT_MANAGER_DEFAULT_LABELS, ...labelsOverride })')],
-    ['拖曳把手的讀屏名稱寫回死字', real, swap('aria-label={labels.dragToReorder}', 'aria-label="拖曳重排"')],
+    ['拖曳把手的讀屏名稱寫回死字', real, swap('aria-label={`${labels.dragToReorder} ${name}`}', 'aria-label="拖曳重排"')],
   ]
   for (const [name, impl, src] of controls) {
     if (src === null) { console.log(`✗ 面板字對照組「${name}」:要改的那段原始碼不在了,對照組不成立`); ok = false; continue }

@@ -303,7 +303,7 @@ export function FilterRow({
       </FieldControlGroup>
       {/* Trash 用 text Button — filter row 是 form-control row,Field 同高對齊(28 md)。
           after = 看不見的右內距(從按鈕自己的框線內算起,所以多 1px):左右捲到底時刪除鈕跟「清除全部」的右緣對齊,焦點框也畫得完;放得下時剛好蓋在主體的內距裡(BL-927)。巢狀由群組框自己留 */}
-      <Button className="relative after:pointer-events-none after:absolute after:inset-y-0 after:left-full after:w-[calc(var(--layout-space-loose)+1px)]" variant="text" size="sm" iconOnly startIcon={Trash2} aria-label={labels.deleteCondition} data-panel-row-remove="" data-panel-group-removal-target={groupRemovalTarget ? '' : undefined} onClick={onRemove} />
+      <Button className="relative after:pointer-events-none after:absolute after:inset-y-0 after:left-full after:w-[calc(var(--layout-space-loose)+1px)]" variant="text" size="sm" iconOnly startIcon={Trash2} aria-label={`${labels.deleteCondition} ${colInfo?.label ?? ''}`.trim()} data-panel-row-remove="" data-panel-group-removal-target={groupRemovalTarget ? '' : undefined} onClick={onRemove} />
     </div>
   )
 }

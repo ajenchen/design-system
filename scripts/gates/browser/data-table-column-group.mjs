@@ -17,7 +17,7 @@
  *         G5 藏欄後標題變窄、整組藏掉回到一行高、G6 換行:第一行對齊、排序箭頭在第一行、拉寬後標頭變矮、G7 讀屏名稱與列序號、G8 橫捲時標題留在左緣、
  *         G9 沿著標題那一列水平拖也落得到沒分組的欄旁邊、G10 滑過換行的欄名時標頭不變高、⌄ 按得到而且不蓋住排序箭頭、
  *         G11 鍵盤搬整組與拉群組寬(連按之後比例不跑掉)、G12 只畫看得到的列時,捲到中間標頭還在、跟底下的欄對齊、列序號接得上、
- *         G13 「欄位顯示」面板照組列:眼睛先補齊再整組收、組內換位拖不出去、整組搬時組裡的先後不變、搜尋帶著組名、讀屏念「組名 欄名」、拖曳中列高不變、G14 組裡有鎖定欄:整組不能拖、組名維持正文色、組名的眼睛不動鎖定欄、沒鎖的欄照樣換位、「恢復預設」不把鎖定欄搬出自己那一組、
+ *         G13 「欄位顯示」面板照組列:眼睛先補齊再整組收、組內換位拖不出去、整組搬時組裡的先後不變、搜尋帶著組名、讀屏念「組名 欄名」、把手與眼睛鈕的名字接欄名、拖曳中列高不變、G14 組裡有鎖定欄:整組不能拖、組名維持正文色、組名的眼睛不動鎖定欄、沒鎖的欄照樣換位、「恢復預設」不把鎖定欄搬出自己那一組、
  *         G15 標頭因為一欄換行而變高時,別欄的欄名下面那一截也按得到
  *   紅: --selftest 每一條各注入一種破法(RIGS),指名的那一條必須紅
  *   綠: 現行兩則範例與「標頭分組各種情況」全部符合
@@ -355,6 +355,7 @@ const CHECKS = {
       is(squashed.join('、'), '', '拖曳中列高')
       await P.locator('input').fill('目標'); await settle()
       is((await P.locator('[role="presentation"]').allTextContents()).join(' '), '本季 目標 上季 目標', '搜尋欄名')
+      is(await P.locator('[role="presentation"] button').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')).join('、')), '拖曳重排 本季、隱藏這一組 本季、拖曳重排 本季 目標、隱藏此欄 本季 目標、拖曳重排 上季、顯示這一組 上季、拖曳重排 上季 目標、顯示此欄 上季 目標', '把手與眼睛鈕的名字(接欄名,組裡的欄帶組名)')
       await P.locator('input').fill('上季'); await settle()
       is((await P.locator('[role="presentation"]').allTextContents()).join(' '), '上季 目標 實際 達成率', '搜尋組名')
       await row('實際').locator('[data-sortable-list-handle]').focus(); await page.keyboard.press('Space'); await settle()

@@ -162,23 +162,14 @@ function DataTableSortManagerInner<TData extends RowData>({
     [sortableColumns]
   )
 
-  const updateAt = (index: number, patch: Partial<{ id: string; desc: boolean }>) => {
-    const next = sorting.map((s, i) => (i === index ? { ...s, ...patch } : s))
-    onSortingChange(next)
-  }
-  const removeAt = (index: number) => {
-    onSortingChange(sorting.filter((_, i) => i !== index))
-  }
+  const updateAt = (index: number, patch: Partial<{ id: string; desc: boolean }>) =>
+    onSortingChange(sorting.map((s, i) => (i === index ? { ...s, ...patch } : s)))
+  const removeAt = (index: number) => onSortingChange(sorting.filter((_, i) => i !== index))
   // 拖曳接線(感測器 / 來源半透)、播報(念這一條排序的欄名與它在第幾條,BL-085;沒有欄名只念位置,不念 id)與拖曳中的 Esc 層:
   // 2026-12-04 起收在公開的 `SortableList`(components/SortableList/sortable-list.tsx;欄位顯示面板、Tabs 範例同一份,BL-078)。
   // 歷史(原本住這裡):2026-09-07 C1/B2 先前沒傳 accessibility → 吃 dnd-kit 英文預設;C4 先前沒傳 sensors → 零位移就啟動拖曳。
   // 每一列是欄位列(欄位下拉 + 方向下拉 + 刪除),不是選單列 → 列自己用 `useSortableListItem` 接把手(見下方 SortRow)。
-  const handleReorder = (_next: string[], { from, to }: { from: number; to: number }) => {
-    const next = [...sorting]
-    const [moved] = next.splice(from, 1)
-    next.splice(to, 0, moved)
-    onSortingChange(next)
-  }
+  const nameOf = (id: string) => sortableColumns.find((c) => c.id === id)?.name
   const addSort = () => {
     const used = new Set(sorting.map((s) => s.id))
     const firstUnused = sortableColumns.find((c) => !used.has(c.id))
@@ -224,8 +215,8 @@ function DataTableSortManagerInner<TData extends RowData>({
             gutter="none"
             className="flex flex-col gap-[var(--layout-space-tight)]"
             items={sorting.map((s) => s.id)}
-            onReorder={handleReorder}
-            getItemName={(id) => sortableColumns.find((c) => c.id === id)?.name}
+            onReorder={(ids) => onSortingChange(ids.map((id) => sorting.find((s) => s.id === id)!))}
+            getItemName={nameOf}
             itemKind="sort"
           >
             {sorting.map((sort, index) => {
@@ -235,6 +226,7 @@ function DataTableSortManagerInner<TData extends RowData>({
                 <SortRow
                   key={sort.id}
                   sort={sort}
+                  name={nameOf(sort.id) ?? sort.id}
                   labels={labels}
                   optionsForRow={optionsForRow}
                   directionOptions={directionOptions}
@@ -278,9 +270,11 @@ export const DataTableSortManager = React.forwardRef(DataTableSortManagerInner) 
 
 // SortRow:DnD-enabled row。GripVertical 為 drag listener handle。
 function SortRow({
-  sort, labels, optionsForRow, directionOptions, onChangeId, onChangeDir, onRemove,
+  sort, name, labels, optionsForRow, directionOptions, onChangeId, onChangeDir, onRemove,
 }: {
   sort: { id: string; desc: boolean }
+  /** 欄名:接在拖曳把手與刪除鈕的名稱後面,每一列都念同一句就分不出是哪一條 */
+  name: string
   labels: DataTableSortManagerLabels
   optionsForRow: SelectOption[]
   directionOptions: SelectOption[]
@@ -299,7 +293,7 @@ function SortRow({
       <ItemInlineActionButton
         icon={GripVertical}
         size="sm"
-        aria-label={labels.dragToReorder}
+        aria-label={`${labels.dragToReorder} ${name}`}
         className={dragHandleCursorClass}
         {...sortable.handleProps}
       />
@@ -310,7 +304,7 @@ function SortRow({
         <Select size="sm" aria-label={labels.directionAriaLabel} options={directionOptions} value={sort.desc ? 'desc' : 'asc'} onChange={onChangeDir} />
       </div>
       {/* Trash 用 text Button(Q4 對齊 filter panel)— form-control row 必 Field 同高 */}
-      <Button variant="text" size="sm" iconOnly startIcon={Trash2} aria-label={labels.deleteCondition} data-panel-row-remove="" onClick={onRemove} />
+      <Button variant="text" size="sm" iconOnly startIcon={Trash2} aria-label={`${labels.deleteCondition} ${name}`} data-panel-row-remove="" onClick={onRemove} />
     </div>
   )
 }

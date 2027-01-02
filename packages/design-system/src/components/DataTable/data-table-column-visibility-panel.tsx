@@ -76,7 +76,7 @@ export interface DataTableColumnVisibilityPanelLabels {
   hideAll: string
   /** 「全部隱藏」按下後的 polite 播報 */
   hideAllDone: string
-  /** 每一列:拖曳把手的 aria-label */
+  /** 每一列:拖曳把手的 aria-label,元件在後面接欄名(「拖曳重排 單價」);下面四句一樣 */
   dragToReorder: string
   /** 每一列:眼睛鈕的 aria-label(這一欄目前顯示 → 按下隱藏) */
   hideColumn: string
@@ -307,14 +307,15 @@ export const DataTableColumnVisibilityPanel = React.forwardRef<HTMLDivElement, D
               key={id}
               id={id}
               locked={isLocked(column)}
-              dragHandleLabel={labels.dragToReorder}
+              // 後面接欄名(含組名):每一列都念同一句就分不出是哪一欄。產品換的字也一樣接
+              dragHandleLabel={`${labels.dragToReorder} ${group}${label}`}
               // 列的右端後綴(顯示 / 隱藏):與欄名的最小距離 = 本列右內距 loose(2026-11-29 user;row-suffix.spec.md「列的右端後綴與內容的最小距離」)
               endContent={
                 <ItemInlineActionButton
                   // 組裡還有欄看得到 = 這一組還在表上,畫睜眼;有欄藏著時按下先把整組補齊,再按才整組收(data-table-header.spec.md「欄位顯示面板照組列」)
                   icon={ids.some(shown) ? Eye : EyeOff}
                   size="md"
-                  aria-label={children ? (visible ? labels.hideGroup : labels.showGroup) : visible ? labels.hideColumn : labels.showColumn}
+                  aria-label={`${children ? (visible ? labels.hideGroup : labels.showGroup) : visible ? labels.hideColumn : labels.showColumn} ${group}${label}`}
                   disabled={!free.length}
                   onClick={() => onVisibilityChange({ ...visibility, ...Object.fromEntries(free.map((leaf) => [leaf, !visible])) })}
                 />
