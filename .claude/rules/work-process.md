@@ -11,14 +11,14 @@
 
 ## 派工單
 
-每次派工的 prompt 或它指到的派工檔寫一行「共用規則:work-process.md「派工單」」(DS repo 由 `check_audit_sample_escape.sh` 擋;這支不出貨給使用端),代理先照本段做。
+每次派工的 prompt 或它指到的派工檔寫一行「共用規則:work-process.md「派工單」」(DS repo 由 `check_audit_sample_escape.sh` 擋),代理先照本段做。
 
 - 本機只跑「本機檢查」列的(有 CI 時要瀏覽器的交 CI)。
 - 不用 `rm`、寫完整路徑;被 hook、分類器或沙箱擋就停下回報,不繞過。
 - 途中新發現預設只記錄、排下一版;排這一版要在 orderReason 寫分診依據(AGENTS.md「分診與預算」)。同一個錯的同類不算新發現,一起修。
 - 模型不高於協調者,投入程度照工作內容寫明:重跑檢查、拍圖、收檔 = 低到中,只讀、不找根因的派不載規則的代理(如 Explore);規格寫清楚的實作 = 高;找根因、規格衝突、user 看得到的畫面、核對 = 同協調者。
 - 派出去的工作階段與子代理不推播(不呼叫 `PushNotification`),結果、被擋、要使用者決定的都回報協調者,由它統一通知。開工作階段時「共用規則」那一行寫進第一則訊息(DS repo 專用)。
-- 交件前記花費(DS repo 專用):`scripts/tools/agent-token-readback.mjs --usage-for=<草稿或報告> --since=<開工> --until=<交件>`;包由子代理做的再加 `--agents=<代理識別>`。
+- 交件前記花費(DS repo 專用):`scripts/tools/agent-token-readback.mjs --usage-for=<草稿或報告> --since=<開工> --until=<交件>`;子代理做的加 `--agents=<代理>`。
 - 派工單或協調者訊息跟本檔衝突 → 先回報,不照做。
 
 ## 每一包

@@ -13,7 +13,7 @@
 # 規則出處(@implements;scripts/lib/implements-trace.mjs 判逐字):
 # @implements packages/design-system/ds-canonical/skills/design-system-audit/SKILL.md#NO-SAMPLE 「Sub-agent prompt **禁含「sample top N / subset / pick top X / top hot / sampled components / sample evidence allowed / heavy agent needed / full sweep deferred」**等任何縮 scope keyword」
 # @implements packages/design-system/ds-canonical/rules/work-process.md#每一包 「一位實作者照該包規格(= `node scripts/generators/backlog.mjs --brief <編號>` 的輸出;派工單只引編號,不另寫摘要)」
-# @implements packages/design-system/ds-canonical/rules/work-process.md#派工單 「每次派工的 prompt 或它指到的派工檔寫一行「共用規則:work-process.md「派工單」」(DS repo 由 `check_audit_sample_escape.sh` 擋;這支不出貨給使用端)」
+# @implements packages/design-system/ds-canonical/rules/work-process.md#派工單 「每次派工的 prompt 或它指到的派工檔寫一行「共用規則:work-process.md「派工單」」(DS repo 由 `check_audit_sample_escape.sh` 擋)」
 #
 # 同族第二條(2026-12-14,BL-502):派工單只准引 --brief 全文 —— 見下方「派工單只准引 --brief 全文」段。
 #   同一段另擋「開頭那一行點名 BL 編號、整份沒有 --brief」(2027-01-02,BL-314 (2))。

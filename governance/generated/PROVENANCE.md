@@ -25,10 +25,10 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | canonical-hook-benchmark-citation-helper | `packages/design-system/ds-canonical/hooks/lib/benchmark-citation.mjs` | `sha256:00ed404e62b1d78d7a577bc131d38a4132578800e38dd6c661e69d7a5639c9da` |
 | canonical-hook-registration-output-contract-helper | `packages/design-system/ds-canonical/hooks/tests/registration-output-contracts.mjs` | `sha256:96c5a30cf956ecd9471b106396e0b80823c9e8e1c29c5b21f052b3bcd68d7fa0` |
 | canonical-hook-tsx-governance-analysis-helper | `packages/design-system/ds-canonical/hooks/lib/tsx-governance-analysis.mjs` | `sha256:f8723606ff61ca533e956b07d26ca69ce36f71be15bd0f16882e6060e4c7a320` |
-| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:6254e05151b94841f48004831195df5fee9739e9d461e3a2eb8f11446ab8d57a` |
+| canonical-hooks | `packages/design-system/ds-canonical/hooks` | `sha256:e22f8f1389a8624cb23da9977ab105b3c84b423e1eecad9f295aa0cb9d4a5a50` |
 | canonical-product-templates | `packages/design-system/ds-canonical/templates` | `sha256:0beadf44a8565e68ddfded27192f7dbad63aed6386782fd6f4c7550ad264ff29` |
-| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:d05145ad029bf5839a0cae761b164f76738735f4df4058270bc7e7179999f9b2` |
-| canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:ba2100388c66e0434f350dd69fe37a8b04da99e40c9ca49c9fbc95ffadd479a5` |
+| canonical-references | `packages/design-system/ds-canonical/references` | `sha256:2220ced1ede9e0c659d735e11515a321fdc683aeee5e998712b3fbfbe2f7e7c6` |
+| canonical-rules | `packages/design-system/ds-canonical/rules` | `sha256:31dcac46d6a0907593c5d9e81ef2f5b1495a8864f1feb8cf36dd64f29d8cb93a` |
 | canonical-skills | `packages/design-system/ds-canonical/skills` | `sha256:f9856085cb9a2c7bc8e4f7b7efb4b5411c6ec672a03492737a78cbf128651309` |
 | changeset-release-policy | `.changeset/config.json` | `sha256:a65a7f9ee6dc6c56eab99f77876bb61297cc59909943ba4ab08705b2d110e86c` |
 | claude-instruction-adapter | `packages/design-system/ds-canonical/adapters/claude-root-instructions.md` | `sha256:d194613e9d82c9bbf130c1d1663f76ea78008f71673367f71f30e60dc13ef330` |
@@ -212,7 +212,7 @@ No rule prose is copied into this snapshot. Paths and digests point to their can
 | governance-package-contract | `packages/governance/package.json` | `sha256:900f716a38f9e7f7dd2a126fe591a41a72ca571deb7367112a4ffa647cea7eb8` |
 | governance-package-readme | `packages/governance/README.md` | `sha256:fd2091ae09c309a074435010161f5eab859c2d0e42a4587c1995e8805413f4fb` |
 | governance-package-runtime-corpus | `packages/governance/src/` | `sha256:2244d248ec57804c7d9a10a0a95bf41b63bb85ce1b23249499b34542adc76290` |
-| governance-package-test-corpus | `packages/governance/test/` | `sha256:f10375a857c60fa0d7dd0182e4643925f6379c6a9d44d2fc6eb7f3326067d9dc` |
+| governance-package-test-corpus | `packages/governance/test/` | `sha256:498bc02f27b1a7ae7dfd166c60f856cd0b5dac228dc6259140ee5d12cd80155c` |
 | governance-playwright-runtime-library | `scripts/lib/playwright-runtime.mjs` | `sha256:954eeb568fa2f30e351ddd07a89c0f79d5d1e61f2b2021baa8a2dae848bce3aa` |
 | governance-playwright-runtime-tests | `infra/governance/test/playwright-runtime.test.mjs` | `sha256:41227d321a41dbcfdc8c31d7a354124bc0a9bec96d4c7e9bf95c9f5f0b3de33b` |
 | governance-playwright-setup-cli | `scripts/gates/static/ensure-playwright-browsers.mjs` | `sha256:4dab5789b9f325986da03d4a6bcbb140c818af3e4e9f0a11d1b3406be72a9f76` |
