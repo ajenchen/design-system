@@ -98,7 +98,7 @@
    "line": "npm run test:gate-control-group",
    "localSeconds": 1,
    "readsStorybook": false,
-   "scriptHash": "3a070877ed26"
+   "scriptHash": "15d49d036b05"
   },
   {
    "run": "第七輪推前",
@@ -336,7 +336,7 @@
    "line": "npm run test:gate-control-group",
    "localSeconds": 3,
    "readsStorybook": false,
-   "scriptHash": "3a070877ed26"
+   "scriptHash": "15d49d036b05"
   },
   {
    "run": "53045983910",
