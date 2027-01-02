@@ -38747,7 +38747,9 @@
         "defense-health/unmeasured/governance-share/0.1.0-beta.170",
         "defense-health/consumer-impact-unmeasured/0.1.0-beta.170",
         "2027-01-02 從 BL-1538 接過來:夜間整套先開始、分支檢查後開始時沒有人讓,兩套搶同一批機器,最近三次重疊的整套各 37.5、42.3、48.0 分,沒重疊的四次 29.7 到 32.7 分。另外兩個原因已修(f83b9935e)",
-        "defense-health/check-total/scripts-mjs/818"
+        "defense-health/check-total/scripts-mjs/818",
+        "defense-health/unmeasured/merge-points/492fbf9ee77a",
+        "上一鍵:最後一次推送之前合回的兩包(到 492fbf9ee77a),合回點紀錄要等這一次推送、GitHub 讀回之後才寫得出讀數,寫了這一鍵就不再列"
       ],
       "verifiedAt": "311b7756f"
     },
