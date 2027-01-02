@@ -8,7 +8,7 @@
  *   紅: 外圈顏色 ≠ track、白色圓直徑差超過 1px → 指名 story;清單裡任一則少量或不在建置裡 → 指名記幾個、這次幾個;缺清單 / 格式不對 / 空清單 → 紅;
  *       任一則 story 開不起來 → 儀器失效(exit 2)。
  *   綠: 全掃量完、0 違規、清單逐則不少量時綠;--selftest 兩組對照都要被抓到才綠:①外圈塗白(事故二原樣重放)→ 顏色與尺寸都紅;
- *       ②清單排序前 2 則,把 Switch 的 role 拿掉(探針認不出)→ 覆蓋比對必須點名那 2 則,而且破壞至少讓一則真的少量(對照組自己證明有作用)。
+ *       (同一組再餵一個表外的寬度:圓鈕 14px → 尺寸也要紅)②清單排序前 2 則,把 Switch 的 role 拿掉(探針認不出)→ 覆蓋比對必須點名那 2 則,而且破壞至少讓一則真的少量(對照組自己證明有作用)。
  *
  * Switch thumb ring 不變式 —— 「thumb 外圈必須渲染成 track 本身的顏色」。
  *
@@ -110,6 +110,8 @@ const allIds = Object.entries(index.entries)
 const ids = selftest ? allIds.filter((id) => /switch|field|form|setting/i.test(id)) : allIds
 const violations = []
 const discViolations = []
+/** 白圓直徑符不符尺寸表。圓鈕寬度不在表裡也是不符 —— 以前查不到期望值就不量,圓鈕整個縮小時印「0 個量了直徑」照樣綠(2027-01-02) */
+const discWrong = (thumbW, discPx) => { const expect = WHITE_DISC_BY_THUMB[Math.round(thumbW)]; return expect == null || Math.abs(discPx - expect) > DISC_TOLERANCE }
 /** 開不起來的 story(儀器失效,不是產品裁決);任何一則都讓整次 exit 2 */
 const instrumentFails = []
 let sampled = 0
@@ -210,8 +212,7 @@ for (const id of ids) {
         if (!near(ring, track)) violations.push({ id, theme, state: geo.state, disabled: geo.disabled, hovered, ring: ring.join(','), track: track.join(',') })
         // 尺寸:量這一列上最長的連續「幾乎純白」段 = 視覺上的白色圓直徑。
         // 只在 unchecked + enabled 量(checked 有勾選圖示切斷白段;disabled 套 opacity 後不是純白)。
-        const expectDisc = WHITE_DISC_BY_THUMB[Math.round(geo.thumb.w)]
-        if (expectDisc != null && geo.state === 'unchecked' && !geo.disabled) {
+        if (geo.state === 'unchecked' && !geo.disabled) {
           let best = 0, run = 0
           for (let x = 0; x < png.width; x += 1) {
             const q = px(png, x, 0)
@@ -219,8 +220,8 @@ for (const id of ids) {
           }
           const discPx = best / scale
           discSampled += 1
-          if (Math.abs(discPx - expectDisc) > DISC_TOLERANCE) {
-            discViolations.push({ id, theme, hovered, thumb: Math.round(geo.thumb.w), 實際: +discPx.toFixed(1), 期望: expectDisc })
+          if (discWrong(geo.thumb.w, discPx)) {
+            discViolations.push({ id, theme, hovered, thumb: Math.round(geo.thumb.w), 實際: +discPx.toFixed(1), 期望: WHITE_DISC_BY_THUMB[Math.round(geo.thumb.w)] ?? `圓鈕寬 ${Object.keys(WHITE_DISC_BY_THUMB).join(' / ')}` })
           }
         }
       }
@@ -268,6 +269,7 @@ if (selftest) {
   // 對照組把外圈塗白 → 顏色不變式必紅,而且白色圓會從 16 脹到 20(外圈也變白)→ 尺寸不變式也必紅。
   if (violations.length === 0) { console.error('✗ 對照組:把那圈改成白色後顏色不變式仍然綠 —— 閘失效'); process.exit(1) }
   if (discSampled > 0 && discViolations.length === 0) { console.error('✗ 對照組:外圈塗白後白色圓應該脹大,尺寸不變式卻沒紅 —— 那半邊失效'); process.exit(1) }
+  if (!discWrong(14, 14) || discWrong(20, 16)) { console.error('✗ 對照組:圓鈕寬 14px 不在尺寸表裡,尺寸不變式卻沒紅(或表內的 20 → 16 被判紅)'); process.exit(1) }
   console.log(`✓ 對照組 ①:如預期紅(顏色 ${violations.length} 組 / 尺寸 ${discViolations.length} 組)`)
   const inv = readInventory()
   if (!inv.ok) { console.error(`✗ 對照組 ②:${inv.why}`); process.exit(1) }
@@ -317,7 +319,7 @@ if (WRITE_INVENTORY) {
 }
 if (discViolations.length > 0) {
   console.error(`✗ ${discViolations.length} 個組合的白色圓直徑不符 switch.spec.md 尺寸表:`)
-  for (const v of discViolations.slice(0, 12)) console.error(`  ${v.id} [${v.theme}] hover=${v.hovered} thumb ${v.thumb}px → 白圓 ${v.實際}px(期望 ${v.期望}px)`)
+  for (const v of discViolations.slice(0, 12)) console.error(`  ${v.id} [${v.theme}] hover=${v.hovered} thumb ${v.thumb}px → 白圓 ${v.實際}px(期望 ${v.期望}${typeof v.期望 === 'number' ? 'px' : ''})`)
 }
 if (violations.length > 0) {
   console.error(`✗ ${violations.length} 個組合的 thumb 外圈顏色 ≠ track:`)
