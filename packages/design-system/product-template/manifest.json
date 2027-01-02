@@ -20,7 +20,7 @@
     },
     {
       "path": ".agents/skills/delivery-handoff/SKILL.md",
-      "sha256": "8e2100755b0ffc57007e89ca19677ba9a0473abd8a178278abcef0f128fa882d",
+      "sha256": "ef404de160821c5020bcd3619bd4ae1d31905ede47ba106a440647dd6f09f377",
       "mode": "644"
     },
     {
@@ -535,7 +535,7 @@
     },
     {
       "path": ".agents/skills/prototype/SKILL.md",
-      "sha256": "4525b62e1b74f6072076b9f03a0f0796e496a8eb7cb9b2c25a32dc54451864da",
+      "sha256": "f79f068145715d95b3b2f6315dcfb3aa61df43295debaa63514426b59831ed17",
       "mode": "644"
     },
     {
@@ -570,7 +570,7 @@
     },
     {
       "path": ".agents/skills/ui-flow/SKILL.md",
-      "sha256": "4862fdacd57862ed41f715eeed43006f7e447b4b5878168348445ff6fed2f089",
+      "sha256": "3cdea0076fb454372f0166f01cd1cbb7dd49757dfcaba1cc96f4eb809fafca9a",
       "mode": "644"
     },
     {
@@ -630,7 +630,7 @@
     },
     {
       "path": ".claude/skills/delivery-handoff/SKILL.md",
-      "sha256": "d28660145096bde74155ac8dc47174e1f563656578a24d7f6ee5e75e9aee0ea1",
+      "sha256": "2e737ee765713db005be5c41b898c539202346460fcc421164d668c9e640dac6",
       "mode": "644"
     },
     {
@@ -1145,7 +1145,7 @@
     },
     {
       "path": ".claude/skills/prototype/SKILL.md",
-      "sha256": "0f8d2015d70a7446534d18aa121c3c15e94cf24f370eedd828723dac564fe4e2",
+      "sha256": "09fcd8faa7d4090d5ff87313fa9292ccff22da1d96f65060333c1fb314144a36",
       "mode": "644"
     },
     {
@@ -1180,7 +1180,7 @@
     },
     {
       "path": ".claude/skills/ui-flow/SKILL.md",
-      "sha256": "704ea566774e0f3a25f9347ca61c8dce7ca7e6de808984323dd76f026517ece8",
+      "sha256": "60639eeb9412f464ee1658afa6f35098e215e474030d3da322f41fa6938a3ddf",
       "mode": "644"
     },
     {
@@ -1480,12 +1480,12 @@
     },
     {
       "path": "governance/consumer-governance.md",
-      "sha256": "bf7f10a8cd5290bd92e8a66f19295af039c3f047a23182ea7a3a43d6c4efdbd5",
+      "sha256": "0013bd9e12073802b8901df58afc92da18659e68261888e64619446089c0f6cf",
       "mode": "644"
     },
     {
       "path": "governance/lock.json",
-      "sha256": "70f8e54d05d3a359c72e90bceddce06dd6a0ada3b39e4140600c8d06ad71a6fa",
+      "sha256": "1722ef4ea5057eb27e619370c78c56e2cd75f544a94d1477cec8cfc78a740524",
       "mode": "644"
     },
     {

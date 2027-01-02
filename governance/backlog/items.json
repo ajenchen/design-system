@@ -82003,7 +82003,7 @@
       "title": "做流程、做原型、交付的技能,網頁設計系統與 iOS 元件庫各寫哪一段:只裝一邊、兩邊都裝都要走得通",
       "rootCause": "platform-skills-split-between-packages",
       "order": 170,
-      "orderReason": "排 0.1.0-beta.170。③:先認平台那一段做好了;使用者 2027-01-02 要兩邊講好怎麼拆,而且只裝其中一個套件也走得通(source[0]),正在跟 iOS 元件庫那一段談",
+      "orderReason": "排 0.1.0-beta.170。③:先認平台那一段做好了;使用者 2027-01-02 要兩邊講好怎麼拆,而且只裝其中一個套件也走得通(source[0]);拆法已跟 iOS 元件庫那一段談定,剩三種安裝各實際跑一次",
       "suggestion": "兩邊各寫自己平台怎麼做,不寫死對方的檔名;「分不出來、兩種都裝了才問一次」的約定只留一份正本(packages/design-system/ds-canonical/templates/consumer-governance.md「Skills from other packages」);三種安裝各實際跑一次才結案",
       "source": [
         {
@@ -82020,37 +82020,37 @@
           "source": 0,
           "sentence": "「流程工具那題」是否應該跟 app session 討論內容應該如何拆分？",
           "state": "open",
-          "reason": "「應該如何拆分」:提案已寄給 iOS 元件庫那一段,等他們回實況。接手 BL-1642(本項)"
+          "reason": "「應該如何拆分」:已跟 iOS 元件庫那一段談定(evidence 第 2 條),兩邊實際裝起來跑過才結。接手 BL-1642(本項)"
         },
         {
           "source": 0,
           "sentence": "例如哪些是寫在你這邊？",
           "state": "open",
-          "reason": "「寫在你這邊」:網頁怎麼做、別的套件的技能怎麼登記、給套件作者的約定。接手 BL-1642(本項)"
+          "reason": "「寫在你這邊」:網頁怎麼做、別的套件的技能怎麼登記、給套件作者的約定,都寫好了;跟另外兩種安裝一起跑過才結。接手 BL-1642(本項)"
         },
         {
           "source": 0,
           "sentence": "哪些是寫在他那邊？",
           "state": "open",
-          "reason": "「寫在他那邊」:iOS 怎麼做、只裝 iOS 時 AI 怎麼找到技能。接手 BL-1642(本項)"
+          "reason": "「寫在他那邊」:iOS 怎麼做,放成 skills/ios-app/SKILL.md;等他們放好、這邊裝起來讀得到才結。接手 BL-1642(本項)"
         },
         {
           "source": 0,
           "sentence": "然後確保整個一氣呵成且足夠通用且SSOT且是有效率的最佳實務？",
           "state": "open",
-          "reason": "「足夠通用且SSOT」:不寫死對方檔名,約定只留一份正本;還沒改。接手 BL-1642(本項)"
+          "reason": "「足夠通用且SSOT」:已改成不寫死對方檔名與平台,約定只留一份正本;跑過三種安裝才結。接手 BL-1642(本項)"
         },
         {
           "source": 0,
           "sentence": "有些消費端可能會同時安裝ds package和ds for all package,也有可能某些消費端只安裝其一吧？",
           "state": "open",
-          "reason": "「只安裝其一」:只裝網頁、只裝 iOS、兩個都裝,各要走得通;還沒實際跑。接手 BL-1642(本項)"
+          "reason": "「只安裝其一」:只裝網頁、只裝 iOS、兩個都裝,各實際跑一次;還沒跑。接手 BL-1642(本項)"
         },
         {
           "source": 0,
           "sentence": "所以可能要思考如何通用？",
           "state": "open",
-          "reason": "「如何通用」:照「裝了的套件技能自己說做哪個平台」來認,多一個平台也不用改;還沒改。接手 BL-1642(本項)"
+          "reason": "「如何通用」:已改成照「技能說明開頭寫哪個平台」來認,多一個平台也不用改;跑過三種安裝才結。接手 BL-1642(本項)"
         },
         {
           "source": 0,
@@ -82061,7 +82061,8 @@
       ],
       "evidence": [
         "2027-01-02 現況:三支技能的認平台規則只寫在 packages/design-system/ds-canonical/fork/skills/ui-flow/SKILL.md「先認是網頁還是 iOS app」,另兩支指過去;只裝 iOS 元件庫的專案沒有這支,也沒有我們的登記工具",
-        "2027-01-02 已把拆法的提案寄給 iOS 元件庫那一段對話,等他們回那邊的實況"
+        "2027-01-02 兩邊談定:網頁設計系統寫網頁怎麼做、別的套件的技能怎麼登記、給套件作者的約定;iOS 元件庫寫 iOS 怎麼做,放成一支 skills/ios-app/SKILL.md,說明開頭寫平台;只裝元件的 Xcode 專案只看它的 README 與 llms.txt,不做第二套找技能的方法",
+        "2027-01-02 認平台的規則改成不寫死平台(packages/design-system/ds-canonical/skills/ui-flow/SKILL.md「先認要做哪個平台」),約定寫在 packages/design-system/ds-canonical/templates/consumer-governance.md「Skills from other packages」"
       ],
       "oldIds": [],
       "goalLink": {
