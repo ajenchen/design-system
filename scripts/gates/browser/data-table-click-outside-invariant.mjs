@@ -2959,7 +2959,7 @@ const SOURCE_ROWS = [
       }
       return [seen.every(([, ok]) => ok), seen.map(([text]) => text).join(';')]
     } },
-  { id: 'Q-edge-mid-page', group: 'edge', show: 'jump-lines', motion: 'no-preference', what: '焦點在列裡按一次 PageDown(PageUp),瀏覽器的翻頁動畫跑到一半就按 Home(End)→ 每次都停在最上面(最底),不被還沒走完的距離推走;每列標準高、有換行欄的長表都一樣。程式叫 focusCell 也一樣,那一格看得到。停掉動畫靠的是瀏覽器現在的行為(overflow 換成 clip 再換回來);瀏覽器哪天改了,這裡先紅,表格退成只守住位置。守著的那 0.3 秒裡使用者又動了(試算表按方向鍵、列裡按 Tab 或 Shift+Tab、不虛擬的短表轉滾輪)→ 馬上放手,不被拉回去',
+  { id: 'Q-edge-mid-page', group: 'edge', show: 'jump-lines', motion: 'no-preference', what: '焦點在列裡按一次 PageDown(PageUp),瀏覽器的翻頁動畫跑到一半就按 Home(End)→ 每次都停在最上面(最底),不被還沒走完的距離推走;每列標準高、有換行欄的長表都一樣。程式叫 focusCell 也一樣,那一格看得到。停掉動畫靠的是瀏覽器現在的行為(overflow 換成 clip 再換回來);瀏覽器哪天改了,這裡先紅,表格退成只守住位置。守著的那 0.3 秒裡使用者又動了(試算表按方向鍵、列裡按 Tab 或 Shift+Tab、不虛擬的短表轉滾輪)→ 馬上放手,不被拉回去。表停著時叫 focusCell 就不守:那一格看得到之後產品自己再寫捲動位置,留在產品寫的地方',
     run: async ({ page, d }) => {
       const BOX = '[data-datatable-hscroll]', PAGE_GAPS = [20, 60, 100, 140], out = []
       let flying = 0, tries = 0; const kept = []
@@ -2998,7 +2998,7 @@ const SOURCE_ROWS = [
       out.push([`先停掉動畫 ${tries - kept.length}/${tries} 次(要全部)${kept.length ? `,沒有停掉的:${kept.join('、')}` : ''}`, !kept.length])
       // 守著位置的那 0.3 秒裡使用者又動了 → 馬上放手,停在他動了之後的地方:游標那一格、拿到焦點的控件都看得到,滾出去就留在外面
       let soon = 0
-      for (const [name, show, first, then] of [['試算表 End → ↓', 'up-sheet', 'End', 'ArrowDown'], ['列裡 End → Tab', 'up-actions', 'End', 'Tab'], ['列裡 Home → Shift+Tab', 'jump-lines', 'Home', 'Shift+Tab'], ['短表 focusCell → 滾輪', 'jump-short', 'focusCell', 'wheel']]) {
+      for (const [name, show, first, then] of [['試算表 End → ↓', 'up-sheet', 'End', 'ArrowDown'], ['列裡 End → Tab', 'up-actions', 'End', 'Tab'], ['列裡 Home → Shift+Tab', 'jump-lines', 'Home', 'Shift+Tab'], ['短表 PageDown 途中 focusCell → 滾輪', 'jump-short', 'focusCell', 'wheel']]) {
         const bad = []
         for (const gap of [40, 120]) {
           await keepAt(page, d, show, 0.5)
@@ -3008,7 +3008,9 @@ const SOURCE_ROWS = [
             on?.focus({ preventScroll: true }); for (const type of ['keydown', 'wheel']) addEventListener(type, () => window.__moves?.push(performance.now()), { capture: true, passive: true })
             return [b.left + 40, b.top + 150]
           }, [BOX, show])
-          await d.settle(); await page.mouse.move(...at); await page.evaluate(() => { window.__moves = [] })
+          await d.settle(); await page.mouse.move(...at)
+          if (first === 'focusCell') { await page.keyboard.press('PageDown'); await page.waitForTimeout(40) } // 固定等待:要落在翻頁動畫途中,停著叫的不守
+          await page.evaluate(() => { window.__moves = [] })
           if (first === 'focusCell') await page.evaluate(() => { window.__moves.push(performance.now()); window.__jumpApi.current.focusCell('r25', 'c1') }); else await page.keyboard.press(first)
           await page.waitForTimeout(gap) // 固定等待:要落在還守著位置的那一段裡
           const from = await page.evaluate((sel) => document.querySelector(sel).scrollTop, BOX)
@@ -3024,6 +3026,24 @@ const SOURCE_ROWS = [
         out.push([`${name} ${bad.length ? `被拉回去 ${bad.length}/2 次(${bad.join('、')})` : '放手'}`, !bad.length])
       }
       if (soon < 4) throw new InstrumentError(`只有 ${soon}/8 次趕上還守著位置的那 0.3 秒`)
+      // 表停著時叫 focusCell:沒有動畫要收,不守。等那一格看得到、再過三張畫面才寫,跟機器快慢無關;守著的話 0.3 秒內一定被寫回去
+      let inTime = 0
+      for (const [name, show, row] of [['長表', 'jump-lines', 'r300'], ['短表', 'jump-short', 'r25']]) {
+        await keepAt(page, d, show, 0.5); await page.waitForTimeout(400) // 固定等待:停超過 0.3 秒才算沒在動
+        const got = await page.evaluate(async ([sel, row]) => {
+          const box = document.querySelector(sel), frame = () => new Promise((q) => requestAnimationFrame(q)), from = box.scrollTop
+          const seen = () => { const c = box.querySelector(`[data-cell-id="${row}:c1"]`)?.getBoundingClientRect(), b = box.getBoundingClientRect(); return !!c && c.top > b.top && c.bottom <= b.top + box.clientHeight + 1 }
+          window.__jumpApi.current.focusCell(row, 'c1')
+          for (let i = 0; i < 120 && !seen(); i++) await frame()
+          const at = performance.now(), shown = seen(), moved = Math.abs(box.scrollTop - from); for (let i = 0; i < 3; i++) await frame()
+          box.scrollTop = 120; const after = performance.now() - at
+          await new Promise((q) => setTimeout(q, 600)); return { shown, moved, after, at: Math.round(box.scrollTop) } // 固定等待:比守的 0.3 秒長
+        }, [BOX, row])
+        if (!got.shown || got.moved < 50) throw new InstrumentError(`${name}:停著叫 focusCell,那一格沒有捲進來`)
+        if (got.after < 250) inTime++
+        out.push([`${name}停著叫 focusCell、產品接著捲到 120:停在 ${got.at}`, Math.abs(got.at - 120) <= 1])
+      }
+      if (!inTime) throw new InstrumentError('產品那一下都晚了 0.25 秒以上,量不出有沒有守')
       // 空盒子:只有瀏覽器的行為,跟表格無關。寫三格就不再守;`stop` = 先換一次 overflow
       const left = { stop: [], only: [] }
       for (const gap of [10, 30, 50, 70]) for (const how of ['only', 'stop']) {
@@ -4005,7 +4025,9 @@ const SOURCE_MUTANTS = [
   { id: 'edge-only-held', group: 'edge', what: '不先停掉翻頁動畫,只一格一格把位置寫回去:到了又被拉走、再寫回去,畫面會閃', file: DATA_TABLE, red: ['Q-edge-mid-page'],
     apply: (src) => replaceOnce(src, /    box\.style\.overflow = 'clip'\n/, '') },
   { id: 'focus-cell-leftover', group: 'edge', what: 'focusCell 放好焦點後不收翻頁動畫剩下的距離:那一格被推出畫面', file: DATA_TABLE, red: ['Q-edge-mid-page'],
-    apply: (src) => replaceOnce(src, /      settleScroll\(centerBodyRef\.current!, [^\n]*\n/, '') },
+    apply: (src) => replaceOnce(src, /      if \(rolling\) settleScroll\(centerBodyRef\.current!, [^\n]*\n/, '') },
+  { id: 'focus-cell-held-at-rest', group: 'edge', what: '表停著時叫 focusCell 也守住那一格 0.3 秒:產品接著自己寫的捲動位置被寫回去', file: DATA_TABLE, red: ['Q-edge-mid-page'],
+    apply: (src) => replaceOnce(src, /if \(rolling\) settleScroll\(/, 'settleScroll(') },
   { id: 'edge-never-let-go', group: 'edge', what: '守著位置的那 0.3 秒裡使用者又按鍵、轉滾輪也不放手:格游標、焦點、滾到的地方都被拉回去', file: DATA_TABLE, red: ['Q-edge-mid-page'],
     apply: (src) => replaceOnce(src, /'keydown wheel pointerdown', \(\) => \{ S\.settle = null \}/, "'keydown wheel pointerdown', () => {}") },
   { id: 'home-taken-from-typing', group: 'jump', what: '格子裡的輸入框按 Home、End 也被接走:游標沒動,表跳到最上面、最底', file: DATA_TABLE, red: ['Q-home-top', 'Q-end-bottom'],
