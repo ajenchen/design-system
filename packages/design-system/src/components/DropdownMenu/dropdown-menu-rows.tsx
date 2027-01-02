@@ -20,7 +20,7 @@ import { flattenChildren } from '@/design-system/lib/flatten-children'
 import { ScrollArea } from '@/design-system/components/ScrollArea/scroll-area'
 import { FieldSurfaceSizeBoundary } from '@/design-system/components/Field/field-context'
 import { RowAvatarScope, RowSizeProvider, useRowSize, type RowSize } from '@/design-system/patterns/element-anatomy/item-anatomy'
-import { WindowedRowContext, WindowedRows, scrollAreaOf, widestTextIndex } from '@/design-system/lib/windowed-rows'
+import { WindowedRowContext, WindowedRows, rowsOf, scrollAreaOf, widestTextIndex } from '@/design-system/lib/windowed-rows'
 import { watchScrollable } from '@/design-system/lib/watch-scrollable'
 
 // 用 dropdown-menu.tsx 自己寫死的 displayName 認(Radix 2.2.4 起不再給 displayName,不能從它抄),不 import 那一支 —— 它 import 本檔,會成環。
@@ -182,7 +182,7 @@ function typeaheadOf(menu: Element): Typeahead {
     const rows = runs.flatMap((run) => run.rows().map((row, index) => ({ run, index, row }))).filter(({ row }) => !isSkipped(row))
     const focused = menu.ownerDocument.activeElement?.closest<HTMLElement>('[data-windowed-row]')
     const current = focused
-      ? rows.findIndex(({ run, index }) => run.container.current === focused.parentElement && index === Number(focused.dataset.windowedRow))
+      ? rows.findIndex(({ run, index }) => run.container.current === rowsOf(focused) && index === Number(focused.dataset.windowedRow))
       : -1
     const match = rows[nextTypeaheadMatch(rows.map(({ row }) => textOf(row)), search, current)]
     if (match) flushSync(() => match.run.draw(match.index))

@@ -145,6 +145,12 @@ class RowHeights {
   }
 }
 
+/**
+ * 這一列屬於哪一段(那一段的容器)。認「這一列是不是我的」一律用這個,不比「上一層元素就是我」:產品可以在一列外面包自己的元素;
+ * 也不能只看在不在裡面:子選單的內容在 DOM 裡就在上層選單裡面、在 React 樹裡也冒泡到上層,它的列號是它自己那一段的。
+ */
+export const rowsOf = (row: Element) => row.closest('[data-windowed-rows]')
+
 export const scrollAreaOf = (container: HTMLElement | null) => container?.closest<HTMLElement>('[data-radix-scroll-area-viewport]')
 const NEVER = () => false
 const ONE_KIND = () => ''
@@ -182,11 +188,13 @@ export function WindowedRows({
     if (!container || !viewport) return
     // 量畫出來的列(getComputedStyle 的 height 不受開場縮放影響)。平常只量新出現的,尺寸變了才全部重量
     const measured: Array<{ key: React.Key; kind: string; height: number }> = []
-    for (const row of container.querySelectorAll<HTMLElement>(':scope > [data-windowed-row]')) {
+    for (const row of container.querySelectorAll<HTMLElement>('[data-windowed-row]')) {
       const index = Number(row.dataset.windowedRow)
-      if (index >= count || (!sizeChanged && heights.knows(rowKey(index)))) continue
-      const height = Number.parseFloat(getComputedStyle(row).height)
-      if (height > 0) measured.push({ key: rowKey(index), kind: rowKind(index), height })
+      if (index >= count || (!sizeChanged && heights.knows(rowKey(index))) || rowsOf(row) !== container) continue
+      // 產品在外面包的元素也占高,量到最外面那一層;那一層沒有自己的框(display: contents)就留裡面的
+      let height = 0
+      for (let box = row; box !== container; box = box.parentElement!) height = parseFloat(getComputedStyle(box).height) || height
+      if (height) measured.push({ key: rowKey(index), kind: rowKind(index), height })
     }
     if (heights.record(measured)) redraw()
 
@@ -254,10 +262,8 @@ export function WindowedRows({
   useLayoutEffect(() => follow(false))
 
   const onFocus = (event: React.FocusEvent<HTMLDivElement>) => {
-    // 只收同一層選單的列:子選單的內容在 DOM 裡就在上層選單裡面、在 React 樹裡也冒泡到這裡,它的列號是它自己的。
-    // 不比「上一層元素就是這裡」:產品可以在一列外面包自己的元素
     const row = (event.target as Element).closest<HTMLElement>('[data-windowed-row]')
-    if (row && row.closest('[role=menu]') === event.currentTarget.closest('[role=menu]')) setFocusedKey(rowKey(Number(row.dataset.windowedRow)))
+    if (row && rowsOf(row) === event.currentTarget) setFocusedKey(rowKey(Number(row.dataset.windowedRow)))
   }
 
   const children: React.ReactNode[] = []
@@ -284,5 +290,5 @@ export function WindowedRows({
     }
   }
 
-  return <div ref={containerRef} role="presentation" onFocus={onFocus} style={{ overflowAnchor: 'none' }}>{children}</div>
+  return <div ref={containerRef} role="presentation" data-windowed-rows="" onFocus={onFocus} style={{ overflowAnchor: 'none' }}>{children}</div>
 }

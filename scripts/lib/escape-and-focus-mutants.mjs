@@ -2784,14 +2784,16 @@ export const MUTANTS = [
     // 總高由釘住的最後一列撐出來:尾端不釘 → 清單在最後畫出來的那一列就結束,捲動總高跟著短,連帶紅 V-virtual-scroll;
     // 50 筆變 80 筆那一刻也不夠長、捲不到原來那一筆 → V-virtual-grown
     // 子選單按 End 同樣只走到畫出來的最後一列 → V-virtual-submenu
-    expectRed: ['V-virtual-keys', 'V-virtual-scroll', 'V-virtual-grown', 'V-virtual-submenu'],
+    // 包了一層的清單總高同樣跟著短 → V-virtual-boxed
+    expectRed: ['V-virtual-keys', 'V-virtual-scroll', 'V-virtual-grown', 'V-virtual-submenu', 'V-virtual-boxed'],
     apply: (src) => replaceOnce(replaceOnce(src, /\{ add\(i\); add\(count - 1 - i\) \}/, '{}'), /  add\(nextReachable\(count, 0, 1, unreachable\)\)\n  add\(nextReachable\(count, count - 1, -1, unreachable\)\)\n/, ''),
   },
   {
     id: 'virtual-typeahead-drawn-only',
     what: 'virtualScroll 的選單:打字只在畫出來的列裡找(Radix 原本的樣子)',
     file: 'components/DropdownMenu/dropdown-menu-rows.tsx',
-    expectRed: ['V-virtual-typeahead'],
+    // 包了一層的那幾列同樣跳不到沒畫出來的 → V-virtual-boxed
+    expectRed: ['V-virtual-typeahead', 'V-virtual-boxed'],
     apply: (src) => replaceOnce(src, /if \(match\) flushSync\(\(\) => match\.run\.draw\(match\.index\)\)/, 'void match'),
   },
   {
@@ -2849,14 +2851,28 @@ export const MUTANTS = [
     what: 'virtualScroll:子選單的列也當成上層自己的列(上層前面多出幾筆,就把開著子選單的那一列移出 DOM,子選單跟著不見;修前)',
     file: 'lib/windowed-rows.tsx',
     expectRed: ['V-virtual-submenu'],
-    apply: (src) => replaceOnce(src, /if \(row && row\.closest\('\[role=menu\]'\) === [^\n]*?\)\)/, 'if (row)'),
+    apply: (src) => replaceOnce(src, /if \(row && rowsOf\(row\) === event\.currentTarget\)/, 'if (row)'),
   },
   {
     id: 'virtual-boxed-row-missed',
     what: 'virtualScroll:產品在一列外面包了自己的元素,就不記焦點在它身上(前面多出幾筆就把那一列移出 DOM)',
     file: 'lib/windowed-rows.tsx',
     expectRed: ['V-virtual-data', 'V-virtual-place', 'V-virtual-moved'],
-    apply: (src) => replaceOnce(src, /if \(row && row\.closest\('\[role=menu\]'\) === [^\n]*?\)\)/, 'if (row?.parentElement === event.currentTarget)'),
+    apply: (src) => replaceOnce(src, /if \(row && rowsOf\(row\) === event\.currentTarget\)/, 'if (row?.parentElement === event.currentTarget)'),
+  },
+  {
+    id: 'virtual-boxed-row-unmeasured',
+    what: 'virtualScroll:只量直接放在裡面的列,產品在外面包了自己的元素就照估的高算(修前)',
+    file: 'lib/windowed-rows.tsx',
+    expectRed: ['V-virtual-boxed'],
+    apply: (src) => replaceOnce(src, /querySelectorAll<HTMLElement>\('\[data-windowed-row\]'\)/, "querySelectorAll<HTMLElement>(':scope > [data-windowed-row]')"),
+  },
+  {
+    id: 'virtual-typeahead-boxed-from-top',
+    what: 'virtualScroll 的選單:焦點停在產品包了一層的列上,打字認不出是哪一列、從最上面找起(修前)',
+    file: 'components/DropdownMenu/dropdown-menu-rows.tsx',
+    expectRed: ['V-virtual-boxed'],
+    apply: (src) => replaceOnce(src, /run\.container\.current === rowsOf\(focused\)/, 'run.container.current === focused.parentElement'),
   },
   {
     id: 'virtual-focus-by-index',

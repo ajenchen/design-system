@@ -449,13 +449,14 @@
  *                      多選(Combobox 兩種搜尋框位置)→ 不收、關鍵字清空(select-menu.spec.md「搜尋關鍵字何時保留、何時清空」;2026-12-22 產品端回報)
  *   F-breadcrumb-no-href Dialog 標題列的麵包屑第一層沒有 href → 焦點在最後一格按 Tab 繞回第一個連結、Shift+Tab 回最後一格(breadcrumb.spec.md「邊界案例」;
  *                      2026-12-22 產品端回報:修前輸出沒有 href 的 <a>,焦點鎖把它當第一格、放不上去,Tab 停住)
- *   V-virtual-keys / V-virtual-typeahead / V-virtual-scroll / V-virtual-position / V-virtual-data / V-virtual-place / V-virtual-moved / V-virtual-grown / V-virtual-submenu
+ *   V-virtual-keys / V-virtual-typeahead / V-virtual-scroll / V-virtual-position / V-virtual-data / V-virtual-place / V-virtual-moved / V-virtual-grown / V-virtual-submenu / V-virtual-boxed
  *                      長清單開 `virtualScroll`(DropdownMenu 與 Select 各 600 項、頭尾停用):DOM 裡不到 200 列,而 End / Home / ↑ 走到真正的頭尾與前一項、
  *                      打字跳得到沒畫的項目、捲到中間沒有空白、每一列標得出第幾項與共幾項(select-menu.spec.md「長清單只畫看得到的列」;BL-505);
  *                      開著時前面多出 30 筆,焦點留在同一筆、↑ 走到它的前一筆(2026-12-25 修前選單的焦點掉到 body);
  *                      捲到中間(選單那一趟是先走到最後一筆再跳回來),前面多出 30 筆、再多 1 筆、少 1 筆、少 30 筆,看到的第一筆每次都在原處(2026-12-26 修前 Select 換成別筆);
  *                      只有看到的第一筆被移到最後,其餘幾筆在原處;50 筆變 80 筆(從全部都畫改成只畫看得到的)也在原處。
  *                      上層與子選單都開時,上層前面多出 60 筆 → 子選單照樣開著、焦點留在同一筆(修前子選單關掉、焦點跳到上層別的項目)。
+ *                      產品在每一列外面包自己的元素(比列高)時,捲動總高、打字跳到的那一筆都跟不開時一樣(修前總高照估的算,焦點停在那種列時打字從最上面找起)。
  *                      CTRL-virtual-off 對照:不開 → 600 列全在 DOM、同一組按鍵成立
  *   F-folded-tag       多選的標籤、人員的頭像放不下收進「+N」:焦點停在被收的那一顆 → 交給「+N」;停在沒被收的那一顆 → 不動(2026-12-25 修前掉到 body)
  *   F-unfolded-tag     反過來:焦點停在「+N」、變寬到全部放得下 → 交給這次放回來的第一顆(標籤、頭像;唯讀的純文字標籤沒有停點 → 交給欄位),不掉到 body(BL-1223)
@@ -3127,7 +3128,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Tab' && window.__ta
 const BIN_COUNT = 600
 const BINS = Array.from({ length: BIN_COUNT }, (_, i) => ({ value: 'b' + (i + 1), label: 'ABCDE'[i % 5] + (i + 1) + ' 貨位', disabled: i === 0 || i === BIN_COUNT - 1 }))
 // 產品在一列外面包自己的元素:E 開頭的都這樣,V-virtual-data 停的 E590 就是其中一筆
-const BoxedItem = (props) => <div><DropdownMenuItem {...props} /></div>
+const BoxedItem = ({ pad = 0, ...props }) => <div style={{ paddingBlock: pad }}><DropdownMenuItem {...props} /></div>
 function LongListScene({ virtual }) {
   const [bin, setBin] = React.useState(null)
   // 開著的時候前面多出幾筆(V-virtual-data)
@@ -3161,6 +3162,16 @@ function LongSubmenuScene({ virtual }) {
           ? <DropdownMenuSub key={name}><DropdownMenuSubTrigger data-long="sub">{name + ' 倉庫'}</DropdownMenuSubTrigger><DropdownMenuSubContent virtualScroll={virtual}>{Array.from({ length: 80 }, (_, i) => <DropdownMenuItem key={i}>{'S' + (i + 1) + ' 貨位'}</DropdownMenuItem>)}</DropdownMenuSubContent></DropdownMenuSub>
           : <DropdownMenuItem key={name}>{name + ' 倉庫'}</DropdownMenuItem>))}
       </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+// V-virtual-boxed:300 筆,每一列外面都包產品自己的元素、比列高 8px;第 100 與第 250 筆是 Z
+function LongBoxedScene({ virtual }) {
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild><button type="button" data-long="menu">移到貨位</button></DropdownMenuTrigger>
+      <DropdownMenuContent virtualScroll={virtual}>{Array.from({ length: 300 }, (_, i) => <BoxedItem key={i} pad={4}>{([99, 249].includes(i) ? 'Z' : 'A') + (i + 1) + ' 貨位'}</BoxedItem>)}</DropdownMenuContent>
     </DropdownMenu>
   )
 }
@@ -4006,6 +4017,8 @@ const SCENES = {
   longListOff: () => <LongListScene virtual={false} />,
   longSubmenu: () => <LongSubmenuScene virtual />,
   longSubmenuOff: () => <LongSubmenuScene virtual={false} />,
+  longBoxed: () => <LongBoxedScene virtual />,
+  longBoxedOff: () => <LongBoxedScene virtual={false} />,
   countedList: () => <CountedListScene />,
   foldedTag: () => <FoldedTagScene />,
   foldedRows: () => <FoldedRowsScene />,
@@ -8428,6 +8441,7 @@ async function runChecks(page, only, claim = () => true) {
     keepsWhenGrown('on') && everyLong('on', ({ refilled }) => refilled.drawn < 200), Object.fromEntries(['on-menu', 'on-select'].map((key) => [key, [long[key].few, long[key].grown, long[key].refilled].map((s) => `${s.first} ${s.firstAt} 共畫 ${s.drawn}`)])))
   // 子選單在 DOM 裡就在上層選單裡面:它的列不得算成上層的列
   const submenu = {}
+  const boxed = {}
   const subStyle = await page.addStyleTag({ content: STYLE })
   try {
     for (const [mode, sceneName] of [['on', 'longSubmenu'], ['off', 'longSubmenuOff']]) {
@@ -8443,12 +8457,26 @@ async function runChecks(page, only, claim = () => true) {
       await d.press('ArrowUp'); const up = await at()
       submenu[mode] = { end, added, up }
     }
+    // 產品在列外面包自己的元素:高度連那一層一起量;焦點停在包著的列上打字,從那一列往下找(兩個 Z 一上一下)
+    for (const [mode, sceneName] of [['on', 'longBoxed'], ['off', 'longBoxedOff']]) {
+      await scene(sceneName)
+      await d.focus('[data-long="menu"]'); await d.press('Enter')
+      await waitSel('[role="menuitem"]', `${sceneName}:選單沒開`)
+      const { scrollable } = await listState()
+      await typeAhead('a150'); await d.settle(); const from = await listState()
+      needs(mode === 'on' || from.active === 'A150 貨位', `${sceneName}:焦點沒有走到第 150 筆,量不到往下找`, from)
+      await page.waitForFunction(() => performance.now() - window.__typedAt.at(-1) > 1100) // 同一串只算 1 秒內的字,等它過期再打下一個
+      await page.keyboard.press('z'); await d.settle(); const next = await listState()
+      boxed[mode] = { scrollable, from: from.active, next: next.active, seen: next.activeSeen }
+    }
   } finally {
     await subStyle.evaluate((n) => n.remove()).catch(() => {})
   }
   const keepsSubmenu = ({ end, added, up }) => end.active === 'S80 貨位' && added.active === 'S80 貨位' && up.active === 'S79 貨位' && [end, added, up].every((s) => s.menus === 2 && s.opener)
   check('V-virtual-submenu', 'contract', '上層與子選單都開了 virtualScroll,焦點在子選單裡時上層前面多出 60 筆:子選單照樣開著、焦點留在同一筆,↑ 走到它的前一筆,跟不開時一樣',
     keepsSubmenu(submenu.on) && keepsSubmenu(submenu.off), submenu)
+  check('V-virtual-boxed', 'contract', '開了 virtualScroll、產品在每一列外面包自己的元素(比列高 8px):捲動總高與不開時相同;焦點在第 150 筆打「z」跳到它下面的 Z250(不是上面的 Z100)並捲進畫面,跟不開時一樣',
+    Math.abs(boxed.on.scrollable - boxed.off.scrollable) <= 2 && ['on', 'off'].every((mode) => boxed[mode].from === 'A150 貨位' && boxed[mode].next === 'Z250 貨位' && boxed[mode].seen), boxed)
   check('CTRL-virtual-off', 'control', '對照:不開 → 600 列都在 DOM、沒有 aria-posinset / aria-setsize,同一組按鍵與捲動同樣成立(量具認得出兩種)',
     everyLong('off', (g) => g.opened.drawn === 600 && g.middle.drawn === 600 && g.opened.unplaced && realEnds(g) && noBlank(g)) && long['off-menu'].typed.active === 'E590 貨位' && keepsRow('off') && keepsPlace('off') && keepsRest('off') && keepsWhenGrown('off'), long)
   })
