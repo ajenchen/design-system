@@ -396,7 +396,7 @@ const MUTANTS = [
   { id: 'dt-header-no-skip', what: 'DataTable 表頭格不略過落在全選框上的點擊(切兩次)', file: 'components/DataTable/data-table.tsx', expectRed: ['D-header'],
     apply: (src) => replaceOnce(src, /if \(!pressLandedOnInner\(e, SELECT_CELL_OWN_CLICK\)\) toggleHeaderCheckbox\(\)/, 'toggleHeaderCheckbox()') },
   { id: 'dt-expander-stop', what: 'DataTable 巢狀列展開箭頭擋冒泡(2026-12-04 前的寫法)', file: 'components/DataTable/data-table.tsx', expectRed: ['D-expander-edit', 'D-expander-sheet'],
-    apply: (src) => replaceOnce(src, /onClick=\{\(\) => toggleExpand\(\)\}/, 'onClick={(e) => { e.stopPropagation(); toggleExpand() }}') },
+    apply: (src) => replaceOnce(src, /onClick=\{cell\.row\.getToggleExpandedHandler\(\)\}/, 'onClick={(e) => { e.stopPropagation(); cell.row.getToggleExpandedHandler()() }}') },
   { id: 'dt-edit-cell-no-skip', what: 'DataTable 點格即編輯的格不略過落在展開箭頭上的點擊', file: 'components/DataTable/data-table.tsx', expectRed: ['D-expander-edit'],
     apply: (src) => replaceOnce(src, /(\? \(e: React\.MouseEvent<HTMLElement>\) => \{\n\s*)if \(!pressLandedInDom\(e\) \|\| pressLandedOnInner\(e, CELL_OWN_CLICK\)\) return/, '$1if (!pressLandedInDom(e)) return') },
   { id: 'dt-sheet-cell-no-skip', what: 'DataTable 試算表格不略過落在展開箭頭上的點擊', file: 'components/DataTable/data-table.tsx', expectRed: ['D-expander-sheet'],

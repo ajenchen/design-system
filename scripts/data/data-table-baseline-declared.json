@@ -4349,6 +4349,14 @@
       "seenIn": "edit|md|hug|t_date",
       "change": "0.1.0-beta.169 BL-1542 換到 React 19,浮層最外面那一層的行內樣式先後不同",
       "reason": "Radix 浮層最外面那一層(react-popper 的 PopperContent)第一次渲染還沒算出位置,--radix-popper-transform-origin 的值是一個空白:React 18 寫進去前先修成空字串(等於沒寫),React 19 照樣寫進去、先佔了位置,之後補上的 z-index 就從它前面換到後面。每一條的名稱與值都相同,只有先後不同;同一組樣式的先後不影響結果,打開浮層裡每個元素算出來的樣式逐項比過也相同。比 style 前先換回基準的先後,值原樣搬回、不寫死,所以數字變了、少一條照樣算有變。實量:編輯格打開浮層的 7 種欄位,幾何 0、class 0、像素 0。其餘差異照算"
+    },
+    {
+      "attr": "class",
+      "pattern": "^dtMountedGround absolute inset-0$",
+      "replacement": "absolute inset-0",
+      "seenIn": "stories|design-system-components-datatable-展示--pinned-columns",
+      "change": "0.1.0-beta.170 BL-1631 快甩時右邊固定欄不再透出底下的灰條",
+      "reason": "固定欄墊底的骨架那一塊掛上 dtMountedGround(lib/scrollbar-film.tsx SkeletonFilm 的 ground),讓它自己帶一層不透明的底,快甩時不再透出中間欄的灰條。它被真的列蓋住,靜止時看不到。整合試合 5f5e9bee9 的 CI(run 53257081631)8 則範例、兩種密度都一樣:元素數不變、幾何 0、style 0、像素 0,只有這一塊的 class 多了這個名字;比 class 前把它換回基準的寫法,其餘差異照算"
     }
   ],
   "added": [

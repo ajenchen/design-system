@@ -1273,15 +1273,30 @@ export const MUTANTS = [
     id: 'truncated-host-no-tip',
     what: '截斷的字放在連結裡、焦點停在連結上時不出提示(BL-1336 修前)',
     file: 'patterns/element-anatomy/truncated-text.tsx',
-    expectRed: ['T-truncated-host', 'T-truncated-frame', 'T-truncated-stops'],
+    expectRed: ['T-truncated-host', 'T-truncated-key', 'T-truncated-frame', 'T-truncated-stops'],
     apply: (src) => replaceOnce(src, /open=\{isTruncated \? undefined : false\}/, 'open={isTruncated && !host ? undefined : false}'),
   },
   {
     id: 'truncated-host-measured-late',
-    what: '等焦點到了才量:表格自己搬焦點,第一次停到格裡的連結上不出提示',
+    what: '焦點到了才量出放不下,提示卻不補開:表格或產品自己搬焦點,第一次停到連結上不出提示',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['T-truncated-host', 'T-truncated-key', 'T-truncated-late-link'],
+    apply: (src) => replaceOnce(src, /if \(opensOnFocus\(event\)\) queueMicrotask/, 'if (false) queueMicrotask'),
+  },
+  {
+    id: 'truncated-key-wakes-all',
+    what: '按任何功能鍵都把整頁還沒量過的字一起量(0.1.0-beta.168 到 0.1.0-beta.169 的寫法)',
     file: 'patterns/element-anatomy/truncated-text.tsx',
-    expectRed: ['T-truncated-host'],
-    apply: (src) => replaceOnce(src, /waitingForKey\.forEach\(\(wake\) => wake\(\)\)/, 'void 0'),
+    expectRed: ['T-truncated-key'],
+    apply: (src) => replaceOnce(src, /\n  const text = \(\n/, `
+  React.useEffect(() => {
+    if (!host || engaged) return
+    const wake = (event: KeyboardEvent) => { if (event.key.length > 1) engage() }
+    document.addEventListener('keydown', wake, true)
+    return () => document.removeEventListener('keydown', wake, true)
+  })
+  const text = (
+`),
   },
   {
     id: 'truncated-host-own-dropped',

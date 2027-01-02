@@ -7040,7 +7040,7 @@ const edge = root.getBoundingClientRect().bottom
     ['對照:改放隱藏的字', (src) => replaceOnce(src, /<span data-dt-row-level role="img" aria-label=\{tableLabels\.rowLevel\(depth \+ 1\)\} className="sr-only select-none" \/>/, '<span className="sr-only">{tableLabels.rowLevel(depth + 1)}</span>'), [PLAIN, SILENT, FOLD]],
     ['對照:那個圖可以被選取', (src) => replaceOnce(src, /className="sr-only select-none" \/>/, 'className="sr-only" />'), [SILENT]],
     ['對照:試算表模式的樹狀表仍宣稱 grid', (src) => replaceOnce(src, /isTreeGrid \? 'treegrid' : 'grid'/, "'grid'"), [SHEET]],
-    ['對照:層級由 0 起算', (src) => replaceOnce(src, /'aria-level': \(row\.depth \?\? 0\) \+ 1/, "'aria-level': row.depth ?? 0"), [SHEET]],
+    ['對照:層級由 0 起算', (src) => replaceOnce(src, /'aria-level': row\.depth \+ 1/, "'aria-level': row.depth"), [SHEET]],
     ['對照:table、grid 的列也掛層級', (src) => replaceOnce(src, /\.\.\.\(isTreeGrid && \{ 'aria-level'/, "...({ 'aria-level'"), [PLAIN, FOLD, FLAT_SAME]],
   ]
   const treeCss = await compileDsCss({ root: REPO_ROOT, extraSources: [TREE_PAGE] })
