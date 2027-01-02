@@ -17,6 +17,7 @@ import { useOverlayPlacement } from "@/design-system/lib/overlay-placement"
 import { createOverlayPortal } from "@/design-system/lib/overlay-portal"
 import { attachOverlayScrollHandoff } from "@/design-system/lib/overlay-scroll-handoff"
 import { withOverlayEscape } from "@/design-system/lib/overlay-escape"
+import { flushSoon } from "@/design-system/lib/flush-soon"
 import { hasSlotContent } from "@/design-system/lib/slot-content"
 import { alreadySaid } from "./tooltip-trigger-name"
 
@@ -533,9 +534,9 @@ const TooltipTrigger = /* @__PURE__ */ React.forwardRef<
       onFocus: (event: React.FocusEvent<HTMLButtonElement>) => {
         onFocus?.(event)
         // 字等焦點到了才量的(`TruncatedText`),由程式放上焦點時(表格在按鍵處理裡自己搬、產品自己 focus()):這一下跑完 React 才量出放不下、掛上 Radix
-        // → 掛上再補開,趕得上同一格畫面(BL-1617、BL-1627;有框欄位同一個做法,Field/field-value-tip.tsx `relayTip`)。
+        // → 掛上再補開、當場畫完(`flushSoon`),趕得上同一格畫面(BL-1617、BL-1627;有框欄位同一個做法,Field/field-value-tip.tsx `relayTip`)。
         // 按 Tab 的不走這裡:瀏覽器在捕獲與冒泡之間就讓它掛好了。只認這一次:之後字才放不下,提示不會自己跳出來
-        if (opensOnFocus(event)) queueMicrotask(() => { if (guardRef?.current) (radixProps.current.onFocus as ((event: unknown) => void) | undefined)?.(RADIX_ONLY) })
+        if (opensOnFocus(event)) flushSoon(() => { if (guardRef?.current) (radixProps.current.onFocus as ((event: unknown) => void) | undefined)?.(RADIX_ONLY) })
         noteFocus(event.target)
       },
       onBlur: handleBlur,

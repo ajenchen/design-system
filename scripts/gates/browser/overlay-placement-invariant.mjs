@@ -431,7 +431,7 @@ const MUTANTS = [
     // 只弄壞第二道由 escape-and-focus-contract-invariant.mjs 的 truncated-host-measured-late 證明會紅
     expectRed: ['T-focus-on-mount'],
     apply: (src) => replaceOnce(replaceOnce(src, /  const \[mountedLive\] = React\.useState\(live\)\n/, '  const [mountedLive] = React.useState(false)\n'),
-      /        if \(opensOnFocus\(event\)\) queueMicrotask\(.*\n/, ''),
+      /        if \(opensOnFocus\(event\)\) flushSoon\(.*\n/, ''),
   },
   {
     id: 'tooltip-no-fallback-provider',

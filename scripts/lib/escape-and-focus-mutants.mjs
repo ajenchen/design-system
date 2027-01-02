@@ -1281,7 +1281,21 @@ export const MUTANTS = [
     what: '焦點到了才量出放不下,提示卻不補開:表格或產品自己搬焦點,第一次停到連結上不出提示',
     file: 'components/Tooltip/tooltip.tsx',
     expectRed: ['T-truncated-host', 'T-truncated-key', 'T-truncated-late-link'],
-    apply: (src) => replaceOnce(src, /if \(opensOnFocus\(event\)\) queueMicrotask/, 'if (false) queueMicrotask'),
+    apply: (src) => replaceOnce(src, /if \(opensOnFocus\(event\)\) flushSoon/, 'if (false) flushSoon'),
+  },
+  {
+    id: 'truncated-host-reopened-later',
+    what: '補開排到之後的工作才畫(0.1.0-beta.170 開發中):機器忙時下一格畫面還沒有全文',
+    file: 'components/Tooltip/tooltip.tsx',
+    expectRed: ['T-truncated-key', 'T-truncated-late-link'],
+    apply: (src) => replaceOnce(src, /if \(opensOnFocus\(event\)\) flushSoon/, 'if (opensOnFocus(event)) queueMicrotask'),
+  },
+  {
+    id: 'truncated-field-reopened-later',
+    what: '同上,有框的欄位(0.1.0-beta.169 的寫法)',
+    file: 'components/Field/field-value-tip.tsx',
+    expectRed: ['T-truncated-gap'],
+    apply: (src) => replaceOnce(src, /!tip\.onFocus\) flushSoon/, '!tip.onFocus) queueMicrotask'),
   },
   {
     id: 'truncated-key-wakes-all',
