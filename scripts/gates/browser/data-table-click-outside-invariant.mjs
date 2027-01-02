@@ -4263,6 +4263,8 @@ const AGAIN_ROWS = [
       for (const [name, id] of [['Activity', 'place-100-wrap'], ['Suspense', 'place-100-wrap-wait'], ['拿掉', 'place-100-wrap']]) {
         // 只捲一次:附近還有沒量過高度的列,再打開接回它們時才會再叫一次(都量過的話整頁空白那一種做不出來)
         await page.evaluate(() => window.__show('blank')); await d.settle(); await page.evaluate((x) => window.__show(x), id); await d.settle(); await placeScroll(page, d, 0.5)
+        // 上面那一側的預掛要停捲 150 毫秒後才補,`settle` 不等它:等那一列真的掛上才往下(慢機器上兩台都沒等到過)
+        await page.waitForFunction(() => { const box = document.querySelector('[data-datatable-hscroll]'), top = box.getBoundingClientRect().top; return [...box.querySelectorAll('[data-row-index]')].some((one) => one.getBoundingClientRect().bottom < top - 5) }, null, { timeout: 10_000 }).catch(() => {}) // 等不到 → 下面 row: false,判儀器失效
         const got = await page.evaluate(async (gone) => {
           const broke = [], on = (e) => { if (!/ResizeObserver loop/.test(e.message)) broke.push(e.message); e.preventDefault() }, frames = async (n) => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame) }
           const box = document.querySelector('[data-datatable-hscroll]'), top = box.getBoundingClientRect().top, rows = (from) => [...from.querySelectorAll('[data-row-index]')].sort((a, b) => a.dataset.rowIndex - b.dataset.rowIndex)
