@@ -84,12 +84,18 @@ export function omittedReleaseSteps(source) {
   return new Map([...source.matchAll(/^[ \t]*# release-step-omitted:[ \t]*(\S.*?)[ \t]+—[ \t]+(\S.*?)[ \t]*$/gm)].map(match => [match[1], match[2]]))
 }
 
+const UBUNTU_RUNNER = 'ubuntu-24.04'
+/** 唯一的例外:這一支 workflow 的這兩個 job 各自另外可以開一台寫死版本的機器(量 macOS 與 Windows 才有的捲軸、字型與 Safari,Linux 上量不到)。逐行比與看值兩層都讀這一份 */
+const RUNNER_EXCEPTIONS = Object.freeze({ '.github/workflows/a11y-and-size.yml': Object.freeze({ 'platform-chrome': 'macos-15', 'platform-windows': 'windows-2025' }) })
+/** 這一支的這一個 job 能不能開 label 這一台 */
+export const runnerAllowed = (file, job, label) => label === UBUNTU_RUNNER || (Object.hasOwn(RUNNER_EXCEPTIONS, file) && Object.hasOwn(RUNNER_EXCEPTIONS[file], job) && label === RUNNER_EXCEPTIONS[file][job])
+
 /**
- * 開哪一台只准寫死的這個字:變數、矩陣、清單、群組一律 false —— 看不出實際開哪一台的寫法不能當成沒事(2026-12-30:`${{ matrix.os }}` 讓一台 macOS 繞過這條)。
+ * 開哪一台只准寫死的字:變數、矩陣、清單、群組一律 false —— 看不出實際開哪一台的寫法不能當成沒事(2026-12-30:`${{ matrix.os }}` 讓一台 macOS 繞過這條)。
  * 沒寫 runs-on 的只有一種:呼叫本 repo 的可重用 workflow(那一支自己也在受審清單裡);呼叫外面的看不到它開哪一台。
  */
-function exactRunnerValue(job) {
-  if ('runs-on' in job) return job['runs-on'] === 'ubuntu-24.04'
+function exactRunnerValue(file, id, job) {
+  if ('runs-on' in job) return runnerAllowed(file, id, job['runs-on'])
   return typeof job.uses === 'string' && /^\.\/\.github\/workflows\/[A-Za-z0-9_.-]+\.ya?ml$/.test(job.uses)
 }
 
@@ -122,7 +128,7 @@ function auditPlaces(file, doc, requiredPullRequest, need) {
       need('WF-BYPASS', false, `${where}: user-controlled skip conditions are forbidden`)
     }
   }
-  for (const [job, value] of Object.entries(jobs)) if (!exactRunnerValue(value)) need('WF-RUNNER-PIN', false, `job ${job}: runs-on must be the literal ubuntu-24.04 image (variables, matrix, lists and other labels are rejected)`)
+  for (const [job, value] of Object.entries(jobs)) if (!exactRunnerValue(file, job, value)) need('WF-RUNNER-PIN', false, `job ${job}: runs-on must be the literal ubuntu-24.04 image (variables, matrix, lists and other labels are rejected)`)
 }
 
 const expr = (value) => String(value ?? '').replace(/\$\{\{\s*([\s\S]*?)\s*\}\}/g, (_, inner) => `\${{ ${inner} }}`).trim()

@@ -371,8 +371,7 @@
 /* WebKit(Safari、iPhone 上的瀏覽器)上,整張直接畫的表(30 列以內,或有分頁的表不論一頁幾列)不鋪墊底骨架(data-table.tsx `shortScrolls`;記號 `data-row-shell-short`)。
    這些表的骨架自成一層、蓋住它的底沒有:表格外面有一層捲得動的左右捲動容器時,WebKit 把底排到骨架下面,每一列字後面
    透出灰條(BL-1530;2026-12-30 實測 WebKitGTK 2.52.6,不是 Safari)。虛擬捲動的長表列底下另有自成一層的底板(plate),沒有這個問題,不動。
-   `hanging-punctuation` 只是拿來認 WebKit。守:scripts/gates/browser/safari-row-shell-invariant.mjs
-   (沒有排進每天的雲端檢查:PR 上只跑它的自測,量 Safari 要在 Mac 上手動跑)。 */
+   `hanging-punctuation` 只是拿來認 WebKit。守:scripts/gates/browser/safari-row-shell-invariant.mjs。 */
 @supports (hanging-punctuation: first) {
   [data-row-shell-short] {
     display: none;

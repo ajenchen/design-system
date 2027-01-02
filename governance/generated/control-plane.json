@@ -155,7 +155,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 31,
-      "hash": "sha256:9fe5f01343cd875ec8cabbfe18ea831516fd71f37c3a738da97e429fd920752c",
+      "hash": "sha256:85d474ad86ef36eaab526ccb90749c6d2b5aab23714be239855c38bdfdde10af",
       "id": "canonical-references",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -177,7 +177,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 152,
-      "hash": "sha256:e153a1b2957411a8461b8653c3322aee6948c8b90037413a05a6b8b31a060372",
+      "hash": "sha256:81ff654a7579a4031dd092f5fb0cd16788b6f3a4e9c49292e2d1371de8440ab7",
       "id": "canonical-skills",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1488,7 +1488,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 18,
-      "hash": "sha256:fe5fa5de598a1c2483db40dad3622c70d2aaca7336b33d8291495c2786f199b9",
+      "hash": "sha256:aa683b25c0e2f48a27db6f55c48d3bc40c153fe597d2d2d3a333e5e2bb750b43",
       "id": "github-repository-governance",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1606,7 +1606,7 @@
       "carrierProjections": [],
       "excludes": [],
       "files": 52,
-      "hash": "sha256:17dd5d79fe597d9cd3f2fef547ef0939d26dd273d9a20241c2265543adab54dd",
+      "hash": "sha256:6acd05e9a46ca7401f0de554ae202c83f81912ceefa175e5e6f893f4870411a9",
       "id": "governance-control-plane-tests",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -1858,12 +1858,12 @@
       "type": "directory"
     },
     {
-      "hash": "sha256:954eeb568fa2f30e351ddd07a89c0f79d5d1e61f2b2021baa8a2dae848bce3aa",
+      "hash": "sha256:534fe81dc34629570c9e268f938b7fbd18435c78275fe2a8f17f0116a6eca995",
       "id": "governance-playwright-runtime-library",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/lib/playwright-runtime.mjs",
-      "size": 43858,
+      "size": 44193,
       "type": "file"
     },
     {
@@ -2842,21 +2842,21 @@
       "type": "file"
     },
     {
-      "hash": "sha256:e37ddd01a81ce76d1df1164065d0d0d36e3213513bbd87b5d3931472ebb29dd2",
+      "hash": "sha256:a1ea626c26632f087732a3651785d88cfab038279309fc042de9d6b7e2089b10",
       "id": "release-workflow-security-auditor",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/gates/static/audit-workflow-security.mjs",
-      "size": 51063,
+      "size": 51107,
       "type": "file"
     },
     {
-      "hash": "sha256:ff273e22927bed472a621d1688207c5068e9565e53b421fdfba1cfc5a36fab17",
+      "hash": "sha256:b5ee662da222357e4d1148f0e97e3a73c499cbffbea97a5e6d53252864fdc301",
       "id": "release-workflow-security-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tests/test-workflow-security.mjs",
-      "size": 135984,
+      "size": 137777,
       "type": "file"
     },
     {
@@ -2865,8 +2865,8 @@
         "scripts/.gate-bundles/",
         "scripts/generated/"
       ],
-      "files": 929,
-      "hash": "sha256:00779e131a40200deada5fba29294b8691a473af56b1e6a9e04771f0396e7319",
+      "files": 930,
+      "hash": "sha256:bae04a0e819fd239f4771b15bbff4212a22f477d4f582498ad298b4f0ab66e92",
       "id": "repository-automation-corpus",
       "mode": "0755",
       "ownerRepo": "design-system",
@@ -2947,12 +2947,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:0a4d5b4c658a1007a6ded8d2bb9a4a897c3d4c469d7b477278edfd418395af40",
+      "hash": "sha256:324789d44bc6f124d164b5ae7ac7d7bd24de38a9633389257dca5b333e7340c0",
       "id": "standard-release-orchestrator",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "scripts/tools/release-orchestrator.mjs",
-      "size": 486975,
+      "size": 487835,
       "type": "file"
     },
     {
@@ -2974,12 +2974,12 @@
       "type": "file"
     },
     {
-      "hash": "sha256:54fb8e824b3f44402830c42dbdbc2c31541f99b7ad453e70231c4183a6fbd2b8",
+      "hash": "sha256:e049a9804b949531618771b6901f8d9ff4ed2744a44cfdc9d7817b618527a9fb",
       "id": "standard-release-workflow-tests",
       "mode": "0644",
       "ownerRepo": "design-system",
       "path": "infra/governance/test/release-workflow.test.mjs",
-      "size": 448866,
+      "size": 450793,
       "type": "file"
     },
     {
@@ -3240,10 +3240,10 @@
           "targetDigest": "sha256:5e3bad13689d73326692d36d20645a0481c9e50466d287c1e5aa05f5f784a01a"
         },
         {
-          "expectedTargetDigest": "sha256:2d0f1e4bab85752093cec369786061f622cc64c453298aadefa76aab2b3a7de6",
+          "expectedTargetDigest": "sha256:dc211f35cd573b2fcb568ddeab903263d095f8bac89ff7100c2d9905873a06ce",
           "name": "design-system-audit",
-          "sourceDigest": "sha256:80e437487a982120a22de75569b780f5499ebef8dac94a64965fc0e8060269ec",
-          "targetDigest": "sha256:2d0f1e4bab85752093cec369786061f622cc64c453298aadefa76aab2b3a7de6"
+          "sourceDigest": "sha256:38106fb69953ecdeb1cf54b0972d959cc9a0bb2f86a15564ce7aed7d98396db5",
+          "targetDigest": "sha256:dc211f35cd573b2fcb568ddeab903263d095f8bac89ff7100c2d9905873a06ce"
         },
         {
           "expectedTargetDigest": "sha256:e2526a9fd0677c86e6dd86be3c365237342a24698682ab61b18aa05e1ad00360",
@@ -3463,10 +3463,10 @@
           "targetDigest": "sha256:224548a1581a7af7f31b00781d7d21358ffb0ee0538d45a7664f57000d26905b"
         },
         {
-          "expectedTargetDigest": "sha256:969fd33df40cf01538f22fdc47bb3f4de3fdbc19d603917bc3390ef677ef12c2",
+          "expectedTargetDigest": "sha256:0cea625865add7089ea22dc7ab555c8f3336d54db1fb1a9118bf52ec5c8a72e8",
           "name": "design-system-audit",
-          "sourceDigest": "sha256:80e437487a982120a22de75569b780f5499ebef8dac94a64965fc0e8060269ec",
-          "targetDigest": "sha256:969fd33df40cf01538f22fdc47bb3f4de3fdbc19d603917bc3390ef677ef12c2"
+          "sourceDigest": "sha256:38106fb69953ecdeb1cf54b0972d959cc9a0bb2f86a15564ce7aed7d98396db5",
+          "targetDigest": "sha256:0cea625865add7089ea22dc7ab555c8f3336d54db1fb1a9118bf52ec5c8a72e8"
         },
         {
           "expectedTargetDigest": "sha256:6b62a2bd031a075b1e5256ecb9894d913831d4f3b7daa3f5264b013208485914",

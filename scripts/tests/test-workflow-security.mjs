@@ -1889,3 +1889,31 @@ test('shellCommands:註解、heredoc 與跨行引號裡的字不是指令,續行
     ['echo "#x" ${v#v}\nnode y', ['echo "#x" ${v#v}', 'node y']],
   ]) assert.deepEqual(shellCommands(run).map((command) => command.replace(/\s+/g, ' ').trim()), commands, run)
 })
+
+test('WF-RUNNER-PIN 例外只有 a11y-and-size.yml 的 platform-chrome 用寫死的 macos-15、platform-windows 用寫死的 windows-2025', () => {
+  const pin = (path, job, runsOn) => auditWorkflowSources({ [path]: `on:\n  pull_request:\njobs:\n  ${job}:\n    runs-on: ${runsOn}\n    steps:\n      - run: true\n` })
+    .filter((finding) => finding.rule === 'WF-RUNNER-PIN').length
+  const own = '.github/workflows/a11y-and-size.yml'
+  for (const literal of ['macos-15', "'macos-15'", 'macos-15 # 固定版本', 'ubuntu-24.04']) assert.equal(pin(own, 'platform-chrome', literal), 0, literal)
+  for (const literal of ['windows-2025', "'windows-2025'", 'ubuntu-24.04']) assert.equal(pin(own, 'platform-windows', literal), 0, literal)
+  for (const [path, job, runsOn] of [
+    [own, 'size-limit', 'macos-15'],
+    [own, 'platform-chrome', 'macos-14'],
+    [own, 'platform-chrome', 'macos-latest'],
+    [own, 'platform-chrome', 'windows-2025'],
+    [own, 'platform-chrome', '${{ matrix.os }}'],
+    [own, 'platform-chrome', '[macos-15]'],
+    [own, 'platform-chrome', '{ group: macos-15 }'],
+    [own, 'constructor', 'macos-15'],
+    [own, 'size-limit', 'windows-2025'],
+    [own, 'platform-windows', 'macos-15'],
+    [own, 'platform-windows', 'windows-2022'],
+    [own, 'platform-windows', 'windows-latest'],
+    [own, 'platform-windows', 'windows-2025-vs2026'],
+    [own, 'platform-windows', '${{ matrix.os }}'],
+    [own, 'platform-windows', '[windows-2025]'],
+    ['.github/workflows/ci.yml', 'platform-windows', 'windows-2025'],
+    ['.github/workflows/visual-regression.yml', 'platform-chrome', 'macos-15'],
+    ['template/ds-product-template/.github/workflows/a11y-and-size.yml', 'platform-chrome', 'macos-15'],
+  ]) assert.equal(pin(path, job, runsOn), 1, `${path} ${job} ${runsOn}`)
+})

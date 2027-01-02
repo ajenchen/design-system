@@ -2502,6 +2502,8 @@ const SCHEDULED_RUN_NOT_APPLICABLE = {
   'verify-published-consumer.yml': '驗的是已發布到 registry 的套件,合併前沒有新的已發布版本可驗;合併後讀回已有 repository_dispatch',
 }
 
+/** 不開在 Linux 上的 job:每天的平台檢查,等建置那一格、不自己接排程請求閘 */
+const PLATFORM_JOBS = { 'a11y-and-size.yml': ['platform-chrome', 'platform-windows'] }
 test('排程監看在分支上合併前就跑、合併後立刻讀回:push 只看自己的請求檔 + repository_dispatch、request-gate 逐字相同、名單雙向、其他 job 照閘輸出、--selftest 實跑', () => {
   const workflowFiles = readdirSync(resolve(ROOT, '.github/workflows')).filter((name) => /\.ya?ml$/.test(name)).sort()
   // (1) 名單雙向:有 schedule 的 workflow = 名單 ∪ 寫明不適用;有請求檔觸發或 request-gate 的 workflow = 名單
@@ -2547,6 +2549,8 @@ test('排程監看在分支上合併前就跑、合併後立刻讀回:push 只�
       if (id === REQUEST_GATE_JOB) continue
       // 夜間整套另等 PR 的 CI(wait-for-ci):那一格照閘判、只有排程不等;整套照那一格的結果判
       const waits = file === 'governance-harnesses.yml' ? document.jobs['wait-for-ci'] : null, isWait = job === waits
+      // 每天的 Mac 與 Windows 檢查不自己接閘:它等那一格建置,建置那一格照閘判(下面「平台格」那一條逐格驗)
+      if (PLATFORM_JOBS[file]?.includes(id)) continue
       assert.deepEqual([job.needs].flat(), waits && !isWait ? [REQUEST_GATE_JOB, 'wait-for-ci'] : [REQUEST_GATE_JOB], `${file} ${id}:必須 needs ${REQUEST_GATE_JOB}`)
       const evaluate = (job, event_name, run, waited) => Boolean(evaluateExpression(job.if, { github: { event_name }, needs: { [REQUEST_GATE_JOB]: { outputs: { run } }, 'wait-for-ci': { result: waited } }, cancelled: false }))
       const runs = (event_name, run = '') => evaluate(job, event_name, run, waits && evaluate(waits, event_name, run) ? 'success' : 'skipped')
@@ -3337,7 +3341,8 @@ test('每個 workflow 的 run 步驟都在 pipefail 下跑:管線不准接會提
   assert.ok(!PREMATURE_READER.test("grep -E '^FAIL' check.log | sed -n 1,9p"))
 })
 
-test('沒裝套件的 job 只跑不需要套件的腳本:node 叫的 .mjs 順著靜態 import 走到底,不得碰到任何套件', () => {
+test('沒裝套件的 job 只跑不需要套件的腳本:node 叫的 .mjs 順著靜態 import 走到底,不得碰到任何套件', async () => {
+  const { PACKAGES } = await import('../../../scripts/lib/platform-checks.mjs')
   // 0.1.0-beta.162(2026-12-07 排程 packaging-canary run 47904799887):一個沒有安裝步驟的 job(168 已退場)
   // 跑 scripts/lib/implements-trace.mjs → direct-run.mjs → launch-browser.mjs → import 'playwright' → 起不來。
   // PR CI 每個 job 都先裝套件,所以 161 的 CI 全綠、第一次排程才紅。標記值搬到 browser-gate-markers.mjs(不 import 任何東西)。
@@ -3364,7 +3369,9 @@ test('沒裝套件的 job 只跑不需要套件的腳本:node 叫的 .mjs 順著
       if (INSTALLS.test(runs)) continue
       for (const [, script] of runs.matchAll(/\bnode\s+(?:--?\S+\s+)*(scripts\/\S+?\.mjs)\b/g)) {
         scripts += 1
-        for (const hit of packagesReached(resolve(ROOT, script))) offenders.push(`${name} ${jobId}:${script} 載入 ${hit}`)
+        // 平台格的套件由 Linux 那一格傳過來,只有 PACKAGES 那幾個;`react`、`@/design-system/` 寫在要打包的測試頁裡,不是這支程式自己載入的。其餘一樣起不來
+        const given = (hit) => /platform-checks\.mjs --unpack=/.test(runs) && (PACKAGES.includes(hit.split('(')[0]) || /^(?:react\(|react-dom\/client\(|@\/design-system\/)/.test(hit))
+        for (const hit of packagesReached(resolve(ROOT, script))) if (!given(hit)) offenders.push(`${name} ${jobId}:${script} 載入 ${hit}`)
       }
     }
   }
@@ -3786,9 +3793,73 @@ test('公開站建置會產生流程畫布的縮圖,而且線上少了會被讀�
   assert.match(check({ 'index.json': '{"entries":{}}' }).problems[0], /一則都沒驗到/)
 })
 
-test('非 Linux runner 不帶 --single-process;Linux 與本機照舊', async () => {
+test('平台格:用那台裝好的瀏覽器、不安裝任何東西、Linux 建一次共用、沒變不跑、紅了只列不停', async () => {
   const { launchArgsFor, SANDBOX_ARGS, SYSTEM_BROWSER_ARGS } = await import('../../../scripts/lib/launch-browser.mjs')
   assert.deepEqual(launchArgsFor('linux', { GITHUB_ACTIONS: 'true' }), SANDBOX_ARGS)
   assert.deepEqual(launchArgsFor('darwin', {}), SANDBOX_ARGS)
   assert.deepEqual(launchArgsFor('win32', { GITHUB_ACTIONS: 'true' }), SYSTEM_BROWSER_ARGS)
+  assert.deepEqual(launchArgsFor('linux', { GITHUB_ACTIONS: 'true', GOVERNANCE_BROWSER_CHANNEL: 'chrome' }), SYSTEM_BROWSER_ARGS)
+  // 這一格不在 PR 上跑:所在的 workflow 沒有 pull_request;也不搶 PR 那一輪的名額超過一個
+  const { on, jobs } = loadYaml(readWorkflow('a11y-and-size.yml'))
+  const mac = jobs['platform-chrome']
+  assert.ok(jobs['platform-windows']['timeout-minutes'] <= mac['timeout-minutes'], 'Windows 跟 Mac 同時跑,不把整支拖得更久')
+  assert.equal(mac.strategy['max-parallel'], 1)
+  assert.doesNotMatch(readWorkflow('a11y-and-size.yml'), /^\s{2}pull_request/m)
+  // 從排定的時間起,到兩條線都跑滿上限為止,別支排程不得開跑
+  const minuteOf = (cron) => { const [minute, hour] = cron.split(' '); assert.match(`${minute} ${hour}`, /^\d+ \d+$/, cron); return Number(hour) * 60 + Number(minute) }
+  const start = minuteOf(on.schedule[0].cron), longest = jobs['platform-build']['timeout-minutes'] + mac['timeout-minutes'] * mac.strategy.matrix.lane.length
+  for (const file of readdirSync(join(ROOT, '.github/workflows')).filter((name) => /\.ya?ml$/.test(name) && name !== 'a11y-and-size.yml')) {
+    for (const { cron } of loadYaml(readWorkflow(file)).on?.schedule ?? []) assert.ok((minuteOf(cron) - start + 1440) % 1440 >= longest, `${file} 的 ${cron} 會跟 Mac 那一格撞`)
+  }
+  // 紅了只列、不擋合併的就是這一個 job:名字對不上,排程升級就認不出它(也不得有第二個 job 叫這個名字)
+  const { SCHEDULE_NOTICE_ONLY_JOBS } = await import('../../../scripts/lib/defense-health.mjs')
+  const platform = PLATFORM_JOBS['a11y-and-size.yml']
+  assert.deepEqual(SCHEDULE_NOTICE_ONLY_JOBS, { 'a11y-and-size.yml': platform.map((id) => jobs[id].name.replace(' (${{ matrix.lane }})', '')) })
+  for (const name of SCHEDULE_NOTICE_ONLY_JOBS['a11y-and-size.yml']) assert.equal(Object.values(jobs).filter((job) => String(job.name).startsWith(name)).length, 1, name)
+  assert.deepEqual(Object.keys(jobs).filter((id) => !/^ubuntu-/.test(jobs[id]['runs-on'])), platform, '不是 Linux 的 job 就是這幾格')
+  // 真的量 Safari(不是 --selftest):桌面與 iPhone 模擬器各一步、各在自己那條線上,而且都要有建好的 Storybook
+  const safari = mac.steps.filter((step) => /safari-row-shell-invariant\.mjs/.test(step.run ?? ''))
+  assert.deepEqual(safari.map((step) => [step.run.match(/--target=(\w+)/)?.[1], step.if.match(/matrix\.lane == '(\w+)'/)?.[1]]), [['macos', 'desktop'], ['ios', 'iphone']])
+  for (const step of safari) { assert.doesNotMatch(step.run, /--selftest/); assert.match(step.if, /steps\.ready\.outcome == 'success'/) }
+  assert.deepEqual(mac.strategy.matrix.lane, ['desktop', 'iphone'])
+  const { PACKAGES, decide, checkSources } = await import('../../../scripts/lib/platform-checks.mjs')
+  // 那幾台不安裝任何東西:套件、建置、測試頁都從 Linux 那一格來(受管安裝的簽章與弱點稽核在那裡跑);瀏覽器用那台裝好的
+  const build = jobs['platform-build']
+  assert.deepEqual([build['runs-on'], build.steps.filter((step) => step.run === 'npm run --silent setup:dependencies').length], ['ubuntu-24.04', 1])
+  const upload = build.steps.find((step) => /^actions\/upload-artifact@/.test(step.uses ?? ''))
+  for (const id of platform) {
+    const { steps, needs, env } = jobs[id], ready = steps.findIndex((step) => step.id === 'ready')
+    assert.doesNotMatch(steps.map((step) => step.run ?? '').join('\n'), /\b(?:npm|npx|yarn|pnpm|brew|choco|winget|pip3?|apt-get|curl|wget)\b/, `${id} 不得安裝或下載`)
+    assert.deepEqual([needs, env.GOVERNANCE_BROWSER_CHANNEL, env.GOVERNANCE_BROWSER_REQUIRED], [['platform-build'], 'chrome', '1'])
+    assert.equal(steps.find((step) => /^actions\/download-artifact@/.test(step.uses ?? '')).with.name, upload.with.name)
+    for (const step of steps.slice(ready + 1)) if (step.run) { assert.match(step.if, /^\$\{\{ !cancelled\(\) && .*steps\.ready\.outcome == 'success' \}\}$/, `${id}「${step.name}」:前一支紅了也要跑`) }
+    // 檢查自己用 createRequire 載套件時,靜態 import 看不到:載了傳過去以外的(TypeScript)就要帶 --browser-only 跳過那一段
+    for (const { run = '', name } of steps) for (const file of run.match(/scripts\/gates\/[\w./-]+\.mjs/g) ?? []) {
+      const absent = [...readFileSync(join(ROOT, file), 'utf8').matchAll(/createRequire\([^\n]*?\)\('([^'.][^']*)'\)/g)].map((match) => match[1]).filter((pack) => !PACKAGES.includes(pack))
+      if (absent.length) assert.match(run, /--browser-only\b/, `${id}「${name}」載 ${absent.join('、')},那一台沒有`)
+    }
+    // 建置那一格照排程請求閘判;它說不用跑、它紅了、它被略過 → 這一格都不開
+    const opens = (result, run) => Boolean(evaluateExpression(jobs[id].if, { github: { event_name: 'schedule' }, needs: { 'platform-build': { result, outputs: { run } } }, cancelled: false }))
+    assert.deepEqual([opens('success', 'true'), opens('success', 'false'), opens('success', ''), opens('failure', 'true'), opens('skipped', '')], [true, false, false, false, false], id)
+  }
+  // 沒變就不跑:只有排程會略過;上次每一格都綠、而且從那次到現在沒改到相關的檔才略過。讀不到、上次紅、從沒開過、commit 拿不到 → 照跑
+  const job = (conclusion, label = 'macos-15') => ({ name: label, conclusion, labels: [label] })
+  const ask = async (runs, { event = 'schedule', changed = [], jobsOf = (run) => run.jobs } = {}) => {
+    const list = runs.map((run, index) => ({ id: index + 2, head_branch: 'main', head_sha: `${index}`.repeat(40), html_url: 'u', ...run })), compared = []
+    const { run } = await decide({ event, repository: 'o/r', runId: 1, read: async (path) => (/\/runs\?/.test(path) ? { workflow_runs: list } : { jobs: jobsOf(list.find((one) => path.includes(`/runs/${one.id}/`))) }), changedSince: async (sha) => { compared.push(sha[0]); if (changed === null) throw new Error('not our ref'); return changed } })
+    return [run, compared.join()]
+  }
+  const green = { jobs: [job('success'), job('success'), job('failure', 'ubuntu-24.04')] }, idle = { jobs: [job('skipped'), job('success', 'ubuntu-24.04')] }
+  assert.deepEqual(await ask([green]), [false, '0'], '上次全綠、沒改 → 不跑(別的 job 紅不算)')
+  assert.deepEqual(await ask([green], { changed: ['x.tsx'] }), [true, '0'], '改了 → 跑')
+  assert.deepEqual(await ask([idle, idle, green]), [false, '2'], '中間略過的那幾天不算,拿真的跑過的那一次比')
+  assert.deepEqual(await ask([{ jobs: [job('success'), job('failure')] }, green]), [true, ''], '上次有一格紅 → 跑,不往回找更早的綠')
+  assert.deepEqual(await ask([{ jobs: [job('success'), job('cancelled')] }, green]), [true, ''], '上次有一格沒跑完 → 跑')
+  for (const [runs, options, why] of [[[green], { changed: null }, 'commit 拿不到'], [[green], { jobsOf: () => undefined }, 'job 讀不到'], [[idle], {}, '從沒開過'], [[], {}, '沒有任何紀錄'], [[{ ...green, head_branch: 'x' }], {}, '別條分支的綠'], [[{ ...green, id: 1 }], {}, '自己這一次']]) assert.equal((await ask(runs, options))[0], true, `${why} → 照跑`)
+  for (const event of ['push', 'workflow_dispatch', 'repository_dispatch']) assert.deepEqual(await ask([green], { event }), [true, ''], `${event} 照跑`)
+  // 「這幾支檢查」= workflow 叫到的每一支,連同它們 import 的;註解提到的不算
+  const sources = checkSources()
+  for (const step of platform.flatMap((id) => jobs[id].steps)) for (const script of step.run?.match(/scripts\/[\w./-]+\.mjs/g) ?? []) assert.ok(sources.includes(script), script)
+  for (const file of ['scripts/lib/launch-browser.mjs', 'scripts/lib/playwright-runtime.mjs']) assert.ok(sources.includes(file), file)
+  assert.ok(!sources.includes('scripts/lib/defense-health.mjs'))
 })
