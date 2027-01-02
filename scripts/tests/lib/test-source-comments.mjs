@@ -93,6 +93,7 @@ const OWN_STRIPPERS = {
   'packages/design-system/ds-canonical/hooks/tests/marker-read-sites.py': [1, '只給測試用,逐行讀 .mjs 找標記,不判違規'],
   'packages/storybook-config/addons/ds-devmode/utils/token-reverse-lookup.ts': [1, '隨套件在瀏覽器裡跑,引用不到 scripts/;字串與註解一起換掉,字串先認'],
   'packages/storybook-config/addons/third-party-notices/plugin.ts': [1, '隨套件出貨,引用不到 scripts/;字串先留著再去註解,下面有一格驗'],
+  'packages/storybook-config/preview.tsx': [1, '隨套件在瀏覽器裡跑(文件頁的 Show code),引用不到 scripts/;字串先認,下面有一格驗'],
   'packages/storybook-config/ui-flow-tools/scene.test.mjs': [1, '隨套件出貨,引用不到 scripts/;只讀 flow.css 一份,下面驗它的字串裡沒有註解記號'],
   'scripts/tests/lib/test-source-comments.mjs': [3, '改版前的寫法,只當對照組'],
 }
@@ -214,6 +215,10 @@ test('引用不到這一支的出貨程式:註解記號在字串裡、東西在�
   const css = '@import "tailwindcss";\n@source "../src/*.tsx";\n@plugin "@tailwindcss/typography";\n/* @plugin "no" */'
   assert.deepEqual(cssImportsOf(css), ['tailwindcss', '@tailwindcss/typography'])
   assert.deepEqual(cssImportsOf(oldStrip(css)), ['tailwindcss'], '對照組:舊正規式應該看不到後面的外掛,這個樣本才有意義(寫成 /**/*.tsx 就看得到)')
+  const preview = readFileSync(join(ROOT, 'packages/storybook-config/preview.tsx'), 'utf8')
+  const showCode = new RegExp(preview.match(/const COMMENTS = \/(.+)\/g\n/)[1], 'g')
+  const story = "const url = 'https://a.b/*c*/d' // 給維護的人看\nconst glob = `src/**/*.tsx`\n{/* 量測用 */}\n<Link href=\"//cdn/x\" />"
+  assert.equal(story.replace(showCode, (_, text) => text ?? ''), "const url = 'https://a.b/*c*/d' \nconst glob = `src/**/*.tsx`\n\n<Link href=\"//cdn/x\" />")
   const flow = readFileSync(join(ROOT, 'packages/storybook-config/addons/ui-flow/flow.css'), 'utf8')
   assert.equal(flat(maskComments(flow, { kind: 'css' })), flat(flow.replace(/\/\*[\s\S]*?\*\//g, '')), 'flow.css 的字串裡出現了註解記號,scene.test.mjs 那條會看漏')
 })
