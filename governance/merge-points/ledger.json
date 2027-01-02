@@ -37963,6 +37963,252 @@
           "steps": [{"job":"full-suite","jobName":"Full suite(合併前 exact head 全套)","step":"Every job of the full suite must have succeeded"},{"job":"governance-control-plane","jobName":"Governance control plane(套件測試 + provider-neutral 殘留)","step":"Deterministic checks that used to run only in skills / weekly / hooks(BL-279)"},{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(3/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(4/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-browser-field-dialog-steps","jobName":"Verify browser(field, dialog and steps gates + changed-component visual audit) (a)","step":"Field and story-render invariants (browser)"},{"job":"verify-browser-overlay","jobName":"Verify browser(overlay + theme gates) (b)","step":"Overlay and theme invariants (browser, part b)"},{"job":"verify-browser-nested-dismiss-parts","jobName":"Verify browser(overlay inner parts and spreadsheet) (1/7)","step":"Calendar, inner parts, spreadsheet and panel click-outside (browser)"},{"job":"verify-browser-nested-dismiss","jobName":"Verify browser(overlay nested dismiss) (0/5)","step":"Nested overlay dismiss (browser)"},{"job":"verify-browser-range-latest","jobName":"Verify browser(range-latest dependencies) (normal)","step":"Source-harness gates on range-latest dependencies (browser)"},{"job":"verify-browser-range-latest","jobName":"Verify browser(range-latest dependencies) (strict-2)","step":"Source-harness gates on range-latest dependencies (browser)"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (a)","step":"Registered test scripts nothing was running"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (c)","step":"Governance records, public surface and release notes invariants (static)"},{"job":"verify","jobName":"Verify(tsc + tests + compile + build)","step":"Every verify job must have succeeded"}]
         }
       }
+    },
+    {
+      "id": "170-mp18",
+      "at": "2027-01-02T08:59:40.044Z",
+      "version": "0.1.0-beta.170",
+      "head": "8813f6c7e2abe4baad1b444fd74f4595d1cd7249",
+      "covers": [
+        "354e7476b117a6c6bc054ad644c3797d24672f0c",
+        "4ee15018f3b8204dd190895b33aef3417c10554d",
+        "dd9394f89625d5326389e3d962911787942a9d8f",
+        "1ec67d52dbf73cd2b1177ea734c0754bd8a04346",
+        "d9ff5a76c527b20d59eeb3b16ed6bb419435646b",
+        "1a83ff5e934134eb5f608f582e3a54dcf5b04bf2",
+        "f83b9935e88526a0ea0058d4054a79e79b63d2b8",
+        "68dd371c66f5935df11d3d49c6fb0c2ad526da11",
+        "afc021d9f649c77cd2163dfef073d08c06175b9d",
+        "8bd1f5d082521e6e1a1323eafa25bd9cdb667773",
+        "7a5cd468c38f86bdc35f15c1a48c7e0bb959cf09",
+        "5d56646935177e63baea741a32bbc927e7f31c47",
+        "c79ec8b7d85ffc33d7f63db39c08842a3dfc5b6a",
+        "8813f6c7e2abe4baad1b444fd74f4595d1cd7249"
+      ],
+      "coversByTrailer": [
+        {
+          "sha": "4ee15018f3b8204dd190895b33aef3417c10554d",
+          "packages": ["check-merge"]
+        },
+        {
+          "sha": "1ec67d52dbf73cd2b1177ea734c0754bd8a04346",
+          "packages": ["check-merge"]
+        },
+        {
+          "sha": "1a83ff5e934134eb5f608f582e3a54dcf5b04bf2",
+          "packages": ["mac-runner-allow"]
+        },
+        {
+          "sha": "f83b9935e88526a0ea0058d4054a79e79b63d2b8",
+          "packages": ["check-merge"]
+        }
+      ],
+      "packages": [
+        {
+          "name": "table-round-2",
+          "agents": ["a46bf8db85172050a","a8b5cb86e7ccd113d","a8d5390b8ae118df1","ac3ebd64d3e84f9f7","ae0b400bac9bc6b0d"],
+          "tokens": {"input":418,"output":272967,"cacheRead":50065405,"cacheWrite":2179594,"total":52518384,"fresh":2452979},
+          "wallMinutes": 40.72,
+          "roles": {"implement":4,"review":1},
+          "perRole": {"implement":{"fresh":2264211,"total":42277407,"models":["claude-opus-5-6"]},"review":{"fresh":188768,"total":10240977,"models":["claude-opus-5-6"]}},
+          "split": null,
+          "backlog": ["BL-1613","BL-1614","BL-1617","BL-1618","BL-1619","BL-1627","BL-1629","BL-1631","BL-1633"],
+          "models": ["claude-opus-5-6"],
+          "stops": {},
+          "preToolStops": {},
+          "preToolNotRun": 229,
+          "budget": null,
+          "over": [],
+          "unmeasured": ["budget"],
+          "requiredFixes": 3,
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        },
+        {
+          "name": "table-loadmore",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "表格三個分包的必修數合在 table-round-2 那份核對報告裡;其餘是登記與整理,沒有單獨數過",
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        },
+        {
+          "name": "table-pinned-menu",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "表格三個分包的必修數合在 table-round-2 那份核對報告裡;其餘是登記與整理,沒有單獨數過",
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        },
+        {
+          "name": "table-scroll-rows",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "表格三個分包的必修數合在 table-round-2 那份核對報告裡;其餘是登記與整理,沒有單獨數過",
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        },
+        {
+          "name": "check-merge",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": null,
+          "requiredFixesUnmeasured": "表格三個分包的必修數合在 table-round-2 那份核對報告裡;其餘是登記與整理,沒有單獨數過",
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        },
+        {
+          "name": "mac-runner-allow",
+          "agents": [],
+          "tokens": null,
+          "wallMinutes": null,
+          "roles": null,
+          "perRole": null,
+          "split": null,
+          "backlog": [],
+          "models": [],
+          "stops": {},
+          "budget": null,
+          "over": [],
+          "unmeasured": ["transcript"],
+          "requiredFixes": 0,
+          "returns": null,
+          "returnsUnmeasured": "這一包的草稿沒進包 × 目標表,也沒給 --returns"
+        }
+      ],
+      "coordinator": {
+        "tokens": {
+          "input": 144,
+          "output": 64966,
+          "cacheRead": 21104491,
+          "cacheWrite": 521704,
+          "total": 21691305,
+          "fresh": 586814
+        },
+        "since": "2027-01-02T08:18:41Z",
+        "until": null,
+        "session": "c761f80b-87f7-500f-bd28-d6762c7cb98f",
+        "models": [
+          "claude-opus-5-6"
+        ],
+        "stops": {},
+        "preToolStops": {},
+        "preToolNotRun": 83
+      },
+      "coordinatorAgents": [
+        "a1254608e8685460d"
+      ],
+      "skills": [],
+      "contextCost": {
+        "calls": 284,
+        "toolCalls": 449,
+        "contextTokens": 80203760,
+        "over300kTokens": 4495942,
+        "subagentContextTokens": 58577421,
+        "fixedLoad": {
+          "at": "2027-01-02T08:58:54.293Z",
+          "files": ["~/design-system/CLAUDE.md","~/design-system/AGENTS.md","~/design-system/.claude/rules/meta-patterns.md","~/design-system/.claude/rules/work-process.md","~/workspace/CLAUDE.md","~/workspace/AGENTS.md"],
+          "instructionsChars": 57619,
+          "instructionsCjk": 13041,
+          "skillListingChars": 26909,
+          "skillListingCjk": 2501,
+          "estTokens": 54509
+        },
+        "hookContext": {
+          "count": 0,
+          "chars": 0
+        },
+        "hookLatency": {
+          "calls": 6,
+          "p50Ms": 9,
+          "p90Ms": 25,
+          "byEvent": {"SessionStart":{"calls":6,"p50Ms":9,"p90Ms":25}}
+        },
+        "hookLoad": {
+          "start": false,
+          "stopRuns": 0
+        }
+      },
+      "ciCost": {
+        "after": {
+          "basis": "merge-point-run",
+          "runIds": ["53272452849"],
+          "wallMinutes": 28.63,
+          "machineMinutes": 881.58,
+          "jobs": {"build-browser-artifact":1.7,"build-reference-artifact":2.58,"container-closed-git":1.67,"governance-control-plane":7.32,"hooks-ci-replay":18.07,"hooks-linux":10.15,"pack-release-candidate":2.7,"verify-browser-a11y":20.23,"verify-browser-agent":12.85,"verify-browser-calendar-month":40.1,"verify-browser-control-groups":29.47,"verify-browser-cursor":14.15,"verify-browser-datatable":19.88,"verify-browser-datatable-baseline":34.93,"verify-browser-datatable-dpr2":5.62,"verify-browser-datatable-handles":21.33,"verify-browser-datatable-perception":26.58,"verify-browser-datatable-pinned":16.42,"verify-browser-datepicker-range-underline":5.23,"verify-browser-doc-headings":9.28,"verify-browser-escape-focus-control":47.62,"verify-browser-field-dialog-steps":31.45,"verify-browser-field-edges":7.17,"verify-browser-film":14.02,"verify-browser-focus-inputs":15.32,"verify-browser-footer-gutter":5.15,"verify-browser-horizontal-overflow":9.28,"verify-browser-interaction":19.38,"verify-browser-layout":18.38,"verify-browser-layout-edges":40.88,"verify-browser-nested-dismiss":23.53,"verify-browser-nested-dismiss-parts":74.52,"verify-browser-overlay":12.93,"verify-browser-overlay-placement":18.05,"verify-browser-overlay-rows":4.62,"verify-browser-range-latest":57.02,"verify-browser-searchable-fields":22.2,"verify-browser-searchable-menu-focus":6.68,"verify-browser-select-all":7,"verify-browser-sidebar-keyboard":10.3,"verify-browser-sweeps":35.83,"verify-browser-tree-navigation":4.85,"verify-fresh-consumer":15.73,"verify-nightly-harness-for-changes":55.53,"verify-static":22.55},
+          "attempt": 1
+        },
+        "before": {
+          "basis": "previous-merge-point",
+          "from": "170-mp17"
+        },
+        "local": null,
+        "unmeasured": [
+          "本機:沒有取到本次的檢查收據，無法計算本機花費"
+        ]
+      },
+      "ci": {
+        "runId": "53272452849",
+        "firstReadback": "failure",
+        "rounds": 1,
+        "roundsRead": {
+          "state": "measured",
+          "rounds": 1,
+          "green": false,
+          "runs": [{"id":"53272452849","sha":"8813f6c7e2abe4baad1b444fd74f4595d1cd7249","attempts":1,"conclusion":"failure"}],
+          "shas": ["8813f6c7e2abe4baad1b444fd74f4595d1cd7249"],
+          "closed": true,
+          "earlier": []
+        },
+        "firstFailures": {
+          "state": "measured",
+          "attempt": 1,
+          "steps": [{"job":"full-suite","jobName":"Full suite(合併前 exact head 全套)","step":"Every job of the full suite must have succeeded"},{"job":"verify-nightly-harness-for-changes","jobName":"Nightly harness tests touched by this change(1/5)","step":"Nightly-only harness tests whose import closure this change touches"},{"job":"verify-browser-escape-focus-control","jobName":"Verify browser(escape and focus contract control group) (7/10)","step":"Escape and focus contract — control group (browser)"},{"job":"verify-browser-nested-dismiss-parts","jobName":"Verify browser(overlay inner parts and spreadsheet) (5/7)","step":"Calendar, inner parts, spreadsheet and panel click-outside (browser)"},{"job":"verify-browser-range-latest","jobName":"Verify browser(range-latest dependencies) (normal)","step":"Source-harness gates on range-latest dependencies (browser)"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (b)","step":"Focus and drag invariants (static)"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (c)","step":"Governance records, public surface and release notes invariants (static)"},{"job":"verify-static","jobName":"Verify static(tsc + tests + build) (d)","step":"Focused governance and release SSOT checks"},{"job":"verify","jobName":"Verify(tsc + tests + compile + build)","step":"Every verify job must have succeeded"}]
+        }
+      }
     }
   ],
   "alignments": [
@@ -45282,6 +45528,18 @@
           "at": "2027-01-02T03:52:52.897Z"
         },
         {
+          "pkg": "coord-13",
+          "goals": {"G1":"不適用","G2":"不適用","G3":"不適用","G4":"不適用","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"滿足","G11":"不適用","G12":"滿足","G13":"不適用","G14":"不適用","G15":"不適用","G16":"滿足","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
+          "items": {},
+          "basis": {"a":0,"b":1,"c":0,"derived":[]},
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":0,"tokens":600000,"wallMinutes":60,"governanceSharePercent":60,"source":"協調者自己做,沒有另外派人"},
+          "returns": {"count":0},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:協調者自己的登記,沒有實作包)"},
+          "at": "2027-01-02T09:00:04.886Z"
+        },
+        {
           "pkg": "coord-9",
           "goals": {"G1":"部分","G2":"不適用","G3":"不適用","G4":"部分","G5":"不適用","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
           "items": {"G1":"BL-1538","G4":"BL-338"},
@@ -45409,6 +45667,19 @@
           "at": "2027-01-01T03:51:08.837Z"
         },
         {
+          "pkg": "goal-review",
+          "goals": {"G1":"不適用","G2":"滿足","G3":"滿足","G4":"不適用","G5":"部分","G6":"不適用","G7":"滿足","G8":"滿足","G9":"不適用","G10":"滿足","G11":"滿足","G12":"滿足","G13":"不適用","G14":"部分","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"滿足","G20":"不適用"},
+          "items": {"G5":"BL-1645","G14":"BL-1456"},
+          "basis": {"a":0,"b":1,"c":1,"derived":[{"decision":"夜間整套跟分支檢查搶機器,接到 BL-804,不另開一項","item":"BL-804","shown":"看不到:只影響檢查排隊,畫面不變"}]},
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":1,"tokens":3000000,"metric":"fresh","wallMinutes":300,"governanceSharePercent":100,"source":"派工沒寫花費上限與牆鐘上限;花費與牆鐘是估計,含三次補差額"},
+          "usage": {"agents":["a1254608e8685460d#2027-01-02T03:30:00Z..2027-01-02T08:42:47Z"],"tokens":{"input":330,"output":222806,"cacheRead":39195114,"cacheWrite":1879605,"total":41297855,"fresh":2102741},"wallMinutes":279.27,"roles":{"implement":0,"review":1},"perRole":{"implement":{"fresh":0,"total":0},"review":{"fresh":2102741,"total":41297855}},"split":null,"stops":{},"preToolStops":{},"preToolNotRun":249},
+          "returns": {"count":0},
+          "review": {"reports":1,"overreach":null,"reason":"~/r170/out/goal-review/report.md:沒寫「做多 N 處」","usage":{"unmeasured":"~/r170/out/goal-review/report.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for)"}},
+          "at": "2027-01-02T09:00:04.886Z"
+        },
+        {
           "pkg": "goals",
           "goals": {"G1":"不適用","G2":"不適用","G3":"部分","G4":"不適用","G5":"部分","G6":"不適用","G7":"部分","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"部分","G13":"不適用","G14":"部分","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
           "items": {"G3":"BL-314","G5":"BL-1142","G7":"BL-314","G12":"BL-1076","G14":"BL-1076"},
@@ -45459,6 +45730,19 @@
           "returns": {"count":0},
           "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:知識整理那一包的核對併在協調者逐處比對)"},
           "at": "2027-01-02T03:52:52.897Z"
+        },
+        {
+          "pkg": "mac-runner-allow",
+          "goals": {"G1":"滿足","G2":"滿足","G3":"部分","G4":"部分","G5":"部分","G6":"不適用","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"不適用","G12":"滿足","G13":"不適用","G14":"滿足","G15":"不適用","G16":"滿足","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
+          "items": {"G3":"BL-1572","G4":"BL-1572","G5":"BL-1654","G9":"BL-1654"},
+          "basis": {"a":0,"b":2,"c":1,"derived":[{"decision":"跟系統有關的才放進來:捲軸把手、步驟條連線、小月曆圓點、標題列分頁兩台都跑;系統捲軸三種縮放只在 Windows;Safari 灰條只在 Mac。修飾鍵、快捷鍵範圍、強制高對比不放","item":"BL-1572","shown":"看不到:只影響每天跑哪幾支檢查,產品畫面不變"}]},
+          "consumerImpact": {"files":2,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":2,"tokens":2000000,"metric":"fresh","wallMinutes":200,"governanceSharePercent":100,"source":"派工單沒寫預算;交件時才補估,不是開工前定的。代理數含之後的核對者"},
+          "usage": {"agents":["a7ccfbbf6c45c8d7b#2027-01-02T04:11:00Z..2027-01-02T07:32:27.488Z"],"tokens":{"input":472,"output":323162,"cacheRead":55764173,"cacheWrite":3127961,"total":59215768,"fresh":3451595},"wallMinutes":201.38,"roles":{"implement":1,"review":0},"perRole":{"implement":{"fresh":3451595,"total":59215768},"review":{"fresh":0,"total":0}},"split":null,"stops":{},"preToolStops":{},"preToolNotRun":294},
+          "returns": {"count":0},
+          "review": {"reports":1,"overreach":null,"reason":"~/r170/out/os-daily/review.md:沒寫「做多 N 處」","usage":{"unmeasured":"~/r170/out/os-daily/review.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for)"}},
+          "at": "2027-01-02T09:00:04.886Z"
         },
         {
           "pkg": "menu-after-fling",
@@ -45690,6 +45974,20 @@
           "at": "2027-01-02T03:52:52.897Z"
         },
         {
+          "pkg": "table-round-2",
+          "goals": {"G1":"滿足","G2":"滿足","G3":"滿足","G4":"滿足","G5":"部分","G6":"不適用","G7":"滿足","G8":"不適用","G9":"滿足","G10":"滿足","G11":"不適用","G12":"滿足","G13":"不適用","G14":"部分","G15":"不適用","G16":"滿足","G17":"不適用","G18":"滿足","G19":"滿足","G20":"不適用"},
+          "items": {"G5":"BL-1618","G14":"BL-1648"},
+          "basis": {"a":0,"b":2,"c":13,"derived":[{"decision":"長表(虛擬捲動)焦點在列裡的勾選框或按鈕時,Home、End 由表格直接捲到最上面、最下面,不再由瀏覽器滑過去","item":"BL-1646","shown":"還沒:每列標準高的長表,先點列裡的勾選框或按鈕再按 Home、End,以前看得到一路滑過去,現在直接到;停住的畫面、短表與按一次 PageDown 都沒有變"},{"decision":"列數少、不虛擬的表,焦點在列裡的 Home、End 照舊由瀏覽器滑","item":"BL-1646","shown":"看不到:短表的行為跟改前逐字相同"},{"decision":"翻頁動畫途中按 Home、End 或叫 focusCell:Chromium 先停掉動畫,再守住目標 0.3 秒","item":"BL-1646","shown":"看不到:只有翻頁還在滑就接著按的那一下,從停在半路變成到得了;停住的畫面不變"},{"decision":"還在快捲就用滑鼠或觸控點列上的「⋯」,那一列在選單剛打開的 12 個影格(約 0.2 秒)內就捲走 → 選單直接收起,焦點還給那顆鈕、表格停在原地","item":"BL-1629","shown":"還沒:甩完馬上用滑鼠點「⋯」,選單可能露出一下就收起,焦點回那顆鈕;用鍵盤打開的不變"},{"decision":"鍵盤打開的、程式打開的、用 Popover 做的,照舊藏著、不收起","item":"BL-1629","shown":"看不到:跟改前一樣"},{"decision":"固定欄的骨架自己墊一層不透明的底,左右兩側都墊","item":"BL-1631","shown":"看不到:停住的畫面不變,只有快甩途中的灰條不見了"},{"decision":"捲到最底載入更多,新的列照舊一次掛滿 10 列,不先少掛再補(BL-1619)","item":"BL-1619","shown":"看不到:跟這一包動手之前逐筆相同"},{"decision":"停住時整批列換掉,先掛「換掉之前看得到幾列」加 5 列,量到真高後同一張畫面補滿(BL-1618)","item":"BL-1618","shown":"看不到:少掛的列都在畫面外,補滿在同一張畫面裡,停住的畫面不變"},{"decision":"捲動還沒停就排序的那條路這一版不動(BL-1618)","item":"BL-1618","shown":"看不到:掛幾列、重畫幾次跟改前逐次相同"},{"decision":"最後一小段不到一列、或只橫捲過的那一次,停下也補滿 10 列(BL-1618)","item":"BL-1618","shown":"看不到:補的列都在畫面外,停住的畫面不變"},{"decision":"列剛出現、產品自己寫的程式就把鍵盤焦點放上去,字被截掉時第一次就跳全文提示","item":"BL-1627","shown":"還沒:只有產品自己寫程式,把焦點放到剛出現、字被截掉的連結或標題上時,旁邊會跳出全文提示;以前第一次不跳。使用者自己按 Tab、分頁按「下一頁」、滑鼠操作都跟以前一樣(用鍵盤走過 296 則範例、約 1,500 顆按鈕,沒有一次碰到)"},{"decision":"按鍵本身不量字,焦點到了才量那一段","item":"BL-1627","shown":"看不到:只有按鍵比較快,Tab 停上去的提示跟以前同一格畫面出來"},{"decision":"面板開著沒由面板自己記,不放在畫著表格的那一層","item":"BL-1633","shown":"看不到:新舊範例逐步比對,內容、焦點、畫面都相同"}]},
+          "derivedShown": [{"decision":"長表(虛擬捲動)焦點在列裡的勾選框或按鈕時,Home、End 由表格直接捲到最上面、最下面,不再由瀏覽器滑過去","shown":"還沒:每列標準高的長表,先點列裡的勾選框或按鈕再按 Home、End,以前看得到一路滑過去,現在直接到;停住的畫面、短表與按一次 PageDown 都沒有變","item":"BL-1646"},{"decision":"列數少、不虛擬的表,焦點在列裡的 Home、End 照舊由瀏覽器滑","shown":"看不到:短表的行為跟改前逐字相同"},{"decision":"翻頁動畫途中按 Home、End 或叫 focusCell:Chromium 先停掉動畫,再守住目標 0.3 秒","shown":"看不到:只有翻頁還在滑就接著按的那一下,從停在半路變成到得了;停住的畫面不變"},{"decision":"還在快捲就用滑鼠或觸控點列上的「⋯」,那一列在選單剛打開的 12 個影格(約 0.2 秒)內就捲走 → 選單直接收起,焦點還給那顆鈕、表格停在原地","shown":"還沒:甩完馬上用滑鼠點「⋯」,選單可能露出一下就收起,焦點回那顆鈕;用鍵盤打開的不變","item":"BL-1629"},{"decision":"鍵盤打開的、程式打開的、用 Popover 做的,照舊藏著、不收起","shown":"看不到:跟改前一樣"},{"decision":"固定欄的骨架自己墊一層不透明的底,左右兩側都墊","shown":"看不到:停住的畫面不變,只有快甩途中的灰條不見了"},{"decision":"捲到最底載入更多,新的列照舊一次掛滿 10 列,不先少掛再補(BL-1619)","shown":"看不到:跟這一包動手之前逐筆相同"},{"decision":"停住時整批列換掉,先掛「換掉之前看得到幾列」加 5 列,量到真高後同一張畫面補滿(BL-1618)","shown":"看不到:少掛的列都在畫面外,補滿在同一張畫面裡,停住的畫面不變"},{"decision":"捲動還沒停就排序的那條路這一版不動(BL-1618)","shown":"看不到:掛幾列、重畫幾次跟改前逐次相同"},{"decision":"最後一小段不到一列、或只橫捲過的那一次,停下也補滿 10 列(BL-1618)","shown":"看不到:補的列都在畫面外,停住的畫面不變"},{"decision":"列剛出現、產品自己寫的程式就把鍵盤焦點放上去,字被截掉時第一次就跳全文提示","shown":"還沒:只有產品自己寫程式,把焦點放到剛出現、字被截掉的連結或標題上時,旁邊會跳出全文提示;以前第一次不跳。使用者自己按 Tab、分頁按「下一頁」、滑鼠操作都跟以前一樣(用鍵盤走過 296 則範例、約 1,500 顆按鈕,沒有一次碰到)","item":"BL-1627"},{"decision":"按鍵本身不量字,焦點到了才量那一段","shown":"看不到:只有按鍵比較快,Tab 停上去的提示跟以前同一格畫面出來"},{"decision":"面板開著沒由面板自己記,不放在畫著表格的那一層","shown":"看不到:新舊範例逐步比對,內容、焦點、畫面都相同"}],
+          "consumerImpact": {"files":4,"unmeasured":false},
+          "stateCompare": {"required":true,"submitted":true,"receipts":[{"path":"receipt.json","diffs":null,"unexplained":null}],"reason":"1 份收據在合回這台讀不到(差異數量不到)"},
+          "budget": {"agents":4,"tokens":14000000,"metric":"fresh","wallMinutes":240,"governanceSharePercent":20,"source":"四包的花費上限相加(220 萬、150 萬、400 萬、400 萬)再加整合派工單的「預算 150 萬 token」;整合的人就是其中一包的實作者,所以代理數是 4。牆鐘(04:50Z–08:50Z)與治理佔比派工單沒有寫,交件時補的"},
+          "usage": {"agents":["a46bf8db85172050a#2027-01-02T04:50Z..2027-01-02T08:50Z","a8b5cb86e7ccd113d#2027-01-02T04:50Z..2027-01-02T08:50Z","a8d5390b8ae118df1#2027-01-02T04:50Z..2027-01-02T08:50Z","ae0b400bac9bc6b0d#2027-01-02T04:50Z..2027-01-02T08:50Z"],"tokens":{"input":2248,"output":1419047,"cacheRead":269322162,"cacheWrite":11908220,"total":282651677,"fresh":13329515},"wallMinutes":236.67,"roles":{"implement":4,"review":0},"perRole":{"implement":{"fresh":13329515,"total":282651677},"review":{"fresh":0,"total":0}},"split":null,"stops":{},"preToolStops":{},"preToolNotRun":1356},
+          "returns": {"count":5},
+          "review": {"reports":1,"overreach":null,"reason":"~/r170/out/tbl/review/report.md:沒寫「做多 N 處」","usage":{"unmeasured":"~/r170/out/tbl/review/report.md:沒帶核對花費(核對那一台沒對報告跑 --usage-for)"}},
+          "at": "2027-01-02T09:00:04.886Z"
+        },
+        {
           "pkg": "takes-over",
           "goals": {"G1":"不適用","G2":"滿足","G3":"不適用","G4":"部分","G5":"滿足","G6":"不適用","G7":"滿足","G8":"不適用","G9":"不適用","G10":"不適用","G11":"不適用","G12":"不適用","G13":"不適用","G14":"不適用","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"不適用"},
           "items": {"G4":"BL-1630"},
@@ -45726,12 +46024,26 @@
           "returns": {"count":0},
           "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:只有登記,沒有程式;逐條由 merge-point 驗)"},
           "at": "2027-01-01T14:36:36.097Z"
+        },
+        {
+          "pkg": "verify-image",
+          "goals": {"G1":"部分","G2":"滿足","G3":"不適用","G4":"部分","G5":"部分","G6":"不適用","G7":"滿足","G8":"不適用","G9":"部分","G10":"不適用","G11":"滿足","G12":"滿足","G13":"不適用","G14":"滿足","G15":"不適用","G16":"不適用","G17":"不適用","G18":"不適用","G19":"不適用","G20":"滿足"},
+          "items": {"G1":"BL-1652","G4":"BL-1652","G5":"BL-1652","G9":"BL-1652"},
+          "basis": {"a":0,"b":5,"c":3,"derived":[{"decision":"元件搬到別處,一成以上的點換色才當成樣子跟著位置變","item":"BL-1038","shown":"看不到:只決定工具要不要問,元件與說明頁的畫面都不變"},{"decision":"色樣旁邊的字、圖形字、另外指定了樣子的字換了,不算說明文字,照舊問","item":"BL-1038","shown":"看不到:只決定工具要不要問,元件與說明頁的畫面都不變"},{"decision":"說明字的判法改成「確定是說明才准換」:認不出來的一律當樣本,照舊問","item":"BL-1038","shown":"看不到:只決定工具要不要問,元件與說明頁的畫面都不變"}]},
+          "derivedShown": [{"decision":"propose-options 技能:列選項時「不做」也要是一列","shown":"看不到:改的是 AI 在對話裡列選項的寫法,設計系統的元件、範例與說明頁的畫面都不變","ref":"packages/design-system/ds-canonical/skills/propose-options/SKILL.md 「「不做」也是一列【AI 推導】」"},{"decision":"ui-flow 技能:還沒有能操作的原型、只畫文字流程圖時,寫明還沒有實際操作過","shown":"看不到:只有照這支技能另外產出的流程圖會多一句說明,設計系統現有的元件、範例與說明頁沒有一個畫面改變","ref":"packages/design-system/ds-canonical/skills/ui-flow/SKILL.md 「寫明還沒有實際操作過【AI 推導】」"}],
+          "consumerImpact": {"files":0,"unmeasured":false},
+          "stateCompare": {"required":false,"submitted":false,"receipts":[]},
+          "budget": {"agents":1,"tokens":1000000,"metric":"fresh","wallMinutes":45,"governanceSharePercent":100,"source":"核對這一台的派工訊息「預算:1 個代理、100 萬 token、45 分鐘」;實作那一台的預算不在這裡。治理佔比派工沒寫,整包都是檢查工具,照 100 填。後兩個提交由另一個實作代理做,沒有另給預算"},
+          "usage": {"agents":["a71055e177f28b41e#2027-01-02T01:58:00Z..2027-01-02T04:18:06Z"],"tokens":{"input":162,"output":151745,"cacheRead":19901377,"cacheWrite":948377,"total":21001661,"fresh":1100284},"wallMinutes":139.67,"roles":{"implement":0,"review":1},"perRole":{"implement":{"fresh":0,"total":0},"review":{"fresh":1100284,"total":21001661}},"split":{"product":0,"tool":1100284,"readOnly":0},"stops":{},"preToolStops":{},"preToolNotRun":114},
+          "returns": {"count":1},
+          "review": {"reports":0,"overreach":null,"reason":"沒有規格核對報告(manifest noReport:核對結果由核對者逐列寫回這份草稿的 quoteCoverage review;非必修三條已寫進待辦)"},
+          "at": "2027-01-02T09:00:04.886Z"
         }
       ],
       "conflicts": [
         {
           "goal": "G5",
-          "packages": [{"pkg":"BL-1477","item":"BL-1477"},{"pkg":"BL-1503","item":"BL-1598"},{"pkg":"block-verdicts","item":"BL-894"},{"pkg":"coord-12","item":"BL-894"},{"pkg":"gap-closeout","item":"BL-338"},{"pkg":"goals","item":"BL-1142"},{"pkg":"pinned-bleed","item":"BL-1631"},{"pkg":"quiet-tooltip","item":"BL-1562"},{"pkg":"records","item":"BL-894"},{"pkg":"refine","item":"BL-1538"},{"pkg":"schedule","item":"BL-1538"}]
+          "packages": [{"pkg":"BL-1477","item":"BL-1477"},{"pkg":"BL-1503","item":"BL-1598"},{"pkg":"block-verdicts","item":"BL-894"},{"pkg":"coord-12","item":"BL-894"},{"pkg":"gap-closeout","item":"BL-338"},{"pkg":"goal-review","item":"BL-1645"},{"pkg":"goals","item":"BL-1142"},{"pkg":"mac-runner-allow","item":"BL-1654"},{"pkg":"pinned-bleed","item":"BL-1631"},{"pkg":"quiet-tooltip","item":"BL-1562"},{"pkg":"records","item":"BL-894"},{"pkg":"refine","item":"BL-1538"},{"pkg":"schedule","item":"BL-1538"},{"pkg":"table-round-2","item":"BL-1618"},{"pkg":"verify-image","item":"BL-1652"}]
         },
         {
           "goal": "G12",
@@ -45739,19 +46051,19 @@
         },
         {
           "goal": "G1",
-          "packages": [{"pkg":"approval","item":"BL-804"},{"pkg":"audit-fixes","item":"BL-804"},{"pkg":"bl1076","item":"BL-1076"},{"pkg":"checks-3","item":"BL-1538"},{"pkg":"checks-4","item":"BL-1538"},{"pkg":"coord","item":"BL-1538"},{"pkg":"coord-10","item":"BL-1538"},{"pkg":"coord-11","item":"BL-1538"},{"pkg":"coord-9","item":"BL-1538"},{"pkg":"first-red","item":"BL-804"},{"pkg":"gap-closeout","item":"BL-338"},{"pkg":"order","item":"BL-1538"},{"pkg":"push-precheck","item":"BL-1021"},{"pkg":"records","item":"BL-804"},{"pkg":"timing","item":"BL-1605"}]
+          "packages": [{"pkg":"approval","item":"BL-804"},{"pkg":"audit-fixes","item":"BL-804"},{"pkg":"bl1076","item":"BL-1076"},{"pkg":"checks-3","item":"BL-1538"},{"pkg":"checks-4","item":"BL-1538"},{"pkg":"coord","item":"BL-1538"},{"pkg":"coord-10","item":"BL-1538"},{"pkg":"coord-11","item":"BL-1538"},{"pkg":"coord-9","item":"BL-1538"},{"pkg":"first-red","item":"BL-804"},{"pkg":"gap-closeout","item":"BL-338"},{"pkg":"order","item":"BL-1538"},{"pkg":"push-precheck","item":"BL-1021"},{"pkg":"records","item":"BL-804"},{"pkg":"timing","item":"BL-1605"},{"pkg":"verify-image","item":"BL-1652"}]
         },
         {
           "goal": "G4",
-          "packages": [{"pkg":"audit-fixes","item":"BL-1021"},{"pkg":"bl1076","item":"BL-1076"},{"pkg":"block-verdicts","item":"BL-894"},{"pkg":"checks","item":"BL-943"},{"pkg":"checks-2","item":"BL-943"},{"pkg":"coord","item":"BL-338"},{"pkg":"coord-10","item":"BL-338"},{"pkg":"coord-11","item":"BL-338"},{"pkg":"coord-9","item":"BL-338"},{"pkg":"first-red","item":"BL-1021"},{"pkg":"gap-closeout","item":"BL-1021"},{"pkg":"push-precheck","item":"BL-1628"},{"pkg":"takes-over","item":"BL-1630"},{"pkg":"timing","item":"BL-1605"}]
+          "packages": [{"pkg":"audit-fixes","item":"BL-1021"},{"pkg":"bl1076","item":"BL-1076"},{"pkg":"block-verdicts","item":"BL-894"},{"pkg":"checks","item":"BL-943"},{"pkg":"checks-2","item":"BL-943"},{"pkg":"coord","item":"BL-338"},{"pkg":"coord-10","item":"BL-338"},{"pkg":"coord-11","item":"BL-338"},{"pkg":"coord-9","item":"BL-338"},{"pkg":"first-red","item":"BL-1021"},{"pkg":"gap-closeout","item":"BL-1021"},{"pkg":"mac-runner-allow","item":"BL-1572"},{"pkg":"push-precheck","item":"BL-1628"},{"pkg":"takes-over","item":"BL-1630"},{"pkg":"timing","item":"BL-1605"},{"pkg":"verify-image","item":"BL-1652"}]
         },
         {
           "goal": "G9",
-          "packages": [{"pkg":"bl1076","item":"BL-1076"},{"pkg":"checks","item":"BL-943"},{"pkg":"checks-2","item":"BL-943"}]
+          "packages": [{"pkg":"bl1076","item":"BL-1076"},{"pkg":"checks","item":"BL-943"},{"pkg":"checks-2","item":"BL-943"},{"pkg":"mac-runner-allow","item":"BL-1654"},{"pkg":"verify-image","item":"BL-1652"}]
         },
         {
           "goal": "G14",
-          "packages": [{"pkg":"bl1076","item":"BL-1076"},{"pkg":"goals","item":"BL-1076"},{"pkg":"pinned-bleed","item":"BL-1631"},{"pkg":"quiet-tooltip","item":"BL-1562"},{"pkg":"timing","item":"BL-1605"}]
+          "packages": [{"pkg":"bl1076","item":"BL-1076"},{"pkg":"goal-review","item":"BL-1456"},{"pkg":"goals","item":"BL-1076"},{"pkg":"pinned-bleed","item":"BL-1631"},{"pkg":"quiet-tooltip","item":"BL-1562"},{"pkg":"table-round-2","item":"BL-1648"},{"pkg":"timing","item":"BL-1605"}]
         },
         {
           "goal": "G7",
@@ -45763,7 +46075,7 @@
         },
         {
           "goal": "G3",
-          "packages": [{"pkg":"goals","item":"BL-314"},{"pkg":"image-check","item":"BL-1038"},{"pkg":"records","item":"BL-1076"}]
+          "packages": [{"pkg":"goals","item":"BL-314"},{"pkg":"image-check","item":"BL-1038"},{"pkg":"mac-runner-allow","item":"BL-1572"},{"pkg":"records","item":"BL-1076"}]
         }
       ]
     }
