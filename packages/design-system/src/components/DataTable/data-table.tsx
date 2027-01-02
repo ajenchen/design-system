@@ -2594,11 +2594,12 @@ const noteDriven = (shell: React.MutableRefObject<ShellMoment>) => { shell.curre
 
 /**
  * 由程式決定捲到哪、而瀏覽器自己的翻頁或滾輪動畫還在跑時用:寫一次位置不會停掉那段動畫,瀏覽器把還沒走完的距離加在新的位置上,停在半路
- * (Chromium 147、Firefox 148;WebKit 26.4 寫了就停)。AG Grid 37.0.0 沒有這一步:PageDown、PageUp 它自己接,從來沒有動畫
- * (`navigationService.ts` handlePageUpDown,出處同 onScrollerKeyDown 上方)。這裡按一次仍由瀏覽器滑,所以要收掉它。
+ * (Chromium 147、Firefox 148;WebKit 26.4 寫了就停)。按一次翻頁鍵照舊由瀏覽器滑(馬上就動,不等整頁的列畫完),所以要收掉它。
  * 1. Chromium:overflow 換成 clip 再換回來,那段動畫就停了;同一格裡換完,畫面、焦點、橫捲的位置都不變。這是瀏覽器現在的行為、不是標準寫的:
  *    哪天改了,退成只有第 2 步,一樣到位,只是途中會閃幾張(click-outside 的 Q-edge-mid-page 會先紅)。別的引擎換了沒有用,還多一次排版,不換。
- * 2. 已經送出去的那一兩格會晚到 → 0.3 秒內(至少三格)每一格照目標再寫一次。使用者又按鍵、轉滾輪、按下指標就放手,不拉回去。
+ * 2. 已經送出去的那一兩格會晚到 → 0.3 秒內(至少三格)每一格照目標再寫一次。
+ * 放手只寫在這裡:這段時間使用者在頁面任何地方按鍵、轉滾輪、按下指標(含觸控)就不再寫,不拉回去。在最外層先聽到,
+ * 表格哪一支鍵盤處理接走那個鍵、是不是虛擬捲動都一樣(2027-01-02 前分兩處寫,試算表的方向鍵、列裡的 Tab、短表的滾輪都漏了)。
  */
 const settleScroll = (box: HTMLElement, shell: React.MutableRefObject<ShellMoment>, write: () => void) => {
   const S = shell.current, until = performance.now() + 300
@@ -2608,10 +2609,11 @@ const settleScroll = (box: HTMLElement, shell: React.MutableRefObject<ShellMomen
     void box.offsetHeight
     box.style.overflow = ''
   }
+  const off = listen(document, 'keydown wheel pointerdown', () => { S.settle = null }, { capture: true, passive: true })
   const go = S.settle = () => {
     noteDriven(shell)
     write()
-    requestAnimationFrame(() => S.settle === go && (left-- > 0 || S.drivenAt < until) && !pointerPressActive(document) && go())
+    requestAnimationFrame(() => S.settle === go && (left-- > 0 || S.drivenAt < until) && !pointerPressActive(document) ? go() : off())
   }
   go()
 }
@@ -3950,7 +3952,7 @@ function DataTableInner<TData extends RowData>(
       confirmFrame = requestAnimationFrame(() => tell(instance.scrollElement?.scrollTop ?? offset, false))
     }
     // 最後一次轉滾輪(含觸控板)的時間:scrollToFn 補列高時選省時間的寫法(BL-1461)
-    const offWheel = listen(tableRef.current, 'wheel', () => { shellRef.current.wheelAt = performance.now(); shellRef.current.settle = null }, { passive: true })
+    const offWheel = listen(tableRef.current, 'wheel', () => { shellRef.current.wheelAt = performance.now() }, { passive: true })
     // 捲動換掉滑鼠底下的列之後,瀏覽器補送的「滑進來」寫著從換掉的那一格來。React 收到時常常還記著那一格,以為「離開」會另外處理、整筆不理 —— 頭像的名片就不開
     // (停下那次重畫越短越常發生)。那一格已經不在頁面上,不會有「離開」了 → 當成沒有來處
     const offOver = listen(tableRef.current, 'pointerover mouseover', (e: MouseEvent) => {
@@ -7586,7 +7588,6 @@ function DataTableInner<TData extends RowData>(
     // 讀原生的那一份:選單鈕按著 Ctrl / ⌘ 時只把 React 那一份標成處理過(lib/modifier-keys.ts),瀏覽器照樣會捲
     const off = e.nativeEvent.defaultPrevented || e.shiftKey
     if (!box || (!own && (off || isTextEntryElement(from) || from.matches('[type="range"]')))) return
-    shellRef.current.settle = null
     let dy = 0
     if (edge) {
       // 一次捲一整份內容的高 = 一定到底(頂)
