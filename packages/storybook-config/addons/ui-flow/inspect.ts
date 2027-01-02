@@ -248,6 +248,8 @@ export function connectFrame(
   let current: Visit | undefined
   let forwarding = false
   let pending = false
+  let sent: InspectPayload | undefined
+  let handedOver = false
   const stop = new AbortController()
   const active = () => !stop.signal.aborted
   const subscriptions: Array<() => void> = []
@@ -266,10 +268,22 @@ export function connectFrame(
       forwarding = false
     }
   }
+  // The panel shows one layer, and the page has an inspector of its own for what lies
+  // outside the canvas. It never hears that the pointer moved in here. Left with the layer
+  // it last passed over, it pins that one too and sends it again at its next change.
+  const letGo = () => outer.emit(event('let-go'))
   function status(message: string) {
-    if (active() && mode() !== 'off') outer.emit(event('reveal'), message)
+    if (!active() || mode() === 'off') return
+    letGo()
+    outer.emit(event('reveal'), message)
   }
   const mode = (): Mode => outer.last(toggle)?.[0] ?? 'off'
+  function setPage(next: Mode) {
+    if (next === mode()) return
+    // The pointer may have been outside again while this screen was loading.
+    if (next === 'pin') letGo()
+    relay(outer, toggle, next)
+  }
   function restoreCanvasFocus() {
     // Dialogs and replayed keyboard steps can move focus into the read-only
     // thumbnail. Wait for replay to finish, and never override a later focus
@@ -301,7 +315,7 @@ export function connectFrame(
     if (layers.preview && layers.preview.rect !== info.compareRect) info.previewRect = layers.preview.rect
     outline(info.rect)
     measure(info)
-    outer.emit(event('inspect'), info)
+    outer.emit(event('inspect'), (sent = info))
   }
   function fallback(message: string) {
     // Failed replays must never intercept a later click on the image.
@@ -355,7 +369,7 @@ export function connectFrame(
       waiting = 0
       const spec = record && recordedPick(record, visit.point)
       if (!record || !spec) return start()
-      if (mode() !== 'pin') relay(outer, toggle, 'pin')
+      setPage('pin')
       snapshot = record
       layers = createRecordedLayers(record, spec)
       lastHit = hover && recordedPeer(record, spec, hover)
@@ -384,6 +398,12 @@ export function connectFrame(
   listen(outer, toggle, (value: Mode) => {
     if (!forwarding && value === 'live' && owner !== undefined && active())
       frame.dispatchEvent(new CustomEvent(exitPreview))
+  })
+  // The other way round: a layer pinned outside the canvas takes the panel from this one.
+  listen(outer, event('inspect'), (info: InspectPayload) => {
+    if (info === sent || mode() !== 'pin') return
+    handedOver = true
+    frame.dispatchEvent(new CustomEvent(exitPreview))
   })
   listen(outer, event('layer'), layer)
   listen(outer, event('note'), (number: number) => {
@@ -495,7 +515,7 @@ export function connectFrame(
     outer.on(toggle, forwardMode)
     liveListeners.push(() => outer.off(toggle, forwardMode))
     listen(channel, toggle, (v: Mode) => {
-      if (!layers && !forwarding && v !== mode()) relay(outer, toggle, v)
+      if (!layers && !forwarding) setPage(v)
     })
     // Layer navigation can reply synchronously while relay is still running.
     listen(channel, event('inspect'), (payload: InspectPayload) => {
@@ -520,7 +540,7 @@ export function connectFrame(
       }
       owner = payload.layers?.path.at(-1)?.key
       measure(payload)
-      outer.emit(event('inspect'), noted(payload))
+      outer.emit(event('inspect'), (sent = noted(payload)))
     })
     listen(channel, event('reveal'), () => {
       if (!layers && active()) outer.emit(event('reveal'))
@@ -649,6 +669,7 @@ export function connectFrame(
       clearTimeout(waiting)
       for (const unsubscribe of subscriptions.splice(0)) unsubscribe()
       cancelReplay()
+      if (handedOver) return
       outer.emit(clear)
       // A released pin leaves Dev Mode on, without the old slot's payload.
       if (mode() === 'pin') outer.emit(toggle, 'live')

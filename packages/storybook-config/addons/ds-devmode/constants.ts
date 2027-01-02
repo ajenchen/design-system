@@ -28,6 +28,8 @@ export const EVENTS = {
   NOTE: `${ADDON_ID}/note`,
   PICK_MODE: `${ADDON_ID}/pick-mode`,
   CLEAR: `${ADDON_ID}/clear`,
+  /** UI flow canvas → page: drop the page's own layer. The panel keeps what it shows. */
+  LET_GO: `${ADDON_ID}/let-go`,
   /** Panel → preview:set forced pseudo-class state on pinned element */
   FORCE_STATE: `${ADDON_ID}/force-state`,
   /** R6 v3(2026-05-13):Panel → preview「點 token 名 highlight 所有用此 token 的 elements」 */

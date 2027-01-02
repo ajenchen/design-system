@@ -5,7 +5,7 @@
  *   2. Canvas redline at small distance(< 8px)— no number label, line only
  *   3. Compact red label visual width verification
  *   4. 兩者距離(pin one element, hover another)
- *   5. UI flow canvas(只供測試的小流程:取景、版面、手勢、交接、元件名稱、等待回饋;只在靜態建置上量)
+ *   5. UI flow canvas(只供測試的小流程:取景、版面、手勢、交接、元件名稱、畫布內外的選取、等待回饋;只在靜態建置上量)
  *
  * Each case:
  *   1. Open the story itself(Storybook iframe)and prove it rendered + the target exists(shared openStory)
@@ -454,6 +454,7 @@ async function runFlowCases() {
       }],
       ['取景與原型交接', () => runTool('check-handoff', [path.join(FLOW_TOOLS, 'check-handoff.mjs'), url, graph])],
       ['面板的元件名稱', () => withFlow(server.origin, checkComponentNames)],
+      ['畫布內外只有一個選取', () => withFlow(server.origin, checkOneSelection)],
       ['真實範例的元件名稱', () => checkOwnership(server.origin)],
       ['整張可點的卡片，裡面的元素仍選得到', () => checkCoveredCard(server.origin)],
       ['不是圖示的 svg 不叫圖示', () => checkDrawings(server.origin)],
@@ -742,6 +743,52 @@ async function checkComponentNames(page, canvas) {
   if (shown !== 'Button') throw new AddonStepError(`面板應顯示 Button，實得 ${shown}`)
   const again = await redrawn(false)
   if (again !== 0) throw new AddonStepError(`點選一個元件卻重算了 ${again} 張畫面`)
+}
+
+/**
+ * 頁面與畫布各有一個檢視器，共用一個面板。最後選的那一個留著，另一個要放手；沒放手的會在頁面下一次變動時把自己的送回面板。
+ * 產品會在畫布上方放自己的內容，DS 的範例沒有，這裡補一段。
+ */
+async function checkOneSelection(page, canvas) {
+  const title = page.locator('.ds-devmode-root .path strong'), outside = canvas.locator('#outside-canvas'), screen = canvas.locator('[data-step="list"] img').first()
+  await instrumentStep('畫面沒有出現', screen.waitFor({ timeout: STEP_TIMEOUT_MS }))
+  const { edges } = await page.evaluate(async (story) => (await fetch(`./ui-flow/${story}/anchors.json`)).json(), FLOW_STORY)
+  await canvas.locator('#storybook-root').evaluate((root) => root.insertAdjacentHTML('beforebegin', '<header id="outside-canvas" style="padding:12px 24px">訂單流程說明</header>'))
+  await page.locator(DEVMODE_TOGGLE).click()
+  const shows = (when, text) => addonStep(`${when}，面板沒有寫「${text}」`, title.filter({ hasText: text }).waitFor({ timeout: STEP_TIMEOUT_MS }))
+  // 面板打開後畫布變窄，畫面跟著縮，所以每次都重讀位置。
+  const over = async (to) => {
+    const { x, y, width, height } = await screen.boundingBox(), button = edges.find((edge) => edge.from === 'list' && edge.to === to)
+    await page.mouse.move(x + (width * (button.x + button.width / 2)) / 1440, y + (height * (button.y + button.height / 2)) / 900, { steps: 4 })
+  }
+  // 檢視器在下一格重讀。等三格，回傳這次變動送了幾次、最後送的是誰、頁面上還有沒有它畫的框。
+  const change = () => outside.evaluate(async () => {
+    const channel = window.__STORYBOOK_ADDONS_CHANNEL__, seen = []
+    const note = (info) => seen.push(info)
+    channel.on('ds-devmode/inspect', note)
+    document.body.toggleAttribute('data-changed')
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
+    channel.off('ds-devmode/inspect', note)
+    return { sent: seen.length, last: channel.last('ds-devmode/inspect')[0].tag, page: document.getElementById('__ds_devmode_overlay__')?.childElementCount ?? 0, canvas: document.querySelectorAll('.uf-stage').length }
+  })
+  const keeps = async (when, want) => {
+    const { last, page: drawn, canvas: inside } = await change()
+    if (last !== want || !!drawn !== (want === 'header') || !!inside !== (want === 'button'))
+      throw new AddonStepError(`${when}，頁面變動一次後應只剩 <${want}>，實得面板 <${last}>、畫布外的框${drawn ? '還在' : '沒有'}、畫布裡的框${inside ? '還在' : '沒有'}`)
+  }
+  await outside.hover()
+  await shows('游標移到畫布外的內容', '訂單流程說明')
+  const alive = await change()
+  if (!alive.sent) throw new InstrumentStepError('頁面變動時檢視器沒有重讀，後面量不到')
+  await over('form')
+  await page.mouse.down()
+  await page.mouse.up()
+  await shows('從畫布外移進來點按鈕', '按鈕')
+  await keeps('從畫布外移進來點按鈕', 'button')
+  await outside.click()
+  await shows('再點畫布外的內容', '訂單流程說明')
+  await over('second')
+  await keeps('再點畫布外的內容、游標經過那張畫面', 'header')
 }
 
 /**

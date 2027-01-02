@@ -704,6 +704,7 @@ function setMode(next: DevmodeMode) {
 
 channel.on(EVENTS.TOGGLE, setMode)
 channel.on(EVENTS.CLEAR, resetSelection)
+channel.on(EVENTS.LET_GO, resetSelection)
 // A flow frame has its own document. Resolve a recorded position against
 // that document without dispatching any pointer event into the prototype.
 channel.on(EVENTS.HOVER_SOURCE, hoverSource)
