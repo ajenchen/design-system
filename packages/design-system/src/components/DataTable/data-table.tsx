@@ -1331,10 +1331,10 @@ const COLUMN_MENU_ICONS: Record<ColumnMenuItem, LucideIcon> = {
 
 /** 每一次重畫量到的捲動狀況(shellRef);最後一行可省的 = 還沒發生 */
 interface ShellMoment {
-  lastOffset: number | null; renderOffset: number | null; committedRenderOffset: number | null; committedRenderStart: number; lastRows: readonly unknown[] | null; renderStart: number
+  lastOffset: number | null; renderOffset: number | null; committedRenderOffset: number | null; committedRenderStart: number; lastRows: unknown; renderStart: number
   newFull: number; overscan: number; aheadDir: number; lead: number; trail: number; outrun: boolean; outran: number
   batch: boolean; batchRaf: number; speed: number; speedNext: number; rowMs: number; rowMsNext: number; paintedRows: number; busyMs: number; drivenAt: number; wheelAt: number; settle?: (() => void) | null
-  full: Set<string>; fullNow: Set<string>; wide: number; seen: number; swapped?: boolean
+  full: Set<string>; fullNow: Set<string>; wide: number; seen: number; swapped?: boolean; left?: number
   wasScrolling: boolean; outrunNext: boolean; batchNext: boolean
   scrollCommit?: boolean; scrolling?: boolean; batchStop?: boolean; shown?: boolean; resized?: boolean; command?: unknown; syncHover?: (() => void) | null
 }
@@ -2594,11 +2594,12 @@ const noteDriven = (shell: React.MutableRefObject<ShellMoment>) => { shell.curre
 
 /**
  * 由程式決定捲到哪、而瀏覽器自己的翻頁或滾輪動畫還在跑時用:寫一次位置不會停掉那段動畫,瀏覽器把還沒走完的距離加在新的位置上,停在半路
- * (Chromium 147、Firefox 148;WebKit 26.4 寫了就停)。AG Grid 37.0.0 沒有這一步:PageDown、PageUp 它自己接,從來沒有動畫
- * (`navigationService.ts` handlePageUpDown,出處同 onScrollerKeyDown 上方)。這裡按一次仍由瀏覽器滑,所以要收掉它。
+ * (Chromium 147、Firefox 148;WebKit 26.4 寫了就停)。按一次翻頁鍵照舊由瀏覽器滑(馬上就動,不等整頁的列畫完),所以要收掉它。
  * 1. Chromium:overflow 換成 clip 再換回來,那段動畫就停了;同一格裡換完,畫面、焦點、橫捲的位置都不變。這是瀏覽器現在的行為、不是標準寫的:
  *    哪天改了,退成只有第 2 步,一樣到位,只是途中會閃幾張(click-outside 的 Q-edge-mid-page 會先紅)。別的引擎換了沒有用,還多一次排版,不換。
- * 2. 已經送出去的那一兩格會晚到 → 0.3 秒內(至少三格)每一格照目標再寫一次。使用者又按鍵、轉滾輪、按下指標就放手,不拉回去。
+ * 2. 已經送出去的那一兩格會晚到 → 0.3 秒內(至少三格)每一格照目標再寫一次。
+ * 放手只寫在這裡:這段時間使用者在頁面任何地方按鍵、轉滾輪、按下指標(含觸控)就不再寫,不拉回去。在最外層先聽到,
+ * 表格哪一支鍵盤處理接走那個鍵、是不是虛擬捲動都一樣(2027-01-02 前分兩處寫,試算表的方向鍵、列裡的 Tab、短表的滾輪都漏了)。
  */
 const settleScroll = (box: HTMLElement, shell: React.MutableRefObject<ShellMoment>, write: () => void) => {
   const S = shell.current, until = performance.now() + 300
@@ -2608,10 +2609,11 @@ const settleScroll = (box: HTMLElement, shell: React.MutableRefObject<ShellMomen
     void box.offsetHeight
     box.style.overflow = ''
   }
+  const off = listen(document, 'keydown wheel pointerdown', () => { S.settle = null }, { capture: true, passive: true })
   const go = S.settle = () => {
     noteDriven(shell)
     write()
-    requestAnimationFrame(() => S.settle === go && (left-- > 0 || S.drivenAt < until) && !pointerPressActive(document) && go())
+    requestAnimationFrame(() => S.settle === go && (left-- > 0 || S.drivenAt < until) && !pointerPressActive(document) ? go() : off())
   }
   go()
 }
@@ -3748,19 +3750,18 @@ function DataTableInner<TData extends RowData>(
     // 而首次渲染、排序、篩選換掉整批列時,多掛的每一列都是當場要畫、要排版的成本(500 列範例 31 列對 25 列,篩選慢 1.20 倍)。
     // 第一次捲動**停下的那一次重畫**才補(2026-12-28):跟起步擠在同一格,那一格要多畫 10 列,第一下就晚動。
     // 兩側同一次補。第一次捲動途中反向就先留到 10 列,停下可以少補一側,但途中每張畫面多 5 列,滑過列、格確定變慢 → 不做(BL-1477,規格「預掛緩衝」)。
-    // 之後停住也留著(不為了收回幾列再重畫一次);掛著的列換掉一半以上(排序、篩選、換頁)才從頭算。`wide`:0 沒捲過、1 正在第一次捲、2 停過、兩側補滿、3 停在最底時底下多了列(下面那一條)。
+    // 之後停住也留著(不為了收回幾列再重畫一次);掛著的列換掉一半以上(排序、篩選、換頁)才從頭算。`wide`:0 沒捲過、1 正在第一次捲、2 停過、兩側補滿。
     // 只看「換掉大半」不看 rows 身分:送出一格編輯、刪一列也會換身分,那時縮回去只會讓下一次捲動重掛同一批列。
-    // 停住時,掛著的最後一列就是原本的最後一列,底下又多了比 overscan 多的列(捲到最底載入更多):先只掛 overscan 那麼多,停捲判定的時間過了再補到 10(BL-1619)。
-    // 捲到最底時底下本來就沒有列,一次補滿要多畫 10 列,捲軸跟著晚變長。已經掛著的一列都不卸(範圍函式結尾);一開始捲就補滿,捲動中不少掛。
-    // 其餘的(停在中間時加列刪列、最底一次多一兩列、送出一格編輯、整張都畫的表)不走這條:幾乎沒有列要補,分兩次只會多重畫一次。
+    // 捲到最底載入更多也一次補滿,不先少掛、之後再補:捲軸會早一點變長,但按完馬上快捲,空白變多(2027-01-02 試過退回,數字在規格「預掛緩衝」;BL-1619)。
     // 停住時整批列換掉(`swapped`,BL-1618;排序、篩選):沒量過的列照估計高排,列會換行時估得比真的矮,一屏算出來就太多列 —— 多掛的要畫、要量,
     // 量完又卸。這一次最多掛到「換掉之前看得到幾列」,量到真高之後當場再補一次(提交時 bumpShellTick,同一張畫面),不夠的在那一次補滿。
     // 捲動還沒停就換掉的不走這條,照舊:6 欄、限高 600 的表量到它已經比 0.1.0-beta.167 快;1,000 列有換行欄的表放慢 4 倍時仍慢(566 對 701 毫秒),還沒做完(BL-1618)。
-    // 「正在捲」要 `scrolling`、`moved`(不含跟著內容補的位置)都成立:量到真高把位置往下推的那一段 `moved` 是 0,不是使用者捲的,不補滿捲動用的緩衝;
+    // 「正在捲」要 `scrolling`,而且上下(`moved`,不含跟著內容補的位置)或左右(`left`)真的動了:量到真高把位置往下推的那一段 `moved` 是 0,不是使用者捲的,不補滿捲動用的緩衝;
     // 停下那一次重畫常常才看到最後不到一列的那一小段,`moved` 不是 0 但已經停了,要照「停下」補滿。
     const moved = Math.abs(offsetNow - (renderOffsetPrev ?? offsetNow))
     S.swapped = false
-    if (scrolling && moved) S.wide = S.wide > 1 ? 2 : 1
+    const left = centerBodyRef.current?.scrollLeft
+    if (scrolling && (moved || left !== S.left)) S.wide ||= 1
     else if (!scrolling) {
       if (S.wide === 1) S.wide = 2
       else if (S.lastRows !== rows) {
@@ -3769,10 +3770,11 @@ function DataTableInner<TData extends RowData>(
         if (gone * 2 > was.length) {
           S.wide = 0
           S.swapped = useVirtual
-        } else if (S.wide && was[was.length - 1]?.index === S.lastRows!.length - 1 && rows.length > S.lastRows!.length + effectiveOverscan) S.wide = 3
+        }
       }
     }
-    S.overscan = S.wide === 2 ? Math.max(effectiveOverscan, AG_GRID_ROW_BUFFER) : effectiveOverscan
+    S.left = left
+    S.overscan = S.wide > 1 ? Math.max(effectiveOverscan, AG_GRID_ROW_BUFFER) : effectiveOverscan
     // 捲得比重畫快時不多掛(2026-12-17,BL-011;判定與理由在 lib/scroll-outrun.ts,規格 data-table-scroll-performance.spec.md「捲得比重畫快時不多掛」)。
     // 基準讀上一次**已提交**的狀態(`S.outrun`),這一次 render 只寫 `outrunNext`,commit 後才提升 —— 被丟棄的 render 不會把基準蓋掉。
     const rolling = scrolling && useVirtual && activeDragId == null
@@ -3872,8 +3874,6 @@ function DataTableInner<TData extends RowData>(
     const to = range.endIndex + Math.max(0, (down ? lead : trail) - rowsBelowFold)
     const out = new Set(always)
     for (let i = from; i <= to; i++) out.add(i)
-    // 底下剛多了列、還沒補滿:原本掛著的照列 id 認,還在緩衝裡的留著
-    for (let i = range.startIndex - AG_GRID_ROW_BUFFER; S.wide > 2 && i <= range.endIndex + AG_GRID_ROW_BUFFER; i++) if (S.full.has(rows[i]?.id)) out.add(i)
     // TanStack 要求索引遞增
     return [...out].filter((i) => i >= 0 && i < range.count).sort((a, b) => a - b)
   }, [editingRowIndexes, rows, outrunNow, scrollingNow, rowsBelowFold, batchNow, swappedNow, resolvedEstimate])
@@ -3927,8 +3927,6 @@ function DataTableInner<TData extends RowData>(
     if (S.scrollCommit || renderedAtNewOffset) { S.syncHover = null; syncHoverUnderPointer() }
     S.full = S.fullNow
     if (S.swapped) bumpShellTick()
-    // 這段時間裡開始捲的話那一次重畫就補滿了,這裡不用再做
-    if (S.wide > 2) setTimeout(() => { if (S.wide > 2) { S.wide = 2; bumpShellTick() } }, SCROLL_END_MS)
   })
   React.useEffect(() => () => { cancelAnimationFrame(shellRef.current.batchRaf); shellRef.current.batchRaf = 0 }, [])
 
@@ -3956,7 +3954,7 @@ function DataTableInner<TData extends RowData>(
       confirmFrame = requestAnimationFrame(() => tell(instance.scrollElement?.scrollTop ?? offset, false))
     }
     // 最後一次轉滾輪(含觸控板)的時間:scrollToFn 補列高時選省時間的寫法(BL-1461)
-    const offWheel = listen(tableRef.current, 'wheel', () => { shellRef.current.wheelAt = performance.now(); shellRef.current.settle = null }, { passive: true })
+    const offWheel = listen(tableRef.current, 'wheel', () => { shellRef.current.wheelAt = performance.now() }, { passive: true })
     // 捲動換掉滑鼠底下的列之後,瀏覽器補送的「滑進來」寫著從換掉的那一格來。React 收到時常常還記著那一格,以為「離開」會另外處理、整筆不理 —— 頭像的名片就不開
     // (停下那次重畫越短越常發生)。那一格已經不在頁面上,不會有「離開」了 → 當成沒有來處
     const offOver = listen(tableRef.current, 'pointerover mouseover', (e: MouseEvent) => {
@@ -7592,7 +7590,6 @@ function DataTableInner<TData extends RowData>(
     // 讀原生的那一份:選單鈕按著 Ctrl / ⌘ 時只把 React 那一份標成處理過(lib/modifier-keys.ts),瀏覽器照樣會捲
     const off = e.nativeEvent.defaultPrevented || e.shiftKey
     if (!box || (!own && (off || isTextEntryElement(from) || from.matches('[type="range"]')))) return
-    shellRef.current.settle = null
     let dy = 0
     if (edge) {
       // 一次捲一整份內容的高 = 一定到底(頂)

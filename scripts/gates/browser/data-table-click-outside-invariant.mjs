@@ -1937,7 +1937,7 @@ import { Input } from '@/design-system/components/Input/input'
 import { useOverlayCoexistence } from '@/design-system/lib/overlay-coexistence'
 const names = ['工單', '通知方式', '負責人', '地區', '狀態', '更新日']
 const mk = (n: number) => Array.from({ length: n }, (_, r) => ({ id: 'r' + r, ...Object.fromEntries(names.map((h, i) => ['c' + i, h + (r + 1)])) }))
-const R3 = mk(3), R8 = mk(8), R40 = mk(40), R400 = mk(400)
+const R3 = mk(3), R8 = mk(8), R30 = mk(30), R40 = mk(40), R400 = mk(400)
 const noop = () => {}
 const rowId = (r: any) => r.id
 const cols = (cells: any = {}, size = 220): any => names.map((h, i) => ({ id: 'c' + i, accessorKey: 'c' + i, header: h, size, ...(cells[i] ? { cell: cells[i] } : {}) }))
@@ -2151,6 +2151,7 @@ const CASES: any = {
   'hide-dense-pins': () => <Width><T columns={WRAP} data={TALL} maxHeight={400} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} /></Width>, 'hide-dense-few': () => <Width><T columns={WRAP} data={TALL.slice(0, 12)} maxHeight={400} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} /></Width>,
   'all-pinned': () => <T columns={LINES} data={TALL} maxHeight={400} pinnedLeftColumns={['c0']} pinnedRightColumns={['c1']} />,
   'under-fill': () => <Capped />,
+  'jump-short': () => <Around><T columns={LINES} data={R30} maxHeight={300} apiRef={JUMP_API} /></Around>,
   'jump-wrap': () => <Around><T columns={WRAP} data={TALL} maxHeight={300} /></Around>, 'jump-lines': () => <Around><T columns={LINES} data={R400} maxHeight={300} rowActions={actions} apiRef={JUMP_API} /></Around>,
   'up-left': () => <Up pinnedLeftColumns={PINS} />, 'up-right': () => <Up pinnedRightColumns={PINS_C2} />, 'up-both': () => <Up pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'up-actions': () => <Up rowActions={actions} />, 'up-more': () => <More />, 'up-pick': () => <Up pinnedLeftColumns={PINS} selectable />, 'up-dialog': () => <UpDialog />, 'up-sheet': () => <Up spreadsheetMode />,
   'again-left': () => <Again pinnedLeftColumns={PINS} />, 'again-right': () => <Again pinnedRightColumns={PINS_C2} />, 'again-both': () => <Again pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'keep-pins': () => <Keep n={28} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'keep-virtual': () => <Keep n={200} />, 'keep-virtual-room': () => <Keep n={200} maxHeight={600} />, 'keep-virtual-tall': () => <Keep n={200} tall={100} maxHeight={600} />, 'keep-30-flat': () => <Keep n={30} flat />, 'keep-31-flat': () => <Keep n={31} flat />, 'keep-30': () => <Keep n={30} />, 'keep-31': () => <Keep n={31} />, 'keep-30-pins': () => <Keep n={30} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'keep-31-pins': () => <Keep n={31} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />, 'keep-30-pick': () => <Keep n={30} selectable />, 'keep-31-pick': () => <Keep n={31} selectable />, 'keep-virtual-flat': () => <Keep n={200} flat />, 'keep-virtual-pins': () => <Keep n={200} pinnedLeftColumns={PINS} pinnedRightColumns={PINS_C2} />,
@@ -2958,14 +2959,20 @@ const SOURCE_ROWS = [
       }
       return [seen.every(([, ok]) => ok), seen.map(([text]) => text).join(';')]
     } },
-  { id: 'Q-edge-mid-page', group: 'edge', show: 'jump-lines', motion: 'no-preference', what: '焦點在列裡按一次 PageDown(PageUp),瀏覽器的翻頁動畫跑到一半就按 Home(End)→ 每次都停在最上面(最底),不被還沒走完的距離推走;每列標準高、有換行欄的長表都一樣。程式叫 focusCell 也一樣,那一格看得到。停掉動畫靠的是瀏覽器現在的行為(overflow 換成 clip 再換回來);瀏覽器哪天改了,這裡先紅,表格退成只守住位置',
+  { id: 'Q-edge-mid-page', group: 'edge', show: 'jump-lines', motion: 'no-preference', what: '焦點在列裡按一次 PageDown(PageUp),瀏覽器的翻頁動畫跑到一半就按 Home(End)→ 每次都停在最上面(最底),不被還沒走完的距離推走;每列標準高、有換行欄的長表都一樣。程式叫 focusCell 也一樣,那一格看得到。停掉動畫靠的是瀏覽器現在的行為(overflow 換成 clip 再換回來);瀏覽器哪天改了,這裡先紅,表格退成只守住位置。守著的那 0.3 秒裡使用者又動了(試算表按方向鍵、列裡按 Tab 或 Shift+Tab、不虛擬的短表轉滾輪)→ 馬上放手,不被拉回去',
     run: async ({ page, d }) => {
       const BOX = '[data-datatable-hscroll]', PAGE_GAPS = [20, 60, 100, 140], out = []
-      let flying = 0, stopped = 0, tries = 0
+      let flying = 0, tries = 0; const kept = []
       for (const show of ['jump-lines', 'up-actions']) for (const [page1, key] of [['PageDown', 'Home'], ['PageUp', 'End'], ...(show === 'jump-lines' ? [['PageDown', 'focusCell'], ['PageUp', 'focusCell']] : [])]) {
         await keepAt(page, d, show, 0.5); const bad = []
         for (const gap of PAGE_GAPS) {
-          await page.evaluate((sel) => { const box = document.querySelector(sel); box.scrollTop = (box.scrollHeight - box.clientHeight) / 2 }, BOX); await d.settle()
+          // 上一次按完還守著位置(0.3 秒)時,這裡搬的會被寫回去 → 從最上面(最底)開始按,翻頁還沒動就按 Home(End)= 已經到頂(底),照規格讓給頁面,不停動畫。搬到留得住才開始
+          let apart = 999
+          for (let k = 0; k < 60 && apart > 50; k++) {
+            await page.evaluate((sel) => { const box = document.querySelector(sel); box.scrollTop = (box.scrollHeight - box.clientHeight) / 2 }, BOX); await d.settle()
+            apart = await page.evaluate((sel) => { const box = document.querySelector(sel); return Math.abs(box.scrollTop - (box.scrollHeight - box.clientHeight) / 2) }, BOX)
+          }
+          if (apart > 50) throw new InstrumentError(`${show}:搬不到中間,差 ${Math.round(apart)}px`)
           const ready = await page.evaluate((sel) => {
             const box = document.querySelector(sel), b = box.getBoundingClientRect(), from = box.scrollTop
             const at = [...box.querySelectorAll('[data-row-index] button')].find((el) => { const r = el.getBoundingClientRect(); return r.height && r.top > b.top + 60 && r.bottom < b.bottom }); at?.focus({ preventScroll: true })
@@ -2982,13 +2989,41 @@ const SOURCE_ROWS = [
             const box = document.querySelector(sel), b = box.getBoundingClientRect(), cell = box.querySelector('[data-cell-id="r200:c1"]')?.getBoundingClientRect(), head = box.querySelector('[role=columnheader]').getBoundingClientRect().bottom
             return { ...window.__mid, off: Math.round(key === 'Home' ? box.scrollTop : key === 'End' ? box.scrollHeight - box.clientHeight - box.scrollTop : cell ? Math.max(0, head - cell.top, cell.bottom - b.top - box.clientHeight) : 999) }
           }, [BOX, key])
-          tries++; if (got.moved < 0.8) flying++; if (got.swaps) stopped++
+          tries++; if (got.moved < 0.8) flying++; if (!got.swaps) kept.push(`${show === 'up-actions' ? '換行' : '標準高'} ${page1} → ${key} 隔 ${gap}ms`)
           if (got.off > 1) bad.push(`${gap}ms 差 ${got.off}px`)
         }
         out.push([`${show === 'up-actions' ? '換行' : '標準高'} ${page1} → ${key} 沒到 ${bad.length}/${PAGE_GAPS.length} 次${bad.length ? `(${bad.join('、')})` : ''}`, !bad.length])
       }
       if (!flying) throw new InstrumentError('沒有一次趕上翻頁動畫還在跑的那一段')
-      out.push([`先停掉動畫 ${stopped}/${tries} 次(要全部)`, stopped === tries])
+      out.push([`先停掉動畫 ${tries - kept.length}/${tries} 次(要全部)${kept.length ? `,沒有停掉的:${kept.join('、')}` : ''}`, !kept.length])
+      // 守著位置的那 0.3 秒裡使用者又動了 → 馬上放手,停在他動了之後的地方:游標那一格、拿到焦點的控件都看得到,滾出去就留在外面
+      let soon = 0
+      for (const [name, show, first, then] of [['試算表 End → ↓', 'up-sheet', 'End', 'ArrowDown'], ['列裡 End → Tab', 'up-actions', 'End', 'Tab'], ['列裡 Home → Shift+Tab', 'jump-lines', 'Home', 'Shift+Tab'], ['短表 focusCell → 滾輪', 'jump-short', 'focusCell', 'wheel']]) {
+        const bad = []
+        for (const gap of [40, 120]) {
+          await keepAt(page, d, show, 0.5)
+          const at = await page.evaluate(([sel, show]) => {
+            const box = document.querySelector(sel), b = box.getBoundingClientRect()
+            const on = show === 'up-sheet' ? box.closest('[data-data-table-outer]') : [...box.querySelectorAll('[data-row-index] button')].find((el) => { const r = el.getBoundingClientRect(); return r.height && r.top > b.top + 60 && r.bottom < b.bottom })
+            on?.focus({ preventScroll: true }); for (const type of ['keydown', 'wheel']) addEventListener(type, () => window.__moves?.push(performance.now()), { capture: true, passive: true })
+            return [b.left + 40, b.top + 150]
+          }, [BOX, show])
+          await d.settle(); await page.mouse.move(...at); await page.evaluate(() => { window.__moves = [] })
+          if (first === 'focusCell') await page.evaluate(() => { window.__moves.push(performance.now()); window.__jumpApi.current.focusCell('r25', 'c1') }); else await page.keyboard.press(first)
+          await page.waitForTimeout(gap) // 固定等待:要落在還守著位置的那一段裡
+          const from = await page.evaluate((sel) => document.querySelector(sel).scrollTop, BOX)
+          if (then === 'wheel') await page.mouse.wheel(0, -400); else await page.keyboard.press(then)
+          await d.settle()
+          const got = await page.evaluate((sel) => {
+            const box = document.querySelector(sel), b = box.getBoundingClientRect(), on = document.activeElement, r = box.contains(on) && on !== box ? on.getBoundingClientRect() : null, t = window.__moves
+            return { apart: t[t.length - 1] - t[0], at: Math.round(box.scrollTop), left: box.scrollHeight - box.clientHeight - box.scrollTop, seen: !!r && r.bottom > b.top + 32 && r.top < b.top + box.clientHeight }
+          }, BOX)
+          if (got.apart > 0 && got.apart < 250) soon++
+          if (then === 'wheel' ? from - got.at < 200 : then === 'ArrowDown' ? got.left < 1000 : !got.seen) bad.push(`${gap}ms 停在 ${got.at}`)
+        }
+        out.push([`${name} ${bad.length ? `被拉回去 ${bad.length}/2 次(${bad.join('、')})` : '放手'}`, !bad.length])
+      }
+      if (soon < 4) throw new InstrumentError(`只有 ${soon}/8 次趕上還守著位置的那 0.3 秒`)
       // 空盒子:只有瀏覽器的行為,跟表格無關。寫三格就不再守;`stop` = 先換一次 overflow
       const left = { stop: [], only: [] }
       for (const gap of [10, 30, 50, 70]) for (const how of ['only', 'stop']) {
@@ -3634,7 +3669,7 @@ const SOURCE_ROWS = [
       await d.settle()
       return [true, '拿掉之後沒有丟錯'] // 丟了的話由 ds-source-rows.mjs 判這一列紅
     } },
-  { id: 'Q-keep-place-more', group: 'keep', show: 'keep-virtual', what: '捲到最底停住,底下再載入 50 列(虛擬捲動;單行、換行、釘欄)→ 當場最多掛 6 列、原本掛著的一列都不卸,看得到的列每一格畫面都停在原處;停一下之後底下補滿捲動用的緩衝;停在中間時一列都沒少掛,整張只重畫一次(BL-1619)',
+  { id: 'Q-keep-place-more', group: 'keep', show: 'keep-virtual', what: '捲到最底停住,底下再載入 50 列(虛擬捲動;單行、換行、釘欄)→ 當場就掛滿捲動用的緩衝、原本掛著的一列都不卸,看得到的列每一格畫面都停在原處(先少掛、之後再補的寫法試過退回:按完馬上快捲,空白變多;BL-1619);停在中間時再載入,整張只重畫一次',
     run: async ({ page, d }) => {
       const out = [], on = `() => [...document.querySelectorAll('[data-datatable-panel="center"] [data-row-index]')].map((row) => +row.dataset.rowIndex)`
       for (const [name, tail] of [['單行', '-flat'], ['換行', ''], ['釘欄', '-pins']]) {
@@ -3644,15 +3679,15 @@ const SOURCE_ROWS = [
           for (let i = 0; i < 12; i++) { await new Promise((q) => requestAnimationFrame(q)); const now = new Map(at()); far = Math.max(far, ...from.map(([no, y]) => (now.has(no) ? Math.round(Math.abs(now.get(no) - y)) : 999))) }
           return { far, added: soon.filter((i) => !was.includes(i)).length, lost: was.filter((i) => !soon.includes(i)).length, was: was.length }
         }, { on, look: KEEP_LOOK })
-        await d.settle(); const filled = (await page.evaluate((on) => new Function('return ' + on)()(), on)).filter((i) => i >= 200).length
         if (seen.was < 12) throw new InstrumentError(`${name}:載入前只掛著 ${seen.was} 列,不是「捲過、補滿了」的樣子`)
-        out.push([name, seen, filled])
+        out.push([name, seen])
       }
       await keepAt(page, d, 'keep-virtual-flat', 0.5); await untilSettled(page, '停在中間')
-      const drawn = async () => { const n = await page.evaluate(() => (window.__dtRowRenderStats ??= { fresh: 0, renders: 0, missIdx: {} }).renders); return n }
+      const drawn = () => page.evaluate(() => (window.__dtRowRenderStats ??= { fresh: 0, renders: 0, missIdx: {} }).renders)
       const from = await drawn(); await page.evaluate(() => window.__keep('再載入')); await untilSettled(page, '停在中間再載入'); const redrawn = (await drawn()) - from
       if (!redrawn) throw new InstrumentError('載入之後沒有數到重畫')
-      return [redrawn === 1 && out.every(([, seen, filled]) => seen.added > 0 && seen.added <= 6 && seen.lost === 0 && seen.far <= 1 && filled >= 8), out.map(([name, seen, filled]) => `${name}:當場多掛 ${seen.added} 列、卸掉 ${seen.lost} 列、看得到的列移了 ${seen.far === 999 ? '(有列不見)' : seen.far},停一下之後底下有 ${filled} 列`).join(' | ') + ` | 停在中間再載入:整張重畫 ${redrawn} 次`]
+      const once = REACT19_STRICT ? 2 : 1 // 使用端開發模式(--react19-strict)把元件函式多跑一次,重畫一次數到 2;多畫一次照樣超過
+      return [redrawn === once && out.every(([, seen]) => seen.added >= 8 && seen.lost === 0 && seen.far <= 1), out.map(([name, seen]) => `${name}:當場多掛 ${seen.added} 列、卸掉 ${seen.lost} 列、看得到的列移了 ${seen.far === 999 ? '(有列不見)' : seen.far}`).join(' | ') + ` | 停在中間再載入:整張重畫 ${redrawn} 次`]
     } },
   { id: 'Q-keep-place-sorted', group: 'keep', show: 'keep-virtual', what: '換行的表(虛擬捲動)剛打開、捲過之後停住,整份倒過來排 → 新掛的列不超過看得到的加兩側各 5 列(捲過停住的再多 5 列:量到真高時位置往下推,會換掉幾列;不照估計高多掛、量到真高又卸,也不補滿捲動用的緩衝);高的列換成矮很多的列,同一張畫面就掛滿、不留空白(BL-1618)',
     run: async ({ page, d }) => {
@@ -3673,10 +3708,10 @@ const SOURCE_ROWS = [
       }
       return [out.every(([name, was, soon, end]) => soon.bare <= Math.max(1, was.bare) && end.bare <= Math.max(1, was.bare) && end.added <= end.rows + (name === '捲過停住' ? 15 : 10)), out.map(([name, was, soon, end]) => `${name}(看得到 ${was.rows} → ${end.rows} 列):當場新掛 ${soon.added} 列、空 ${soon.bare}px,停住時一共新掛過 ${end.added} 列`).join(' | ')]
     } },
-  { id: 'Q-keep-tail', group: 'keep', show: 'keep-virtual-flat', what: '剛打開就捲,最後幾下加起來不到一列才停(滑順捲動、觸控板都這樣;虛擬捲動)→ 停下就把兩側補滿捲動用的緩衝,不停在剛打開的 5 列;再捲兩次也一樣(BL-1618 的第一版只補到 5 列)',
+  { id: 'Q-keep-tail', group: 'keep', show: 'keep-virtual-flat', what: '剛打開就捲,最後幾下加起來不到一列才停(滑順捲動、觸控板都這樣;虛擬捲動)→ 停下就把兩側補滿捲動用的緩衝,不停在剛打開的 5 列;再捲兩次也一樣;剛打開只橫捲、停下也一樣補滿(BL-1618 的第一版兩種都只停在 5 列)',
     run: async ({ page, d }) => {
       await keepAt(page, d, 'keep-virtual-flat', 0)
-      const out = []
+      const out = [], spare = () => { const box = document.querySelector('[data-datatable-hscroll]'), from = box.querySelector('[role=columnheader]').getBoundingClientRect().bottom, to = box.getBoundingClientRect().top + box.clientHeight, all = [...box.querySelectorAll('[data-datatable-panel="center"] [data-row-index]')].map((el) => el.getBoundingClientRect()); return [all.filter((q) => q.bottom <= from + 1).length, all.filter((q) => q.top >= to - 1).length] }
       for (const _ of [1, 2, 3]) {
         const tail = await page.evaluate(async () => {
           const box = document.querySelector('[data-datatable-hscroll]'), beat = () => new Promise((q) => requestAnimationFrame(q)), size = box.querySelector('[data-row-index]').getBoundingClientRect().height, rows = () => box.querySelector('[data-row-index]')?.dataset.rowIndex
@@ -3688,9 +3723,14 @@ const SOURCE_ROWS = [
         })
         if (!tail.px || tail.px >= tail.size) throw new InstrumentError(`最後幾下換了列或超過一列(${tail.px}px,一列 ${tail.size}px),不是要量的情形`)
         await untilSettled(page, '捲完停住')
-        out.push(await page.evaluate(() => { const box = document.querySelector('[data-datatable-hscroll]'), from = box.querySelector('[role=columnheader]').getBoundingClientRect().bottom, to = box.getBoundingClientRect().top + box.clientHeight, all = [...box.querySelectorAll('[data-datatable-panel="center"] [data-row-index]')].map((el) => el.getBoundingClientRect()); return [all.filter((q) => q.bottom <= from + 1).length, all.filter((q) => q.top >= to - 1).length] }))
+        out.push(await page.evaluate(spare))
       }
-      return [out.every(([above, below]) => above >= 9 && below >= 8), `停住後畫面外掛著的列(上/下),三次:${out.map((one) => one.join('/')).join('、')}`]
+      await keepAt(page, d, 'keep-virtual-flat', 0)
+      await page.evaluate(() => { document.querySelector('[data-data-table-outer]').parentElement.style.width = '260px' }); await untilSettled(page, '變窄')
+      const [, fresh] = await page.evaluate(spare), across = await page.evaluate(async () => { const box = document.querySelector('[data-datatable-hscroll]'); for (let i = 0; i < 4; i++) { box.scrollLeft += 15; await new Promise((q) => requestAnimationFrame(q)) } return { x: box.scrollLeft, y: box.scrollTop } })
+      if (fresh > 6 || across.x < 15 || across.y) throw new InstrumentError(`只橫捲那一段:開始前底下已經掛 ${fresh} 列、橫捲了 ${across.x}px、直捲了 ${across.y}px,不是要量的情形`)
+      await untilSettled(page, '橫捲完停住'); const [, side] = await page.evaluate(spare)
+      return [out.every(([above, below]) => above >= 9 && below >= 8) && side >= 8, `停住後畫面外掛著的列(上/下),三次:${out.map((one) => one.join('/')).join('、')};只橫捲完停住,底下 ${fresh} → ${side}`]
     } },
   { id: 'Q-keep-place-filter', group: 'keep', show: 'keep-virtual', what: '捲在中間,篩掉一半的列 → 還在的第一列停在原處,同一張表虛擬、不虛擬都一樣',
     run: async ({ page, d }) => {
@@ -3940,6 +3980,8 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /    box\.style\.overflow = 'clip'\n/, '') },
   { id: 'focus-cell-leftover', group: 'edge', what: 'focusCell 放好焦點後不收翻頁動畫剩下的距離:那一格被推出畫面', file: DATA_TABLE, red: ['Q-edge-mid-page'],
     apply: (src) => replaceOnce(src, /      settleScroll\(centerBodyRef\.current!, [^\n]*\n/, '') },
+  { id: 'edge-never-let-go', group: 'edge', what: '守著位置的那 0.3 秒裡使用者又按鍵、轉滾輪也不放手:格游標、焦點、滾到的地方都被拉回去', file: DATA_TABLE, red: ['Q-edge-mid-page'],
+    apply: (src) => replaceOnce(src, /'keydown wheel pointerdown', \(\) => \{ S\.settle = null \}/, "'keydown wheel pointerdown', () => {}") },
   { id: 'home-taken-from-typing', group: 'jump', what: '格子裡的輸入框按 Home、End 也被接走:游標沒動,表跳到最上面、最底', file: DATA_TABLE, red: ['Q-home-top', 'Q-end-bottom'],
     apply: (src) => replaceOnce(src, /isTextEntryElement\(from\) \|\| /, '') },
   { id: 'end-written-once', group: 'jump', what: '按 End 只寫一次當下的底:最後那幾列量到真高,底又往下移(修前捲動區那一種)', file: DATA_TABLE, red: ['Q-end-bottom', 'Q-root-scroll'],
@@ -4065,20 +4107,18 @@ const SOURCE_MUTANTS = [
     apply: (src) => replaceOnce(src, /if \(heightsOfRef\.current\.measured !== measuredRowHeights\) sharedRowHeightsRef\.current = /, 'sharedRowHeightsRef.current = ') },
   { id: 'place-not-kept', group: 'keep', what: '虛擬捲動的表換資料時不把看得到的列留在原處(修前)', file: DATA_TABLE, red: ['Q-keep-place', 'Q-keep-place-filter', 'Q-keep-place-rolling', 'Q-keep-place-hidden', 'Q-keep-place-interrupted'],
     apply: (src) => replaceOnce(src, /anchorTo: keepPlace \? 'end' : 'start'/, "anchorTo: 'start'") },
-  { id: 'more-filled-at-once', group: 'keep', what: '載入更多的那一下就把捲動用的 10 列全掛上(修前;BL-1619)', file: DATA_TABLE, red: ['Q-keep-place-more'],
-    apply: (src) => replaceOnce(src, /else if \(S\.wide && was\[[^\n]* S\.wide = 3/, '') },
-  { id: 'more-drops-rows', group: 'keep', what: '載入更多的那一下照小的緩衝重算,原本掛著的列被卸掉', file: DATA_TABLE, red: ['Q-keep-place-more'],
-    apply: (src) => replaceOnce(src, /; S\.wide > 2 && i <= range\.endIndex/, '; false && i <= range.endIndex') },
-  { id: 'more-never-filled', group: 'keep', what: '載入更多之後沒有補滿捲動用的緩衝', file: DATA_TABLE, red: ['Q-keep-place-more'],
-    apply: (src) => replaceOnce(src, /    if \(S\.wide > 2\) setTimeout\([^\n]*\n/, '') },
-  { id: 'more-drawn-twice', group: 'keep', what: '停在中間再載入,一列都沒少掛,150 毫秒後照樣整張再重畫一次', file: DATA_TABLE, red: ['Q-keep-place-more'],
-    apply: (src) => replaceOnce(src, /was\[was\.length - 1\]\?\.index === S\.lastRows!\.length - 1 && /, '') },
+  { id: 'more-underfilled', group: 'keep', what: '載入更多的那一下先少掛(試過退回的寫法;BL-1619)', file: DATA_TABLE, red: ['Q-keep-place-more'],
+    apply: (src) => replaceOnce(src, /(S\.swapped = useVirtual\n\s+\})\n/, '$1 else if (S.wide && S.lastRows.length !== rows.length) S.wide = 1\n') },
+  { id: 'more-drawn-twice', group: 'keep', what: '換了資料,停捲判定的時間過了整張再重畫一次', file: DATA_TABLE, red: ['Q-keep-place-more'],
+    apply: (src) => replaceOnce(src, /    S\.lastRows = rows\n/, '    if (S.lastRows && S.lastRows !== rows) setTimeout(bumpShellTick, SCROLL_END_MS)\n    S.lastRows = rows\n') },
   { id: 'sorted-by-estimate', group: 'keep', what: '整批列換掉的那一次照估計高掛列:量到真高又卸掉多的(修前;BL-1618)', file: DATA_TABLE, red: ['Q-keep-place-sorted'],
     apply: (src) => replaceOnce(src, /S\.swapped = useVirtual/, 'S.swapped = false') },
   { id: 'sorted-still-wide', group: 'keep', what: '捲過停住再排序,量到真高把位置往下推的那一段算成使用者捲的:停下時補滿捲動用的緩衝(修前;BL-1618)', file: DATA_TABLE, red: ['Q-keep-place-sorted'],
-    apply: (src) => replaceOnce(src, /if \(scrolling && moved\) S\.wide = /, 'if (scrolling) S.wide = ') },
+    apply: (src) => replaceOnce(src, /if \(scrolling && \(moved \|\| left !== S\.left\)\) S\.wide /, 'if (scrolling) S.wide ') },
   { id: 'tail-still-scrolling', group: 'keep', what: '停下那一次重畫才看到最後一小段的新位置,就當成還在第一次捲:兩側一直停在 5 列', file: DATA_TABLE, red: ['Q-keep-tail'],
-    apply: (src) => replaceOnce(src, /if \(scrolling && moved\) S\.wide = /, 'if (moved) S.wide = ') },
+    apply: (src) => replaceOnce(src, /if \(scrolling && \(moved \|\| left !== S\.left\)\) S\.wide /, 'if (moved || (scrolling && left !== S.left)) S.wide ') },
+  { id: 'sideways-not-counted', group: 'keep', what: '只看上下有沒有動:剛打開只橫捲的表不算捲過,停下不補,接著第一次往下捲只有 5 列可用(BL-1618 的第一版)', file: DATA_TABLE, red: ['Q-keep-tail'],
+    apply: (src) => replaceOnce(src, /\(moved \|\| left !== S\.left\)/, 'moved') },
   { id: 'sorted-not-finished', group: 'keep', what: '整批列換掉先少掛,沒有接著補:換成矮的列時底下空一塊', file: DATA_TABLE, red: ['Q-keep-place-sorted'],
     apply: (src) => replaceOnce(src, /if \(S\.swapped\) bumpShellTick\(\)/, '') },
   { id: 'only-top-row-anchors', group: 'keep', what: '只認最上面看得到的那一列:它自己被拿掉就不補(虛擬化器原本的做法)', file: DATA_TABLE, red: ['Q-keep-place', 'Q-keep-place-interrupted'],
@@ -4753,8 +4793,8 @@ const againPlaced = bodyAhead && [...sourceMutantShards(AGAIN_ROWS, AGAIN_MUTANT
 // 下一段一條線的秒數要乘上同時幾條線才是同一個單位
 const againAhead = bodyAhead?.map((secs, k) => PLAN_LANES * (secs + againWall([...(k ? [] : AGAIN_ROWS.map((row) => againSecs([row]))), ...againPlaced.filter(([, at]) => at === k).map(([m]) => againSecs(rowsOfMutant(AGAIN_ROWS, m)))])))
 const ROW_SECS = {
-  'G-click-after-overlay': 6, 'M-close-frees-each': 22, 'M-close-tells-left': 8, 'M-close-still-hidden': 13, 'M-close-late-tab': 6, 'M-close-at-load': 4, 'E-renewed-opener': 10, 'Q-hide-width-quiet': 7, 'Q-hide-dense-first': 25, 'Q-hide-swap-first': 8, 'Q-jump-quiet': 4, 'Q-home-top': 5, 'Q-end-bottom': 7, 'Q-edge-after-page': 11, 'Q-edge-mid-page': 22, 'Q-root-scroll': 6, 'Q-root-esc': 2, 'Q-up-quiet': 22, 'Q-drag-width-quiet': 10, 'Q-again-bottom': 4, 'Q-again-hidden-virtual': 41,
-  'Q-keep-place': 40, 'Q-keep-place-cross': 46, 'Q-keep-place-hidden': 48, 'Q-keep-place-own-scroll': 46, 'Q-keep-place-filter': 4, 'Q-keep-place-more': 6, 'Q-keep-place-sorted': 6, 'Q-keep-tail': 4, 'Q-keep-place-rolling': 6, 'Q-keep-place-not': 4, 'W-paged-outside': 4,
+  'G-click-after-overlay': 6, 'M-close-frees-each': 22, 'M-close-tells-left': 8, 'M-close-still-hidden': 13, 'M-close-late-tab': 6, 'M-close-at-load': 4, 'E-renewed-opener': 10, 'Q-hide-width-quiet': 7, 'Q-hide-dense-first': 25, 'Q-hide-swap-first': 8, 'Q-jump-quiet': 4, 'Q-home-top': 5, 'Q-end-bottom': 7, 'Q-edge-after-page': 11, 'Q-edge-mid-page': 36, 'Q-root-scroll': 6, 'Q-root-esc': 2, 'Q-up-quiet': 22, 'Q-drag-width-quiet': 10, 'Q-again-bottom': 4, 'Q-again-hidden-virtual': 41,
+  'Q-keep-place': 40, 'Q-keep-place-cross': 46, 'Q-keep-place-hidden': 48, 'Q-keep-place-own-scroll': 46, 'Q-keep-place-filter': 4, 'Q-keep-place-more': 6, 'Q-keep-place-sorted': 6, 'Q-keep-tail': 5, 'Q-keep-place-rolling': 6, 'Q-keep-place-not': 4, 'W-paged-outside': 4,
   'K-pick-tab': 17, 'K-pick-tab-sheet': 23, 'E-locked-drops-draft-cell': 12, 'E-locked-drops-draft-sheet': 5, 'E-locked-drops-draft-over': 6, 'E-over-avatar': 6, 'E-column-gone': 12, 'E-gone-to-sheet': 12, 'B-edit-pinned': 10, 'B-edit-pinned-sheet': 13, 'B-edit-covered': 5, 'D-row-edges': 4, 'D-stops': 7, 'M-scroll-frees-rows': 10,
 }
 // 分片表用名字當鍵:三段(本體、再打開、原始碼)合起來有同名的就停,不然會少排一筆
