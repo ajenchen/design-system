@@ -3468,7 +3468,7 @@ async function selftest() {
     red(`\`\`\`\n${sheet('Foo')}\n\`\`\``, '元件 Foo,', '寫在程式碼框裡(貼來的範例)')
     red('沒有問答', '全站檔', '只改全站檔也要至少一個畫面', { components: [] })
     red(sheet('Foo'), '儀器失效', '題目讀不到', { questions: [] })
-    green(sheet('Foo 清單', { 2: '2. 不合理 按不到,shots/a.png,foo.spec.md:12', 9: '9. 量不到(沒有強制色環境)' }), '每題都答、不合理附圖與規格')
+    green(sheet('Foo 清單', { 2: '2. 不合理 按不到,shots/a.png,foo.spec.md:12', 9: '9. 量不到(沒有深色環境)' }), '每題都答、不合理附圖與規格')
     green(`畫面問答:Foo\n| 題 | 判 | 說明 |\n|---|---|---|\n${questions.map((n) => `| ${n} | 不適用 | 無 |`).join('\n')}`, '表格寫法')
     green(`#### 畫面問答\uFF1AFoo 清單\n${questions.map((n) => `${n}. 沒事${['\uFF08點過\uFF09', '\uFF0C點過', '\uFF1A點過', '——點過', '、點過', '(點過)'][n % 6]}`).join('\n')}`, '全形冒號、答案後面接全形標點或破折號')
     red(sheet('Foo 清單', { 3: '3. 沒事件可記' }), '第 3 題沒有答案', '答案後面直接接字(不是那四個答案)')
