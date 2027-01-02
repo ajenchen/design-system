@@ -7526,14 +7526,14 @@ function DataTableInner<TData extends RowData>(
   // 所以聚焦捲動區時的方向鍵 / PageUp / PageDown / Home / End / 空白鍵由這裡代為捲動盒 —— 步距取瀏覽器原生的量級
   // (直向一格 = 一列高的量級 KEYBOARD_HSCROLL_PX;一頁 = 可視列區高扣一列,同瀏覽器「保留一點重疊」的翻頁)。
   // 虛擬捲動、焦點在列裡(剛勾完的勾選框、連結)按住 PageUp / PageDown:重複鍵也由這裡捲。瀏覽器自己捲會跑動畫,位置走在換列前面,按住時整片只剩骨架底(2026-12-30)。
-  // AG Grid 37.0.0 不管焦點在哪一格都由表格翻頁
-  // (`navigationService.ts` onPageDown,https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/navigation/navigationService.ts)。
+  // AG Grid 37.0.0 不管焦點在哪一格都由表格翻頁、到頭尾
+  // (`navigationService.ts` onPageDown、onHomeOrEndKey,https://github.com/ag-grid/ag-grid/blob/release-37.0.0/packages/ag-grid-community/src/navigation/navigationService.ts)。
   // 按一次不接:照舊由瀏覽器滑,馬上就動;自己捲要等整頁的列畫完。打字的地方、格裡自己還捲得動的盒子照舊是它們自己的。
-  // 列高不一的虛擬捲動,往最上面、最下面的鍵直接到、不跑動畫。瀏覽器自己捲的話,一路經過的列第一次量到真高、位置跟著補,動畫停在半路;往下寫一次 `scrollTop`
+  // 虛擬捲動,往最上面、最下面的鍵直接到、不跑動畫。瀏覽器自己捲的話有兩種到不了:翻頁的動畫剛跑完、主執行緒還在換列時,瀏覽器會丟掉接著來的這一個鍵(BL-1614);
+  // 列高不一時,一路經過的列第一次量到真高、位置跟著補,動畫停在半路。往下寫一次 `scrollTop`
   // 也不夠,底下那幾列量到真高後底又往下移 → 用虛擬化器捲到第一列、最後一列(focusCell 同一支):每一格照新的高再對一次,到位才停,使用者自己捲就停手。
   // 之後載入更多不會跟著往下跑(認的是按的當下那一列)。打字的地方、選單、格裡自己還捲得動的盒子各用自己的 Home / End
-  // 焦點在停點或表格最外層(`own`)時瀏覽器捲的不是這個盒子,每一種表都由這裡接;每列標準高的不必對第二次
-  const rowsJump = useVirtual && rowsMayGrow
+  // 焦點在停點或表格最外層(`own`)時瀏覽器捲的不是這個盒子,不虛擬的表也由這裡接
   const onScrollerKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const from = e.target as Element, box = centerBodyRef.current, own = from === e.currentTarget
     const end = e.key === 'End' || (e.metaKey && e.key === 'ArrowDown'), edge = end || e.key === 'Home' || (e.metaKey && e.key === 'ArrowUp')
@@ -7545,7 +7545,7 @@ function DataTableInner<TData extends RowData>(
     let dy = 0
     if (edge) {
       // 一次捲一整份內容的高 = 一定到底(頂)
-      if ((rowsJump || own) && !off && !e.altKey) dy = end ? box.scrollHeight : -box.scrollHeight
+      if ((useVirtual || own) && !off && !e.altKey) dy = end ? box.scrollHeight : -box.scrollHeight
     } else if (!hasModifier(e) && (own || (useVirtual && e.repeat && /^Page/.test(e.key)))) {
       const [down, dir] = CELL_STEP[e.key] ?? [0, 0]
       if (dir) {
@@ -7562,7 +7562,7 @@ function DataTableInner<TData extends RowData>(
     if (!dy || scrollerFrom(own ? box : from, 'y', dy) !== box) return
     e.preventDefault()
     noteDriven(shellRef)
-    if (edge && rowsJump) virtualizer.scrollToIndex(end ? rows.length - 1 : 0, { align: end ? 'end' : 'start' })
+    if (edge && useVirtual) virtualizer.scrollToIndex(end ? rows.length - 1 : 0, { align: end ? 'end' : 'start' })
     else box.scrollTop += dy
   }
   // 這一格能打開編輯框:寫了 type、不是勾選框(boolean),能不能編輯只問 isCellEditable
